@@ -165,7 +165,8 @@ export const TestEngineScreen: React.FC = () => {
   const handleRetryConnection = async () => {
     setIsCheckingConnection(true);
     try {
-      const res = await fetch('http://localhost:5001/api/health', { method: 'GET', cache: 'no-store' });
+      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+      const res = await fetch(`${apiBase}/health`, { method: 'GET', cache: 'no-store' });
       if (res.ok) {
         setIsOnline(true);
       }
