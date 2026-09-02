@@ -27,11 +27,15 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
 
     // Support categorySlug — resolve to IDs including all deep descendant children & name matches
     if (categorySlug) {
+      const cleanSlug = categorySlug.trim().toLowerCase();
+      const cleanTerm = cleanSlug.replace(/-/g, ' ').trim();
+
       const rootCat = await Category.findOne({
         $or: [
-          { slug: categorySlug },
-          { slug: new RegExp(`^${categorySlug}`, 'i') },
-          { name: new RegExp(categorySlug.replace(/-/g, ' '), 'i') }
+          { slug: cleanSlug },
+          { slug: new RegExp(`^${cleanSlug}`, 'i') },
+          { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
+          { name: new RegExp(cleanTerm, 'i') }
         ]
       }).lean();
 
@@ -42,9 +46,17 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
 
         filter.$or = [
           { categoryIds: { $in: allIds } },
-          { slug: new RegExp(categorySlug.replace(/-/g, '.*'), 'i') },
+          { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
           { name: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
           ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ name: rg })) : [])
+        ];
+      } else {
+        // Fallback: categorySlug might match an Exam directly
+        filter.$or = [
+          { slug: cleanSlug },
+          { slug: new RegExp(`^${cleanSlug}$`, 'i') },
+          { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
+          { name: new RegExp(cleanTerm, 'i') }
         ];
       }
     } else if (categoryId) {

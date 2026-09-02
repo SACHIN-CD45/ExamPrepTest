@@ -88,21 +88,101 @@ router.get('/roots', cacheEngine.middleware(120, 'categories-roots'), async (req
 // ──────────────────────────────────────────────────────────────────
 router.get('/by-slug/:slug', cacheEngine.middleware(60, 'categories'), async (req, res) => {
   try {
-    let category = await Category.findOne({ slug: req.params.slug, isActive: true }).lean();
+    const rawSlug = req.params.slug.trim().toLowerCase();
+    let category = await Category.findOne({ slug: rawSlug, isActive: true }).lean();
+    
     if (!category) {
-      // Smart fallback: try matching by partial slug or name
-      const cleanTerm = req.params.slug.replace(/-/g, ' ').trim();
+      // Smart fallback: try matching by partial slug or name in Category collection
+      const cleanTerm = rawSlug.replace(/-/g, ' ').trim();
       category = await Category.findOne({
         $or: [
-          { slug: new RegExp(`^${req.params.slug}`, 'i') },
+          { slug: new RegExp(`^${rawSlug}`, 'i') },
+          { slug: new RegExp(rawSlug.replace(/-/g, '.*'), 'i') },
           { name: new RegExp(cleanTerm, 'i') }
         ],
         isActive: true
       }).lean();
     }
 
+    // ── SMART EXAM FALLBACK (When slug is an Exam series like bihar-police-constable) ──
     if (!category) {
-      return res.status(404).json({ success: false, error: 'Category not found' });
+      const cleanTerm = rawSlug.replace(/-/g, ' ').trim();
+      const exam = await Exam.findOne({
+        $or: [
+          { slug: rawSlug },
+          { slug: new RegExp(`^${rawSlug}`, 'i') },
+          { name: new RegExp(`^${cleanTerm}`, 'i') },
+          { name: new RegExp(cleanTerm, 'i') }
+        ],
+        status: { $ne: 'archived' }
+      }).populate('categoryIds').lean();
+
+      if (exam) {
+        const testCount = await Test.countDocuments({ examId: exam._id, status: { $ne: 'archived' } });
+        const parentCategory = (exam.categoryIds && exam.categoryIds[0]) || null;
+
+        const breadcrumbs = [];
+        if (parentCategory) {
+          breadcrumbs.push({ name: parentCategory.name, slug: parentCategory.slug });
+        }
+        breadcrumbs.push({ name: exam.name, slug: exam.slug });
+
+        const isPolice = exam.slug.includes('police') || exam.name.toLowerCase().includes('police');
+        const isBank = exam.slug.includes('bank') || exam.slug.includes('clerk') || exam.slug.includes('po');
+        const isRailway = exam.slug.includes('railway') || exam.slug.includes('rrb');
+
+        return res.json({
+          success: true,
+          category: {
+            _id: exam._id,
+            name: exam.name,
+            slug: exam.slug,
+            description: exam.description || `Official ${exam.name} examination test series, full mocks, PYQs and syllabus blueprints.`,
+            type: isPolice ? 'police' : isBank ? 'banking' : isRailway ? 'railway' : 'govt',
+            icon: isPolice ? '👮' : isBank ? '🏦' : isRailway ? '🚆' : '🏛️',
+            stats: { examCount: 1, testCount }
+          },
+          children: [],
+          breadcrumbs,
+          stats: {
+            examCount: 1,
+            testCount
+          }
+        });
+      }
+
+      // ── COMING SOON VIRTUAL CATEGORY (For upcoming exams like MP Police, Delhi Police, CTET) ──
+      const titleCase = rawSlug
+        .split('-')
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+
+      const isPoliceSlug = rawSlug.includes('police');
+      const isBankSlug = rawSlug.includes('bank') || rawSlug.includes('insurance');
+      const isTeaching = rawSlug.includes('tet') || rawSlug.includes('ctet') || rawSlug.includes('teach');
+
+      return res.json({
+        success: true,
+        category: {
+          _id: `virtual_${rawSlug}`,
+          name: titleCase,
+          slug: rawSlug,
+          description: `Official mock tests, previous year papers and syllabus curriculum for ${titleCase} (Curated for 2026 examination cycle).`,
+          type: isPoliceSlug ? 'police' : isBankSlug ? 'banking' : isTeaching ? 'teaching' : 'govt',
+          icon: isPoliceSlug ? '👮' : isBankSlug ? '🏦' : isTeaching ? '📖' : '🏛️',
+          isComingSoon: true,
+          stats: { examCount: 0, testCount: 0 }
+        },
+        children: [],
+        breadcrumbs: [
+          { name: 'Explore', slug: '' },
+          { name: titleCase, slug: rawSlug }
+        ],
+        stats: {
+          examCount: 0,
+          testCount: 0
+        }
+      });
     }
 
     // Fetch direct children

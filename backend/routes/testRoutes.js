@@ -62,11 +62,15 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
 
     // Category filtering — resolve slug to IDs including all deep descendant children & name matches
     if (categorySlug) {
+      const cleanSlug = categorySlug.trim().toLowerCase();
+      const cleanTerm = cleanSlug.replace(/-/g, ' ').trim();
+
       const rootCat = await Category.findOne({
         $or: [
-          { slug: categorySlug },
-          { slug: new RegExp(`^${categorySlug}`, 'i') },
-          { name: new RegExp(categorySlug.replace(/-/g, ' '), 'i') }
+          { slug: cleanSlug },
+          { slug: new RegExp(`^${cleanSlug}`, 'i') },
+          { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
+          { name: new RegExp(cleanTerm, 'i') }
         ]
       }).lean();
 
@@ -78,7 +82,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
         const exams = await Exam.find({
           $or: [
             { categoryIds: { $in: allIds } },
-            { slug: new RegExp(categorySlug.replace(/-/g, '.*'), 'i') },
+            { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
             { name: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
             ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ name: rg })) : [])
           ]
@@ -92,6 +96,24 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
           { title: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
           ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ title: rg })) : [])
         ];
+      } else {
+        // Fallback: categorySlug might match an Exam directly (e.g. bihar-police-constable)
+        const matchedExam = await Exam.findOne({
+          $or: [
+            { slug: cleanSlug },
+            { slug: new RegExp(`^${cleanSlug}`, 'i') },
+            { name: new RegExp(`^${cleanTerm}`, 'i') },
+            { name: new RegExp(cleanTerm, 'i') }
+          ],
+          status: { $ne: 'archived' }
+        }).lean();
+
+        if (matchedExam) {
+          filter.$or = [
+            { examId: matchedExam._id },
+            { title: new RegExp(matchedExam.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') }
+          ];
+        }
       }
     } else if (categoryId) {
       filter.categoryIds = categoryId;

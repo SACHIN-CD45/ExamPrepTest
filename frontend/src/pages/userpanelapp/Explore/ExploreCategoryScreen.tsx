@@ -537,56 +537,62 @@ export const ExploreCategoryScreen: React.FC = () => {
           </div>
         )}
 
-        {/* ── FALLBACK RICH SYLLABUS & CURRICULUM BLUEPRINT (Never Blank) ── */}
-        {categoryExams.length === 0 && categoryTests.length === 0 && children.length === 0 && (
+        {/* ── COMING SOON / IN PREPARATION STATE (Never Blank, Never Broken) ── */}
+        {(category.isComingSoon || (categoryExams.length === 0 && categoryTests.length === 0 && children.length === 0)) && (
           <div className="space-y-6">
-            {/* Curriculum Blueprint Card */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+            <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-white via-brand-500/5 to-slate-50 dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 border border-brand-500/20 dark:border-brand-500/30 shadow-md space-y-5">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400">
-                <BookOpen className="h-4 w-4" />
-                <span>Curriculum Structure & Core Examination Modules</span>
+                <span className="px-3 py-1 rounded-full bg-brand-500/10 dark:bg-brand-500/20 border border-brand-500/30 flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5 text-brand-500 animate-pulse" />
+                  <span>🚀 2026 Test Series In Active Preparation</span>
+                </span>
               </div>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                Comprehensive Academic Suite for {category.name}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                This academic domain is configured with full CBT test generation support, standard grading formulas, and chapter-wise question banks.
-              </p>
+
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                  {category.name} — Full Mock Papers & Syllabus Curriculum
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-2 max-w-2xl">
+                  Our Senior Examination Board is actively curating official bilingual mock test papers, chapter-wise practice sets, and detailed step-by-step solutions aligned with the latest 2026 commission syllabus guidelines.
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5">
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <Cpu className="h-4 w-4 text-emerald-500" /> Core Concepts
+                <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
+                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <BookOpen className="h-4 w-4 text-emerald-500" /> Bilingual Question Bank
                   </span>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Theory foundations, formulas, and fundamental problem-solving MCQs.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Authentic Hindi & English questions with complete pedagogical reasoning.</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5">
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <Zap className="h-4 w-4 text-amber-500" /> Speed Drills
+
+                <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
+                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 text-amber-500" /> Official Sectional CBT
                   </span>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Timed sectional drills to build speed, accuracy, and negative-marking control.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Exact negative marking, sectional timing, and real commission interface simulation.</p>
                 </div>
-                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1.5">
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                    <Trophy className="h-4 w-4 text-purple-500" /> Grand Mocks
+
+                <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
+                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                    <Trophy className="h-4 w-4 text-brand-500" /> All-India Percentile
                   </span>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Full-length All-India simulations with percentile ranking & scorecards.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Live competitor ranking, accuracy analytics, and cutoff predictions.</p>
                 </div>
               </div>
 
-              <div className="pt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-4 flex flex-wrap items-center gap-3 border-t border-slate-200/80 dark:border-slate-800">
                 <button
-                  onClick={() => requireAuth(() => navigate('/user/tests'))}
-                  className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                  onClick={() => navigate('/user/tests')}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <PlayCircle className="h-4 w-4" />
-                  <span>Start General Diagnostic Mock</span>
+                  <span>Practice Active Mock Tests (198+ Papers Ready)</span>
                 </button>
                 <button
                   onClick={() => navigate('/user/explore')}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
+                  className="px-5 py-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
                 >
-                  Browse Other Categories
+                  Explore Other Exam Categories
                 </button>
               </div>
             </div>
