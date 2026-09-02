@@ -20,7 +20,7 @@ import {
   BarChart3,
   Bookmark
 } from 'lucide-react';
-import { blogsApi } from '../../lib/api';
+import { blogsApi, getStudentPortalUrl } from '../../lib/api';
 
 interface BlogPost {
   _id?: string;
@@ -365,7 +365,7 @@ export const BlogsScreen: React.FC = () => {
                         
                         {/* Live View Button */}
                         <a
-                          href={`${import.meta.env.VITE_STUDENT_PORTAL_URL || 'http://localhost:5173'}/blog/${blog.slug}`}
+                          href={`${getStudentPortalUrl()}/blog/${blog.slug}`}
                           target="_blank"
                           rel="noreferrer"
                           className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-600 transition-colors"

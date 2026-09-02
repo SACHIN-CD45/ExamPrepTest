@@ -41,7 +41,7 @@ import { useStore } from '../../../store/useStore';
 import { Button, Badge, Modal, BottomSheet } from '../../../components/ui';
 import { formatTime, triggerHaptic, cn } from '../../../lib/utils';
 import { QuestionAttemptStatus } from '../../../types';
-import { studentApi } from '../../../lib/api';
+import { studentApi, getApiBaseUrl } from '../../../lib/api';
 import { ProctoringEngine, ProctoringState, SecurityEventType } from '../../../lib/proctoringEngine';
 
 export const TestEngineScreen: React.FC = () => {
@@ -165,7 +165,7 @@ export const TestEngineScreen: React.FC = () => {
   const handleRetryConnection = async () => {
     setIsCheckingConnection(true);
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+      const apiBase = getApiBaseUrl();
       const res = await fetch(`${apiBase}/health`, { method: 'GET', cache: 'no-store' });
       if (res.ok) {
         setIsOnline(true);

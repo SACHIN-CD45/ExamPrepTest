@@ -1,11 +1,43 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+/**
+ * Enterprise-grade Dynamic API Base URL Resolver for SuperAdmin
+ * 1. Checks explicit VITE_API_URL (from Vercel Environment Variables or .env)
+ * 2. Defaults to production domain https://api.examlyn.in/api in production mode
+ * 3. Defaults to http://localhost:5001/api in development mode
+ */
+export const getApiBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
+    return envUrl.trim().replace(/\/+$/, '');
+  }
+  return import.meta.env.PROD 
+    ? 'https://api.examlyn.in/api' 
+    : 'http://localhost:5001/api';
+};
+
+/**
+ * Enterprise-grade Dynamic Student Portal URL Resolver
+ * Used for live previewing tests, questions, and blog posts
+ */
+export const getStudentPortalUrl = (): string => {
+  const portalUrl = import.meta.env.VITE_STUDENT_PORTAL_URL;
+  if (portalUrl && typeof portalUrl === 'string' && portalUrl.trim() !== '') {
+    return portalUrl.trim().replace(/\/+$/, '');
+  }
+  return import.meta.env.PROD 
+    ? 'https://www.examlyn.in' 
+    : 'http://localhost:5173';
+};
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   },
 });
 

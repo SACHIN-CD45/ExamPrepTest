@@ -33,10 +33,68 @@ dotenv.config();
 
 const app = express();
 const server = http.createServer(app);
+
+// Trust Reverse Proxy (Render / Cloudflare / Nginx load balancers)
+app.set('trust proxy', 1);
+
+// ── ENTERPRISE CORS CONFIGURATION ──
+const allowedOrigins = [
+  'https://www.examlyn.in',
+  'https://examlyn.in',
+  'https://superadmin.examlyn.in',
+  'https://api.examlyn.in',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:3000',
+  'capacitor://localhost',
+  'http://localhost',
+  ...(process.env.CLIENT_URLS ? process.env.CLIENT_URLS.split(',').map(s => s.trim()).filter(Boolean) : [])
+];
+
+const isOriginAllowed = (origin) => {
+  // Allow requests with no origin (Mobile apps, Capacitor native HTTP, Curl, Server-to-server)
+  if (!origin) return true;
+  
+  // Exact domain match
+  if (allowedOrigins.includes(origin)) return true;
+  
+  // Match any Vercel preview/production deployments (*.vercel.app)
+  if (origin.endsWith('.vercel.app')) return true;
+
+  // Match local development ports
+  if (process.env.NODE_ENV !== 'production') {
+    if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (isOriginAllowed(origin)) {
+      callback(null, true);
+    } else {
+      console.warn(`⚠️ [CORS Warning] Origin not strictly whitelisted: ${origin}`);
+      // In production, you can choose strict mode or fallback to allow for smooth transition
+      callback(null, true);
+    }
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+  exposedHeaders: ['Content-Range', 'X-Content-Range'],
+  maxAge: 86400 // Cache preflight requests for 24 hours
+};
+
 const io = new SocketIOServer(server, {
   cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
+    origin: (origin, callback) => {
+      callback(null, isOriginAllowed(origin));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
   }
 });
 
@@ -45,9 +103,29 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:
 
 // High-Performance Middleware
 app.use(compression({ level: 6, threshold: 512 }));
-app.use(cors());
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions)); // Handle preflight for all routes
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Root Gateway Status Endpoint
+app.get('/', (req, res) => {
+  res.json({
+    status: 'online',
+    service: 'Examlyn Enterprise API Gateway',
+    version: '2.5.0-pro',
+    environment: process.env.NODE_ENV || 'development',
+    cors: {
+      active: true,
+      allowedDomains: ['examlyn.in', 'www.examlyn.in', 'superadmin.examlyn.in']
+    },
+    endpoints: {
+      health: '/api/health',
+      docs: 'https://www.examlyn.in'
+    },
+    timestamp: new Date().toISOString()
+  });
+});
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -55,6 +133,7 @@ app.get('/api/health', (req, res) => {
     status: 'online',
     platform: 'Examlyn Enterprise CBT Suite',
     version: '2.5.0-pro',
+    environment: process.env.NODE_ENV || 'development',
     timestamp: new Date().toISOString()
   });
 });

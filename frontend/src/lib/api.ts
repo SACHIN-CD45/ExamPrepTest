@@ -1,12 +1,29 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+/**
+ * Enterprise-grade Dynamic API Base URL Resolver
+ * 1. Checks explicit VITE_API_URL (from Vercel Environment Variables or .env)
+ * 2. Defaults to production domain https://api.examlyn.in/api in production mode
+ * 3. Defaults to http://localhost:5001/api in development mode
+ */
+export const getApiBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
+    return envUrl.trim().replace(/\/+$/, '');
+  }
+  return import.meta.env.PROD 
+    ? 'https://api.examlyn.in/api' 
+    : 'http://localhost:5001/api';
+};
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 25000,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   },
 });
 
