@@ -229,6 +229,7 @@ import { seedLiveMegaArena } from './utils/seedLiveMegaArena.js';
 import { seedCollegeCategories } from './utils/seedCollegeCategories.js';
 import { seedPlans } from './utils/seedPlans.js';
 import { initDailyQuizCron } from './utils/dailyQuizAutoPilot.js';
+import { startKeepAliveBot } from './utils/keepAliveBot.js';
 
 // Connect to MongoDB & Start Server
 const connectDB = async () => {
@@ -260,6 +261,8 @@ connectDB();
 
 server.listen(PORT, () => {
   console.log(`🚀 PrepMaster Pro Backend running at http://localhost:${PORT}`);
+  // Activate 24/7 Render Keep-Alive AutoBot
+  startKeepAliveBot();
 });
 
 export { app, io };
