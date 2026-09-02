@@ -18,6 +18,10 @@ function clean(str: string): string {
     .trim();
 }
 
+function hasWord(text: string, word: string): boolean {
+  return new RegExp(`\\b${word}\\b`, 'i').test(text);
+}
+
 /**
  * Intelligent matcher to check if a test, note, exam, or syllabus matches candidate's active goal
  */
@@ -47,92 +51,87 @@ export function isGoalMatch(
   const entityTopic = clean(entity.topic || '');
   const entityDesc = clean(entity.description || '');
 
-  const combinedEntity = `${entityTitle} ${entityExam} ${entityCategory} ${entitySubject} ${entityTopic} ${entityDesc}`;
+  const combinedEntity = `${entityTitle} ${entityExam} ${entityCategory} ${entitySubject} ${entityTopic} ${entityDesc}`.trim();
 
-  // 1. Direct Substring Match
-  if (combinedEntity.includes(goalName)) return true;
+  // 1. Hard Domain Barrier: Police vs Non-Police
+  const isEntityPolice = combinedEntity.includes('police') || combinedEntity.includes('csbc') || combinedEntity.includes('upprpb') || combinedEntity.includes('bpssc') || combinedEntity.includes('daroga');
+  const isGoalPolice = goalName.includes('police') || goalName.includes('csbc') || goalName.includes('upprpb') || goalName.includes('bpssc');
 
-  // 2. Specific Strict Major Domain Rules (Prevents cross-exam pollution)
+  if (isEntityPolice && !isGoalPolice) return false;
+  if (!isEntityPolice && isGoalPolice) return false;
+
+  // 2. Specific Strict Major Domain Rules
   // State Police: Bihar Police (CSBC / BPSSC)
   if (goalName.includes('bihar police') || goalName.includes('csbc') || goalName.includes('bpssc')) {
-    if (combinedEntity.includes('bihar') && (combinedEntity.includes('police') || combinedEntity.includes('si') || combinedEntity.includes('constable') || combinedEntity.includes('csbc') || combinedEntity.includes('bpssc') || combinedEntity.includes('daroga'))) return true;
-    if (combinedEntity.includes('bihar police') || combinedEntity.includes('csbc') || combinedEntity.includes('bpssc')) return true;
-    return false;
+    if (combinedEntity.includes('up police') || combinedEntity.includes('mp police') || combinedEntity.includes('rajasthan police')) return false;
+    return combinedEntity.includes('bihar') || combinedEntity.includes('csbc') || combinedEntity.includes('bpssc');
   }
 
   // State Police: UP Police (UPPRPB / UPSI)
-  if (goalName.includes('up police') || goalName.includes('upsi') || goalName.includes('uppbpb') || goalName.includes('upprpb')) {
-    if ((combinedEntity.includes('up') || combinedEntity.includes('uttar pradesh')) && (combinedEntity.includes('police') || combinedEntity.includes('si') || combinedEntity.includes('constable') || combinedEntity.includes('upsi') || combinedEntity.includes('upprpb'))) return true;
-    if (combinedEntity.includes('up police') || combinedEntity.includes('upsi')) return true;
-    return false;
+  if (goalName.includes('up police') || goalName.includes('upsi') || goalName.includes('upprpb')) {
+    if (combinedEntity.includes('bihar police') || combinedEntity.includes('mp police') || combinedEntity.includes('rajasthan police')) return false;
+    return combinedEntity.includes('up') || combinedEntity.includes('uttar pradesh') || combinedEntity.includes('upprpb') || combinedEntity.includes('upsi');
   }
 
   // State Police: MP Police (ESB)
   if (goalName.includes('mp police')) {
-    if (combinedEntity.includes('mp') && (combinedEntity.includes('police') || combinedEntity.includes('constable') || combinedEntity.includes('esb'))) return true;
-    return false;
+    return combinedEntity.includes('mp') && (combinedEntity.includes('police') || combinedEntity.includes('constable') || combinedEntity.includes('esb'));
   }
 
   // State Police: Rajasthan Police
   if (goalName.includes('rajasthan police')) {
-    if (combinedEntity.includes('rajasthan') && (combinedEntity.includes('police') || combinedEntity.includes('constable'))) return true;
-    return false;
-  }
-
-  // School Boards: Bihar Board (BSEB 10th / 12th)
-  if (goalName.includes('bseb') || goalName.includes('bihar board') || goalName.includes('matric') || (goalName.includes('bihar') && goalName.includes('10th'))) {
-    if (combinedEntity.includes('bseb') || combinedEntity.includes('bihar board') || combinedEntity.includes('matric') || (combinedEntity.includes('bihar') && combinedEntity.includes('board'))) return true;
-    return false;
-  }
-
-  // School Boards: CBSE (10th / 12th)
-  if (goalName.includes('cbse')) {
-    if (combinedEntity.includes('cbse')) return true;
-    return false;
-  }
-
-  // School Boards: UP Board (UPMSP)
-  if (goalName.includes('up board') || goalName.includes('upmsp')) {
-    if (combinedEntity.includes('up board') || combinedEntity.includes('upmsp')) return true;
-    return false;
-  }
-
-  // Staff Selection Commission (SSC)
-  if (goalName.includes('ssc') || goalName.includes('cgl') || goalName.includes('chsl') || goalName.includes('mts') || goalName.includes('ssc gd')) {
-    if (combinedEntity.includes('ssc') || combinedEntity.includes('cgl') || combinedEntity.includes('chsl') || combinedEntity.includes('mts') || combinedEntity.includes('gd constable') || combinedEntity.includes('staff selection')) return true;
-    return false;
-  }
-
-  // Railways RRB
-  if (goalName.includes('railway') || goalName.includes('rrb') || goalName.includes('ntpc') || goalName.includes('group d') || goalName.includes('alp')) {
-    if (combinedEntity.includes('railway') || combinedEntity.includes('rrb') || combinedEntity.includes('ntpc') || combinedEntity.includes('group d') || combinedEntity.includes('alp') || combinedEntity.includes('loco pilot')) return true;
-    return false;
+    return combinedEntity.includes('rajasthan') && (combinedEntity.includes('police') || combinedEntity.includes('constable'));
   }
 
   // Banking & Insurance
   if (goalName.includes('sbi') || goalName.includes('ibps') || goalName.includes('bank') || goalName.includes('rbi')) {
-    if (combinedEntity.includes('sbi') || combinedEntity.includes('ibps') || combinedEntity.includes('bank') || combinedEntity.includes('clerk') || combinedEntity.includes('po') || combinedEntity.includes('rbi')) return true;
-    return false;
+    if (combinedEntity.includes('railway') || combinedEntity.includes('rrb') || combinedEntity.includes('ssc') || combinedEntity.includes('b.tech') || combinedEntity.includes('cbse') || combinedEntity.includes('bseb')) return false;
+    
+    // Strict match for SBI Clerk
+    if (goalName.includes('sbi') && goalName.includes('clerk')) {
+      return (hasWord(combinedEntity, 'sbi') && hasWord(combinedEntity, 'clerk')) || hasWord(combinedEntity, 'sbi') || (hasWord(combinedEntity, 'ibps') && hasWord(combinedEntity, 'clerk')) || (hasWord(combinedEntity, 'bank') && hasWord(combinedEntity, 'clerk'));
+    }
+    return hasWord(combinedEntity, 'sbi') || hasWord(combinedEntity, 'ibps') || hasWord(combinedEntity, 'rbi') || hasWord(combinedEntity, 'bank') || hasWord(combinedEntity, 'banking');
+  }
+
+  // Railways RRB
+  if (goalName.includes('railway') || goalName.includes('rrb') || goalName.includes('ntpc') || goalName.includes('group d') || goalName.includes('alp')) {
+    if (combinedEntity.includes('bank') || combinedEntity.includes('sbi') || combinedEntity.includes('ibps')) return false;
+    return hasWord(combinedEntity, 'railway') || hasWord(combinedEntity, 'rrb') || hasWord(combinedEntity, 'ntpc') || combinedEntity.includes('group d') || hasWord(combinedEntity, 'alp');
+  }
+
+  // Staff Selection Commission (SSC)
+  if (goalName.includes('ssc') || goalName.includes('cgl') || goalName.includes('chsl') || goalName.includes('mts')) {
+    if (combinedEntity.includes('bank') || combinedEntity.includes('sbi') || combinedEntity.includes('ibps') || combinedEntity.includes('railway') || combinedEntity.includes('rrb')) return false;
+    return hasWord(combinedEntity, 'ssc') || hasWord(combinedEntity, 'cgl') || hasWord(combinedEntity, 'chsl') || hasWord(combinedEntity, 'mts') || combinedEntity.includes('gd constable');
+  }
+
+  // School Boards: Bihar Board (BSEB 10th / 12th)
+  if (goalName.includes('bseb') || goalName.includes('bihar board') || goalName.includes('matric') || (goalName.includes('bihar') && goalName.includes('10th'))) {
+    return combinedEntity.includes('bseb') || combinedEntity.includes('bihar board') || combinedEntity.includes('matric') || (combinedEntity.includes('bihar') && combinedEntity.includes('board'));
+  }
+
+  // School Boards: CBSE (10th / 12th)
+  if (goalName.includes('cbse')) {
+    return combinedEntity.includes('cbse');
+  }
+
+  // School Boards: UP Board (UPMSP)
+  if (goalName.includes('up board') || goalName.includes('upmsp')) {
+    return combinedEntity.includes('up board') || combinedEntity.includes('upmsp');
   }
 
   // State PSC (BPSC, UPPSC, MPPSC)
   if (goalName.includes('bpsc') || goalName.includes('uppsc') || goalName.includes('mppsc') || goalName.includes('psc') || goalName.includes('pcs')) {
-    if (combinedEntity.includes('bpsc') || combinedEntity.includes('uppsc') || combinedEntity.includes('mppsc') || combinedEntity.includes('pcs') || combinedEntity.includes('civil services')) return true;
-    return false;
+    return combinedEntity.includes('bpsc') || combinedEntity.includes('uppsc') || combinedEntity.includes('mppsc') || combinedEntity.includes('pcs') || combinedEntity.includes('civil services');
   }
 
   // College Degrees & Technical
   if (goalName.includes('b.tech') || goalName.includes('btech') || goalName.includes('bca') || goalName.includes('mca') || goalName.includes('b.sc') || goalName.includes('bsc') || goalName.includes('college') || goalName.includes('engineering')) {
-    if (combinedEntity.includes('engineering') || combinedEntity.includes('computer science') || combinedEntity.includes('bca') || combinedEntity.includes('b.sc') || combinedEntity.includes('btech') || combinedEntity.includes('semester') || combinedEntity.includes('diploma') || combinedEntity.includes('polytechnic')) return true;
-    return false;
+    return combinedEntity.includes('engineering') || combinedEntity.includes('computer science') || combinedEntity.includes('bca') || combinedEntity.includes('b.sc') || combinedEntity.includes('btech') || combinedEntity.includes('semester') || combinedEntity.includes('diploma') || combinedEntity.includes('polytechnic');
   }
 
-  // 3. Fallback Significant Keyword Overlap
-  const goalTokens = goalName.split(' ').filter(w => w.length > 2 && !['and', 'the', 'for', 'all', 'tier', 'cbt', 'level', 'exam', 'exams'].includes(w));
-  if (goalTokens.length > 0) {
-    const matchCount = goalTokens.filter(t => combinedEntity.includes(t)).length;
-    if (matchCount >= 2) return true;
-  }
+  return combinedEntity.includes(goalName);
 
   return false;
 }

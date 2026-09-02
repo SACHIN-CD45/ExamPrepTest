@@ -255,14 +255,14 @@ export const MockTestsScreen: React.FC = () => {
         <div className="flex items-center justify-between">
           <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <Building2 className="h-3.5 w-3.5 text-brand-500" />
-            Target Exam Series
+            {filterByGoal && targetGoal && targetGoal.examId !== 'all' ? `${targetGoal.examName} Test Series` : 'Target Exam Series'}
           </span>
           {selectedExamId !== 'all' && (
             <button
               onClick={() => setSelectedExamId('all')}
-              className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline"
+              className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
             >
-              Show All Exams
+              Reset Selection
             </button>
           )}
         </div>
@@ -274,16 +274,21 @@ export const MockTestsScreen: React.FC = () => {
               setSelectedExamId('all');
             }}
             className={cn(
-              "px-4 py-2 rounded-xl text-xs font-black shrink-0 transition-all border",
+              "px-4 py-2 rounded-xl text-xs font-black shrink-0 transition-all border cursor-pointer",
               selectedExamId === 'all'
                 ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20"
                 : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
             )}
           >
-            All Recruitment Exams ({tests.length})
+            {filterByGoal && targetGoal && targetGoal.examId !== 'all'
+              ? `🎯 My Goal Tests (${filteredTests.length})`
+              : `All Recruitment Exams (${tests.length})`}
           </button>
 
-          {serverExams.map((exam: any) => {
+          {(filterByGoal && targetGoal && targetGoal.examId !== 'all'
+            ? serverExams.filter((e: any) => isGoalMatch(targetGoal, e))
+            : serverExams
+          ).map((exam: any) => {
             const count = tests.filter((t: any) => t.examId === exam._id || t.examName === exam.name).length;
             const isSelected = selectedExamId === exam._id || selectedExamId === exam.name;
             return (
@@ -294,7 +299,7 @@ export const MockTestsScreen: React.FC = () => {
                   setSelectedExamId(exam._id);
                 }}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all border flex items-center gap-2",
+                  "px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all border flex items-center gap-2 cursor-pointer",
                   isSelected
                     ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20 font-black"
                     : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
@@ -446,22 +451,31 @@ export const MockTestsScreen: React.FC = () => {
                       )}
                     </div>
 
-                    {test.isFree ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                        Free Mock
-                      </span>
-                    ) : hasActivePass ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
-                        <Unlock className="h-3 w-3" />
-                        Pass Unlocked
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-extrabold">
-                        <Lock className="h-3 w-3 text-amber-500" />
-                        Test Pass (₹49)
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {targetGoal && targetGoal.examId !== 'all' && !isGoalMatch(targetGoal, test) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-300 dark:border-slate-700 text-[10px] font-bold">
+                          <Lock className="h-2.5 w-2.5 text-slate-400" />
+                          Other Goal
+                        </span>
+                      )}
+
+                      {test.isFree ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Free Mock
+                        </span>
+                      ) : hasActivePass ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                          <Unlock className="h-3 w-3" />
+                          Pass Unlocked
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-extrabold">
+                          <Lock className="h-3 w-3 text-amber-500" />
+                          Test Pass (₹49)
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {/* Title & Description */}
