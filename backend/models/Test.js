@@ -4,7 +4,7 @@ const testSectionSchema = new mongoose.Schema({
   id: { type: String, required: true },
   name: { type: String, required: true },
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject' },
-  questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
+  questionIds: [{ type: mongoose.Schema.Types.Mixed }],
   positiveMarks: { type: Number, default: 2 },
   negativeMarks: { type: Number, default: 0.50 }
 }, { _id: false });

@@ -504,7 +504,7 @@ export const MockTestsScreen: React.FC = () => {
                         Duration
                       </div>
                       <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
-                        {test.durationMinutes} Mins
+                        {test.durationMinutes || test.duration || 60} Mins
                       </div>
                     </div>
 
@@ -514,7 +514,7 @@ export const MockTestsScreen: React.FC = () => {
                         Questions
                       </div>
                       <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
-                        {test.totalQuestions} Qs
+                        {test.totalQuestions || (test.sections && test.sections.reduce((s: number, sec: any) => s + (sec.questionIds?.length || 0), 0)) || 100} Qs
                       </div>
                     </div>
 
@@ -524,7 +524,7 @@ export const MockTestsScreen: React.FC = () => {
                         Marks
                       </div>
                       <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
-                        {test.totalMarks} Total
+                        {test.totalMarks || 100} Total
                       </div>
                     </div>
                   </div>

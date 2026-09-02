@@ -98,7 +98,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     }
 
     const tests = await Test.find(filter)
-      .select('title description examId subjectId topic type difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions createdAt')
+      .select('title description examId subjectId topic type difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
       .populate('examId', 'name shortName conductingBody totalMarks duration')
       .populate('subjectId', 'name slug icon')
       .sort({ createdAt: -1 })
@@ -109,7 +109,9 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     // Enrich with question counts and real live dates
     const formattedTests = tests.map(t => {
       const examName = t.examId?.name || t.title || '';
-      let qCount = t.totalQuestions || t.questionIds?.length;
+      const sections = t.sections || [];
+      const sectionTotalQs = sections.reduce((sum, s) => sum + (s.questionIds?.length || 0), 0);
+      let qCount = t.totalQuestions || sectionTotalQs || t.questionIds?.length;
       if (!qCount || qCount === 0) {
         if (t.type === 'daily_quiz') {
           qCount = 10;
@@ -148,7 +150,10 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
       return {
         ...t,
         id: String(t._id),
+        durationMinutes: t.duration || 60,
         totalQuestions: qCount,
+        sections,
+        isSectionalTiming: Boolean(t.isSectionalTiming),
         isFree: t.isFree === true || t.accessType === 'free' || t.type === 'daily_quiz',
         requiresPass: t.isFree === true || t.accessType === 'free' ? false : true,
         accessType: (t.isFree === true || t.accessType === 'free' || t.type === 'daily_quiz') ? 'free' : 'pass_required',
@@ -227,7 +232,9 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
     let rawQuestions = [];
     if (test.questionSnapshots && test.questionSnapshots.length > 0) {
       rawQuestions = test.questionSnapshots.map((snap, idx) => ({
-        id: `${test._id}_q_${idx}`,
+        id: snap.id || `${test._id}_q_${idx}`,
+        sectionId: snap.sectionId,
+        sectionName: snap.sectionName,
         questionBankId: snap.questionId ? String(snap.questionId) : undefined,
         questionText: snap.questionText,
         questionTextHi: snap.questionTextHi,
@@ -237,8 +244,8 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         explanationHi: snap.explanationHi,
         subjectName: snap.subjectName || 'Quantitative Aptitude',
         difficulty: snap.difficulty,
-        positiveMarks: snap.positiveMarks || test.positiveMarks || 2,
-        negativeMarks: snap.negativeMarks || test.negativeMarks || 0.50
+        positiveMarks: snap.positiveMarks || test.positiveMarks || 1,
+        negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks || 0.25)
       }));
     } else if (test.questionIds && test.questionIds.length > 0) {
       rawQuestions = test.questionIds.map((q, idx) => ({
@@ -253,30 +260,36 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         subjectName: q.subjectId?.name || 'General',
         difficulty: q.difficulty,
         positiveMarks: test.positiveMarks || 2,
-        negativeMarks: test.negativeMarks || 0.50
+        negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.50
       }));
     }
 
-    // ── ENTERPRISE DUPLICATE QUESTION FILTER (ZERO DUPLICATES PER TEST PAPER) ──
-    const seenPrompts = new Set();
-    const seenBankIds = new Set();
-    const questions = [];
+    // Preserve all full mock test questions
+    const questions = rawQuestions.map((q, idx) => ({
+      ...q,
+      id: q.id || `${test._id}_q_${idx}`
+    }));
 
-    for (const q of rawQuestions) {
-      const promptKey = (q.questionText || '').trim().toLowerCase();
-      const bankId = q.questionBankId;
-
-      if (promptKey && seenPrompts.has(promptKey)) continue;
-      if (bankId && seenBankIds.has(bankId)) continue;
-
-      if (promptKey) seenPrompts.add(promptKey);
-      if (bankId) seenBankIds.add(bankId);
-
-      // Re-index clean sequential IDs
-      questions.push({
-        ...q,
-        id: `${test._id}_q_${questions.length}`
+    // Ensure test sections are fully resolved with matching question IDs
+    let finalSections = test.sections && test.sections.length > 0 ? test.sections.map(s => s.toObject ? s.toObject() : s) : [];
+    
+    if (!finalSections || finalSections.length === 0) {
+      const secMap = {};
+      questions.forEach(q => {
+        const secId = q.sectionId || 'sec_1';
+        const secName = q.sectionName || q.subjectName || 'General Section';
+        if (!secMap[secId]) {
+          secMap[secId] = {
+            id: secId,
+            name: secName,
+            questionIds: [],
+            positiveMarks: q.positiveMarks || test.positiveMarks || 1,
+            negativeMarks: q.negativeMarks !== undefined ? q.negativeMarks : 0.25
+          };
+        }
+        secMap[secId].questionIds.push(q.id);
       });
+      finalSections = Object.values(secMap);
     }
 
     res.json({
@@ -292,6 +305,9 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         liveStartDate: effectiveStart,
         liveEndDate: effectiveEnd,
         registeredCandidatesCount: test.registeredCandidatesCount || test.registeredUserIds?.length || 1420,
+        totalQuestions: questions.length,
+        sections: finalSections,
+        isSectionalTiming: Boolean(test.isSectionalTiming),
         questions
       }
     });
