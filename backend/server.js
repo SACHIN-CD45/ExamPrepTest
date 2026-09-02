@@ -231,35 +231,29 @@ io.on('connection', (socket) => {
   });
 });
 
-import { seedInitialDatabase, ensureDefaultBanner, ensureSuperAdmin, syncCleanDatabase, seedApprovedFeedbacks } from './utils/seedData.js';
-import { seedRealExamSuite } from './utils/seedRealExamSuite.js';
-import { syncFullQuestionPapers } from './utils/syncFullQuestionPapers.js';
-import { seedComprehensiveRealQuestions } from './utils/seedComprehensiveQuestionPapers.js';
-import { seedLiveMegaArena } from './utils/seedLiveMegaArena.js';
-import { seedCollegeCategories } from './utils/seedCollegeCategories.js';
+import { ensureDefaultBanner, ensureSuperAdmin } from './utils/seedData.js';
 import { seedPlans } from './utils/seedPlans.js';
+import { seedGovtExamSuite2026 } from './utils/seedGovtExamSuite2026.js';
 import { initDailyQuizCron } from './utils/dailyQuizAutoPilot.js';
 import { startKeepAliveBot } from './utils/keepAliveBot.js';
 
-// Connect to MongoDB & Start Server
+// Connect to MongoDB & Start Server (High-Speed Connection Pool)
 const connectDB = async () => {
   try {
     await mongoose.connect(MONGODB_URI, {
-      serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      maxPoolSize: 50,
+      minPoolSize: 10,
+      socketTimeoutMS: 45000,
     });
-    console.log('✅ MongoDB connected successfully to prepmaster_db');
+    console.log('✅ MongoDB connected with high-speed connection pool (50 max connections)');
     await ensureSuperAdmin();
-    await syncCleanDatabase();
-    await seedInitialDatabase();
-    await seedCollegeCategories();
-    await seedPlans();
-    await seedRealExamSuite();
-    await seedComprehensiveRealQuestions();
-    await syncFullQuestionPapers();
-    await seedLiveMegaArena();
     await ensureDefaultBanner();
+    await seedPlans();
+    await seedGovtExamSuite2026();
     initDailyQuizCron();
+    console.log('⚡ All Core Services Ready for High-Concurrency Production Traffic!');
   } catch (err) {
     console.error('❌ MongoDB connection error, retrying in 5s:', err.message);
     setTimeout(connectDB, 5000);

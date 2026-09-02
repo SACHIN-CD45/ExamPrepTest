@@ -169,8 +169,8 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
   }
 });
 
-// Get single test with full questions for test engine
-router.get('/:id', async (req, res) => {
+// Get single test with full questions for test engine (Ultra-Fast 60s Cache)
+router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) => {
   try {
     const test = await Test.findById(req.params.id)
       .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')

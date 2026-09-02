@@ -33,5 +33,8 @@ const questionSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 questionSchema.index({ subjectId: 1, difficulty: 1, status: 1 });
+questionSchema.index({ status: 1, subjectId: 1, topic: 1 });
+questionSchema.index({ examIds: 1, status: 1 });
+questionSchema.index({ createdAt: -1 });
 
 export const Question = mongoose.model('Question', questionSchema);
