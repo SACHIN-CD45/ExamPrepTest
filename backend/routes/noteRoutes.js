@@ -1,0 +1,49 @@
+import express from 'express';
+import { Note } from '../models/Note.js';
+
+const router = express.Router();
+
+router.get('/', async (req, res) => {
+  try {
+    const filter = { status: { $ne: 'archived' } };
+    if (req.query.categoryId) filter.categoryId = req.query.categoryId;
+    if (req.query.subjectId) filter.subjectId = req.query.subjectId;
+
+    const notes = await Note.find(filter)
+      .populate({ path: 'subjectId', select: 'name icon', strictPopulate: false })
+      .populate({ path: 'examIds', select: 'name', strictPopulate: false })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, count: notes.length, notes });
+  } catch (err) {
+    console.error('Note fetch error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/:id', async (req, res) => {
+  try {
+    const note = await Note.findById(req.params.id)
+      .populate({ path: 'subjectId', select: 'name icon', strictPopulate: false })
+      .populate({ path: 'examIds', select: 'name conductingBody', strictPopulate: false })
+      .lean();
+
+    if (!note) return res.status(404).json({ success: false, error: 'Note capsule not found' });
+    res.json({ success: true, note });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/', async (req, res) => {
+  try {
+    const note = new Note(req.body);
+    await note.save();
+    res.status(201).json({ success: true, note });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+export default router;

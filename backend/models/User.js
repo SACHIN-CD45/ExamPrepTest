@@ -1,0 +1,47 @@
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true },
+  phone: { type: String },
+  rollNumber: { 
+    type: String, 
+    unique: true, 
+    sparse: true,
+    default: function() {
+      const year = new Date().getFullYear();
+      const randomDigits = Math.floor(100000 + Math.random() * 900000);
+      return `EXM-${year}-${randomDigits}`;
+    }
+  },
+  passwordHash: { type: String },
+  avatar: { type: String },
+  role: { 
+    type: String, 
+    enum: ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR', 'STUDENT'], 
+    default: 'STUDENT' 
+  },
+  selectedState: { type: String, default: 'Bihar' },
+  qualification: { type: String, default: 'Graduate' },
+  socialCategory: { 
+    type: String, 
+    enum: ['UR', 'OBC_NCL', 'OBC_CL', 'EWS', 'SC', 'ST'], 
+    default: 'UR' 
+  },
+  targetExams: [{ type: String }],
+  testsAttempted: { type: Number, default: 0 },
+  avgScore: { type: Number, default: 0 },
+  accuracy: { type: Number, default: 0 },
+  bestRank: { type: Number, default: 0 },
+  streakDays: { type: Number, default: 1 },
+  status: { type: String, enum: ['active', 'blocked'], default: 'active' },
+  subscription: {
+    status: { type: String, enum: ['free', 'pro'], default: 'free' },
+    planId: { type: mongoose.Schema.Types.ObjectId, ref: 'Plan' },
+    planName: { type: String, default: 'Free Aspirant' },
+    purchasedAt: { type: Date },
+    expiresAt: { type: Date }
+  }
+}, { timestamps: true });
+
+export const User = mongoose.model('User', userSchema);

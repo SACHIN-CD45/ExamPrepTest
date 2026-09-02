@@ -1,0 +1,186 @@
+import express from 'express';
+import http from 'http';
+import { Server as SocketIOServer } from 'socket.io';
+import cors from 'cors';
+import compression from 'compression';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
+import jwt from 'jsonwebtoken';
+
+// Routes
+import authRoutes from './routes/authRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import examRoutes from './routes/examRoutes.js';
+import questionRoutes from './routes/questionRoutes.js';
+import testRoutes from './routes/testRoutes.js';
+import attemptRoutes from './routes/attemptRoutes.js';
+import noteRoutes from './routes/noteRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import subjectRoutes from './routes/subjectRoutes.js';
+import bannerRoutes from './routes/bannerRoutes.js';
+import dailyRoutes from './routes/dailyRoutes.js';
+import mistakeRoutes from './routes/mistakeRoutes.js';
+import planRoutes from './routes/planRoutes.js';
+import couponRoutes from './routes/couponRoutes.js';
+import ticketRoutes from './routes/ticketRoutes.js';
+import proctoringRoutes from './routes/proctoringRoutes.js';
+import translateRoutes from './routes/translateRoutes.js';
+import blogRoutes from './routes/blogRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
+
+dotenv.config();
+
+const app = express();
+const server = http.createServer(app);
+const io = new SocketIOServer(server, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE']
+  }
+});
+
+const PORT = process.env.PORT || 5001;
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:gHei9psxxb0qoeJh@cluster0.y0qukn6.mongodb.net/ExamlynHub';
+
+// High-Performance Middleware
+app.use(compression({ level: 6, threshold: 512 }));
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'online',
+    platform: 'Examlyn Enterprise CBT Suite',
+    version: '2.5.0-pro',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// REST API Endpoints
+app.use('/api/auth', authRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/exams', examRoutes);
+app.use('/api/questions', questionRoutes);
+app.use('/api/tests', testRoutes);
+app.use('/api/attempts', attemptRoutes);
+app.use('/api/notes', noteRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/admin/notifications', notificationRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/subjects', subjectRoutes);
+app.use('/api/banners', bannerRoutes);
+app.use('/api/daily', dailyRoutes);
+app.use('/api/mistakes', mistakeRoutes);
+app.use('/api/plans', planRoutes);
+app.use('/api/coupons', couponRoutes);
+app.use('/api/tickets', ticketRoutes);
+app.use('/api/proctoring', proctoringRoutes);
+app.use('/api/translate', translateRoutes);
+app.use('/api/blogs', blogRoutes);
+app.use('/api/admin/blogs', blogRoutes);
+app.use('/api/feedbacks', feedbackRoutes);
+
+// Global 404 Route Handler for undefined API requests
+app.use('/api/*', (req, res) => {
+  res.status(404).json({ success: false, message: `API Endpoint ${req.originalUrl} does not exist.` });
+});
+
+// Global Express Exception Handling Middleware (CTO Standard)
+app.use((err, req, res, next) => {
+  console.error('💥 [Server Exception]:', err.stack || err.message);
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal Server Error',
+    ...(process.env.NODE_ENV === 'development' ? { stack: err.stack } : {})
+  });
+});
+
+// Socket.IO Real-Time Engine (Live Mocks & Leaderboard updates)
+io.on('connection', (socket) => {
+  console.log(`Candidate socket connected: ${socket.id}`);
+
+  // Join live test hall room
+  socket.on('join_live_test', ({ testId, userId }) => {
+    socket.join(`live_test_${testId}`);
+    io.to(`live_test_${testId}`).emit('candidate_joined', {
+      userId,
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // Admin broadcast trigger (Protected with token validation)
+  socket.on('admin_broadcast', ({ testId, message, token }) => {
+    const secret = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
+    const authToken = token || socket.handshake?.auth?.token;
+    
+    if (authToken) {
+      try {
+        const decoded = jwt.verify(authToken, secret);
+        if (['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'].includes(decoded.role)) {
+          io.to(`live_test_${testId}`).emit('live_announcement', {
+            message,
+            timestamp: new Date().toISOString()
+          });
+          return;
+        }
+      } catch (err) {}
+    }
+  });
+
+  // Live timer sync from server
+  socket.on('sync_timer', ({ testId }) => {
+    socket.emit('server_time_sync', {
+      serverTime: Date.now()
+    });
+  });
+
+  socket.on('disconnect', () => {
+    console.log(`Socket disconnected: ${socket.id}`);
+  });
+});
+
+import { seedInitialDatabase, ensureDefaultBanner, ensureSuperAdmin, syncCleanDatabase, seedApprovedFeedbacks } from './utils/seedData.js';
+import { seedRealExamSuite } from './utils/seedRealExamSuite.js';
+import { syncFullQuestionPapers } from './utils/syncFullQuestionPapers.js';
+import { seedComprehensiveRealQuestions } from './utils/seedComprehensiveQuestionPapers.js';
+import { seedLiveMegaArena } from './utils/seedLiveMegaArena.js';
+import { seedCollegeCategories } from './utils/seedCollegeCategories.js';
+import { seedPlans } from './utils/seedPlans.js';
+import { initDailyQuizCron } from './utils/dailyQuizAutoPilot.js';
+
+// Connect to MongoDB & Start Server
+const connectDB = async () => {
+  try {
+    await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+    });
+    console.log('✅ MongoDB connected successfully to prepmaster_db');
+    await ensureSuperAdmin();
+    await syncCleanDatabase();
+    await seedInitialDatabase();
+    await seedCollegeCategories();
+    await seedPlans();
+    await seedRealExamSuite();
+    await seedComprehensiveRealQuestions();
+    await syncFullQuestionPapers();
+    await seedLiveMegaArena();
+    await ensureDefaultBanner();
+    await seedApprovedFeedbacks();
+    initDailyQuizCron();
+  } catch (err) {
+    console.error('❌ MongoDB connection error, retrying in 5s:', err.message);
+    setTimeout(connectDB, 5000);
+  }
+};
+
+connectDB();
+
+server.listen(PORT, () => {
+  console.log(`🚀 PrepMaster Pro Backend running at http://localhost:${PORT}`);
+});
+
+export { app, io };

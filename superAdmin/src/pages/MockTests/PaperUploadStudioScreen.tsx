@@ -1,0 +1,975 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  FileText,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
+  Plus,
+  Trash2,
+  Clock,
+  Award,
+  Layers,
+  Database,
+  Eye,
+  Download,
+  Upload,
+  FileCode,
+  ShieldCheck,
+  ChevronRight,
+  ChevronLeft
+} from 'lucide-react';
+import { examsApi, subjectsApi, testsApi } from '../../lib/api';
+import { Button, Input, Select, Textarea, Card, BentoCard, Badge, Modal } from '../../components/ui';
+import { parseRawExamPaper, ParsedQuestion } from '../../lib/paperParser';
+
+interface SectionDraft {
+  id: string;
+  name: string;
+  subjectId: string;
+  positiveMarks: number;
+  negativeMarks: number;
+  rawText: string;
+  parsedQuestions: ParsedQuestion[];
+}
+
+export const PaperUploadStudioScreen: React.FC = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  // Wizard Step: 1 = Config, 2 = Sections & Raw Paper Parser, 3 = Final Verification & Publish
+  const [currentStep, setCurrentStep] = useState(1);
+
+  // Test Level Config
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [examId, setExamId] = useState('');
+  const [topic, setTopic] = useState('');
+  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all_levels'>('medium');
+  const [testType, setTestType] = useState<'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'practice'>('full_mock');
+  const [duration, setDuration] = useState<number>(60);
+  const [positiveMarks, setPositiveMarks] = useState<number>(2);
+  const [negativeMarks, setNegativeMarks] = useState<number>(0.50);
+  const [status, setStatus] = useState<'scheduled' | 'live' | 'draft'>('scheduled');
+
+  // Active section tab in Step 2
+  const [activeSectionIndex, setActiveSectionIndex] = useState(0);
+
+  // Sections list with independent raw papers
+  const [sections, setSections] = useState<SectionDraft[]>([
+    {
+      id: 'sec_1',
+      name: 'Quantitative Aptitude',
+      subjectId: '',
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      rawText: '',
+      parsedQuestions: []
+    },
+    {
+      id: 'sec_2',
+      name: 'General Intelligence & Reasoning',
+      subjectId: '',
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      rawText: '',
+      parsedQuestions: []
+    },
+    {
+      id: 'sec_3',
+      name: 'General Awareness',
+      subjectId: '',
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      rawText: '',
+      parsedQuestions: []
+    },
+    {
+      id: 'sec_4',
+      name: 'English Comprehension',
+      subjectId: '',
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      rawText: '',
+      parsedQuestions: []
+    }
+  ]);
+
+  const { data: examsData } = useQuery({
+    queryKey: ['admin-exams'],
+    queryFn: () => examsApi.getAll(),
+  });
+
+  const { data: subjectsData } = useQuery({
+    queryKey: ['admin-subjects'],
+    queryFn: () => subjectsApi.getAll(),
+  });
+
+  const exams = examsData?.exams || [];
+  const subjects = subjectsData?.subjects || [];
+
+  const createTestMutation = useMutation({
+    mutationFn: (payload: any) => testsApi.createWithQuestions(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] });
+      alert('🎉 Test Paper Published Successfully to MongoDB!');
+      navigate('/mock-tests');
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.error || 'Failed to publish test paper');
+    }
+  });
+
+  // Handle auto parsing when raw paper text changes for active section
+  const handleRawTextChange = (text: string) => {
+    const activeSec = sections[activeSectionIndex];
+    const parsed = parseRawExamPaper(text, activeSec.name);
+
+    const updated = [...sections];
+    updated[activeSectionIndex] = {
+      ...activeSec,
+      rawText: text,
+      parsedQuestions: parsed
+    };
+    setSections(updated);
+  };
+
+  // Load rich sample raw paper
+  const handleLoadSamplePaper = () => {
+    const samplePaperQuant = `1. If the ratio of speed of two trains is 7:8 and the second train runs 400 km in 4 hours, then the speed of the first train is:
+A. 70 km/hr
+B. 75 km/hr
+C. 87.5 km/hr
+D. 90 km/hr
+Ans: C
+Explanation: Speed of 2nd train = 400/4 = 100 km/hr. Since ratio is 7:8, speed of 1st train = (7/8) * 100 = 87.5 km/hr.
+
+2. What will be the compound interest on a sum of Rs. 25,000 after 3 years at the rate of 12% per annum?
+A. Rs. 10,123.20
+B. Rs. 10,140.00
+C. Rs. 9,850.50
+D. Rs. 10,250.00
+Ans: A
+Explanation: Amount = 25000 * (1 + 12/100)^3 = 25000 * (1.12)^3 = 25000 * 1.404928 = Rs. 35,123.20. CI = 35123.20 - 25000 = Rs. 10,123.20.
+
+3. The average of 11 results is 50. If the average of first 6 results is 49 and that of the last 6 results is 52, find the sixth result:
+A. 52
+B. 56
+C. 48
+D. 50
+Ans: B
+Explanation: Total of 11 = 11*50 = 550. Sum of first 6 = 6*49 = 294. Sum of last 6 = 6*52 = 312. 6th result = (294 + 312) - 550 = 606 - 550 = 56.`;
+
+    const samplePaperGA = `1. Who among the following appointed the Simon Commission in 1927?
+A. Lord Irwin
+B. Lord Birkenhead
+C. Lord Chelmsford
+D. Lord Reading
+Ans: B
+Explanation: Lord Birkenhead, the then Secretary of State for India, appointed the Simon Commission in November 1927.
+
+2. Which river is known as the 'Sorrow of Bihar'?
+A. Gandak
+B. Kosi
+C. Son
+D. Ghaghara
+Ans: B
+Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent and devastating annual floods.`;
+
+    const updated = [...sections];
+    updated[0].rawText = samplePaperQuant;
+    updated[0].parsedQuestions = parseRawExamPaper(samplePaperQuant, updated[0].name);
+
+    if (updated[2]) {
+      updated[2].rawText = samplePaperGA;
+      updated[2].parsedQuestions = parseRawExamPaper(samplePaperGA, updated[2].name);
+    }
+
+    setSections(updated);
+    setTitle('SSC CGL Tier-1 2026 Official Speed Mega Mock');
+    setDescription('Comprehensive 4-section full mock test with server authoritative timer.');
+    if (exams.length > 0) setExamId(exams[0]._id);
+  };
+
+  const handleJSONPaperUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const content = event.target?.result as string;
+        const data = JSON.parse(content);
+
+        if (data.title) setTitle(data.title);
+        if (data.description) setDescription(data.description);
+        if (data.duration) setDuration(Number(data.duration));
+        if (data.positiveMarks) setPositiveMarks(Number(data.positiveMarks));
+        if (data.negativeMarks) setNegativeMarks(Number(data.negativeMarks));
+        if (data.type) setTestType(data.type);
+        if (data.difficulty) setDifficulty(data.difficulty);
+        if (data.status) setStatus(data.status);
+
+        if (data.examId) {
+          const match = exams.find((ex: any) => ex._id === data.examId || ex.shortName?.toLowerCase() === String(data.examId).toLowerCase() || ex.name?.toLowerCase().includes(String(data.examId).toLowerCase()));
+          if (match) setExamId(match._id);
+        }
+
+        if (Array.isArray(data.sections) && data.sections.length > 0) {
+          const mappedSections: SectionDraft[] = data.sections.map((sec: any, sIdx: number) => {
+            const rawQs = Array.isArray(sec.questions) ? sec.questions : [];
+            const parsedQuestions: ParsedQuestion[] = rawQs.map((q: any, qIdx: number) => {
+              const options = Array.isArray(q.options)
+                ? q.options.map((opt: any, oIdx: number) => ({
+                    id: typeof opt === 'object' ? (opt.id || ['A','B','C','D'][oIdx]) : ['A','B','C','D'][oIdx],
+                    text: typeof opt === 'object' ? (opt.text || '') : String(opt)
+                  }))
+                : [];
+              return {
+                id: `q_${sIdx}_${qIdx}`,
+                questionText: q.questionText || q.question || '',
+                options,
+                correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase(),
+                explanation: q.explanation || q.solution || 'Official detailed solution and step-by-step logic',
+                difficulty: q.difficulty || 'medium',
+                subjectName: sec.name || 'General',
+                isValid: Boolean(q.questionText || q.question) && options.length >= 2
+              };
+            });
+
+            return {
+              id: sec.id || `sec_${sIdx + 1}`,
+              name: sec.name || `Section ${sIdx + 1}`,
+              subjectId: sec.subjectId || '',
+              positiveMarks: Number(sec.positiveMarks) || positiveMarks || 2,
+              negativeMarks: Number(sec.negativeMarks) || negativeMarks || 0.5,
+              rawText: JSON.stringify(sec.questions || [], null, 2),
+              parsedQuestions
+            };
+          });
+
+          setSections(mappedSections);
+          setCurrentStep(2);
+          alert(`Successfully parsed JSON test paper with ${mappedSections.length} sections and ${mappedSections.reduce((a, s) => a + s.parsedQuestions.length, 0)} questions!`);
+        } else if (Array.isArray(data.questions) && data.questions.length > 0) {
+          const parsedQuestions: ParsedQuestion[] = data.questions.map((q: any, qIdx: number) => {
+            const options = Array.isArray(q.options)
+              ? q.options.map((opt: any, oIdx: number) => ({
+                  id: typeof opt === 'object' ? (opt.id || ['A','B','C','D'][oIdx]) : ['A','B','C','D'][oIdx],
+                  text: typeof opt === 'object' ? (opt.text || '') : String(opt)
+                }))
+              : [];
+            return {
+              id: `q_0_${qIdx}`,
+              questionText: q.questionText || q.question || '',
+              options,
+              correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase(),
+              explanation: q.explanation || q.solution || 'Official solution',
+              difficulty: q.difficulty || 'medium',
+              subjectName: q.subjectName || 'General',
+              isValid: Boolean(q.questionText || q.question) && options.length >= 2
+            };
+          });
+
+          setSections([
+            {
+              id: 'sec_1',
+              name: 'General Section',
+              subjectId: '',
+              positiveMarks: positiveMarks || 2,
+              negativeMarks: negativeMarks || 0.5,
+              rawText: JSON.stringify(data.questions, null, 2),
+              parsedQuestions
+            }
+          ]);
+          setCurrentStep(2);
+          alert(`Successfully parsed JSON test paper with ${parsedQuestions.length} questions!`);
+        }
+      } catch (err: any) {
+        alert(`Failed to parse JSON file: ${err.message}`);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDownloadTestJSONTemplate = () => {
+    const templateData = {
+      title: "SSC CGL 2026 Tier-1 Official Full Mock Paper #1",
+      description: "Authentic 100-Question Multi-Section Computer Based Test strictly following latest examination blueprint.",
+      examId: exams[0]?._id || "EXAM_ID_HERE",
+      duration: 60,
+      positiveMarks: 2,
+      negativeMarks: 0.5,
+      type: "full_mock",
+      difficulty: "medium",
+      status: "scheduled",
+      sections: [
+        {
+          name: "General Intelligence & Reasoning",
+          positiveMarks: 2,
+          negativeMarks: 0.5,
+          questions: [
+            {
+              questionText: "Select the related letter-pair from the given alternatives: EF : OP :: ? : ?",
+              options: [
+                { id: "A", text: "IJ : ST" },
+                { id: "B", text: "KL : QR" },
+                { id: "C", text: "GH : UV" },
+                { id: "D", text: "LM : WX" }
+              ],
+              correctAnswer: "A",
+              explanation: "E(+10) = O, F(+10) = P. Similarly, I(+10) = S, J(+10) = T.",
+              difficulty: "easy"
+            }
+          ]
+        },
+        {
+          name: "Quantitative Aptitude",
+          positiveMarks: 2,
+          negativeMarks: 0.5,
+          questions: [
+            {
+              questionText: "A shopkeeper marks an article at Rs. 500 and gives a 10% discount. Find the selling price.",
+              options: [
+                { id: "A", text: "Rs. 450" },
+                { id: "B", text: "Rs. 460" },
+                { id: "C", text: "Rs. 440" },
+                { id: "D", text: "Rs. 475" }
+              ],
+              correctAnswer: "A",
+              explanation: "SP = 500 - (10% of 500) = 500 - 50 = Rs. 450.",
+              difficulty: "easy"
+            }
+          ]
+        }
+      ]
+    };
+
+    const blob = new Blob([JSON.stringify(templateData, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'examlyn_test_paper_upload_template.json');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleAddSection = () => {
+    const newId = `sec_${Date.now()}`;
+    setSections([
+      ...sections,
+      {
+        id: newId,
+        name: `Section ${sections.length + 1}`,
+        subjectId: '',
+        positiveMarks: 2,
+        negativeMarks: 0.50,
+        rawText: '',
+        parsedQuestions: []
+      }
+    ]);
+    setActiveSectionIndex(sections.length);
+  };
+
+  const handleRemoveSection = (idx: number) => {
+    if (sections.length <= 1) {
+      alert('A test paper must contain at least 1 section.');
+      return;
+    }
+    const updated = sections.filter((_, i) => i !== idx);
+    setSections(updated);
+    setActiveSectionIndex(Math.max(0, idx - 1));
+  };
+
+  // Calculate totals
+  const totalQuestions = sections.reduce((acc, sec) => acc + sec.parsedQuestions.filter(q => q.isValid).length, 0);
+  const totalTestMarks = sections.reduce((acc, sec) => acc + (sec.parsedQuestions.filter(q => q.isValid).length * sec.positiveMarks), 0);
+
+  const handlePublish = () => {
+    if (!title.trim() || !examId) {
+      alert('Please specify Test Title and Exam in Step 1.');
+      setCurrentStep(1);
+      return;
+    }
+
+    if (totalQuestions === 0) {
+      alert('No valid questions found across sections. Paste raw questions into at least 1 section.');
+      setCurrentStep(2);
+      return;
+    }
+
+    const payload = {
+      title,
+      description,
+      examId,
+      topic: topic.trim(),
+      difficulty,
+      type: testType,
+      duration: Number(duration) || 60,
+      totalMarks: totalTestMarks || (totalQuestions * 2),
+      positiveMarks,
+      negativeMarks,
+      sections: sections.map(sec => ({
+        id: sec.id,
+        name: sec.name,
+        subjectId: sec.subjectId || undefined,
+        positiveMarks: sec.positiveMarks,
+        negativeMarks: sec.negativeMarks,
+        questions: sec.parsedQuestions.filter(q => q.isValid).map(q => ({
+          questionText: q.questionText,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          difficulty: q.difficulty
+        }))
+      })),
+      status
+    };
+
+    createTestMutation.mutate(payload);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+        <div>
+          <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <FileCode className="w-5 h-5 text-indigo-400" />
+            Advanced Test Paper Creation & Upload Studio
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Create multi-sectional test papers with automated Word/Text question paper tokenizer, answer key validator, and sectional timer rules.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer">
+            <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all flex items-center gap-1.5">
+              <Upload className="w-3.5 h-3.5" /> Upload JSON Test Paper
+            </span>
+            <input
+              type="file"
+              accept=".json"
+              onChange={handleJSONPaperUpload}
+              className="hidden"
+            />
+          </label>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadTestJSONTemplate}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+          >
+            JSON Template
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleLoadSamplePaper}
+            leftIcon={<Sparkles className="w-3.5 h-3.5 text-amber-400" />}
+          >
+            Load Sample
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/mock-tests')}
+          >
+            Back
+          </Button>
+        </div>
+      </div>
+
+      {/* ── 3-STEP PROGRESS STEPPER ── */}
+      <div className="grid grid-cols-3 gap-3 bg-slate-900/80 p-2.5 rounded-2xl border border-slate-800 text-xs select-none">
+        <button
+          onClick={() => setCurrentStep(1)}
+          className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
+            currentStep === 1
+              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full bg-slate-950 flex items-center justify-center font-mono text-[10px]">1</span>
+          <span>1. Test Blueprint & Rules</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentStep(2)}
+          className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
+            currentStep === 2
+              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full bg-slate-950 flex items-center justify-center font-mono text-[10px]">2</span>
+          <span>2. Sections & Paper Parser ({totalQuestions} Qs)</span>
+        </button>
+
+        <button
+          onClick={() => setCurrentStep(3)}
+          className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
+            currentStep === 3
+              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <span className="w-5 h-5 rounded-full bg-slate-950 flex items-center justify-center font-mono text-[10px]">3</span>
+          <span>3. Audit & Publish to MongoDB</span>
+        </button>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 1: BLUEPRINT & EXAM CONFIG
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 1 && (
+        <Card className="p-6 space-y-5 border-slate-800">
+          {/* Quick JSON Ingestion Banner */}
+          <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-300">
+                <FileCode className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-xs sm:text-sm font-bold text-white">
+                  Have a Full Test Paper in JSON?
+                </h4>
+                <p className="text-[11px] text-indigo-300/80">
+                  Upload complete multi-sectional question paper JSON with duration, positive/negative marks, questions & solutions.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <label className="cursor-pointer">
+                <span className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1">
+                  <Upload className="w-3 h-3" /> Select JSON File
+                </span>
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={handleJSONPaperUpload}
+                  className="hidden"
+                />
+              </label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadTestJSONTemplate}
+                leftIcon={<Download className="w-3 h-3" />}
+              >
+                Template
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <Award className="w-4 h-4 text-indigo-400" />
+              Test Paper Blueprint
+            </h3>
+            <Badge variant="primary">Phase 1</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Test Paper Title *"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. SSC CGL 2026 Tier-1 Official Full Length Mock - 01"
+              required
+            />
+
+            <Select
+              label="Target Competitive Exam *"
+              value={examId}
+              onChange={(e) => setExamId(e.target.value)}
+              required
+            >
+              <option value="">Select Exam</option>
+              {exams.map((e: any) => (
+                <option key={e._id} value={e._id}>{e.name} ({e.conductingBody})</option>
+              ))}
+            </Select>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Select
+              label="Test Classification *"
+              value={testType}
+              onChange={(e) => setTestType(e.target.value as any)}
+            >
+              <option value="full_mock">Full Length Mock Test (All Subjects)</option>
+              <option value="sectional">Subject-Wise Sectional Test</option>
+              <option value="topic_wise">Topic-Wise / Chapter Test</option>
+              <option value="pyq">Previous Year Paper (PYQ)</option>
+              <option value="live">Live Mega Mock Arena</option>
+              <option value="practice">Practice Drill</option>
+            </Select>
+
+            <Input
+              label="Overall Duration (Minutes) *"
+              type="number"
+              value={duration}
+              onChange={(e) => setDuration(Number(e.target.value))}
+              required
+            />
+
+            <Select
+              label="Publish State"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as any)}
+            >
+              <option value="scheduled">Scheduled / Live for Candidates</option>
+              <option value="live">Currently Live Arena</option>
+              <option value="draft">Save as Draft (Hidden)</option>
+            </Select>
+          </div>
+
+          {testType === 'topic_wise' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+              <Input
+                label="Topic / Chapter Name *"
+                placeholder="e.g. Simple & Compound Interest"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                required
+              />
+
+              <Select
+                label="Difficulty Level"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value as any)}
+              >
+                <option value="easy">Easy (Foundational)</option>
+                <option value="medium">Moderate (Exam Standard)</option>
+                <option value="hard">Hard (Advanced Level)</option>
+                <option value="all_levels">Mixed Levels</option>
+              </Select>
+            </div>
+          )}
+
+          <Textarea
+            label="Examination Guidelines & Pattern Instructions"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Official instructions shown to candidates before starting..."
+          />
+
+          <div className="flex justify-end pt-4 border-t border-slate-800">
+            <Button onClick={() => setCurrentStep(2)} rightIcon={<ArrowRight className="w-4 h-4" />}>
+              Proceed to Question Paper Parser
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 2: MULTI-SECTION PAPER PARSER
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 2 && (
+        <div className="space-y-4">
+          {/* Section Navigation Pills */}
+          <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
+            <div className="flex items-center gap-2">
+              {sections.map((sec, idx) => {
+                const count = sec.parsedQuestions.filter(q => q.isValid).length;
+                return (
+                  <button
+                    key={sec.id}
+                    onClick={() => setActiveSectionIndex(idx)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                      activeSectionIndex === idx
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <span>{sec.name}</span>
+                    <Badge variant={count > 0 ? 'success' : 'default'} size="sm">
+                      {count} Qs
+                    </Badge>
+                  </button>
+                );
+              })}
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAddSection}
+              leftIcon={<Plus className="w-3.5 h-3.5" />}
+            >
+              Add Section
+            </Button>
+          </div>
+
+          {/* Active Section Workspace */}
+          {sections[activeSectionIndex] && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* Left Column: Section Rules & Raw Textarea */}
+              <div className="lg:col-span-6 space-y-4">
+                <Card className="p-5 space-y-4 border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-indigo-400" />
+                      <h3 className="text-sm font-bold text-slate-100">
+                        Configure {sections[activeSectionIndex].name}
+                      </h3>
+                    </div>
+                    {sections.length > 1 && (
+                      <button
+                        onClick={() => handleRemoveSection(activeSectionIndex)}
+                        className="text-xs text-rose-400 hover:underline flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove Section
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <Input
+                      label="Section Name"
+                      value={sections[activeSectionIndex].name}
+                      onChange={(e) => {
+                        const updated = [...sections];
+                        updated[activeSectionIndex].name = e.target.value;
+                        setSections(updated);
+                      }}
+                    />
+                    <Input
+                      label="Marks / Correct"
+                      type="number"
+                      step="0.25"
+                      value={sections[activeSectionIndex].positiveMarks}
+                      onChange={(e) => {
+                        const updated = [...sections];
+                        updated[activeSectionIndex].positiveMarks = Number(e.target.value);
+                        setSections(updated);
+                      }}
+                    />
+                    <Input
+                      label="Negative Mark"
+                      type="number"
+                      step="0.05"
+                      value={sections[activeSectionIndex].negativeMarks}
+                      onChange={(e) => {
+                        const updated = [...sections];
+                        updated[activeSectionIndex].negativeMarks = Number(e.target.value);
+                        setSections(updated);
+                      }}
+                    />
+                  </div>
+
+                  {/* Raw Exam Paper Textarea */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <label className="font-bold text-slate-200 flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                        Paste Raw Exam Paper (Word / Markdown / Text)
+                      </label>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        Auto-extracts Qs, Options A/B/C/D, Ans key, and Solution
+                      </span>
+                    </div>
+
+                    <textarea
+                      value={sections[activeSectionIndex].rawText}
+                      onChange={(e) => handleRawTextChange(e.target.value)}
+                      placeholder={`1. Type your question here?\nA. Option 1\nB. Option 2\nC. Option 3\nD. Option 4\nAns: B\nExplanation: Step-by-step solution here...\n\n2. Next question prompt...`}
+                      className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scrollbar leading-relaxed"
+                    />
+                  </div>
+                </Card>
+              </div>
+
+              {/* Right Column: Live Visual Parser Feedback */}
+              <div className="lg:col-span-6 space-y-4">
+                <Card className="p-5 space-y-3 border-slate-800">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
+                      <Sparkles className="w-4 h-4 text-amber-400" />
+                      <span>Live Parsed Questions Preview</span>
+                    </div>
+                    <Badge variant="success" size="sm">
+                      {sections[activeSectionIndex].parsedQuestions.filter(q => q.isValid).length} Valid Questions Extracted
+                    </Badge>
+                  </div>
+
+                  <div className="max-h-[420px] overflow-y-auto space-y-3 custom-scrollbar pr-1">
+                    {sections[activeSectionIndex].parsedQuestions.length === 0 ? (
+                      <div className="text-center py-16 text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">
+                        Paste question text on the left or click 'Load Sample Paper' to see live parsing.
+                      </div>
+                    ) : (
+                      sections[activeSectionIndex].parsedQuestions.map((q, qIdx) => (
+                        <div
+                          key={qIdx}
+                          className={`p-3.5 rounded-xl border space-y-2 text-xs transition-all ${
+                            q.isValid
+                              ? 'bg-slate-950/80 border-slate-800'
+                              : 'bg-rose-500/5 border-rose-500/30'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="font-semibold text-slate-100">
+                              <span className="text-indigo-400 font-mono font-bold mr-1.5">
+                                Q{q.questionNumber || qIdx + 1}.
+                              </span>
+                              {q.questionText}
+                            </div>
+                            <Badge variant={q.isValid ? 'success' : 'danger'} size="sm">
+                              {q.isValid ? `Ans: ${q.correctAnswer}` : 'Error'}
+                            </Badge>
+                          </div>
+
+                          {/* Options grid */}
+                          <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] pt-1">
+                            {q.options.map((opt) => (
+                              <div
+                                key={opt.id}
+                                className={`px-2 py-1 rounded border truncate ${
+                                  opt.id === q.correctAnswer
+                                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 font-bold'
+                                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                                }`}
+                              >
+                                {opt.id}. {opt.text}
+                              </div>
+                            ))}
+                          </div>
+
+                          {q.explanation && (
+                            <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/60 flex items-start gap-1">
+                              <span className="font-bold text-slate-300 shrink-0">Solution:</span>
+                              <span className="truncate">{q.explanation}</span>
+                            </div>
+                          )}
+
+                          {!q.isValid && (
+                            <div className="text-rose-400 text-[10px] font-bold flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" /> {q.error}
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {/* Stepper Footer */}
+          <div className="flex justify-between items-center pt-4 border-t border-slate-800">
+            <Button variant="outline" onClick={() => setCurrentStep(1)} leftIcon={<ChevronLeft className="w-4 h-4" />}>
+              Back to Blueprint
+            </Button>
+
+            <Button onClick={() => setCurrentStep(3)} rightIcon={<ChevronRight className="w-4 h-4" />}>
+              Review & Final Audit ({totalQuestions} Total Qs)
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 3: FINAL AUDIT & PUBLISH TO MONGODB
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 3 && (
+        <Card className="p-6 space-y-6 border-slate-800">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div>
+              <h3 className="text-base font-extrabold text-white">Final Exam Paper Verification & Publish</h3>
+              <p className="text-xs text-slate-400">Review all sections before creating permanent MongoDB records.</p>
+            </div>
+            <Badge variant="success">Ready for Release</Badge>
+          </div>
+
+          {/* Test Paper Summary Card */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs font-mono">
+            <div>
+              <div className="text-slate-500">Test Paper Title:</div>
+              <div className="text-sm font-bold text-white truncate mt-0.5">{title || 'Exam Paper'}</div>
+            </div>
+            <div>
+              <div className="text-slate-500">Total Questions:</div>
+              <div className="text-sm font-bold text-indigo-400 mt-0.5">{totalQuestions} MCQs</div>
+            </div>
+            <div>
+              <div className="text-slate-500">Total Marks:</div>
+              <div className="text-sm font-bold text-emerald-400 mt-0.5">{totalTestMarks} Marks</div>
+            </div>
+            <div>
+              <div className="text-slate-500">Exam Duration:</div>
+              <div className="text-sm font-bold text-amber-400 mt-0.5">{duration} Minutes</div>
+            </div>
+          </div>
+
+          {/* Sectional Breakdown Audit Table */}
+          <div className="space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Section-by-Section Distribution
+            </h4>
+            <div className="overflow-x-auto rounded-xl border border-slate-800">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950 text-slate-400 font-bold border-b border-slate-800">
+                  <tr>
+                    <th className="py-2.5 px-3">Section Name</th>
+                    <th className="py-2.5 px-3">Valid Questions</th>
+                    <th className="py-2.5 px-3">Marks / Correct</th>
+                    <th className="py-2.5 px-3">Negative</th>
+                    <th className="py-2.5 px-3">Subtotal Marks</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 font-mono">
+                  {sections.map((sec) => {
+                    const validCount = sec.parsedQuestions.filter(q => q.isValid).length;
+                    return (
+                      <tr key={sec.id} className="hover:bg-slate-800/30">
+                        <td className="py-2.5 px-3 font-sans font-bold text-slate-200">{sec.name}</td>
+                        <td className="py-2.5 px-3 font-bold text-indigo-400">{validCount} Questions</td>
+                        <td className="py-2.5 px-3 text-emerald-400">+{sec.positiveMarks}</td>
+                        <td className="py-2.5 px-3 text-rose-400">-{sec.negativeMarks}</td>
+                        <td className="py-2.5 px-3 font-bold text-white">{validCount * sec.positiveMarks} Marks</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="p-4 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl flex items-center gap-3 text-xs text-indigo-200">
+            <ShieldCheck className="w-5 h-5 text-indigo-400 shrink-0" />
+            <span>
+              All {totalQuestions} questions will be created in the Question Bank and locked into an immutable test snapshot on MongoDB.
+            </span>
+          </div>
+
+          <div className="flex justify-between items-center pt-4 border-t border-slate-800">
+            <Button variant="outline" onClick={() => setCurrentStep(2)} leftIcon={<ChevronLeft className="w-4 h-4" />}>
+              Back to Sections
+            </Button>
+
+            <Button
+              onClick={handlePublish}
+              isLoading={createTestMutation.isPending}
+              disabled={totalQuestions === 0}
+              leftIcon={<Database className="w-4 h-4" />}
+            >
+              Publish Test Paper to MongoDB
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};

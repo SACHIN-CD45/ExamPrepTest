@@ -1,0 +1,122 @@
+import mongoose from 'mongoose';
+
+const testSectionSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  name: { type: String, required: true },
+  subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject' },
+  questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
+  positiveMarks: { type: Number, default: 2 },
+  negativeMarks: { type: Number, default: 0.50 }
+}, { _id: false });
+
+const testSchema = new mongoose.Schema({
+  title: { type: String, required: true, trim: true },
+  description: { type: String, default: '' },
+  examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true },
+  subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject' },
+  topic: { type: String, default: '' },
+  categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
+  type: { 
+    type: String, 
+    enum: ['practice', 'full_mock', 'sectional', 'topic_wise', 'pyq', 'live', 'daily_quiz'], 
+    default: 'full_mock' 
+  },
+  difficulty: {
+    type: String,
+    enum: ['easy', 'medium', 'hard', 'all_levels'],
+    default: 'medium'
+  },
+  isMegaMock: { type: Boolean, default: false },
+  expectedCutoffs: {
+    ur: { type: Number, default: 0 },
+    obc: { type: Number, default: 0 },
+    ews: { type: Number, default: 0 },
+    sc: { type: Number, default: 0 },
+    st: { type: Number, default: 0 }
+  },
+  topperAverageSpeedSeconds: { type: Number, default: 35 },
+  duration: { type: Number, required: true, default: 60 }, // minutes
+  totalMarks: { type: Number, required: true, default: 200 },
+  positiveMarks: { type: Number, default: 2 },
+  negativeMarks: { type: Number, default: 0.50 },
+  sections: [testSectionSchema],
+  questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
+  
+  // IMMUTABLE TEST QUESTION SNAPSHOTS (With Bilingual EN/HI Support)
+  questionSnapshots: [{
+    questionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Question' },
+    questionText: String,
+    questionTextHi: String,
+    options: [{
+      id: String,
+      text: String,
+      textHi: String,
+      image: String
+    }],
+    correctAnswer: String,
+    explanation: String,
+    explanationHi: String,
+    subjectName: String,
+    difficulty: String,
+    positiveMarks: Number,
+    negativeMarks: Number
+  }],
+
+  language: { type: String, default: 'both' },
+  leaderboardEnabled: { type: Boolean, default: true },
+  solutionVisibility: { type: String, enum: ['immediately', 'after_test_end', 'never'], default: 'immediately' },
+  
+  // PAYWALL ACCESS CONTROL (Free Demo vs Examlyn Test Pass)
+  isFree: { type: Boolean, default: false },
+  requiresPass: { type: Boolean, default: true },
+  accessType: { 
+    type: String, 
+    enum: ['free', 'pass_required', 'premium'], 
+    default: 'pass_required' 
+  },
+  attemptsCount: { type: Number, default: 0 },
+
+  // LIVE ARENA REAL SCHEDULE & PRE-REGISTRATION
+  startAt: { type: Date, default: null },
+  endAt: { type: Date, default: null },
+  liveStartDate: { type: Date, default: null },
+  liveEndDate: { type: Date, default: null },
+  isLive: { type: Boolean, default: false },
+  registeredUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  registeredCandidatesCount: { type: Number, default: 0 },
+
+  status: { 
+    type: String, 
+    enum: ['draft', 'scheduled', 'published', 'live', 'completed', 'archived'], 
+    default: 'scheduled' 
+  },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+
+  // SECURE EXAM MODE & PROCTORING CONFIGURATION
+  securityMode: { 
+    type: String, 
+    enum: ['practice', 'standard', 'secure'], 
+    default: 'secure' 
+  },
+  securityConfig: {
+    requireFullscreen: { type: Boolean, default: true },
+    requireCamera: { type: Boolean, default: true },
+    requireAudio: { type: Boolean, default: true },
+    monitorFacePresence: { type: Boolean, default: true },
+    detectMultipleFaces: { type: Boolean, default: true },
+    detectVoice: { type: Boolean, default: true },
+    detectTabSwitch: { type: Boolean, default: true },
+    detectAppBackground: { type: Boolean, default: true },
+    preventScreenSleep: { type: Boolean, default: true },
+    maxWarnings: { type: Number, default: 5 },
+    autoSubmitOnMaxViolations: { type: Boolean, default: true }
+  }
+}, { timestamps: true });
+
+// High-speed compound indexes for query execution
+testSchema.index({ status: 1, type: 1, createdAt: -1 });
+testSchema.index({ examId: 1, status: 1, type: 1 });
+testSchema.index({ subjectId: 1, status: 1 });
+testSchema.index({ type: 1, status: 1 });
+
+export const Test = mongoose.model('Test', testSchema);

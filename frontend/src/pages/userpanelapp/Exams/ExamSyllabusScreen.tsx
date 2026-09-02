@@ -1,0 +1,409 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  ArrowLeft, 
+  BookOpen, 
+  CheckCircle2, 
+  Clock, 
+  Trophy, 
+  ShieldCheck, 
+  Zap, 
+  Building2, 
+  GraduationCap, 
+  FileText, 
+  HelpCircle, 
+  Play, 
+  Sparkles, 
+  Target, 
+  Award,
+  ChevronRight,
+  Flame,
+  Layers,
+  Check,
+  AlertCircle
+} from 'lucide-react';
+import { studentApi } from '../../../lib/api';
+import { useStore } from '../../../store/useStore';
+import { Card, Badge, Button } from '../../../components/ui';
+import { triggerHaptic } from '../../../lib/utils';
+import { downloadSyllabusPDF } from '../../../lib/pdfExport';
+import { Download } from 'lucide-react';
+
+// Comprehensive subject chapter bank for deep CBT blueprint
+const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters: { name: string; weightage: string; description: string }[] }> = {
+  'quantitative aptitude': {
+    highYieldTopics: ['Arithmetic (Profit & Loss, SI/CI)', 'Data Interpretation (DI)', 'Time & Work', 'Mensuration 2D/3D'],
+    chapters: [
+      { name: 'Number System & Simplification', weightage: '3-5 Qs', description: 'BODMAS, Unit Digit, Remainder Theorem, LCM & HCF, Divisibility Rules.' },
+      { name: 'Percentage, Ratio & Proportion', weightage: '4-6 Qs', description: 'Basic Fractions to Percent, Income-Expenditure, Partnerships, Mixtures & Alligation.' },
+      { name: 'Profit, Loss & Discount', weightage: '3-4 Qs', description: 'Marked Price, Successive Discounts, Dishonest Shopkeeper problems, True Profit calculation.' },
+      { name: 'Simple & Compound Interest', weightage: '2-3 Qs', description: 'Difference between CI and SI for 2 & 3 years, Installment questions, Compounded half-yearly.' },
+      { name: 'Time, Work & Pipes-Cisterns', weightage: '3-4 Qs', description: 'Efficiency based problems, Alternate days work, Leakage & Inlet/Outlet flow problems.' },
+      { name: 'Speed, Time & Distance (Trains & Boats)', weightage: '3-5 Qs', description: 'Relative Speed, Trains crossing poles/platforms, Upstream & Downstream river problems.' },
+      { name: 'Mensuration (2D & 3D)', weightage: '2-4 Qs', description: 'Area & Perimeter of Circle, Triangle, Cylinder, Cone, Sphere volume & surface area.' },
+      { name: 'Algebra, Geometry & Trigonometry', weightage: '4-6 Qs', description: 'Linear equations, Quadratic roots, Triangle similarity, Circle tangents, Heights & Distances.' },
+      { name: 'Data Interpretation (DI Charts)', weightage: '5 Qs', description: 'Bar Graphs, Pie Charts, Line Graphs, Tabular calculation-based sets.' }
+    ]
+  },
+  'general intelligence & reasoning': {
+    highYieldTopics: ['Syllogisms (Only a few)', 'Seating Arrangement (Circular & Linear)', 'Coding-Decoding', 'Blood Relations'],
+    chapters: [
+      { name: 'Analogy & Classification', weightage: '3-4 Qs', description: 'Semantic, Symbolic/Number, Figural analogy, Odd one out classification.' },
+      { name: 'Coding-Decoding & Letter Matrix', weightage: '3-5 Qs', description: 'Substitution coding, Shift cipher, Conditional coding, Number-letter mapping.' },
+      { name: 'Blood Relations & Direction Sense', weightage: '3-4 Qs', description: 'Coded relations, Family tree diagrams, Angle of turns, Shadow and shortest distance.' },
+      { name: 'Syllogisms & Logical Deductions', weightage: '2-4 Qs', description: 'Statements & Conclusions, Either-Or conditions, Possibility cases, Only-a-few type.' },
+      { name: 'Seating Arrangement & Floor Puzzles', weightage: '5-8 Qs', description: 'Linear facing North/South, Circular inward/outward facing, Box scheduling puzzles.' },
+      { name: 'Series & Missing Numbers', weightage: '3-4 Qs', description: 'Arithmetic progressions, Double difference series, Matrix box missing values.' },
+      { name: 'Venn Diagrams & Logical Sequencing', weightage: '2-3 Qs', description: 'Geometric shape intersections, Order and Ranking comparisons, Dictionary order.' },
+      { name: 'Non-Verbal & Image Orientation', weightage: '3-5 Qs', description: 'Mirror & Water images, Paper folding/cutting, Embedded figures, Pattern completion.' }
+    ]
+  },
+  'general awareness': {
+    highYieldTopics: ['Indian Constitution & Articles', 'Modern Indian History', 'General Science (Biology & Physics)', '12-Month Current Affairs'],
+    chapters: [
+      { name: 'Indian Polity & Constitution', weightage: '4-6 Qs', description: 'Fundamental Rights, DPSP, President powers, Parliament, Constitutional Amendments, Panchayati Raj.' },
+      { name: 'Indian History & National Movement', weightage: '3-5 Qs', description: 'Ancient Harappan sites, Maurya/Gupta dynasty, Mughal administration, 1857 Revolt & Freedom Struggle.' },
+      { name: 'Indian & World Geography', weightage: '3-4 Qs', description: 'River systems, Mountain passes, Soil & Monsoons, National Parks, Biosphere reserves.' },
+      { name: 'General Science (Physics, Chem, Bio)', weightage: '5-7 Qs', description: 'Human Physiology, Vitamins & Diseases, Chemical reactions, Optics, SI units, Thermodynamics.' },
+      { name: 'Indian Economy & Budget', weightage: '2-3 Qs', description: 'Monetary Policy, RBI Repo Rate, GST, Five Year Plans, Union Budget allocation, Census statistics.' },
+      { name: 'State Specific GK (Bihar / UP / National)', weightage: '5-10 Qs', description: 'State history, Rivers, Minerals, Government welfare schemes, District administration.' },
+      { name: 'Current Affairs & Static GK', weightage: '6-8 Qs', description: 'Awards & Honors, Sports Tournaments, Summits, Defense Exercises, Books & Authors.' }
+    ]
+  },
+  'language comprehension': {
+    highYieldTopics: ['Reading Comprehension (RC)', 'Cloze Test', 'मुहावरे एवं संधि (Hindi)', 'Error Spotting (English)'],
+    chapters: [
+      { name: 'Reading Comprehension (गद्यांश)', weightage: '5-7 Qs', description: 'Direct fact questions, Central theme/tone identification, Vocabulary in context.' },
+      { name: 'Error Spotting & Sentence Improvement', weightage: '4-6 Qs', description: 'Subject-verb agreement, Prepositions, Tense consistency, Modifier placement.' },
+      { name: 'Cloze Test & Fillers', weightage: '5 Qs', description: 'Contextual vocabulary blanks, Collocations, Phrasal verbs, Conjunctions.' },
+      { name: 'Idioms, Phrases & मुहावरे-लोकोक्तियाँ', weightage: '3-4 Qs', description: 'Standard Hindi & English idioms, Proverb meanings with practical examples.' },
+      { name: 'Sandhi, Samas & Vyakaran (Hindi)', weightage: '4-6 Qs', description: 'स्वर-व्यंजन संधि, तत्पुरुष/कर्मधारय समास, तद्भव-तत्सम, वर्तनी शुद्धि, पर्यायवाची/विलोम.' },
+      { name: 'Synonyms, Antonyms & One Word', weightage: '4-5 Qs', description: 'Root words, High-frequency government exam vocabulary words with antonyms.' }
+    ]
+  }
+};
+
+export const ExamSyllabusScreen: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { requireAuth } = useStore();
+
+  const [activeSubjectTab, setActiveSubjectTab] = useState<string>('all');
+
+  // Query single exam details from MongoDB
+  const { data: serverExam, isLoading } = useQuery({
+    queryKey: ['student-exam-syllabus', id],
+    queryFn: () => (id ? studentApi.getExamById(id) : null),
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto space-y-6 py-16 text-center animate-fade-in">
+        <div className="h-10 w-10 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto"></div>
+        <p className="text-xs font-bold text-slate-500">Loading comprehensive official exam syllabus and chapter blueprints...</p>
+      </div>
+    );
+  }
+
+  const exam = serverExam || {
+    id: id || 'exam_default',
+    title: 'Government Recruitment Examination',
+    conductingBody: 'National Recruitment Board',
+    duration: 60,
+    totalMarks: 200,
+    positiveMarks: 2,
+    negativeMarks: 0.50,
+    qualification: 'Graduate',
+    description: 'Comprehensive CBT syllabus and chapter-by-chapter weightage breakdown strictly adhering to official notification standards.',
+    subjectIds: [
+      { name: 'Quantitative Aptitude' },
+      { name: 'General Intelligence & Reasoning' },
+      { name: 'General Awareness' },
+      { name: 'Language Comprehension' }
+    ]
+  };
+
+  const subjectNames = (exam.subjectIds && exam.subjectIds.length > 0)
+    ? exam.subjectIds.map((s: any) => typeof s === 'object' && s?.name ? s.name : String(s)).filter(Boolean)
+    : ['Quantitative Aptitude', 'General Intelligence & Reasoning', 'General Awareness', 'Language Comprehension'];
+
+  const handleStart15Mocks = () => {
+    triggerHaptic('heavy');
+    requireAuth(() => {
+      navigate(`/user/tests?exam=${exam._id || exam.id}`);
+    });
+  };
+
+  const handleDownloadSyllabusPDF = () => {
+    triggerHaptic('medium');
+    const chaptersData = Object.keys(SUBJECT_CHAPTER_BANK).map(key => {
+      const bank = SUBJECT_CHAPTER_BANK[key];
+      const title = key === 'quantitative aptitude' ? 'Quantitative Aptitude (Mathematics)' :
+                    key === 'general intelligence & reasoning' ? 'General Intelligence & Reasoning' :
+                    key === 'general awareness' ? 'General Awareness & Current Affairs' : 'Language & Comprehension';
+      return {
+        subjectName: title,
+        topics: bank.chapters
+      };
+    });
+
+    downloadSyllabusPDF({
+      examName: exam.name || exam.title,
+      conductingBody: exam.conductingBody || 'National Recruitment Board',
+      durationMinutes: exam.duration || 60,
+      totalMarks: exam.totalMarks || 200,
+      positiveMarks: exam.positiveMarks || 2,
+      negativeMarks: exam.negativeMarks || 0.50,
+      sections: (exam.sections && exam.sections.length > 0) ? exam.sections.map((s: any) => ({
+        name: s.name,
+        questionsCount: s.questionsCount || 25,
+        marks: s.marks || 50
+      })) : [
+        { name: 'General Intelligence & Reasoning', questionsCount: 25, marks: 50 },
+        { name: 'General Awareness & Current Affairs', questionsCount: 25, marks: 50 },
+        { name: 'Quantitative Aptitude', questionsCount: 25, marks: 50 },
+        { name: 'Language Comprehension', questionsCount: 25, marks: 50 }
+      ],
+      chapters: chaptersData
+    });
+  };
+
+  return (
+    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 animate-fade-in pb-20">
+      
+      {/* ── BREADCRUMB & TOP HEADER ── */}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => navigate('/user/exams')}
+          className="touch-target h-10 w-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-50 transition-colors shadow-2xs"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              {exam.conductingBody || 'Official Board'}
+            </span>
+            <span className="text-xs text-slate-400 font-bold">• Official Notification Pattern</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">
+            {exam.name || exam.title} Syllabus & Blueprint
+          </h1>
+        </div>
+      </div>
+
+      {/* ── EXAM HERO BLUEPRINT CARD ── */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-brand-200 border border-white/15 text-xs font-black">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              100% Latest CBT Examination Pattern
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              {exam.name || exam.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {exam.description || 'Access complete subject-wise syllabus, chapter weightage, high-yield topics, and 15 full-length CBT mock tests for guaranteed exam qualification.'}
+            </p>
+          </div>
+
+          <div className="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-2.5">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleStart15Mocks}
+              className="bg-brand-500 hover:bg-brand-400 text-white font-black text-xs sm:text-sm py-3 px-5 shadow-xl shadow-brand-500/30 justify-center"
+              leftIcon={<Play className="h-4 w-4 fill-current" />}
+            >
+              Start 15 Mocks Series
+            </Button>
+            <Button
+              variant="outline"
+              size="md"
+              onClick={handleDownloadSyllabusPDF}
+              className="border-white/30 text-white hover:bg-white/15 text-xs font-bold justify-center bg-white/10 shadow-sm"
+              leftIcon={<Download className="h-4 w-4" />}
+            >
+              Download Syllabus PDF
+            </Button>
+          </div>
+        </div>
+
+        {/* Specs Pill Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-6 border-t border-white/10 font-mono">
+          <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
+            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Total Duration</span>
+            <span className="text-xl sm:text-2xl font-black text-white mt-1 block">{exam.duration || 60} Mins</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
+            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Total Marks</span>
+            <span className="text-xl sm:text-2xl font-black text-white mt-1 block">{exam.totalMarks || 200} Marks</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
+            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Marking Scheme</span>
+            <span className="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">+{exam.positiveMarks || 2} / -{exam.negativeMarks || 0.50}</span>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
+            <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Full Mocks Available</span>
+            <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">15 Papers</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── SUBJECT SELECTOR TABS ── */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-brand-600" />
+            Subject-Wise Official Syllabus & Chapter Breakdown
+          </h3>
+          <Badge variant="brand">{subjectNames.length} Sections</Badge>
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            onClick={() => {
+              triggerHaptic('light');
+              setActiveSubjectTab('all');
+            }}
+            className={`px-4 py-2 rounded-2xl text-xs font-black shrink-0 transition-all border ${
+              activeSubjectTab === 'all'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm border-transparent'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+            }`}
+          >
+            All Sections Combined
+          </button>
+
+          {subjectNames.map((sName: string) => {
+            const isSelected = activeSubjectTab.toLowerCase() === sName.toLowerCase();
+            return (
+              <button
+                key={sName}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setActiveSubjectTab(sName.toLowerCase());
+                }}
+                className={`px-4 py-2 rounded-2xl text-xs font-bold shrink-0 transition-all border ${
+                  isSelected
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20 font-black'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                }`}
+              >
+                {sName}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── CHAPTER CARDS & HIGH YIELD TOPICS ── */}
+      <div className="space-y-6">
+        {subjectNames.map((sName: string) => {
+          const sKey = sName.toLowerCase();
+          if (activeSubjectTab !== 'all' && activeSubjectTab !== sKey) return null;
+
+          const data = SUBJECT_CHAPTER_BANK[sKey] || {
+            highYieldTopics: ['Fundamental Principles', 'Previous Year Questions (PYQs)', 'Core Applications'],
+            chapters: [
+              { name: 'Core Concepts & Fundamentals', weightage: '8-10 Qs', description: 'Essential definitions, formulas, and primary question varieties.' },
+              { name: 'Advanced Application & Problem Solving', weightage: '10-12 Qs', description: 'Multi-concept problems, caselets, and speed tests.' },
+              { name: 'Previous Year Question Patterns', weightage: '5-8 Qs', description: 'Exam trends from the last 5 years of CBT examinations.' }
+            ]
+          };
+
+          return (
+            <Card key={sName} className="p-6 space-y-5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+              
+              {/* Subject Title & High Yield Tag */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-2xl bg-brand-500/10 text-brand-600 font-black flex items-center justify-center text-sm">
+                    {sName.charAt(0)}
+                  </div>
+                  <div>
+                    <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{sName}</h4>
+                    <p className="text-xs text-slate-500 font-medium">Standard Sectional Weightage: ~25-35 MCQs</p>
+                  </div>
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleStart15Mocks}
+                  className="text-xs font-bold self-start sm:self-auto"
+                  leftIcon={<Play className="h-3.5 w-3.5 fill-current" />}
+                >
+                  Practice Section
+                </Button>
+              </div>
+
+              {/* High Yield Topics Banner */}
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/5 to-transparent border border-amber-500/20 space-y-2">
+                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs font-black">
+                  <Flame className="h-4 w-4 fill-current text-amber-500" />
+                  Most Repeated & High-Yield CBT Topics
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {data.highYieldTopics.map((topic, i) => (
+                    <span key={i} className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-500/30 text-slate-800 dark:text-slate-200">
+                      ★ {topic}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Chapters Grid */}
+              <div className="space-y-3">
+                <h5 className="text-xs font-black uppercase tracking-wider text-slate-400">Detailed Chapter Blueprint</h5>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {data.chapters.map((ch, idx) => (
+                    <div key={idx} className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1.5 hover:border-brand-500/40 transition-colors">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-black text-xs text-slate-900 dark:text-white leading-snug">
+                          {idx + 1}. {ch.name}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-black font-mono shrink-0">
+                          {ch.weightage}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        {ch.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* ── BOTTOM CTA BAR ── */}
+      <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+        <div className="space-y-1 text-center sm:text-left">
+          <h3 className="text-lg font-black text-white">Ready to test your preparation against this syllabus?</h3>
+          <p className="text-xs text-slate-400">Launch full-length 100/150 question CBT mocks according to exact negative marking.</p>
+        </div>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={handleStart15Mocks}
+          className="bg-brand-500 hover:bg-brand-400 text-white font-black text-xs sm:text-sm py-3.5 px-6 shadow-lg shadow-brand-500/30 shrink-0 w-full sm:w-auto justify-center"
+          leftIcon={<Play className="h-4 w-4 fill-current" />}
+        >
+          Start 15 Mocks Series
+        </Button>
+      </div>
+
+    </div>
+  );
+};

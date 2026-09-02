@@ -1,0 +1,509 @@
+import React, { useState } from 'react';
+import { 
+  Target, 
+  Search, 
+  Sparkles, 
+  CheckCircle2, 
+  X, 
+  ShieldCheck, 
+  GraduationCap, 
+  BookOpen, 
+  Radio, 
+  Building2, 
+  ChevronRight,
+  Flame,
+  Award
+} from 'lucide-react';
+import { useStore } from '../../store/useStore';
+import { triggerHaptic } from '../../lib/utils';
+
+interface GoalSelectorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export interface GoalPreset {
+  id: string;
+  name: string;
+  category: string;
+  categoryTag: string;
+  state: string;
+  popular?: boolean;
+  totalMocks: string;
+  daysLeft?: number;
+  targetCutoff: number;
+}
+
+export const GOAL_PRESETS: GoalPreset[] = [
+  // ── 1. STATE POLICE ──
+  {
+    id: 'bihar_police_constable',
+    name: 'Bihar Police Constable (CSBC)',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Bihar',
+    popular: true,
+    totalMocks: '25 Mocks',
+    daysLeft: 45,
+    targetCutoff: 78,
+  },
+  {
+    id: 'bihar_si_bpssc',
+    name: 'Bihar Police SI Sub-Inspector (BPSSC)',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Bihar',
+    popular: true,
+    totalMocks: '20 Mocks',
+    daysLeft: 60,
+    targetCutoff: 82,
+  },
+  {
+    id: 'up_police_constable',
+    name: 'UP Police Constable 2026',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Uttar Pradesh',
+    popular: true,
+    totalMocks: '30 Mocks',
+    daysLeft: 38,
+    targetCutoff: 76,
+  },
+  {
+    id: 'up_police_si',
+    name: 'UP Police Sub Inspector (UPSI)',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Uttar Pradesh',
+    totalMocks: '18 Mocks',
+    daysLeft: 55,
+    targetCutoff: 80,
+  },
+  {
+    id: 'mp_police_constable',
+    name: 'MP Police Constable (ESB)',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Madhya Pradesh',
+    totalMocks: '15 Mocks',
+    daysLeft: 50,
+    targetCutoff: 74,
+  },
+  {
+    id: 'rajasthan_police_constable',
+    name: 'Rajasthan Police Constable',
+    category: 'State Police',
+    categoryTag: 'Police',
+    state: 'Rajasthan',
+    totalMocks: '16 Mocks',
+    daysLeft: 48,
+    targetCutoff: 75,
+  },
+
+  // ── 2. CENTRAL SSC ──
+  {
+    id: 'ssc_cgl_tier1',
+    name: 'SSC CGL (Tier-I & Tier-II)',
+    category: 'Staff Selection (SSC)',
+    categoryTag: 'SSC',
+    state: 'All India',
+    popular: true,
+    totalMocks: '40 Mocks',
+    daysLeft: 70,
+    targetCutoff: 142,
+  },
+  {
+    id: 'ssc_chsl_tier1',
+    name: 'SSC CHSL (10+2 Combined Level)',
+    category: 'Staff Selection (SSC)',
+    categoryTag: 'SSC',
+    state: 'All India',
+    popular: true,
+    totalMocks: '25 Mocks',
+    daysLeft: 65,
+    targetCutoff: 140,
+  },
+  {
+    id: 'ssc_gd_constable',
+    name: 'SSC GD Constable (CAPF, SSF, Assam Rifles)',
+    category: 'Staff Selection (SSC)',
+    categoryTag: 'SSC',
+    state: 'All India',
+    popular: true,
+    totalMocks: '30 Mocks',
+    daysLeft: 42,
+    targetCutoff: 125,
+  },
+  {
+    id: 'ssc_mts_havaldar',
+    name: 'SSC MTS & Havaldar',
+    category: 'Staff Selection (SSC)',
+    categoryTag: 'SSC',
+    state: 'All India',
+    totalMocks: '20 Mocks',
+    daysLeft: 80,
+    targetCutoff: 118,
+  },
+
+  // ── 3. RAILWAYS (RRB) ──
+  {
+    id: 'rrb_ntpc_cbt1',
+    name: 'Railway RRB NTPC (CBT-1 & CBT-2)',
+    category: 'Railways RRB',
+    categoryTag: 'Railway',
+    state: 'All India',
+    popular: true,
+    totalMocks: '35 Mocks',
+    daysLeft: 52,
+    targetCutoff: 77,
+  },
+  {
+    id: 'rrb_group_d',
+    name: 'Railway Group D (Level-1)',
+    category: 'Railways RRB',
+    categoryTag: 'Railway',
+    state: 'All India',
+    popular: true,
+    totalMocks: '28 Mocks',
+    daysLeft: 60,
+    targetCutoff: 72,
+  },
+  {
+    id: 'rrb_alp_technician',
+    name: 'RRB ALP & Technician',
+    category: 'Railways RRB',
+    categoryTag: 'Railway',
+    state: 'All India',
+    totalMocks: '22 Mocks',
+    daysLeft: 40,
+    targetCutoff: 70,
+  },
+
+  // ── 4. BANKING & INSURANCE ──
+  {
+    id: 'sbi_clerk_prelims',
+    name: 'SBI Clerk (Junior Associates)',
+    category: 'Banking & Insurance',
+    categoryTag: 'Banking',
+    state: 'All India',
+    popular: true,
+    totalMocks: '30 Mocks',
+    daysLeft: 30,
+    targetCutoff: 74,
+  },
+  {
+    id: 'sbi_po_prelims',
+    name: 'SBI Probationary Officer (PO)',
+    category: 'Banking & Insurance',
+    categoryTag: 'Banking',
+    state: 'All India',
+    popular: true,
+    totalMocks: '25 Mocks',
+    daysLeft: 45,
+    targetCutoff: 65,
+  },
+  {
+    id: 'ibps_po_prelims',
+    name: 'IBPS PO Prelims & Mains',
+    category: 'Banking & Insurance',
+    categoryTag: 'Banking',
+    state: 'All India',
+    totalMocks: '25 Mocks',
+    daysLeft: 50,
+    targetCutoff: 62,
+  },
+  {
+    id: 'ibps_clerk_prelims',
+    name: 'IBPS Clerk Prelims',
+    category: 'Banking & Insurance',
+    categoryTag: 'Banking',
+    state: 'All India',
+    totalMocks: '20 Mocks',
+    daysLeft: 35,
+    targetCutoff: 76,
+  },
+
+  // ── 5. STATE PSC & CIVIL SERVICES ──
+  {
+    id: 'bpsc_cce_prelims',
+    name: 'BPSC Integrated CCE Prelims (71st/72nd)',
+    category: 'State PSC',
+    categoryTag: 'PSC',
+    state: 'Bihar',
+    popular: true,
+    totalMocks: '20 Mocks',
+    daysLeft: 85,
+    targetCutoff: 95,
+  },
+  {
+    id: 'uppsc_pcs_prelims',
+    name: 'UPPSC Combined State Services (PCS)',
+    category: 'State PSC',
+    categoryTag: 'PSC',
+    state: 'Uttar Pradesh',
+    popular: true,
+    totalMocks: '22 Mocks',
+    daysLeft: 75,
+    targetCutoff: 98,
+  },
+  {
+    id: 'mppsc_state_services',
+    name: 'MPPSC State Service Prelims',
+    category: 'State PSC',
+    categoryTag: 'PSC',
+    state: 'Madhya Pradesh',
+    totalMocks: '18 Mocks',
+    daysLeft: 90,
+    targetCutoff: 84,
+  },
+
+  // ── 6. COLLEGE DEGREES & SEMESTER ──
+  {
+    id: 'btech_cse_semester',
+    name: 'B.Tech Computer Science & Engineering',
+    category: 'College Degrees',
+    categoryTag: 'College',
+    state: 'All India',
+    totalMocks: '15 Mocks',
+    targetCutoff: 75,
+  },
+  {
+    id: 'bca_semester_exam',
+    name: 'BCA (Bachelor of Computer Applications)',
+    category: 'College Degrees',
+    categoryTag: 'College',
+    state: 'All India',
+    totalMocks: '12 Mocks',
+    targetCutoff: 70,
+  },
+  {
+    id: 'bsc_semester_exam',
+    name: 'B.Sc (Physics, Chemistry, Math / Bio)',
+    category: 'College Degrees',
+    categoryTag: 'College',
+    state: 'All India',
+    totalMocks: '14 Mocks',
+    targetCutoff: 72,
+  },
+
+  // ── 7. SCHOOL BOARDS ──
+  {
+    id: 'cbse_class_10',
+    name: 'CBSE Class 10th Board Exam',
+    category: 'School Boards',
+    categoryTag: 'Board',
+    state: 'All India',
+    totalMocks: '16 Mocks',
+    targetCutoff: 85,
+  },
+  {
+    id: 'cbse_class_12',
+    name: 'CBSE Class 12th Board Exam (Science/Commerce/Arts)',
+    category: 'School Boards',
+    categoryTag: 'Board',
+    state: 'All India',
+    totalMocks: '20 Mocks',
+    targetCutoff: 85,
+  },
+  {
+    id: 'bihar_board_12th_bseb',
+    name: 'Bihar Board Class 12th (BSEB Inter)',
+    category: 'School Boards',
+    categoryTag: 'Board',
+    state: 'Bihar',
+    popular: true,
+    totalMocks: '15 Mocks',
+    targetCutoff: 80,
+  },
+  {
+    id: 'up_board_12th',
+    name: 'UP Board Class 12th (UPMSP Intermediate)',
+    category: 'School Boards',
+    categoryTag: 'Board',
+    state: 'Uttar Pradesh',
+    totalMocks: '15 Mocks',
+    targetCutoff: 78,
+  }
+];
+
+export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, onClose }) => {
+  const { targetGoal, setTargetGoal, user, setUser } = useStore();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+
+  if (!isOpen) return null;
+
+  const categories = [
+    'All',
+    'State Police',
+    'Staff Selection (SSC)',
+    'Railways RRB',
+    'Banking & Insurance',
+    'State PSC',
+    'College Degrees',
+    'School Boards'
+  ];
+
+  const filteredGoals = GOAL_PRESETS.filter((goal) => {
+    const matchesSearch = 
+      goal.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      goal.state.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      goal.category.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    const matchesCategory = activeCategory === 'All' || goal.category === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const handleSelectGoal = (goal: GoalPreset | null) => {
+    triggerHaptic('medium');
+    if (!goal) {
+      // Universal mode
+      setTargetGoal('all', 'All Govt & Academic Exams', 'All India');
+    } else {
+      setTargetGoal(goal.id, goal.name, goal.state);
+      setUser({ selectedState: goal.state, targetExams: [goal.name] });
+    }
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in">
+      <div className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        
+        {/* Modal Header */}
+        <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-slate-50 to-brand-50/30 dark:from-slate-850 dark:to-brand-950/20">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 text-xs font-bold">
+              <Target className="w-3.5 h-3.5" /> 1-Click Goal Personalization Engine
+            </div>
+            <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+              Select Your Target Examination Goal
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Examlyn will dynamically adapt your mock tests, live arena, syllabus checklist, and study notes.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Search Bar & Universal Mode Button */}
+        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Bihar Police, SSC CGL, RRB NTPC, UP Police, CBSE..."
+                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+            <button
+              onClick={() => handleSelectGoal(null)}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all border shrink-0 cursor-pointer ${
+                targetGoal.examId === 'all'
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-md'
+                  : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              All Exams
+            </button>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setActiveCategory(cat);
+                }}
+                className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  activeCategory === cat
+                    ? 'bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/30'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Goals Grid */}
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {filteredGoals.map((goal) => {
+              const isSelected = targetGoal.examId === goal.id;
+              return (
+                <div
+                  key={goal.id}
+                  onClick={() => handleSelectGoal(goal)}
+                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 group ${
+                    isSelected
+                      ? 'bg-brand-50 dark:bg-brand-950/40 border-brand-500 ring-2 ring-brand-500/30 shadow-md'
+                      : 'bg-white dark:bg-slate-850 border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700 hover:shadow-md'
+                  }`}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        {goal.categoryTag} • {goal.state}
+                      </span>
+                      {goal.popular && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                          <Flame className="w-3 h-3 fill-amber-400" /> Hot
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                      {goal.name}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                      {goal.totalMocks}
+                    </span>
+                    <div className="flex items-center gap-1 font-bold text-brand-600 dark:text-brand-400">
+                      {isSelected ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Active Goal</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Set as Goal</span>
+                          <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between text-xs text-slate-500">
+          <span>Current Goal: <strong className="text-slate-900 dark:text-white">{targetGoal.examName}</strong></span>
+          <button
+            onClick={onClose}
+            className="px-4 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition-colors cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};

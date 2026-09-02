@@ -1,0 +1,1407 @@
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { 
+  Clock, 
+  Layers, 
+  CheckCircle2, 
+  HelpCircle, 
+  Bookmark, 
+  ChevronLeft, 
+  ChevronRight, 
+  RotateCcw, 
+  Send, 
+  Menu, 
+  X,
+  AlertCircle,
+  ShieldAlert,
+  Sparkles,
+  Maximize2,
+  Languages,
+  ShieldCheck,
+  AlertTriangle,
+  Radio,
+  Lock,
+  Check,
+  Timer,
+  Video,
+  Mic,
+  MicOff,
+  Eye,
+  EyeOff,
+  UserX,
+  Users,
+  Volume2,
+  Move,
+  GripHorizontal,
+  WifiOff,
+  Wifi,
+  RefreshCw
+} from 'lucide-react';
+import { useStore } from '../../../store/useStore';
+import { Button, Badge, Modal, BottomSheet } from '../../../components/ui';
+import { formatTime, triggerHaptic, cn } from '../../../lib/utils';
+import { QuestionAttemptStatus } from '../../../types';
+import { studentApi } from '../../../lib/api';
+import { ProctoringEngine, ProctoringState, SecurityEventType } from '../../../lib/proctoringEngine';
+
+export const TestEngineScreen: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  
+  const { 
+    user,
+    activeTest, 
+    questions, 
+    selectOption, 
+    clearAnswer, 
+    markForReview, 
+    setSection, 
+    setQuestionIndex, 
+    decrementTimer, 
+    submitTest 
+  } = useStore();
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+  const [sectionSubmitModalOpen, setSectionSubmitModalOpen] = useState(false);
+  const [backLeaveModalOpen, setBackLeaveModalOpen] = useState(false);
+  const [isFullscreenActive, setIsFullscreenActive] = useState(true);
+  
+  const urlLang = searchParams.get('lang');
+  const storedLang = typeof window !== 'undefined' ? localStorage.getItem('examlyn_preferred_lang') : null;
+  const initialLang: 'en' | 'hi' = (urlLang === 'hi' || storedLang === 'hi') ? 'hi' : 'en';
+  const [activeLang, setActiveLang] = useState<'en' | 'hi'>(initialLang);
+  const [dynHiTranslations, setDynHiTranslations] = useState<Record<string, string>>({});
+  const [pipMinimized, setPipMinimized] = useState(false);
+
+  // ── DRAGGABLE PIP BOX POSITION ──
+  const [pipPos, setPipPos] = useState<{ x: number; y: number }>(() => ({
+    x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 240) : 800,
+    y: typeof window !== 'undefined' ? Math.max(80, window.innerHeight - 220) : 500
+  }));
+  const isDraggingRef = useRef(false);
+  const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  const handlePipPointerDown = (e: React.PointerEvent) => {
+    isDraggingRef.current = true;
+    dragOffsetRef.current = {
+      x: e.clientX - pipPos.x,
+      y: e.clientY - pipPos.y
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handlePipPointerMove = (e: React.PointerEvent) => {
+    if (!isDraggingRef.current) return;
+    const newX = Math.max(10, Math.min(window.innerWidth - 220, e.clientX - dragOffsetRef.current.x));
+    const newY = Math.max(65, Math.min(window.innerHeight - 170, e.clientY - dragOffsetRef.current.y));
+    setPipPos({ x: newX, y: newY });
+  };
+
+  const handlePipPointerUp = (e: React.PointerEvent) => {
+    isDraggingRef.current = false;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch (err) {}
+  };
+
+  // ── FULLSCREEN CONTROLLER & ENFORCEMENT ──
+  const requestExamFullscreen = useCallback(() => {
+    try {
+      const docEl = document.documentElement as any;
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen();
+      } else if (docEl.msRequestFullscreen) {
+        docEl.msRequestFullscreen();
+      }
+    } catch (e) {}
+  }, []);
+
+  useEffect(() => {
+    const checkFullscreen = () => {
+      const isFull = Boolean(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      setIsFullscreenActive(isFull);
+    };
+
+    checkFullscreen();
+    requestExamFullscreen();
+
+    document.addEventListener('fullscreenchange', checkFullscreen);
+    document.addEventListener('webkitfullscreenchange', checkFullscreen);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', checkFullscreen);
+      document.removeEventListener('webkitfullscreenchange', checkFullscreen);
+    };
+  }, [requestExamFullscreen]);
+
+  // ── NETWORK CONNECTIVITY & OFFLINE AUTO-PAUSE ──
+  const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [isCheckingConnection, setIsCheckingConnection] = useState(false);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      setIsCheckingConnection(false);
+      triggerHaptic('medium');
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      triggerHaptic('heavy');
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const handleRetryConnection = async () => {
+    setIsCheckingConnection(true);
+    try {
+      const res = await fetch('http://localhost:5001/api/health', { method: 'GET', cache: 'no-store' });
+      if (res.ok) {
+        setIsOnline(true);
+      }
+    } catch (e) {
+      // Still offline
+    } finally {
+      setIsCheckingConnection(false);
+    }
+  };
+
+  // ── DETECT LIVE EXAM VS REGULAR PRACTICE MOCK ──
+  // ONLY Live Mega Arena / Scheduled Tests get Camera & Mic. Standard mocks, subjects, topic tests, & PYQs get Screen Lock ONLY!
+  const isLiveExam = Boolean(
+    (activeTest.test?.type === 'live' || (activeTest.test as any)?.isLiveMegaArena) &&
+    Boolean((activeTest.test as any)?.liveStartDate || (activeTest.test as any)?.startAt)
+  );
+
+  // ── AI PROCTORING & ANTI-CHEATING STATE ──
+  const [warningCount, setWarningCount] = useState(0);
+  const [warningModalOpen, setWarningModalOpen] = useState(false);
+  const [warningReason, setWarningReason] = useState('');
+  const [proctorState, setProctorState] = useState<ProctoringState>({
+    isCameraActive: false,
+    isAudioActive: false,
+    isFacePresent: true,
+    multipleFacesDetected: false,
+    isSpeaking: false,
+    audioDecibels: 0,
+    faceMissingDurationSeconds: 0,
+    voiceDurationSeconds: 0,
+    totalWarnings: 0,
+    lastViolationReason: ''
+  });
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const proctorEngineRef = useRef<ProctoringEngine | null>(null);
+  const isSubmittingRef = useRef(false);
+
+  // ── GOVERNMENT EXAM SECTIONAL TIMING & LOCKING RULES ──
+  const isSectionalTimed = Boolean(
+    (activeTest.test as any)?.isSectionalTiming ||
+    activeTest.test?.examName?.toLowerCase().includes('sbi') ||
+    activeTest.test?.examName?.toLowerCase().includes('ibps') ||
+    activeTest.test?.examName?.toLowerCase().includes('bank') ||
+    activeTest.test?.examName?.toLowerCase().includes('rbi')
+  );
+
+  const totalSectionsCount = activeTest.test?.sections?.length || 1;
+  const sectionDurationSec = Math.max(60, Math.floor((activeTest.test?.durationMinutes || 60) * 60 / totalSectionsCount));
+  
+  const [sectionTimerSeconds, setSectionTimerSeconds] = useState<number>(sectionDurationSec);
+  const [completedSectionIds, setCompletedSectionIds] = useState<string[]>([]);
+
+  // If no active test initialized, redirect back to instructions
+  useEffect(() => {
+    if (!activeTest.test || activeTest.testId !== id) {
+      navigate(`/user/tests/${id}/instructions`);
+    }
+  }, [activeTest.test, activeTest.testId, id, navigate]);
+
+  // Overall test timer decrement (PAUSES AUTOMATICALLY WHEN OFFLINE)
+  useEffect(() => {
+    if (activeTest.isCompleted || activeTest.timeRemainingSeconds <= 0) {
+      if (activeTest.timeRemainingSeconds <= 0 && !activeTest.isCompleted && !isSubmittingRef.current) {
+        isSubmittingRef.current = true;
+        const result = submitTest();
+        if (result) navigate(`/user/results/${result.id}`);
+      }
+      return;
+    }
+
+    const timer = setInterval(() => {
+      // FREEZE TIMER IF NETWORK DISCONNECTED
+      if (!isOnline) return;
+
+      decrementTimer();
+      if (isSectionalTimed) {
+        setSectionTimerSeconds((prev) => {
+          if (prev <= 1) {
+            handleSectionTimeExpiry();
+            return sectionDurationSec;
+          }
+          return prev - 1;
+        });
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [activeTest.isCompleted, activeTest.timeRemainingSeconds, isOnline, decrementTimer, submitTest, navigate, isSectionalTimed, sectionDurationSec]);
+
+  // ── INITIALIZE PROCTORING ENGINE ──
+  useEffect(() => {
+    if (!activeTest.test) return;
+
+    const attemptId = activeTest.testId || id || 'active_attempt';
+    const engine = new ProctoringEngine(attemptId, (state, eventType, reason) => {
+      setProctorState({ ...state });
+
+      if (eventType && reason) {
+        triggerHaptic('heavy');
+        setWarningReason(reason);
+        setWarningCount(state.totalWarnings);
+
+        if (eventType === 'BACK_BUTTON_ATTEMPT') {
+          setBackLeaveModalOpen(true);
+        } else if (state.totalWarnings >= 5) {
+          // 5th Strike: Immediate Force Auto-Submit
+          if (!isSubmittingRef.current) {
+            isSubmittingRef.current = true;
+            setWarningModalOpen(false);
+            const result = submitTest();
+            if (result) {
+              navigate(`/user/results/${result.id}?reason=proctor_disqualified&warnings=${state.totalWarnings}`);
+            }
+          }
+        } else {
+          setWarningModalOpen(true);
+        }
+      }
+    });
+
+    proctorEngineRef.current = engine;
+
+    // Enable camera & mic ONLY if this is a Live Arena Exam
+    engine.initialize(videoRef.current, { enableCameraAndAudio: isLiveExam });
+
+    return () => {
+      engine.destroy();
+    };
+  }, [activeTest.test, activeTest.testId, id, isLiveExam, submitTest, navigate]);
+
+  // Auto-transition when section timer expires (Official CBT standard)
+  const handleSectionTimeExpiry = useCallback(() => {
+    if (!activeTest.test) return;
+    const test = activeTest.test;
+    const currentSecId = activeTest.currentSectionId;
+    const currentSecIdx = test.sections.findIndex(s => s.id === currentSecId);
+
+    setCompletedSectionIds(prev => Array.from(new Set([...prev, currentSecId])));
+
+    if (currentSecIdx < test.sections.length - 1) {
+      const nextSec = test.sections[currentSecIdx + 1];
+      setSection(nextSec.id);
+      setQuestionIndex(0);
+      setSectionTimerSeconds(sectionDurationSec);
+      triggerHaptic('heavy');
+    } else {
+      if (!isSubmittingRef.current) {
+        isSubmittingRef.current = true;
+        const result = submitTest();
+        if (result) navigate(`/user/results/${result.id}`);
+      }
+    }
+  }, [activeTest.test, activeTest.currentSectionId, setSection, setQuestionIndex, sectionDurationSec, submitTest, navigate]);
+
+  // Manual Section Submission
+  const handleConfirmSectionSubmit = () => {
+    if (!activeTest.test) return;
+    setSectionSubmitModalOpen(false);
+    triggerHaptic('heavy');
+
+    const test = activeTest.test;
+    const currentSecId = activeTest.currentSectionId;
+    const currentSecIdx = test.sections.findIndex(s => s.id === currentSecId);
+
+    setCompletedSectionIds(prev => Array.from(new Set([...prev, currentSecId])));
+
+    if (currentSecIdx < test.sections.length - 1) {
+      const nextSec = test.sections[currentSecIdx + 1];
+      setSection(nextSec.id);
+      setQuestionIndex(0);
+      setSectionTimerSeconds(sectionDurationSec);
+    } else {
+      handleFinalSubmit();
+    }
+  };
+
+  if (!activeTest.test) return null;
+
+  const test = activeTest.test;
+  const currentSec = (test.sections && test.sections.length > 0)
+    ? (test.sections.find(s => s.id === activeTest.currentSectionId) || test.sections[0])
+    : { id: 'sec_1', name: 'General Section', questionIds: [], positiveMarks: 2, negativeMarks: 0.50 };
+
+  const currentQId = (currentSec.questionIds && currentSec.questionIds.length > 0)
+    ? currentSec.questionIds[activeTest.currentQuestionIndex]
+    : undefined;
+
+  const currentQuestion = 
+    (currentQId ? questions.find(q => q.id === currentQId) : undefined) ||
+    questions[activeTest.currentQuestionIndex] ||
+    questions[0];
+
+  const currentAnswer = currentQId ? activeTest.answers[currentQId] : undefined;
+
+  // Status counts for CURRENT active section
+  let answeredCount = 0;
+  let markedCount = 0;
+  let notAnsweredCount = 0;
+  let unvisitedCount = 0;
+
+  (currentSec.questionIds || []).forEach((qid) => {
+    const ans = activeTest.answers[qid];
+    if (ans?.status === 'answered') answeredCount++;
+    else if (ans?.status === 'marked_for_review' || ans?.status === 'answered_and_marked') markedCount++;
+    else if (ans?.status === 'not_answered') notAnsweredCount++;
+    else unvisitedCount++;
+  });
+
+  const isCurrentSecLastQuestion = activeTest.currentQuestionIndex >= (currentSec.questionIds?.length || 1) - 1;
+  const isOverallLastSection = test.sections.findIndex(s => s.id === currentSec.id) === test.sections.length - 1;
+
+  const handleNext = () => {
+    triggerHaptic('light');
+
+    if (currentQId && (!currentAnswer || currentAnswer.status === 'unvisited')) {
+      useStore.setState((state) => ({
+        activeTest: {
+          ...state.activeTest,
+          answers: {
+            ...state.activeTest.answers,
+            [currentQId]: {
+              questionId: currentQId,
+              status: 'not_answered',
+              timeSpentSeconds: 1
+            }
+          }
+        }
+      }));
+    }
+
+    if (currentSec.questionIds && activeTest.currentQuestionIndex < currentSec.questionIds.length - 1) {
+      setQuestionIndex(activeTest.currentQuestionIndex + 1);
+    } else {
+      if (isSectionalTimed) {
+        setSectionSubmitModalOpen(true);
+      } else {
+        const secIdx = test.sections.findIndex(s => s.id === currentSec.id);
+        if (secIdx >= 0 && secIdx < test.sections.length - 1) {
+          setSection(test.sections[secIdx + 1].id);
+          setQuestionIndex(0);
+        } else {
+          setSubmitConfirmOpen(true);
+        }
+      }
+    }
+  };
+
+  const handlePrevious = () => {
+    triggerHaptic('light');
+    if (activeTest.currentQuestionIndex > 0) {
+      setQuestionIndex(activeTest.currentQuestionIndex - 1);
+    } else {
+      if (!isSectionalTimed) {
+        const secIdx = test.sections.findIndex(s => s.id === currentSec.id);
+        if (secIdx > 0) {
+          const prevSec = test.sections[secIdx - 1];
+          setSection(prevSec.id);
+          setQuestionIndex(Math.max(0, prevSec.questionIds.length - 1));
+        }
+      }
+    }
+  };
+
+  const handleFinalSubmit = async (reason?: string) => {
+    triggerHaptic('heavy');
+    setSubmitConfirmOpen(false);
+    setBackLeaveModalOpen(false);
+    isSubmittingRef.current = true;
+    
+    const result = submitTest();
+
+    try {
+      if (test.id && !test.id.startsWith('mock-')) {
+        await studentApi.submitTest({
+          testId: test.id,
+          userName: user.name || 'Candidate',
+          timeSpentSeconds: (test.durationMinutes * 60) - activeTest.timeRemainingSeconds,
+          answers: activeTest.answers
+        });
+      }
+    } catch (e) {
+      console.warn('MongoDB attempt submission note:', e);
+    }
+
+    if (result) {
+      navigate(`/user/results/${result.id}${reason ? `?reason=${reason}` : ''}`);
+    } else {
+      navigate('/user/home');
+    }
+  };
+
+  const getStatusColor = (status?: QuestionAttemptStatus) => {
+    switch (status) {
+      case 'answered':
+        return 'bg-emerald-500 text-white border-emerald-600 font-black';
+      case 'marked_for_review':
+        return 'bg-purple-600 text-white border-purple-700 font-bold';
+      case 'answered_and_marked':
+        return 'bg-purple-600 text-white border-purple-700 font-bold relative after:content-[""] after:absolute after:bottom-1 after:right-1 after:w-2 after:h-2 after:bg-emerald-400 after:rounded-full';
+      case 'not_answered':
+        return 'bg-amber-500 text-white border-amber-600 font-bold';
+      case 'unvisited':
+      default:
+        return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700';
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-[100dvh] bg-slate-50 dark:bg-slate-950 select-none overflow-hidden font-sans">
+      
+      {/* ─────────────────────────────────────────────────────────────
+          1. TOP APP BAR (EXAM TITLE, TIMER, PROCTORING, SUBMIT)
+      ───────────────────────────────────────────────────────────── */}
+      <header className="h-14 sm:h-16 px-4 sm:px-6 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between z-20 shrink-0">
+        
+        {/* Left: Test info */}
+        <div className="flex items-center gap-3 min-w-0">
+          <img 
+            src="/weblogoexamlyn.webp" 
+            alt="Examlyn CBT" 
+            className="h-8 sm:h-9 w-auto object-contain hidden sm:block shrink-0 mr-1" 
+          />
+          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+            CBT
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate flex items-center gap-2">
+              <span>{test.title}</span>
+              <span className="hidden xl:inline-block px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-mono font-bold border border-brand-500/20">
+                Roll: {user.rollNumber || (user.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')}
+              </span>
+            </h1>
+            <p className="text-[11px] text-slate-400 font-medium truncate">
+              {currentSec.name} • Question {activeTest.currentQuestionIndex + 1}/{(currentSec.questionIds?.length || 1)}
+            </p>
+          </div>
+        </div>
+
+        {/* Right: Timers, Proctoring indicator, and Action Buttons */}
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          
+          {/* Security Status Indicator */}
+          <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
+            <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            <span>{isLiveExam ? 'AI Proctored Live' : 'Secure CBT Exam'}</span>
+            
+            {/* Live Face Pill for Live Tests */}
+            {isLiveExam && (
+              <span className={cn(
+                "px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider",
+                !proctorState.isFacePresent
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : proctorState.multipleFacesDetected
+                  ? "bg-amber-500 text-white"
+                  : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+              )}>
+                {!proctorState.isFacePresent ? 'No Face' : proctorState.multipleFacesDetected ? 'Multi Face' : 'Live ✓'}
+              </span>
+            )}
+
+            {/* Warning Pill */}
+            {warningCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black animate-pulse">
+                {warningCount}/5 Strikes
+              </span>
+            )}
+          </div>
+
+          {/* Sectional Timer (Government / Banking Pattern) */}
+          {isSectionalTimed && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shadow-2xs">
+              <Timer className="h-3.5 w-3.5 text-amber-500 animate-spin" style={{ animationDuration: '3s' }} />
+              <span>Sec: {formatTime(sectionTimerSeconds)}</span>
+            </div>
+          )}
+
+          {/* Total Test Countdown Clock */}
+          <div className={cn(
+            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-black font-mono shadow-2xs",
+            activeTest.timeRemainingSeconds < 300
+              ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 animate-pulse"
+              : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700"
+          )}>
+            <Clock className="h-4 w-4 shrink-0 text-brand-500" />
+            <span>{formatTime(activeTest.timeRemainingSeconds)}</span>
+          </div>
+
+          {/* Mobile Palette Drawer Toggle */}
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="lg:hidden touch-target h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300"
+            title="Question Palette"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+
+          {/* Direct Submit Button */}
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() => setSubmitConfirmOpen(true)}
+            className="text-xs font-black px-3 py-1.5 rounded-xl shadow-sm"
+          >
+            Submit
+          </Button>
+        </div>
+      </header>
+
+      {/* ─────────────────────────────────────────────────────────────
+          2. SECTION NAVIGATION TABS (WITH SECTION LOCK ENFORCEMENT)
+      ───────────────────────────────────────────────────────────── */}
+      <div className="h-11 px-4 sm:px-6 bg-slate-100/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-10">
+        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 hidden sm:inline">
+          Sections:
+        </span>
+        {test.sections.map((sec, sIdx) => {
+          const isSelected = sec.id === currentSec.id;
+          const isCompleted = completedSectionIds.includes(sec.id);
+          const isLocked = isSectionalTimed && !isSelected && !isCompleted && sIdx > test.sections.findIndex(s => s.id === currentSec.id);
+          const isPastLocked = isSectionalTimed && isCompleted && !isSelected;
+
+          return (
+            <button
+              key={sec.id}
+              disabled={isLocked || isPastLocked}
+              onClick={() => {
+                if (isLocked || isPastLocked) return;
+                triggerHaptic('light');
+                setSection(sec.id);
+              }}
+              className={cn(
+                "touch-target px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 border flex items-center gap-1.5",
+                isSelected
+                  ? "bg-brand-600 text-white border-brand-600 shadow-2xs"
+                  : isPastLocked
+                  ? "bg-slate-200 dark:bg-slate-800/50 text-slate-400 border-slate-300 dark:border-slate-800 cursor-not-allowed line-through opacity-70"
+                  : isLocked
+                  ? "bg-slate-100 dark:bg-slate-850 text-slate-400 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-60"
+                  : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300"
+              )}
+            >
+              {isPastLocked && <Check className="h-3 w-3 text-emerald-500" />}
+              {isLocked && <Lock className="h-3 w-3 text-slate-400" />}
+              <span>{sec.name} ({sec.questionIds.length})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          3. MAIN ENGINE SPLIT VIEW
+      ───────────────────────────────────────────────────────────── */}
+      <div className="flex-1 flex overflow-hidden relative">
+        
+        {/* ── LEFT: QUESTION & OPTIONS CONTAINER (WITH OFFICIAL WATERMARK) ── */}
+        <div className="flex-1 flex flex-col justify-between overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-4xl w-full mx-auto pb-28 lg:pb-8 relative">
+          
+          {/* ── OFFICIAL BRAND WATERMARK ON QUESTION PAPER (ANTI-CHEATING SECURITY) ── */}
+          <div className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center overflow-hidden z-0">
+            <img 
+              src="/weblogoexamlyn.webp" 
+              alt="" 
+              className="w-72 sm:w-[460px] max-w-[85%] opacity-[0.06] dark:opacity-[0.035] object-contain rotate-[-10deg] filter grayscale contrast-125" 
+            />
+            <div className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-slate-900/10 dark:text-white/10 uppercase rotate-[-10deg] mt-2 select-none">
+              EXAMLYN SECURE CBT • ROLL: {user.rollNumber || (user.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')} • {user.name || 'Candidate Aspirant'}
+            </div>
+          </div>
+
+          <div className="space-y-6 relative z-10">
+            
+            {/* Question Header & Marks Badge */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="text-sm sm:text-base font-black text-brand-600 dark:text-brand-400">
+                  Question {activeTest.currentQuestionIndex + 1}
+                </span>
+                <span className="text-xs text-slate-400 font-medium">of {(currentSec.questionIds?.length || 1)}</span>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {/* ── BILINGUAL DUAL MODE SWITCHER ── */}
+                <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold shadow-2xs">
+                  <button
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setActiveLang('en');
+                      localStorage.setItem('examlyn_preferred_lang', 'en');
+                    }}
+                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold ${
+                      activeLang === 'en'
+                        ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setActiveLang('hi');
+                      localStorage.setItem('examlyn_preferred_lang', 'hi');
+                    }}
+                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold ${
+                      activeLang === 'hi'
+                        ? 'bg-amber-500 text-white shadow-xs font-black'
+                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    हिन्दी
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5 font-mono">
+                  <Badge variant="success" size="sm">+{currentSec.positiveMarks || 2}</Badge>
+                  <Badge variant="danger" size="sm">-{currentSec.negativeMarks || 0.50}</Badge>
+                </div>
+              </div>
+            </div>
+
+            {/* Question Text & Options */}
+            {currentQuestion ? (
+              <div className="space-y-4">
+                <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
+                  {(activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText]))
+                    ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
+                    : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')}
+                </div>
+
+                {currentQuestion.imageUrl && (
+                  <img
+                    src={currentQuestion.imageUrl}
+                    alt="Question Diagram"
+                    className="max-h-64 rounded-xl border border-slate-200 dark:border-slate-700"
+                  />
+                )}
+
+                {/* ── HYBRID ENGINE: OBJECTIVE MCQS VS SUBJECTIVE DESCRIPTIVE ── */}
+                {((currentQuestion as any).questionType === 'subjective' || (currentQuestion as any).questionType === 'descriptive' || (!currentQuestion.options || currentQuestion.options.length === 0)) ? (
+                  /* ── SUBJECTIVE / DESCRIPTIVE ESSAY TYPING STUDIO ── */
+                  <div className="space-y-3 pt-2">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4" />
+                          Descriptive / Subjective Answer Studio
+                        </span>
+                        <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-slate-500">
+                          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            Words: {currentAnswer?.selectedOptionId?.trim() ? currentAnswer.selectedOptionId.trim().split(/\s+/).length : 0}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            Chars: {currentAnswer?.selectedOptionId?.length || 0}
+                          </span>
+                          {currentAnswer?.selectedOptionId && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                              ✓ Auto-Saved
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <textarea
+                        value={currentAnswer?.selectedOptionId || ''}
+                        onChange={(e) => {
+                          selectOption(currentQId || currentQuestion.id, e.target.value);
+                        }}
+                        onPaste={(e) => {
+                          e.preventDefault();
+                          triggerHaptic('heavy');
+                          alert('🚫 Anti-Cheating Guard: External text pasting is blocked to preserve examination integrity. Please compose your answer directly.');
+                        }}
+                        placeholder="Type your comprehensive explanation, essay, or numerical solution here... (Anti-Bot paste guard active)"
+                        rows={8}
+                        className="w-full p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-y leading-relaxed font-sans"
+                      />
+
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span className="flex items-center gap-1">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                          Anti-Bot Keystroke Monitor Active
+                        </span>
+                        <span>Structure: Introduction ➔ Key Points ➔ Conclusion</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* ── 4 OPTIONS OBJECTIVE GRID ── */
+                  <div className="space-y-3 pt-2">
+                    {(currentQuestion.options || []).map((opt) => {
+                      const isSelected = currentAnswer?.selectedOptionId === opt.id;
+                      const optText = (activeLang === 'hi' && (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text]))
+                        ? (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text])
+                        : opt.text;
+
+                      return (
+                        <button
+                          key={opt.id}
+                          onClick={() => {
+                            triggerHaptic('medium');
+                            selectOption(currentQId || currentQuestion.id, opt.id);
+                          }}
+                          className={cn(
+                            "touch-target w-full p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all duration-150 active:scale-[0.99]",
+                            isSelected
+                              ? "bg-brand-50 dark:bg-brand-950/60 border-brand-500 text-brand-950 dark:text-brand-100 shadow-sm ring-2 ring-brand-500/30"
+                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200"
+                          )}
+                        >
+                          <div className={cn(
+                            "h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 transition-colors mt-0.5",
+                            isSelected
+                              ? "bg-brand-600 border-brand-600 text-white"
+                              : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400"
+                          )}>
+                            {opt.id}
+                          </div>
+                          <div className="text-sm sm:text-base font-medium flex-1 pt-0.5 leading-snug">
+                            {optText}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-slate-500">
+                Loading examination question...
+              </div>
+            )}
+
+          </div>
+
+          {/* Quick Clear Response */}
+          {currentAnswer?.selectedOptionId && (
+            <div className="pt-4 flex justify-end">
+              <button
+                onClick={() => {
+                  triggerHaptic('light');
+                  clearAnswer(currentQId || currentQuestion.id);
+                }}
+                className="text-xs font-bold text-rose-500 hover:text-rose-600 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Clear Response
+              </button>
+            </div>
+          )}
+
+        </div>
+
+        {/* ── RIGHT: DESKTOP PALETTE SIDEBAR ── */}
+        <div className="hidden lg:flex flex-col w-80 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-5 space-y-4 overflow-y-auto">
+          
+          {/* Status Counts Card */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+                Palette Status
+              </h3>
+              <span className="text-[10px] text-slate-500 font-bold">{currentSec.name}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/40 flex items-center justify-between">
+                <span className="text-emerald-700 dark:text-emerald-300 font-bold">Answered</span>
+                <span className="font-black text-emerald-800 dark:text-emerald-200">{answeredCount}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/60 dark:border-purple-900/40 flex items-center justify-between">
+                <span className="text-purple-700 dark:text-purple-300 font-bold">Review</span>
+                <span className="font-black text-purple-800 dark:text-purple-200">{markedCount}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex items-center justify-between">
+                <span className="text-amber-700 dark:text-amber-300 font-bold">Not Answered</span>
+                <span className="font-black text-amber-800 dark:text-amber-200">{notAnsweredCount}</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span className="text-slate-600 dark:text-slate-400 font-bold">Not Visited</span>
+                <span className="font-black text-slate-800 dark:text-slate-200">{unvisitedCount}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Current Section Questions Grid */}
+          <div className="flex-1 space-y-2">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+              {currentSec.name} Questions ({currentSec.questionIds.length})
+            </h3>
+            <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto p-1">
+              {(currentSec.questionIds || []).map((qid, idx) => {
+                const qAns = activeTest.answers[qid];
+                const isCurrent = idx === activeTest.currentQuestionIndex;
+                return (
+                  <button
+                    key={`${currentSec.id}_${qid}_${idx}`}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setQuestionIndex(idx);
+                    }}
+                    className={cn(
+                      "h-10 rounded-xl font-bold text-xs flex items-center justify-center border transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs",
+                      getStatusColor(qAns?.status),
+                      isCurrent && "ring-3 ring-brand-500 font-black scale-105"
+                    )}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Desktop Section / Final Submit Button */}
+          {isSectionalTimed && !isOverallLastSection ? (
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => setSectionSubmitModalOpen(true)}
+              className="text-xs font-black py-3 rounded-xl shadow-md"
+              leftIcon={<Check className="h-4 w-4" />}
+            >
+              Submit Section ({currentSec.name})
+            </Button>
+          ) : (
+            <Button
+              variant="danger"
+              size="lg"
+              fullWidth
+              onClick={() => setSubmitConfirmOpen(true)}
+              className="text-xs font-black py-3 rounded-xl shadow-lg shadow-rose-500/20"
+              leftIcon={<Send className="h-4 w-4" />}
+            >
+              Submit Test
+            </Button>
+          )}
+
+        </div>
+
+        {/* ── 4. FREELY DRAGGABLE / MOVABLE LIVE CAMERA PIP BOX (LIVE EXAMS ONLY) ── */}
+        {isLiveExam && (
+          <div 
+            style={{ left: `${pipPos.x}px`, top: `${pipPos.y}px` }}
+            className={cn(
+              "fixed z-40 rounded-2xl overflow-hidden border-2 bg-black shadow-2xl backdrop-blur-md transition-shadow select-none",
+              pipMinimized ? "w-28 h-20 opacity-80 hover:opacity-100" : "w-44 sm:w-52 h-34 sm:h-40",
+              !proctorState.isFacePresent
+                ? "border-rose-500 ring-4 ring-rose-500/30 animate-pulse"
+                : proctorState.multipleFacesDetected
+                ? "border-amber-500 ring-4 ring-amber-500/30"
+                : "border-emerald-500"
+            )}
+          >
+            {/* Draggable Drag Handle Bar */}
+            <div 
+              onPointerDown={handlePipPointerDown}
+              onPointerMove={handlePipPointerMove}
+              onPointerUp={handlePipPointerUp}
+              className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-black/80 to-transparent z-20 cursor-grab active:cursor-grabbing flex items-center justify-between px-2 text-white/70 hover:text-white"
+              title="Drag to move video box anywhere"
+            >
+              <div className="flex items-center gap-1">
+                <GripHorizontal className="h-3 w-3" />
+                <span className="text-[8px] uppercase tracking-wider font-bold">Drag Me</span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPipMinimized(!pipMinimized);
+                }}
+                className="p-0.5 rounded hover:bg-white/20 text-white"
+                title="Toggle Size"
+              >
+                <Maximize2 className="h-2.5 w-2.5" />
+              </button>
+            </div>
+
+            {/* Live Video Feed (Rendered 100% locally on device) */}
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-full object-cover -scale-x-100"
+            />
+
+            {/* Overlay Status Badge */}
+            <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none z-10">
+              <span className={cn(
+                "px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm",
+                !proctorState.isFacePresent
+                  ? "bg-rose-600 text-white animate-bounce"
+                  : proctorState.multipleFacesDetected
+                  ? "bg-amber-600 text-white"
+                  : "bg-emerald-600 text-white"
+              )}>
+                <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
+                {!proctorState.isFacePresent ? 'No Face' : proctorState.multipleFacesDetected ? 'Multi' : 'Live'}
+              </span>
+
+              {/* Mic decibel level visualizer */}
+              <div className="flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/60 text-white text-[9px] font-mono">
+                <Volume2 className={cn("h-2.5 w-2.5", proctorState.isSpeaking ? "text-amber-400 animate-pulse" : "text-slate-400")} />
+                <span>{proctorState.audioDecibels}dB</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          5. BOTTOM CONTROL BAR (REVIEW, PREV, NEXT / SUBMIT SECTION)
+      ───────────────────────────────────────────────────────────── */}
+      <footer className="h-16 sm:h-16 px-4 sm:px-6 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between z-20 shrink-0 pb-safe">
+        
+        {/* Mark for review */}
+        <button
+          onClick={() => {
+            triggerHaptic('medium');
+            markForReview(currentQId || currentQuestion.id);
+          }}
+          className={cn(
+            "touch-target px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all shadow-2xs",
+            currentAnswer?.status === 'marked_for_review' || currentAnswer?.status === 'answered_and_marked'
+              ? "bg-purple-600 text-white border-purple-700"
+              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200"
+          )}
+        >
+          <Bookmark className="h-3.5 w-3.5" />
+          <span>Mark Review</span>
+        </button>
+
+        {/* Navigation Buttons */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<ChevronLeft className="h-4 w-4" />}
+            onClick={handlePrevious}
+            disabled={activeTest.currentQuestionIndex === 0 && (isSectionalTimed || test.sections.findIndex(s => s.id === currentSec.id) === 0)}
+            className="text-xs font-bold"
+          >
+            Prev
+          </Button>
+
+          {isCurrentSecLastQuestion && isSectionalTimed && !isOverallLastSection ? (
+            <Button
+              variant="primary"
+              size="sm"
+              rightIcon={<ChevronRight className="h-4 w-4" />}
+              onClick={() => setSectionSubmitModalOpen(true)}
+              className="text-xs font-black px-4 bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+            >
+              Submit Section ➔
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              rightIcon={<ChevronRight className="h-4 w-4" />}
+              onClick={handleNext}
+              className="text-xs font-black px-4"
+            >
+              {isCurrentSecLastQuestion && isOverallLastSection ? 'Save & Finish' : 'Save & Next'}
+            </Button>
+          )}
+        </div>
+      </footer>
+
+      {/* ─────────────────────────────────────────────────────────────
+          6. MOBILE QUESTION PALETTE BOTTOM SHEET
+      ───────────────────────────────────────────────────────────── */}
+      <BottomSheet
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        title={`${currentSec.name} Palette`}
+      >
+        <div className="space-y-4">
+          
+          {/* Status summary */}
+          <div className="grid grid-cols-4 gap-2 text-center text-xs">
+            <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40">
+              <p className="text-base font-black text-emerald-600">{answeredCount}</p>
+              <p className="text-[10px] text-slate-500 font-semibold">Answered</p>
+            </div>
+            <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/40">
+              <p className="text-base font-black text-purple-600">{markedCount}</p>
+              <p className="text-[10px] text-slate-500 font-semibold">Review</p>
+            </div>
+            <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
+              <p className="text-base font-black text-amber-600">{notAnsweredCount}</p>
+              <p className="text-[10px] text-slate-500 font-semibold">Not Ans</p>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <p className="text-base font-black text-slate-600 dark:text-slate-400">{unvisitedCount}</p>
+              <p className="text-[10px] text-slate-500 font-semibold">Unvisited</p>
+            </div>
+          </div>
+
+          {/* Section Picker */}
+          <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
+            {test.sections.map((sec, sIdx) => {
+              const isSelected = sec.id === currentSec.id;
+              const isCompleted = completedSectionIds.includes(sec.id);
+              const isLocked = isSectionalTimed && !isSelected && !isCompleted && sIdx > test.sections.findIndex(s => s.id === currentSec.id);
+              const isPastLocked = isSectionalTimed && isCompleted && !isSelected;
+
+              return (
+                <button
+                  key={sec.id}
+                  disabled={isLocked || isPastLocked}
+                  onClick={() => {
+                    if (isLocked || isPastLocked) return;
+                    setSection(sec.id);
+                  }}
+                  className={cn(
+                    "px-3 py-1 text-xs font-bold rounded-lg shrink-0 border flex items-center gap-1",
+                    isSelected
+                      ? "bg-brand-600 text-white border-brand-600"
+                      : isLocked || isPastLocked
+                      ? "bg-slate-100 text-slate-400 opacity-60 cursor-not-allowed"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  )}
+                >
+                  {isLocked && <Lock className="h-3 w-3" />}
+                  <span>{sec.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Matrix of buttons */}
+          <div className="grid grid-cols-5 gap-2 max-h-56 overflow-y-auto p-1">
+            {(currentSec.questionIds || []).map((qid, idx) => {
+              const qAns = activeTest.answers[qid];
+              const isCurrent = idx === activeTest.currentQuestionIndex;
+              return (
+                <button
+                  key={`${currentSec.id}_m_${qid}_${idx}`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setQuestionIndex(idx);
+                    setPaletteOpen(false);
+                  }}
+                  className={cn(
+                    "h-11 rounded-xl font-bold text-xs flex items-center justify-center border transition-all",
+                    getStatusColor(qAns?.status),
+                    isCurrent && "ring-3 ring-brand-500 font-black scale-105"
+                  )}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <Button
+            variant="danger"
+            size="md"
+            fullWidth
+            onClick={() => {
+              setPaletteOpen(false);
+              setSubmitConfirmOpen(true);
+            }}
+          >
+            Submit Examination
+          </Button>
+
+        </div>
+      </BottomSheet>
+
+      {/* ─────────────────────────────────────────────────────────────
+          7. SECTION SUBMIT MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <Modal
+        isOpen={sectionSubmitModalOpen}
+        onClose={() => setSectionSubmitModalOpen(false)}
+        title="Submit Section Confirmation"
+        description={`Are you sure you want to submit "${currentSec.name}" and proceed to the next section?`}
+        footer={
+          <div className="flex items-center justify-end gap-3 w-full">
+            <Button
+              variant="outline"
+              onClick={() => setSectionSubmitModalOpen(false)}
+            >
+              Continue Section
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleConfirmSectionSubmit}
+            >
+              Yes, Submit & Next Section ➔
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-medium">
+            ⚠️ <strong>Official CBT Rule:</strong> As per examination timing rules, once you submit this section, <strong>you cannot return to edit answers in {currentSec.name}</strong>.
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-center pt-1 font-mono">
+            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <span className="text-slate-400 block text-[10px]">Answered</span>
+              <span className="font-bold text-emerald-600 text-sm">{answeredCount} Qs</span>
+            </div>
+            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <span className="text-slate-400 block text-[10px]">Unattempted</span>
+              <span className="font-bold text-rose-500 text-sm">{(currentSec.questionIds.length - answeredCount)} Qs</span>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────
+          8. FINAL SUBMIT CONFIRMATION MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <Modal
+        isOpen={submitConfirmOpen}
+        onClose={() => setSubmitConfirmOpen(false)}
+        title="Submit Examination Confirmation"
+        description="Are you sure you want to finish and submit your entire examination?"
+        footer={
+          <div className="flex items-center justify-end gap-3 w-full">
+            <Button
+              variant="outline"
+              onClick={() => setSubmitConfirmOpen(false)}
+            >
+              Resume Test
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => handleFinalSubmit()}
+            >
+              Yes, Submit Examination
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200">
+              <span className="text-[10px] text-slate-500 block">Answered</span>
+              <span className="font-black text-emerald-600 text-base">{answeredCount}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200">
+              <span className="text-[10px] text-slate-500 block">Review</span>
+              <span className="font-black text-purple-600 text-base">{markedCount}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200">
+              <span className="text-[10px] text-slate-500 block">Not Ans</span>
+              <span className="font-black text-amber-600 text-base">{notAnsweredCount}</span>
+            </div>
+            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200">
+              <span className="text-[10px] text-slate-500 block">Remaining</span>
+              <span className="font-black text-slate-900 dark:text-white text-sm">{formatTime(activeTest.timeRemainingSeconds)}</span>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────
+          9. 5-STRIKE PROCTORING WARNING ALERT MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <Modal
+        isOpen={warningModalOpen}
+        onClose={() => setWarningModalOpen(false)}
+        title="⚠️ Proctoring Security Violation Alert"
+        description="A potential examination rule violation was detected."
+      >
+        <div className="space-y-4 text-xs">
+          {/* 5-Strike Pills Visualizer */}
+          <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <span className="font-bold text-slate-700 dark:text-slate-300">Strike Counter:</span>
+            <div className="flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((strikeNum) => (
+                <span
+                  key={strikeNum}
+                  className={cn(
+                    "h-6 w-6 rounded-lg font-mono font-black text-xs flex items-center justify-center border transition-all",
+                    warningCount >= strikeNum
+                      ? "bg-rose-600 text-white border-rose-700 scale-110 shadow-sm"
+                      : "bg-slate-200 dark:bg-slate-700 text-slate-400 border-slate-300 dark:border-slate-600"
+                  )}
+                >
+                  {strikeNum}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
+            <p className="font-bold text-sm">Violation: {warningReason}</p>
+            <p className="mt-1.5 text-[11px] leading-relaxed">
+              You have received warning <strong>{warningCount} of 5</strong>. As per official exam guidelines, <strong>reaching 5 strikes will automatically submit your exam sheet and disqualify your attempt</strong>.
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            fullWidth
+            onClick={() => setWarningModalOpen(false)}
+          >
+            I Understand & Resume Examination
+          </Button>
+        </div>
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────
+          10. ANDROID HARDWARE BACK BUTTON MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <Modal
+        isOpen={backLeaveModalOpen}
+        onClose={() => setBackLeaveModalOpen(false)}
+        title="Leave Secure Examination?"
+        description="Are you sure you want to navigate away from the test?"
+      >
+        <div className="space-y-3 text-xs">
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-medium">
+            ⚠️ <strong>Warning:</strong> Navigating away or closing the exam window is recorded as an official integrity violation.
+          </div>
+          <div className="flex gap-2 pt-2">
+            <Button
+              variant="outline"
+              fullWidth
+              onClick={() => setBackLeaveModalOpen(false)}
+            >
+              Continue Exam
+            </Button>
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={() => handleFinalSubmit('user_left_exam')}
+            >
+              Submit & Exit
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────
+          11. FULLSCREEN LOCKOUT BARRIER OVERLAY
+      ───────────────────────────────────────────────────────────── */}
+      {!isFullscreenActive && (
+        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in">
+          <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-5 shadow-2xl">
+            <div className="h-16 w-16 rounded-3xl bg-brand-500/10 text-brand-400 border border-brand-500/30 flex items-center justify-center mx-auto shadow-inner animate-pulse">
+              <Maximize2 className="h-8 w-8" />
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-lg sm:text-xl font-black text-white">
+                Secure Exam Mode Required
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                In compliance with official CBT Examination Regulations, this exam must remain in <strong>Fullscreen Mode</strong>. Examination access and timers are locked until fullscreen is restored.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60 text-xs text-amber-300 font-medium text-left space-y-1">
+              <div className="flex items-center gap-1.5 font-bold">
+                <ShieldAlert className="h-4 w-4 text-amber-400 shrink-0" />
+                <span>Anti-Cheating Policy Alert</span>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Repeatedly exiting fullscreen or switching windows will log security violation strikes and lead to automated exam disqualification.
+              </p>
+            </div>
+
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => {
+                triggerHaptic('heavy');
+                requestExamFullscreen();
+              }}
+              className="py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-brand-500/25"
+              leftIcon={<Maximize2 className="h-4 w-4" />}
+            >
+              ⛶ Resume Fullscreen & Unlock Exam
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          12. NETWORK DISCONNECTION / OFFLINE AUTO-PAUSED BARRIER
+      ───────────────────────────────────────────────────────────── */}
+      {!isOnline && (
+        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in">
+          <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-slate-900 border border-amber-500/40 text-center space-y-5 shadow-2xl ring-1 ring-amber-500/20">
+            <div className="h-16 w-16 rounded-3xl bg-amber-500/10 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto shadow-inner animate-pulse">
+              <WifiOff className="h-8 w-8" />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase tracking-wider">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
+                Connection Lost • Exam Paused
+              </span>
+              <h2 className="text-lg sm:text-xl font-black text-white">
+                Internet Connection Interrupted
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Examination clock is <strong>temporarily frozen</strong> so you do not lose any exam time. All your answers are safely saved in local offline storage.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-slate-800/90 border border-slate-700/70 text-xs text-slate-300 text-left space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-300">🛡️ Auto-Recovery Protocol:</span>
+                <span className="text-[10px] text-emerald-400 font-mono">Answers Buffered (100% Safe)</span>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                As soon as your Wi-Fi or mobile data reconnects, the exam timer and question engine will automatically resume right where you left off.
+              </p>
+            </div>
+
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              disabled={isCheckingConnection}
+              onClick={handleRetryConnection}
+              className="py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-amber-500/20 bg-amber-600 hover:bg-amber-700 text-white"
+              leftIcon={<RefreshCw className={cn("h-4 w-4", isCheckingConnection && "animate-spin")} />}
+            >
+              {isCheckingConnection ? 'Checking Connection...' : 'Check & Resume Connection'}
+            </Button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

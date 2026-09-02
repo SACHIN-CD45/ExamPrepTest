@@ -1,0 +1,296 @@
+import axios from 'axios';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Attach JWT Token to every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('prepmaster_admin_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle unauthorized responses
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('prepmaster_admin_token');
+      localStorage.removeItem('prepmaster_admin_user');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+// ── API SERVICE REPOSITORIES ──
+
+export const authApi = {
+  login: (data: { email: string; password?: string }) => 
+    api.post('/auth/login', data).then(r => r.data),
+  setupSuperAdmin: (data: { name: string; email: string; password?: string }) => 
+    api.post('/auth/setup-superadmin', data).then(r => r.data),
+  getMe: () => 
+    api.get('/auth/me').then(r => r.data),
+};
+
+export const dashboardApi = {
+  getStats: () => 
+    api.get('/admin/dashboard/stats').then(r => r.data),
+};
+
+export const categoriesApi = {
+  getAll: () => 
+    api.get('/admin/categories').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/categories', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/categories/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/categories/${id}`).then(r => r.data),
+};
+
+export const statesApi = {
+  getAll: () => 
+    api.get('/admin/states').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/states', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/states/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/states/${id}`).then(r => r.data),
+};
+
+export const qualificationsApi = {
+  getAll: () => 
+    api.get('/admin/qualifications').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/qualifications', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/qualifications/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/qualifications/${id}`).then(r => r.data),
+};
+
+export const subjectsApi = {
+  getAll: () => 
+    api.get('/admin/subjects').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/subjects', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/subjects/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/subjects/${id}`).then(r => r.data),
+};
+
+export const examsApi = {
+  getAll: (params?: any) => 
+    api.get('/admin/exams', { params }).then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/exams', data).then(r => r.data),
+  provision15Mocks: (examId: string) => 
+    api.post(`/admin/exams/${examId}/provision-15-mocks`).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/exams/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/exams/${id}`).then(r => r.data),
+};
+
+export const questionsApi = {
+  getPaginated: (params?: any) => 
+    api.get('/admin/questions', { params }).then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/questions', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/questions/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/questions/${id}`).then(r => r.data),
+  importBulk: (data: { questions: any[]; fileName?: string }) => 
+    api.post('/admin/questions/import', data).then(r => r.data),
+};
+
+export const testsApi = {
+  getAll: (params?: any) => 
+    api.get('/admin/tests', { params }).then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/tests', data).then(r => r.data),
+  createWithQuestions: (data: any) => 
+    api.post('/admin/tests/with-questions', data).then(r => r.data),
+  autoGeneratePaper: (data: any) => 
+    api.post('/admin/tests/auto-generate-paper', data).then(r => r.data),
+  provisionTopicPractice: (data: any) => 
+    api.post('/admin/tests/provision-topic-practice', data).then(r => r.data),
+  toggleAccess: (id: string) =>
+    api.patch(`/admin/tests/${id}/toggle-access`).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/tests/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/tests/${id}`).then(r => r.data),
+};
+
+export const aiPaperApi = {
+  generate: (data: { examName: string; subjectName?: string; topic?: string; totalQuestions?: number; difficulty?: string; type?: string }) =>
+    api.post('/admin/ai-paper/generate', data).then(r => r.data),
+  publish: (data: any) =>
+    api.post('/admin/ai-paper/publish', data).then(r => r.data),
+};
+
+export const dailyAutoPilotApi = {
+  getStatus: () => 
+    api.get('/daily/auto-pilot/status').then(r => r.data),
+  rotate: () => 
+    api.post('/daily/auto-pilot/rotate').then(r => r.data),
+};
+
+export const liveTestsApi = {
+  getAll: () => 
+    api.get('/admin/live-tests').then(r => r.data),
+  start: (id: string) => 
+    api.post(`/admin/live-tests/${id}/start`).then(r => r.data),
+  pause: (id: string) => 
+    api.post(`/admin/live-tests/${id}/pause`).then(r => r.data),
+  extend: (id: string, minutes: number) => 
+    api.post(`/admin/live-tests/${id}/extend`, { minutes }).then(r => r.data),
+  broadcast: (id: string, message: string) => 
+    api.post(`/admin/live-tests/${id}/broadcast`, { message }).then(r => r.data),
+  end: (id: string) => 
+    api.post(`/admin/live-tests/${id}/end`).then(r => r.data),
+};
+
+export const notesApi = {
+  getAll: () => 
+    api.get('/admin/notes').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/notes', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/notes/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/notes/${id}`).then(r => r.data),
+};
+
+export const supportApi = {
+  getAll: (params?: any) => 
+    api.get('/tickets', { params }).then(r => r.data),
+  reply: (id: string, message: string) => 
+    api.post(`/tickets/${id}/reply`, { message }).then(r => r.data),
+  updateStatus: (id: string, status: string) => 
+    api.patch(`/tickets/${id}/status`, { status }).then(r => r.data),
+};
+
+export const blogsApi = {
+  getAll: (params?: any) => 
+    api.get('/blogs/admin/all', { params }).then(r => r.data.data || r.data || []),
+  getById: (slug: string) => 
+    api.get(`/blogs/${slug}`).then(r => r.data.data || r.data),
+  create: (data: any) => 
+    api.post('/blogs', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.put(`/blogs/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/blogs/${id}`).then(r => r.data),
+};
+
+export const usersApi = {
+  getAll: (params?: any) => 
+    api.get('/admin/users', { params }).then(r => r.data),
+  updateStatus: (id: string, status: string) => 
+    api.patch(`/admin/users/${id}/status`, { status }).then(r => r.data),
+  updateRole: (id: string, role: string) => 
+    api.patch(`/admin/users/${id}/role`, { role }).then(r => r.data),
+};
+
+export const resultsApi = {
+  getAll: (params?: any) => 
+    api.get('/admin/results', { params }).then(r => r.data),
+};
+
+export const notificationsApi = {
+  getAll: () => 
+    api.get('/admin/notifications').then(r => r.data),
+  send: (data: any) => 
+    api.post('/admin/notifications', data).then(r => r.data),
+};
+
+export const auditLogsApi = {
+  getPaginated: (params?: any) => 
+    api.get('/admin/audit-logs', { params }).then(r => r.data),
+};
+
+export const bannersApi = {
+  getAll: () => 
+    api.get('/admin/banners').then(r => r.data),
+  create: (data: any) => 
+    api.post('/admin/banners', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/admin/banners/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/admin/banners/${id}`).then(r => r.data),
+};
+
+export const currentAffairsApi = {
+  getAll: (params?: any) => 
+    api.get('/daily/current-affairs', { params }).then(r => r.data.currentAffairs || []),
+  create: (data: any) => 
+    api.post('/daily/current-affairs', data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/daily/current-affairs/${id}`).then(r => r.data),
+  aiGenerateCapsule: (data: { topic?: string; category?: string }) => 
+    api.post('/daily/ai-generate-capsule', data).then(r => r.data),
+  aiGenerateQuiz: (data: { title?: string; category?: string }) => 
+    api.post('/daily/ai-generate-quiz', data).then(r => r.data),
+};
+
+export const plansApi = {
+  getAll: () => 
+    api.get('/plans/admin/all').then(r => r.data),
+  create: (data: any) => 
+    api.post('/plans', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/plans/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/plans/${id}`).then(r => r.data),
+};
+
+export const couponsApi = {
+  getAll: () => 
+    api.get('/coupons').then(r => r.data),
+  create: (data: any) => 
+    api.post('/coupons', data).then(r => r.data),
+  update: (id: string, data: any) => 
+    api.patch(`/coupons/${id}`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/coupons/${id}`).then(r => r.data),
+};
+
+export const ticketsApi = {
+  getAll: (params?: any) => 
+    api.get('/tickets', { params }).then(r => r.data),
+  resolve: (id: string, data: any) => 
+    api.patch(`/tickets/${id}/resolve`, data).then(r => r.data),
+};
+
+export const proctoringApi = {
+  getFlaggedAttempts: () => 
+    api.get('/proctoring/flagged-attempts').then(r => r.data),
+  disqualify: (data: { attemptId: string; reason?: string }) => 
+    api.post('/proctoring/disqualify', data).then(r => r.data),
+};
+
+export const feedbackAdminApi = {
+  getAll: (params?: { status?: string; search?: string }) => 
+    api.get('/feedbacks/admin', { params }).then(r => r.data),
+  updateStatus: (id: string, data: { status?: string; isFeatured?: boolean }) => 
+    api.patch(`/feedbacks/admin/${id}/status`, data).then(r => r.data),
+  delete: (id: string) => 
+    api.delete(`/feedbacks/admin/${id}`).then(r => r.data),
+};

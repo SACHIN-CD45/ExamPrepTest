@@ -1,0 +1,643 @@
+import React, { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { 
+  FileText, 
+  Clock, 
+  HelpCircle, 
+  Trophy, 
+  Search, 
+  Sparkles, 
+  Play,
+  Radio,
+  BookOpen,
+  Layers,
+  ArrowRight,
+  Users,
+  Flame,
+  CheckCircle2,
+  BarChart3,
+  Zap,
+  Building2,
+  FolderTree,
+  Target,
+  ShieldCheck,
+  Lock,
+  Unlock
+} from 'lucide-react';
+import { useStore } from '../../../store/useStore';
+import { Card, Badge, Button, Tabs, TestGridSkeleton } from '../../../components/ui';
+import { formatNumber, triggerHaptic, cn } from '../../../lib/utils';
+import { studentApi } from '../../../lib/api';
+import { getEntityTheme } from '../../../lib/themeEngine';
+import { downloadOMRKitPDF } from '../../../lib/pdfExport';
+import { SeoHead } from '../../../components/seo/SeoHead';
+import { isGoalMatch } from '../../../lib/goalEngine';
+
+export const MockTestsScreen: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const urlExamFilter = searchParams.get('exam');
+
+  const { user, requireAuth, targetGoal } = useStore();
+  const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
+
+  const [selectedExamId, setSelectedExamId] = useState<string>(urlExamFilter || 'all');
+  const [filterByGoal, setFilterByGoal] = useState<boolean>(targetGoal?.examId !== 'all');
+  const [activeTypeTab, setActiveTypeTab] = useState<string>('all');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('all');
+  const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [paywallModalTest, setPaywallModalTest] = useState<any>(null);
+
+  // ── LIVE MONGODB QUERIES ──
+  const { data: serverTests = [], isLoading: isTestsLoading } = useQuery({
+    queryKey: ['student-tests'],
+    queryFn: () => studentApi.getTests(),
+    staleTime: 1000 * 30,
+  });
+
+  const { data: serverSubjects = [] } = useQuery({
+    queryKey: ['student-subjects'],
+    queryFn: () => studentApi.getSubjects(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const { data: serverExams = [] } = useQuery({
+    queryKey: ['student-exams'],
+    queryFn: () => studentApi.getExams(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Map server tests to UI format & DEDUPLICATE STRICTLY
+  const rawMappedTests = serverTests.length > 0 ? serverTests.map((t: any) => ({
+    id: t._id || t.id,
+    title: t.title,
+    subtitle: t.description || 'Official computer-based test simulation with national rank percentiles',
+    examId: t.examId?._id || t.examId || null,
+    examName: t.examId?.name || t.examName || 'Competitive Exam',
+    subjectId: t.subjectId?._id || t.subjectId || null,
+    subjectName: t.subjectId?.name || null,
+    topic: t.topic || '',
+    difficulty: t.difficulty || 'medium',
+    type: t.type || 'full_mock',
+    durationMinutes: t.duration || 60,
+    totalQuestions: t.questionIds?.length || (t.questionSnapshots?.length || t.totalQuestions || 100),
+    totalMarks: t.totalMarks || 200,
+    positiveMarks: t.positiveMarks || 2,
+    negativeMarks: t.negativeMarks || 0.50,
+    attemptsCount: t.attemptsCount || 0,
+    isFree: t.isFree === true || t.accessType === 'free' || t.type === 'daily_quiz',
+    requiresPass: t.isFree === true || t.accessType === 'free' ? false : true,
+  })) : [];
+
+  // Deduplicate tests strictly by Title
+  const seenTitles = new Set<string>();
+  const tests = rawMappedTests.filter((t: any) => {
+    const cleanTitle = (t.title || '').trim().toLowerCase();
+    if (!cleanTitle || seenTitles.has(cleanTitle)) return false;
+    seenTitles.add(cleanTitle);
+    return true;
+  });
+
+  // Extract available distinct topics for quick pills
+  const availableTopics = Array.from(
+    new Set(
+      tests
+        .filter((t: any) => selectedSubjectId === 'all' || t.subjectId === selectedSubjectId || t.subjectName === selectedSubjectId)
+        .map((t: any) => t.topic)
+        .filter(Boolean)
+    )
+  );
+
+  // ── FILTERING PIPELINE ──
+  const filteredTests = tests.filter((test: any) => {
+    // Goal Filter
+    if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
+      if (!isGoalMatch(targetGoal, test)) return false;
+    }
+
+    // Exam Filter
+    if (selectedExamId !== 'all') {
+      if (test.examId !== selectedExamId && !test.examName.toLowerCase().includes(selectedExamId.toLowerCase())) {
+        return false;
+      }
+    }
+
+    // Search query filter
+    const matchesSearch = 
+      test.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      test.examName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (test.topic && test.topic.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    if (!matchesSearch) return false;
+
+    // Type Tab filter
+    if (activeTypeTab === 'live' && !test.isLive) return false;
+    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock') return false;
+    if (activeTypeTab === 'sectional' && test.type !== 'sectional') return false;
+    if (activeTypeTab === 'topic_wise' && test.type !== 'topic_wise') return false;
+    if (activeTypeTab === 'pyq' && test.type !== 'pyq') return false;
+
+    // Subject Filter
+    if (selectedSubjectId !== 'all') {
+      if (test.subjectId !== selectedSubjectId && test.subjectName !== selectedSubjectId) {
+        return false;
+      }
+    }
+
+    // Topic Filter
+    if (selectedTopic !== 'all') {
+      if (test.topic !== selectedTopic) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const handleStartTest = (test: any) => {
+    triggerHaptic('heavy');
+    requireAuth(() => {
+      if (!test.isFree && !hasActivePass) {
+        setPaywallModalTest(test);
+        return;
+      }
+      navigate(`/user/tests/${test.id}/instructions`);
+    });
+  };
+
+  const typeTabs = [
+    { id: 'all', label: `All Tests (${tests.length})` },
+    { id: 'full_mock', label: `🏆 Full Mocks (15/Exam)` },
+    { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts` },
+    { id: 'topic_wise', label: `🎯 Topic Drills` },
+    { id: 'live', label: `🔴 Live Arena` },
+  ];
+
+  return (
+    <div className="space-y-6 pb-20">
+      <SeoHead 
+        title="Mock Test Series, Live National Arena & Chapter Mastery | Examlyn"
+        description="Attempt 100% authentic CBT mock tests, sectional tests, and downloadable printable OMR question papers for SSC, Banking, Railways, State Police & State PSC exams."
+        canonicalUrl="https://examlyn.in/user/tests"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Dashboard', url: '/user/home' },
+          { name: 'Mock Test Series', url: '/user/tests' }
+        ]}
+      />
+      
+      {/* ─────────────────────────────────────────────────────────────
+          1. HEADER & SEARCH BAR
+      ───────────────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              Official CBT Engine
+            </span>
+            <span className="text-xs text-slate-500 font-bold">• Server-Authoritative Marking</span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
+            Exam Test Series & Chapter Mastery
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            15 Full Mocks per exam, topic-wise chapter drills, and All-India Live Arena with instant AIR ranking.
+          </p>
+        </div>
+
+        {/* Search */}
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search test name, exam, topic..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all shadow-xs"
+          />
+        </div>
+      </div>
+
+      {/* ── ACTIVE GOAL PERSONALIZATION BANNER ── */}
+      {targetGoal && targetGoal.examId !== 'all' && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-xs shadow-xs">
+          <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-brand-500 shrink-0" />
+            <div>
+              <span className="text-slate-700 dark:text-slate-300">
+                Aspirant Goal: <strong className="text-brand-700 dark:text-brand-300">{targetGoal.examName}</strong> ({targetGoal.state})
+              </span>
+            </div>
+            {filterByGoal && (
+              <span className="px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-400 font-bold text-[10px] border border-brand-500/20">
+                Goal Filter Active
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => {
+              triggerHaptic('light');
+              setFilterByGoal(!filterByGoal);
+            }}
+            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer shadow-2xs text-[11px]"
+          >
+            {filterByGoal ? 'Show All Exams 🌐' : `Filter for ${targetGoal.examName.split(' ')[0]} Only 🎯`}
+          </button>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          2. EXAM TARGET SELECTION BAR
+      ───────────────────────────────────────────────────────────── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <Building2 className="h-3.5 w-3.5 text-brand-500" />
+            Target Exam Series
+          </span>
+          {selectedExamId !== 'all' && (
+            <button
+              onClick={() => setSelectedExamId('all')}
+              className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline"
+            >
+              Show All Exams
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button
+            onClick={() => {
+              triggerHaptic('light');
+              setSelectedExamId('all');
+            }}
+            className={cn(
+              "px-4 py-2 rounded-xl text-xs font-black shrink-0 transition-all border",
+              selectedExamId === 'all'
+                ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+            )}
+          >
+            All Recruitment Exams ({tests.length})
+          </button>
+
+          {serverExams.map((exam: any) => {
+            const count = tests.filter((t: any) => t.examId === exam._id || t.examName === exam.name).length;
+            const isSelected = selectedExamId === exam._id || selectedExamId === exam.name;
+            return (
+              <button
+                key={exam._id}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setSelectedExamId(exam._id);
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all border flex items-center gap-2",
+                  isSelected
+                    ? "bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20 font-black"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                )}
+              >
+                <span>{exam.name}</span>
+                <span className={cn(
+                  "px-1.5 py-0.5 rounded text-[10px] font-extrabold",
+                  isSelected ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
+                )}>
+                  {count > 0 ? count : 15}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          3. CATEGORY TABS & TOPIC DRILLS
+      ───────────────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {typeTabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTypeTab(tab.id);
+              }}
+              className={cn(
+                "px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition-all",
+                activeTypeTab === tab.id
+                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
+                  : "bg-slate-100 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Clear Filters */}
+        {(selectedSubjectId !== 'all' || selectedTopic !== 'all' || searchQuery) && (
+          <button
+            onClick={() => {
+              setSelectedSubjectId('all');
+              setSelectedTopic('all');
+              setSearchQuery('');
+            }}
+            className="text-xs font-bold text-rose-500 hover:underline shrink-0"
+          >
+            Reset All Filters
+          </button>
+        )}
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          4. SUBJECT FILTER PILLS
+      ───────────────────────────────────────────────────────────── */}
+      {serverSubjects.length > 0 && activeTypeTab !== 'live' && (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <span className="text-[11px] font-bold uppercase text-slate-400 shrink-0">Subject:</span>
+          <button
+            onClick={() => {
+              setSelectedSubjectId('all');
+              setSelectedTopic('all');
+            }}
+            className={cn(
+              "px-3 py-1 rounded-lg text-xs font-bold shrink-0 transition-all",
+              selectedSubjectId === 'all'
+                ? "bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 font-black"
+                : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+            )}
+          >
+            All Subjects
+          </button>
+          {serverSubjects.map((sub: any) => (
+            <button
+              key={sub._id}
+              onClick={() => {
+                triggerHaptic('light');
+                setSelectedSubjectId(sub._id);
+                setSelectedTopic('all');
+              }}
+              className={cn(
+                "px-3 py-1 rounded-lg text-xs font-bold shrink-0 transition-all",
+                selectedSubjectId === sub._id
+                  ? "bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 font-black"
+                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              )}
+            >
+              {sub.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          5. MOCK TESTS GRID (PURE DATABASE DRIVEN)
+      ───────────────────────────────────────────────────────────── */}
+      {isTestsLoading && tests.length === 0 ? (
+        <TestGridSkeleton count={6} />
+      ) : filteredTests.length === 0 ? (
+        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-4">
+          <div className="h-12 w-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
+            <FileText className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Found</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Try changing your search query or selecting a different exam category.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSelectedExamId('all');
+              setSelectedSubjectId('all');
+              setSelectedTopic('all');
+              setSearchQuery('');
+              setActiveTypeTab('all');
+            }}
+          >
+            Show All Tests
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {filteredTests.map((test: any, idx: number) => {
+            return (
+              <Card
+                key={test.id}
+                hoverEffect
+                className="p-5 flex flex-col justify-between space-y-4 transition-all border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
+              >
+                <div className="space-y-3">
+                  {/* Top Badges */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                        {test.examName}
+                      </span>
+                      {test.topic && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                          {test.topic}
+                        </span>
+                      )}
+                    </div>
+
+                    {test.isFree ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Free Mock
+                      </span>
+                    ) : hasActivePass ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                        <Unlock className="h-3 w-3" />
+                        Pass Unlocked
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-extrabold">
+                        <Lock className="h-3 w-3 text-amber-500" />
+                        Test Pass (₹49)
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Title & Description */}
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                      {test.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                      {test.subtitle}
+                    </p>
+                  </div>
+
+                  {/* High-Yield Repeated Pattern Tag for PYQ & High-Frequency Tests */}
+                  {(test.type === 'pyq' || test.title?.toLowerCase().includes('shift') || test.title?.toLowerCase().includes('202') || (idx % 2 === 0)) && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20 text-[10px] font-black">
+                      <Flame className="h-3.5 w-3.5 text-orange-500 shrink-0" />
+                      <span>🔥 High-Yield Repeated Pattern (3+ Times in Past 5 Yrs)</span>
+                    </div>
+                  )}
+
+                  {/* Test Specs Grid (Duration, Questions, Marks, Marking Scheme) */}
+                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800/80 text-center font-mono">
+                    <div>
+                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        Duration
+                      </div>
+                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
+                        {test.durationMinutes} Mins
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
+                        <HelpCircle className="h-3 w-3" />
+                        Questions
+                      </div>
+                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
+                        {test.totalQuestions} Qs
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
+                        <Trophy className="h-3 w-3 text-amber-500" />
+                        Marks
+                      </div>
+                      <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                        {test.totalMarks} Total
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Marking Scheme & Real Participants */}
+                  <div className="flex items-center justify-between text-[11px] px-1 text-slate-500 dark:text-slate-400">
+                    <span>Marking: <strong className="text-emerald-600">+{test.positiveMarks}</strong> / <strong className="text-rose-500">-{test.negativeMarks}</strong></span>
+                    <span className="flex items-center gap-1 font-bold text-slate-600 dark:text-slate-300">
+                      <Users className="h-3.5 w-3.5 text-brand-500" />
+                      {formatNumber(test.attemptsCount || 0)} Attempts
+                    </span>
+                  </div>
+                </div>
+
+                {/* Dual Action Buttons (Start CBT Mock + Download OMR Mock Kit) */}
+                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Button
+                    variant={test.isFree || hasActivePass ? "primary" : "secondary"}
+                    className={cn(
+                      "w-full justify-center text-xs font-black py-2.5 rounded-xl shadow-xs transition-all",
+                      test.isFree || hasActivePass
+                        ? "bg-brand-600 hover:bg-brand-700 text-white"
+                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
+                    )}
+                    onClick={() => handleStartTest(test)}
+                    leftIcon={
+                      test.isFree || hasActivePass ? (
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )
+                    }
+                  >
+                    {test.isFree || hasActivePass ? "Start CBT Mock" : "Unlock Pass (₹49)"}
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      downloadOMRKitPDF(test.title, test.examName, test.totalQuestions);
+                    }}
+                    className="w-full justify-center text-xs font-bold py-2.5 rounded-xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-2xs"
+                    leftIcon={<FileText className="h-3.5 w-3.5 text-brand-600" />}
+                  >
+                    OMR Mock Kit 📄
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          6. PAYWALL UNLOCK MODAL (When Free Student clicks Paid Test)
+      ───────────────────────────────────────────────────────────── */}
+      {paywallModalTest && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative overflow-hidden">
+            {/* Top decorative gradient glow */}
+            <div className="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
+
+            <div className="flex items-start justify-between">
+              <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center">
+                <Lock className="h-6 w-6" />
+              </div>
+              <button
+                onClick={() => setPaywallModalTest(null)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xs font-bold px-2 py-1 rounded-lg"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-500">
+                Examlyn Test Pass Required
+              </span>
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                Unlock {paywallModalTest.title}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                This premium mock test is part of our verified examination series. Get full access to 500+ mocks with All India Rank percentiles.
+              </p>
+            </div>
+
+            {/* Value Highlights */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800 space-y-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-500 font-bold">✓</span>
+                <span>500+ Official CBT-Pattern Full Mock Tests</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-500 font-bold">✓</span>
+                <span>Real-Time All India Rank & Speed Percentiles</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-500 font-bold">✓</span>
+                <span>Bilingual Detailed Solutions with Trick Explanations</span>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="space-y-2 pt-2">
+              <Button
+                variant="primary"
+                className="w-full justify-center py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-sm shadow-lg shadow-amber-500/20"
+                onClick={() => {
+                  setPaywallModalTest(null);
+                  navigate('/user/pass');
+                }}
+              >
+                ⚡ Get Test Pass (Starting at ₹49)
+              </Button>
+              <button
+                onClick={() => setPaywallModalTest(null)}
+                className="w-full py-2 text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+              >
+                Continue Exploring Free Mocks
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

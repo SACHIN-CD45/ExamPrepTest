@@ -1,0 +1,477 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  FileSpreadsheet,
+  UploadCloud,
+  CheckCircle2,
+  AlertCircle,
+  Download,
+  ArrowRight,
+  Database,
+  RefreshCw,
+  FileCheck,
+  Sparkles,
+  FileCode,
+  FileJson
+} from 'lucide-react';
+import { questionsApi } from '../../lib/api';
+import { Button, Card, BentoCard, Badge } from '../../components/ui';
+
+interface ParsedRow {
+  questionText: string;
+  options: Array<{ id: string; text: string }>;
+  correctAnswer: string;
+  explanation: string;
+  subjectName?: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  isValid: boolean;
+  error?: string;
+}
+
+export const BulkImportScreen: React.FC = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [importSuccess, setImportSuccess] = useState<any | null>(null);
+
+  const importMutation = useMutation({
+    mutationFn: (data: { questions: any[]; fileName?: string }) => questionsApi.importBulk(data),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] });
+      setImportSuccess(res);
+      setIsProcessing(false);
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.error || 'Failed to import questions');
+      setIsProcessing(false);
+    }
+  });
+
+  const parseJSONText = (text: string, fName: string) => {
+    setIsProcessing(true);
+    setFileName(fName);
+    setImportSuccess(null);
+
+    try {
+      const parsed = JSON.parse(text);
+      let rawList: any[] = [];
+      if (Array.isArray(parsed)) {
+        rawList = parsed;
+      } else if (Array.isArray(parsed.questions)) {
+        rawList = parsed.questions;
+      } else if (Array.isArray(parsed.sections)) {
+        rawList = parsed.sections.flatMap((s: any) => (s.questions || []).map((q: any) => ({ ...q, subjectName: q.subjectName || s.name })));
+      } else {
+        alert('Invalid JSON structure. Expected an array of questions or an object with "questions" array.');
+        setIsProcessing(false);
+        return;
+      }
+
+      const rows: ParsedRow[] = [];
+      const validKeys = ['A', 'B', 'C', 'D'];
+
+      rawList.forEach((item, idx) => {
+        const questionText = item.questionText || item.question || item.title || '';
+        let options: Array<{ id: string; text: string }> = [];
+
+        if (Array.isArray(item.options)) {
+          options = item.options.map((opt: any, optIdx: number) => {
+            if (typeof opt === 'string') {
+              return { id: validKeys[optIdx] || String(optIdx + 1), text: opt };
+            }
+            return { id: opt.id || validKeys[optIdx] || String(optIdx + 1), text: opt.text || '' };
+          });
+        }
+
+        const rawCorrect = String(item.correctAnswer || item.answer || item.correct || 'A').trim().toUpperCase();
+        const explanation = item.explanation || item.solution || 'Official detailed solution logic';
+        const subjectName = item.subjectName || item.subject || 'General';
+        const difficulty = (item.difficulty || 'medium').toLowerCase() as any;
+
+        let isValid = true;
+        let error = '';
+
+        if (!questionText) {
+          isValid = false;
+          error = `Question #${idx + 1}: Empty question text`;
+        } else if (options.length < 2) {
+          isValid = false;
+          error = `Question #${idx + 1}: Must provide at least 2 options`;
+        } else if (!validKeys.includes(rawCorrect) && !options.some(o => o.id === rawCorrect)) {
+          isValid = false;
+          error = `Question #${idx + 1}: Invalid correct option '${rawCorrect}'`;
+        }
+
+        rows.push({
+          questionText,
+          options,
+          correctAnswer: rawCorrect,
+          explanation,
+          subjectName,
+          difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
+          isValid,
+          error
+        });
+      });
+
+      setParsedRows(rows);
+    } catch (e: any) {
+      alert(`Failed to parse JSON file: ${e.message}`);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const parseCSVText = (text: string, fName: string = 'imported_questions.csv') => {
+    setIsProcessing(true);
+    setFileName(fName);
+    setImportSuccess(null);
+
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    if (lines.length < 2) {
+      alert('CSV file must have a header row and at least 1 data row.');
+      setIsProcessing(false);
+      return;
+    }
+
+    const rows: ParsedRow[] = [];
+    const validKeys = ['A', 'B', 'C', 'D'];
+
+    // Process rows starting from line 1 (skipping header)
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
+
+      const questionText = cols[0] || '';
+      const optA = cols[1] || '';
+      const optB = cols[2] || '';
+      const optC = cols[3] || '';
+      const optD = cols[4] || '';
+      const rawCorrect = (cols[5] || '').toUpperCase();
+      const explanation = cols[6] || 'Solution logic';
+      const subjectName = cols[7] || 'General';
+      const difficulty = (cols[8] || 'medium').toLowerCase() as any;
+
+      let isValid = true;
+      let error = '';
+
+      if (!questionText) {
+        isValid = false;
+        error = 'Empty question text';
+      } else if (!optA || !optB) {
+        isValid = false;
+        error = 'Options A and B are mandatory';
+      } else if (!validKeys.includes(rawCorrect)) {
+        isValid = false;
+        error = `Invalid correct option '${rawCorrect}'. Must be A, B, C, or D`;
+      }
+
+      rows.push({
+        questionText,
+        options: [
+          { id: 'A', text: optA },
+          { id: 'B', text: optB },
+          { id: 'C', text: optC },
+          { id: 'D', text: optD }
+        ].filter(o => o.text.length > 0),
+        correctAnswer: rawCorrect,
+        explanation,
+        subjectName,
+        difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
+        isValid,
+        error
+      });
+    }
+
+    setParsedRows(rows);
+    setIsProcessing(false);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      if (file.name.endsWith('.json')) {
+        parseJSONText(content, file.name);
+      } else {
+        parseCSVText(content, file.name);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleLoadSample = () => {
+    const sampleCSV = `Question Text,Option A,Option B,Option C,Option D,Correct Option,Detailed Solution,Subject,Difficulty
+"If a train running at 72 km/h crosses a 180m platform in 15s, what is the length of train?","120 m","150 m","160 m","140 m","A","Speed in m/s = 72 * 5/18 = 20 m/s. Total distance = 20 * 15 = 300m. Length of train = 300 - 180 = 120m.","Quantitative Aptitude","medium"
+"Which article of the Indian Constitution empowers the President to declare Financial Emergency?","Article 352","Article 356","Article 360","Article 368","C","Article 360 deals with Financial Emergency in India.","General Awareness","easy"
+"Select the correct synonym for 'CANDID':","Secretive","Frank and outspoken","Ambiguous","Deceitful","B","'Candid' means truthful, straightforward and frank.","English","easy"
+"Find the missing number in series: 4, 9, 25, 49, 121, ?","144","169","196","225","B","These are squares of consecutive prime numbers: 2^2, 3^2, 5^2, 7^2, 11^2, 13^2 = 169.","General Intelligence & Reasoning","medium"
+"Invalid Question Sample with wrong correct key","Opt 1","Opt 2","Opt 3","Opt 4","Z","Explanation","Reasoning","hard"`;
+
+    parseCSVText(sampleCSV, 'sample_government_exam_questions.csv');
+  };
+
+  const handleDownloadCSVTemplate = () => {
+    const templateContent = `Question Text,Option A,Option B,Option C,Option D,Correct Option,Detailed Solution,Subject,Difficulty
+"Sample Question Text here?","Option A text","Option B text","Option C text","Option D text","A","Step by step explanation here","General Awareness","medium"`;
+
+    const blob = new Blob([templateContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'question_bank_import_template.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleDownloadJSONTemplate = () => {
+    const templateJSON = [
+      {
+        questionText: "Which fundamental right cannot be suspended even during a National Emergency in India?",
+        options: [
+          { id: "A", text: "Article 19 (Freedom of Speech)" },
+          { id: "B", text: "Article 20 & 21 (Protection in respect of conviction & Right to Life)" },
+          { id: "C", text: "Article 32 (Constitutional Remedies)" },
+          { id: "D", text: "Article 14 (Equality before Law)" }
+        ],
+        correctAnswer: "B",
+        explanation: "Articles 20 and 21 remain enforceable even during National Emergency as per the 44th Amendment Act 1978.",
+        subjectName: "General Awareness",
+        difficulty: "medium"
+      },
+      {
+        questionText: "If A:B = 3:4 and B:C = 8:9, find A:C.",
+        options: [
+          { id: "A", text: "2:3" },
+          { id: "B", text: "1:2" },
+          { id: "C", text: "3:2" },
+          { id: "D", text: "4:5" }
+        ],
+        correctAnswer: "A",
+        explanation: "A/C = (A/B) * (B/C) = (3/4) * (8/9) = 24/36 = 2/3.",
+        subjectName: "Quantitative Aptitude",
+        difficulty: "easy"
+      }
+    ];
+
+    const blob = new Blob([JSON.stringify(templateJSON, null, 2)], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'examlyn_question_bank_template.json');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleCommitImport = () => {
+    const validQuestions = parsedRows.filter(r => r.isValid);
+    if (validQuestions.length === 0) {
+      alert('No valid questions found to import.');
+      return;
+    }
+
+    importMutation.mutate({
+      questions: validQuestions,
+      fileName: fileName || 'bulk_import.json'
+    });
+  };
+
+  const validCount = parsedRows.filter(r => r.isValid).length;
+  const invalidCount = parsedRows.filter(r => !r.isValid).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+        <div>
+          <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
+            Bulk Question JSON / CSV Importer
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Upload question banks in JSON or CSV format with automated schema validation, syntax checking, and database batch ingestion.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadJSONTemplate}
+            leftIcon={<FileJson className="w-3.5 h-3.5 text-brand-400" />}
+          >
+            JSON Template
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadCSVTemplate}
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+          >
+            CSV Template
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleLoadSample}
+            leftIcon={<Sparkles className="w-3.5 h-3.5 text-amber-400" />}
+          >
+            Load Sample
+          </Button>
+        </div>
+      </div>
+
+      {/* ── DRAG & DROP UPLOAD ZONE ── */}
+      <Card className="p-8 border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 bg-slate-950/40 rounded-3xl text-center space-y-4 transition-all">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+          <UploadCloud className="w-7 h-7 animate-pulse" />
+        </div>
+
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-white">
+            Choose a Question File (.json or .csv)
+          </h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Upload your question paper or question bank directly. We will validate all options, answer keys, and explanations automatically.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <label className="cursor-pointer">
+            <span className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all flex items-center gap-2">
+              <FileCheck className="w-4 h-4" /> Browse JSON / CSV File
+            </span>
+            <input
+              type="file"
+              accept=".json,.csv"
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {fileName && (
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-400">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Loaded: {fileName}
+          </div>
+        )}
+      </Card>
+
+      {/* ── IMPORT SUCCESS BANNER ── */}
+      {importSuccess && (
+        <Card className="p-5 bg-emerald-950/30 border border-emerald-500/30 rounded-2xl flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-emerald-300">
+                Successfully Imported {importSuccess.count || validCount} Questions!
+              </h4>
+              <p className="text-xs text-emerald-400/80">
+                All questions are now indexed in the MongoDB Question Bank and available for mock test creation.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            size="sm"
+            onClick={() => navigate('/question-bank')}
+            rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+          >
+            View Question Bank
+          </Button>
+        </Card>
+      )}
+
+      {/* ── VALIDATION SUMMARY & ACTION BAR ── */}
+      {parsedRows.length > 0 && !importSuccess && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Badge variant="success" size="md">
+                  {validCount} Valid Questions
+                </Badge>
+                {invalidCount > 0 && (
+                  <Badge variant="danger" size="md">
+                    {invalidCount} Errors Detected
+                  </Badge>
+                )}
+              </div>
+              <span className="text-xs text-slate-400">
+                Total Parsed: {parsedRows.length}
+              </span>
+            </div>
+
+            <Button
+              onClick={handleCommitImport}
+              isLoading={importMutation.isPending}
+              disabled={validCount === 0}
+              leftIcon={<Database className="w-4 h-4" />}
+              className="bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/30"
+            >
+              Commit & Save {validCount} Questions to Database
+            </Button>
+          </div>
+
+          {/* Questions Preview Table */}
+          <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/60">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-900/80 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
+                <tr>
+                  <th className="p-3">#</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3">Question</th>
+                  <th className="p-3">Options</th>
+                  <th className="p-3">Correct</th>
+                  <th className="p-3">Subject</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {parsedRows.map((row, idx) => (
+                  <tr key={idx} className={row.isValid ? 'hover:bg-slate-900/30' : 'bg-rose-950/20'}>
+                    <td className="p-3 font-mono text-slate-500">{idx + 1}</td>
+                    <td className="p-3">
+                      {row.isValid ? (
+                        <span className="text-emerald-400 flex items-center gap-1 font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> OK
+                        </span>
+                      ) : (
+                        <span className="text-rose-400 flex items-center gap-1 font-bold" title={row.error}>
+                          <AlertCircle className="w-3.5 h-3.5" /> {row.error}
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3 text-slate-200 font-medium max-w-xs truncate">
+                      {row.questionText}
+                    </td>
+                    <td className="p-3 text-slate-400">
+                      {row.options.length} choices ({row.options.map(o => o.id).join(', ')})
+                    </td>
+                    <td className="p-3 font-mono font-bold text-amber-400">
+                      {row.correctAnswer}
+                    </td>
+                    <td className="p-3 text-indigo-300">
+                      {row.subjectName}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

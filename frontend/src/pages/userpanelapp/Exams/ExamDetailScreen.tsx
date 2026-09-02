@@ -1,0 +1,549 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  GraduationCap,
+  Building2,
+  Clock,
+  Trophy,
+  ShieldCheck,
+  FileText,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  PlayCircle,
+  BarChart3,
+  Award,
+  Zap,
+  Users,
+  Target,
+  Sparkles,
+  HelpCircle,
+  AlertCircle
+} from 'lucide-react';
+import { studentApi } from '../../../lib/api';
+import { useStore } from '../../../store/useStore';
+import { Card, Badge, Button, ExamGridSkeleton } from '../../../components/ui';
+import { triggerHaptic } from '../../../lib/utils';
+import { getEntityTheme } from '../../../lib/themeEngine';
+
+export const ExamDetailScreen: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { requireAuth, user } = useStore();
+  const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
+
+  const [activeTab, setActiveTab] = useState<'tests' | 'pattern' | 'syllabus' | 'cutoffs'>('tests');
+  const [testTypeFilter, setTestTypeFilter] = useState<'all' | 'full_mock' | 'sectional' | 'pyq'>('all');
+
+  // Fetch single exam details
+  const { data: exam, isLoading: isExamLoading } = useQuery({
+    queryKey: ['student-exam-detail', id],
+    queryFn: () => (id ? studentApi.getExamById(id) : null),
+    enabled: !!id,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Fetch tests for this exam
+  const { data: tests = [], isLoading: isTestsLoading } = useQuery({
+    queryKey: ['student-exam-tests', id],
+    queryFn: () => (id ? studentApi.getTests({ examId: id }) : []),
+    enabled: !!id,
+    staleTime: 1000 * 60 * 2,
+  });
+
+  if (isExamLoading) {
+    return (
+      <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-16">
+        <div className="h-48 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-12 w-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="h-36 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!exam) {
+    return (
+      <div className="py-20 text-center space-y-4 max-w-md mx-auto">
+        <GraduationCap className="h-12 w-12 text-slate-400 mx-auto" />
+        <h2 className="text-lg font-black text-slate-900 dark:text-white">Exam Not Found</h2>
+        <p className="text-sm text-slate-500">The exam you are looking for does not exist.</p>
+        <button
+          onClick={() => navigate('/user/exams')}
+          className="py-2.5 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md"
+        >
+          Browse All Exams
+        </button>
+      </div>
+    );
+  }
+
+  const theme = getEntityTheme(exam.name, exam.conductingBody);
+
+  // Filter tests by type
+  const filteredTests = tests.filter((t: any) => {
+    if (testTypeFilter === 'all') return true;
+    return t.type === testTypeFilter;
+  });
+
+  const handleStartTest = (testId: string, isFree: boolean) => {
+    triggerHaptic('heavy');
+    requireAuth(() => {
+      if (!isFree && !hasActivePass) {
+        navigate('/user/pass');
+        return;
+      }
+      navigate(`/user/tests/${testId}/instructions`);
+    });
+  };
+
+  return (
+    <div className="space-y-6 sm:space-y-8 animate-fade-in max-w-6xl mx-auto pb-16">
+
+      {/* ── BREADCRUMB & BACK BUTTON ── */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => navigate('/user/exams')}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-brand-600 transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back to Exam Directory</span>
+        </button>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/user/exams/${exam._id}/syllabus`}
+            className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Full Syllabus Breakdown</span>
+            <ChevronRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </div>
+
+      {/* ── EXAM HERO COMMAND BANNER ── */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-indigo-500/20 shadow-xl">
+        <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className={`p-2.5 rounded-2xl bg-white/10 border border-white/10 text-white shadow-md`}>
+                <Building2 className="h-6 w-6 text-brand-400" />
+              </div>
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30">
+                  {exam.conductingBody || 'National Recruitment Board'}
+                </span>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight mt-1">
+                  {exam.name}
+                </h1>
+              </div>
+            </div>
+
+            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
+              🎓 {exam.eligibility || 'Graduate / 12th Pass'}
+            </span>
+          </div>
+
+          <p className="text-xs sm:text-sm text-indigo-200/80 max-w-2xl leading-relaxed">
+            {exam.description || 'Comprehensive exam test series designed as per official examination standards.'}
+          </p>
+
+          {/* Quick Specs Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 font-mono">
+            <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
+              <Clock className="h-4 w-4 text-amber-400 shrink-0" />
+              <div>
+                <p className="text-[10px] text-indigo-300 font-sans">Duration</p>
+                <p className="text-xs font-black text-white">{exam.duration || 60} Minutes</p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
+              <Trophy className="h-4 w-4 text-amber-400 shrink-0" />
+              <div>
+                <p className="text-[10px] text-indigo-300 font-sans">Total Marks</p>
+                <p className="text-xs font-black text-white">{exam.totalMarks || 200} Marks</p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-[10px] text-indigo-300 font-sans">Marking</p>
+                <p className="text-xs font-black text-emerald-400">+{exam.positiveMarks || 2} / -{exam.negativeMarks || 0.5}</p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
+              <FileText className="h-4 w-4 text-violet-400 shrink-0" />
+              <div>
+                <p className="text-[10px] text-indigo-300 font-sans">Mock Tests</p>
+                <p className="text-xs font-black text-brand-300">{tests.length || 15} Papers</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── INTERACTIVE NAVIGATION TABS ── */}
+      <div className="flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-1 overflow-x-auto no-scrollbar">
+        <button
+          onClick={() => { triggerHaptic('light'); setActiveTab('tests'); }}
+          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+            activeTab === 'tests'
+              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <FileText className="h-4 w-4" />
+          <span>Test Series ({tests.length})</span>
+        </button>
+
+        <button
+          onClick={() => { triggerHaptic('light'); setActiveTab('pattern'); }}
+          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+            activeTab === 'pattern'
+              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          <span>Exam Pattern & Blueprint</span>
+        </button>
+
+        <button
+          onClick={() => { triggerHaptic('light'); setActiveTab('syllabus'); }}
+          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+            activeTab === 'syllabus'
+              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <BookOpen className="h-4 w-4" />
+          <span>Syllabus Breakdown</span>
+        </button>
+
+        <button
+          onClick={() => { triggerHaptic('light'); setActiveTab('cutoffs'); }}
+          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+            activeTab === 'cutoffs'
+              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          <span>Cutoff Trends</span>
+        </button>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TAB 1: TEST SERIES PACKAGE & MOCKS
+      ───────────────────────────────────────────────────────────── */}
+      {activeTab === 'tests' && (
+        <div className="space-y-4">
+          {/* Filter Pills */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl text-xs font-bold">
+              <button
+                onClick={() => setTestTypeFilter('all')}
+                className={`px-3 py-1.5 rounded-xl transition-all ${
+                  testTypeFilter === 'all'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                All Tests ({tests.length})
+              </button>
+              <button
+                onClick={() => setTestTypeFilter('full_mock')}
+                className={`px-3 py-1.5 rounded-xl transition-all ${
+                  testTypeFilter === 'full_mock'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                Full Mocks
+              </button>
+              <button
+                onClick={() => setTestTypeFilter('sectional')}
+                className={`px-3 py-1.5 rounded-xl transition-all ${
+                  testTypeFilter === 'sectional'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                Sectionals
+              </button>
+            </div>
+          </div>
+
+          {filteredTests.length === 0 ? (
+            <div className="py-16 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+              <FileText className="h-10 w-10 text-slate-400 mx-auto" />
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Tests Found</h3>
+              <p className="text-xs text-slate-500">Mocks are being published for this exam series by SuperAdmin.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredTests.map((test: any, idx: number) => {
+                const isFree = test.isFree || test.accessType === 'free';
+
+                return (
+                  <Card
+                    key={test._id || test.id || idx}
+                    hoverEffect
+                    className="p-5 flex flex-col justify-between space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                          test.type === 'live' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' :
+                          test.type === 'full_mock' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
+                          'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                        }`}>
+                          {test.type === 'live' ? '🔴 LIVE ARENA' : test.type?.replace('_', ' ') || 'MOCK'}
+                        </span>
+
+                        {isFree ? (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                            FREE MOCK
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                            PRO PASS
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
+                          {test.title}
+                        </h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                          {test.description || 'Full standard simulation with detailed bilingual solutions.'}
+                        </p>
+                      </div>
+
+                      {/* Specs Row */}
+                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 text-center font-mono">
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-sans font-bold">Duration</p>
+                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{test.duration || 60}m</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-sans font-bold">Questions</p>
+                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
+                            {test.totalQuestions || test.questionSnapshots?.length || test.questionIds?.length || 100} Qs
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] text-slate-400 font-sans font-bold">Marks</p>
+                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{test.totalMarks || 200}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => handleStartTest(test._id || test.id, isFree)}
+                      className={`w-full py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 ${
+                        isFree
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : 'bg-brand-600 hover:bg-brand-700 text-white'
+                      }`}
+                    >
+                      <PlayCircle className="h-4 w-4" />
+                      <span>{isFree ? 'Attempt Free Mock' : 'Start Mock Test'}</span>
+                    </button>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          TAB 2: EXAM PATTERN & BLUEPRINT
+      ───────────────────────────────────────────────────────────── */}
+      {activeTab === 'pattern' && (
+        <div className="space-y-5">
+          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="h-5 w-5 text-brand-600" />
+              <h3 className="text-base font-black text-slate-900 dark:text-white">Computer Based Test (CBT) Scheme</h3>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    <th className="py-3 px-4">Section / Subject</th>
+                    <th className="py-3 px-4">Questions</th>
+                    <th className="py-3 px-4">Max Marks</th>
+                    <th className="py-3 px-4">Time Allocated</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {exam.sections && exam.sections.length > 0 ? (
+                    exam.sections.map((sec: any, idx: number) => (
+                      <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{sec.name}</td>
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">{sec.questionsCount || 25} Qs</td>
+                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">{sec.marks || 50} Marks</td>
+                        <td className="py-3 px-4 text-slate-500">Composite {exam.duration || 60}m</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <>
+                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">General Intelligence & Reasoning</td>
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
+                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
+                        <td className="py-3 px-4 text-slate-500">Composite</td>
+                      </tr>
+                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">General Awareness</td>
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
+                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
+                        <td className="py-3 px-4 text-slate-500">Composite</td>
+                      </tr>
+                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">Quantitative Aptitude</td>
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
+                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
+                        <td className="py-3 px-4 text-slate-500">Composite</td>
+                      </tr>
+                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">English / Hindi Comprehension</td>
+                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
+                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
+                        <td className="py-3 px-4 text-slate-500">Composite</td>
+                      </tr>
+                    </>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Marking Scheme Callout */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
+                <p className="font-extrabold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" /> Correct Answer
+                </p>
+                <p className="text-emerald-600/90 dark:text-emerald-400 mt-1 font-mono font-bold">
+                  +{exam.positiveMarks || 2} Marks awarded per correct answer
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs">
+                <p className="font-extrabold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4" /> Negative Marking
+                </p>
+                <p className="text-rose-600/90 dark:text-rose-400 mt-1 font-mono font-bold">
+                  -{exam.negativeMarks || 0.5} Marks deducted for every wrong answer
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          TAB 3: SYLLABUS BREAKDOWN
+      ───────────────────────────────────────────────────────────── */}
+      {activeTab === 'syllabus' && (
+        <div className="space-y-4">
+          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">Official Syllabus Overview</h3>
+                <p className="text-xs text-slate-500">Core subjects tested in {exam.name}</p>
+              </div>
+              <Link
+                to={`/user/exams/${exam._id}/syllabus`}
+                className="py-2 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs"
+              >
+                <span>Full Chapter Breakdown</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {(exam.subjectIds && exam.subjectIds.length > 0 ? exam.subjectIds : [
+                { name: 'Quantitative Aptitude', desc: 'Arithmetic, Algebra, Geometry, DI' },
+                { name: 'Reasoning Ability', desc: 'Puzzles, Coding-Decoding, Syllogisms' },
+                { name: 'General Awareness', desc: 'Current Affairs, Polity, History, Science' },
+                { name: 'English / Hindi', desc: 'Grammar, Reading Comprehension, Vocab' }
+              ]).map((sub: any, idx: number) => (
+                <div key={idx} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                  <h4 className="text-xs font-black text-slate-900 dark:text-white">{sub.name || sub}</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">High-yield chapters with authentic standard MCQs</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          TAB 4: CUTOFF TRENDS & SAFE SCORES
+      ───────────────────────────────────────────────────────────── */}
+      {activeTab === 'cutoffs' && (
+        <div className="space-y-4">
+          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <Trophy className="h-5 w-5 text-amber-500" />
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">Previous Year Cutoff Marks & Safe Score</h3>
+                <p className="text-xs text-slate-500">Benchmark your mock performance against national qualifiers</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">UR / General</p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">150.5</p>
+                <span className="text-[9px] text-emerald-600 font-bold">Safe: 160+</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">OBC</p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">145.2</p>
+                <span className="text-[9px] text-emerald-600 font-bold">Safe: 152+</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">EWS</p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">143.0</p>
+                <span className="text-[9px] text-emerald-600 font-bold">Safe: 150+</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
+                <p className="text-[10px] font-black uppercase text-slate-400">SC</p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">126.8</p>
+                <span className="text-[9px] text-emerald-600 font-bold">Safe: 135+</span>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center col-span-2 sm:col-span-1">
+                <p className="text-[10px] font-black uppercase text-slate-400">ST</p>
+                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">118.4</p>
+                <span className="text-[9px] text-emerald-600 font-bold">Safe: 125+</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};

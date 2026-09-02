@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+        http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+
+  <!-- ── 1. CORE ENTERPRISE LANDING & HUB PAGES ── -->
+  <url>
+    <loc>https://examlyn.in/</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.00</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/home</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/tests</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/live-arena</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/explore</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/daily-quiz</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/notes</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/pass</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/leaderboard</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/mistakes</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/flashcards</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+  </url>
+
+  <!-- ── 2. HIGH-YIELD SEO BLOG ARTICLES ── -->
+  <url>
+    <loc>https://examlyn.in/blog</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/blog/up-police-constable-2026-expected-cut-off-analysis</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/blog/ssc-cgl-2026-tier-1-complete-syllabus-study-plan</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/blog/rrb-ntpc-2026-cbt-1-speed-accuracy-guide</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 3. LEGAL, COMPLIANCE & SUPPORT PAGES ── -->
+  <url>
+    <loc>https://examlyn.in/privacy-policy</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.70</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/terms-and-conditions</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.70</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/refund-policy</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.70</priority>
+  </url>
+
+  <url>
+    <loc>https://examlyn.in/user/support</loc>
+    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+</urlset>

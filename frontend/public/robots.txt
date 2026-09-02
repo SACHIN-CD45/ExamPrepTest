@@ -1,0 +1,38 @@
+# ==============================================================================
+# EXAMLYN ENTERPRISE SEARCH 3.0 TRINITY ROBOTS DIRECTIVE (SEO + AEO + GEO)
+# ==============================================================================
+
+User-agent: *
+Allow: /
+Disallow: /user/test/*/engine
+Disallow: /admin
+Disallow: /api/
+
+# Explicit Allow for Search Engine Crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Explicit Allow for AI Overviews & Answer Engines (AEO & GEO)
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# Canonical Global XML Sitemap
+Sitemap: https://examlyn.in/sitemap.xml

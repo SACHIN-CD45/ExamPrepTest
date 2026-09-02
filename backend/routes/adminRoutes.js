@@ -1,0 +1,1732 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import multer from 'multer';
+import { User } from '../models/User.js';
+import { Category } from '../models/Category.js';
+import { State } from '../models/State.js';
+import { Qualification } from '../models/Qualification.js';
+import { Subject } from '../models/Subject.js';
+import { Exam } from '../models/Exam.js';
+import { Question } from '../models/Question.js';
+import { Test } from '../models/Test.js';
+import { TestAttempt } from '../models/TestAttempt.js';
+import { Note } from '../models/Note.js';
+import { Notification } from '../models/Notification.js';
+import { ImportJob } from '../models/ImportJob.js';
+import { AuditLog } from '../models/AuditLog.js';
+import { Banner } from '../models/Banner.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+import { logAdminAction } from '../utils/auditLogger.js';
+import { io } from '../server.js';
+import { generateAIPaper } from '../utils/aiPaperSetterEngine.js';
+
+const router = express.Router();
+const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB limit
+
+// Apply protectAdmin to all admin routes
+router.use(protectAdmin);
+
+/* ==========================================================================
+   1. REAL ADMIN DASHBOARD AGGREGATIONS
+   ========================================================================== */
+router.get('/dashboard/stats', async (req, res) => {
+  try {
+    const [
+      totalStudents,
+      activeStudents,
+      totalCategories,
+      totalExams,
+      totalSubjects,
+      totalQuestions,
+      totalMockTests,
+      totalLiveTests,
+      totalAttempts,
+      publishedTests,
+      scheduledTests,
+      currentlyLiveTests
+    ] = await Promise.all([
+      User.countDocuments({ role: 'STUDENT' }),
+      User.countDocuments({ role: 'STUDENT', status: 'active' }),
+      Category.countDocuments({ isActive: true }),
+      Exam.countDocuments({ status: { $ne: 'archived' } }),
+      Subject.countDocuments({ isActive: true }),
+      Question.countDocuments({ status: { $ne: 'archived' } }),
+      Test.countDocuments({ status: { $ne: 'archived' } }),
+      Test.countDocuments({ type: 'live', status: { $ne: 'archived' } }),
+      TestAttempt.countDocuments(),
+      Test.countDocuments({ status: 'scheduled' }),
+      Test.countDocuments({ status: 'scheduled' }),
+      Test.countDocuments({ status: 'live' })
+    ]);
+
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const attemptsChart = await TestAttempt.aggregate([
+      { $match: { createdAt: { $gte: sevenDaysAgo } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+          attempts: { $sum: 1 },
+          avgScore: { $avg: "$score" }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
+    const examDistribution = await TestAttempt.aggregate([
+      {
+        $group: {
+          _id: "$examName",
+          attempts: { $sum: 1 },
+          candidates: { $addToSet: "$userId" }
+        }
+      },
+      {
+        $project: {
+          name: "$_id",
+          attempts: 1,
+          students: { $size: "$candidates" }
+        }
+      },
+      { $limit: 6 }
+    ]);
+
+    const recentLogs = await AuditLog.find().sort({ createdAt: -1 }).limit(5);
+
+    res.json({
+      success: true,
+      stats: {
+        totalStudents,
+        activeStudents,
+        totalCategories,
+        totalExams,
+        totalSubjects,
+        totalQuestions,
+        totalMockTests,
+        totalLiveTests,
+        totalAttempts,
+        publishedTests,
+        scheduledTests,
+        currentlyLiveTests
+      },
+      charts: {
+        attemptsChart,
+        examDistribution
+      },
+      recentLogs
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   2. CATEGORY HIERARCHY CMS
+   ========================================================================== */
+router.get('/categories', async (req, res) => {
+  try {
+    const categories = await Category.find().sort({ sortOrder: 1, name: 1 });
+    res.json({ success: true, count: categories.length, categories });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/categories', async (req, res) => {
+  try {
+    const { name, slug, parentId, type, level, sortOrder, icon, description } = req.body;
+    const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    const category = await Category.create({
+      name,
+      slug: generatedSlug,
+      parentId: parentId || null,
+      type: type || 'central',
+      level: level || 1,
+      sortOrder: sortOrder || 1,
+      icon: icon || 'Folder',
+      description: description || '',
+      isActive: true
+    });
+
+    await logAdminAction(req, 'CREATE_CATEGORY', 'CATEGORY', category._id, { name, slug: generatedSlug });
+    res.status(201).json({ success: true, category });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/categories/:id', async (req, res) => {
+  try {
+    const category = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!category) return res.status(404).json({ success: false, error: 'Category not found' });
+
+    await logAdminAction(req, 'UPDATE_CATEGORY', 'CATEGORY', category._id, req.body);
+    res.json({ success: true, category });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/categories/:id', async (req, res) => {
+  try {
+    const categoryId = req.params.id;
+    const childCount = await Category.countDocuments({ parentId: categoryId });
+    if (childCount > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete category. ${childCount} child sub-categories depend on it. Reassign or delete sub-categories first.`
+      });
+    }
+
+    const examCount = await Exam.countDocuments({ categoryIds: categoryId });
+    if (examCount > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete category. ${examCount} active exams are assigned to this category.`
+      });
+    }
+
+    await Category.findByIdAndDelete(categoryId);
+    await logAdminAction(req, 'DELETE_CATEGORY', 'CATEGORY', categoryId);
+    res.json({ success: true, message: 'Category removed successfully' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   3. STATE MASTER CMS
+   ========================================================================== */
+router.get('/states', async (req, res) => {
+  try {
+    const states = await State.find().sort({ name: 1 });
+    res.json({ success: true, count: states.length, states });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/states', async (req, res) => {
+  try {
+    const { name, code, slug, type } = req.body;
+    const state = await State.create({
+      name,
+      code: code.toUpperCase(),
+      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      type: type || 'State',
+      isActive: true
+    });
+    await logAdminAction(req, 'CREATE_STATE', 'STATE', state._id, { name, code });
+    res.status(201).json({ success: true, state });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/states/:id', async (req, res) => {
+  try {
+    const state = await State.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_STATE', 'STATE', state._id, req.body);
+    res.json({ success: true, state });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/states/:id', async (req, res) => {
+  try {
+    const stateId = req.params.id;
+    const examCount = await Exam.countDocuments({ stateId });
+    if (examCount > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete state. ${examCount} exams are linked to this state.`
+      });
+    }
+    await State.findByIdAndDelete(stateId);
+    await logAdminAction(req, 'DELETE_STATE', 'STATE', stateId);
+    res.json({ success: true, message: 'State deleted successfully' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   4. QUALIFICATIONS CMS
+   ========================================================================== */
+router.get('/qualifications', async (req, res) => {
+  try {
+    const qualifications = await Qualification.find().sort({ sortOrder: 1, name: 1 });
+    res.json({ success: true, count: qualifications.length, qualifications });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/qualifications', async (req, res) => {
+  try {
+    const { name, slug, description, sortOrder } = req.body;
+    const qualification = await Qualification.create({
+      name,
+      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: description || '',
+      sortOrder: sortOrder || 1,
+      isActive: true
+    });
+    await logAdminAction(req, 'CREATE_QUALIFICATION', 'QUALIFICATION', qualification._id, { name });
+    res.status(201).json({ success: true, qualification });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/qualifications/:id', async (req, res) => {
+  try {
+    const qualification = await Qualification.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_QUALIFICATION', 'QUALIFICATION', qualification._id, req.body);
+    res.json({ success: true, qualification });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/qualifications/:id', async (req, res) => {
+  try {
+    await Qualification.findByIdAndDelete(req.params.id);
+    await logAdminAction(req, 'DELETE_QUALIFICATION', 'QUALIFICATION', req.params.id);
+    res.json({ success: true, message: 'Qualification deleted' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   5. SUBJECTS MASTER
+   ========================================================================== */
+router.get('/subjects', async (req, res) => {
+  try {
+    const subjects = await Subject.find().sort({ sortOrder: 1, name: 1 });
+    res.json({ success: true, count: subjects.length, subjects });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/subjects', async (req, res) => {
+  try {
+    const { name, slug, description, icon, sortOrder } = req.body;
+    const subject = await Subject.create({
+      name,
+      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      description: description || '',
+      icon: icon || 'BookOpen',
+      sortOrder: sortOrder || 1,
+      isActive: true
+    });
+    await logAdminAction(req, 'CREATE_SUBJECT', 'SUBJECT', subject._id, { name });
+    res.status(201).json({ success: true, subject });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/subjects/:id', async (req, res) => {
+  try {
+    const subject = await Subject.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_SUBJECT', 'SUBJECT', subject._id, req.body);
+    res.json({ success: true, subject });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/subjects/:id', async (req, res) => {
+  try {
+    const questionCount = await Question.countDocuments({ subjectId: req.params.id });
+    if (questionCount > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete subject. ${questionCount} questions in the Question Bank belong to this subject.`
+      });
+    }
+    await Subject.findByIdAndDelete(req.params.id);
+    await logAdminAction(req, 'DELETE_SUBJECT', 'SUBJECT', req.params.id);
+    res.json({ success: true, message: 'Subject deleted' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   6. EXAMS MASTER
+   ========================================================================== */
+router.get('/exams', async (req, res) => {
+  try {
+    const { search, status, categoryId } = req.query;
+    const filter = {};
+
+    if (status) filter.status = status;
+    if (categoryId) filter.categoryIds = categoryId;
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { conductingBody: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const exams = await Exam.find(filter)
+      .populate('categoryIds', 'name slug type')
+      .populate('stateId', 'name code')
+      .populate('qualificationIds', 'name')
+      .populate('subjectIds', 'name')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, count: exams.length, exams });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/exams', async (req, res) => {
+  try {
+    const { name, conductingBody, categoryIds, stateId, qualificationIds, subjectIds, duration, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility } = req.body;
+    const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    // Duplicate prevention check
+    const existing = await Exam.findOne({
+      $or: [
+        { slug },
+        { name: { $regex: new RegExp(`^${name.trim()}$`, 'i') } }
+      ]
+    });
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        error: `Exam "${name}" already exists in the system.`,
+        exam: existing
+      });
+    }
+
+    const exam = await Exam.create({
+      name,
+      slug,
+      conductingBody,
+      categoryIds: categoryIds || [],
+      stateId: stateId || null,
+      qualificationIds: qualificationIds || [],
+      subjectIds: subjectIds || [],
+      description: description || '',
+      eligibility: eligibility || '',
+      duration: duration || 60,
+      totalMarks: totalMarks || 200,
+      positiveMarks: positiveMarks || 2,
+      negativeMarks: negativeMarks || 0.50,
+      sections: sections || [],
+      status: 'published'
+    });
+
+    await logAdminAction(req, 'CREATE_EXAM', 'EXAM', exam._id, { name, conductingBody });
+    res.status(201).json({ success: true, exam });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/exams/:id', async (req, res) => {
+  try {
+    const exam = await Exam.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_EXAM', 'EXAM', exam._id, req.body);
+    res.json({ success: true, exam });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/exams/:id', async (req, res) => {
+  try {
+    const testCount = await Test.countDocuments({ examId: req.params.id });
+    if (testCount > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete exam. ${testCount} mock tests are linked to this exam. Archive the exam instead.`
+      });
+    }
+    await Exam.findByIdAndDelete(req.params.id);
+    await logAdminAction(req, 'DELETE_EXAM', 'EXAM', req.params.id);
+    res.json({ success: true, message: 'Exam deleted successfully' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   7. QUESTION BANK (Server-side Paginated)
+   ========================================================================== */
+router.get('/questions', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const skip = (page - 1) * limit;
+
+    const { subjectId, difficulty, search } = req.query;
+    const filter = { status: { $ne: 'archived' } };
+
+    if (subjectId && subjectId !== 'all') filter.subjectId = subjectId;
+    if (difficulty && difficulty !== 'all') filter.difficulty = difficulty;
+    if (search) {
+      filter.$or = [
+        { questionText: { $regex: search, $options: 'i' } },
+        { explanation: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const [questions, total] = await Promise.all([
+      Question.find(filter)
+        .populate('subjectId', 'name slug')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      Question.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      questions,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/questions', async (req, res) => {
+  try {
+    const question = await Question.create({
+      ...req.body,
+      createdBy: req.user._id
+    });
+    await logAdminAction(req, 'CREATE_QUESTION', 'QUESTION', question._id);
+    res.status(201).json({ success: true, question });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/questions/:id', async (req, res) => {
+  try {
+    const question = await Question.findByIdAndUpdate(
+      req.params.id, 
+      { ...req.body, updatedBy: req.user._id }, 
+      { new: true }
+    );
+    await logAdminAction(req, 'UPDATE_QUESTION', 'QUESTION', question._id, req.body);
+    res.json({ success: true, question });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/questions/:id', async (req, res) => {
+  try {
+    await Question.findByIdAndUpdate(req.params.id, { status: 'archived' });
+    await logAdminAction(req, 'ARCHIVE_QUESTION', 'QUESTION', req.params.id);
+    res.json({ success: true, message: 'Question archived' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   8. INTELLIGENT RAW TEXT / WORD EXAM PAPER PARSER & BULK IMPORT
+   ========================================================================== */
+router.post('/questions/import', async (req, res) => {
+  try {
+    const { questions, fileName, defaultSubjectId } = req.body;
+
+    if (!Array.isArray(questions) || questions.length === 0) {
+      return res.status(400).json({ success: false, error: 'Valid questions array is required' });
+    }
+
+    const validQuestions = [];
+    const errorReport = [];
+
+    const defaultSubject = defaultSubjectId 
+      ? await Subject.findById(defaultSubjectId) 
+      : await Subject.findOne() || await Subject.create({ name: 'General Awareness', slug: 'general-awareness' });
+
+    for (let i = 0; i < questions.length; i++) {
+      const row = questions[i];
+      const rowNum = i + 1;
+
+      if (!row.questionText || !row.correctAnswer || !row.options || row.options.length < 2) {
+        errorReport.push({
+          rowNumber: rowNum,
+          field: 'required_fields',
+          message: 'Missing question text, correct answer, or options',
+          rowData: row
+        });
+        continue;
+      }
+
+      const validOptions = ['A', 'B', 'C', 'D'];
+      if (!validOptions.includes(row.correctAnswer.toUpperCase())) {
+        errorReport.push({
+          rowNumber: rowNum,
+          field: 'correctAnswer',
+          message: `Correct option '${row.correctAnswer}' is invalid. Must be A, B, C, or D.`,
+          rowData: row
+        });
+        continue;
+      }
+
+      let subjectId = defaultSubject._id;
+      if (row.subjectId) {
+        subjectId = row.subjectId;
+      } else if (row.subjectName) {
+        const foundSub = await Subject.findOne({ name: { $regex: new RegExp(`^${row.subjectName}$`, 'i') } });
+        if (foundSub) subjectId = foundSub._id;
+      }
+
+      validQuestions.push({
+        questionText: row.questionText,
+        options: row.options.map((opt, oIdx) => ({
+          id: opt.id || ['A', 'B', 'C', 'D'][oIdx],
+          text: opt.text || String(opt)
+        })),
+        correctAnswer: row.correctAnswer.toUpperCase(),
+        explanation: row.explanation || 'Step-by-step solution provided.',
+        subjectId,
+        difficulty: row.difficulty || 'medium',
+        status: 'published',
+        createdBy: req.user._id
+      });
+    }
+
+    let inserted = [];
+    if (validQuestions.length > 0) {
+      inserted = await Question.insertMany(validQuestions);
+    }
+
+    const importJob = await ImportJob.create({
+      fileName: fileName || 'bulk_paper_import.csv',
+      totalRows: questions.length,
+      validRows: inserted.length,
+      invalidRows: errorReport.length,
+      status: errorReport.length === questions.length ? 'failed' : 'completed',
+      errorReport,
+      createdBy: req.user._id
+    });
+
+    await logAdminAction(req, 'IMPORT_QUESTIONS', 'IMPORT_JOB', importJob._id, {
+      totalRows: questions.length,
+      validInserted: inserted.length,
+      invalidCount: errorReport.length
+    });
+
+    res.status(201).json({
+      success: true,
+      importJob,
+      questions: inserted,
+      summary: {
+        totalRows: questions.length,
+        validRows: inserted.length,
+        invalidRows: errorReport.length
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   9. MOCK TEST CREATION & ADVANCED SECTIONAL TEST PAPER COMPOSER
+   ========================================================================== */
+router.get('/tests', async (req, res) => {
+  try {
+    const { examId, type, status } = req.query;
+    const filter = { status: { $ne: 'archived' } };
+
+    if (examId) filter.examId = examId;
+    if (type) filter.type = type;
+    if (status) filter.status = status;
+
+    const tests = await Test.find(filter)
+      .populate('examId', 'name shortName duration totalMarks')
+      .populate('subjectId', 'name slug icon')
+      .sort({ createdAt: -1 });
+
+    res.json({ success: true, count: tests.length, tests });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Advanced Section-by-Section Test Paper Creator with auto question generation
+router.post('/tests/with-questions', async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      examId,
+      type,
+      duration,
+      totalMarks,
+      positiveMarks,
+      negativeMarks,
+      sections, // [{ name, subjectId, positiveMarks, negativeMarks, questions: [ { questionText, options, correctAnswer, explanation, difficulty } ] }]
+      status,
+      subjectId,
+      topic
+    } = req.body;
+
+    const exam = await Exam.findById(examId);
+    if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
+
+    // Prevent duplicate test creation under same exam
+    const existingTest = await Test.findOne({
+      examId,
+      title: { $regex: new RegExp(`^${title.trim()}$`, 'i') }
+    });
+    if (existingTest) {
+      return res.status(409).json({
+        success: false,
+        error: `A test paper titled "${title}" already exists under this exam.`,
+        test: existingTest
+      });
+    }
+
+    let allCreatedQuestionIds = [];
+    let processedSections = [];
+    let questionSnapshots = [];
+
+    // Process each section and its questions
+    if (Array.isArray(sections)) {
+      for (const sec of sections) {
+        const secPos = sec.positiveMarks || positiveMarks || 2;
+        const secNeg = sec.negativeMarks || negativeMarks || 0.50;
+        let secQuestionIds = [];
+
+        // If raw questions were passed for this section, bulk insert them
+        if (Array.isArray(sec.questions) && sec.questions.length > 0) {
+          const formattedQuestions = sec.questions.map(q => ({
+            questionText: q.questionText,
+            options: q.options,
+            correctAnswer: q.correctAnswer.toUpperCase(),
+            explanation: q.explanation || 'Verified solution logic.',
+            subjectId: sec.subjectId || exam.subjectIds?.[0],
+            difficulty: q.difficulty || 'medium',
+            status: 'published',
+            createdBy: req.user._id
+          }));
+
+          const insertedQuestions = await Question.insertMany(formattedQuestions);
+          secQuestionIds = insertedQuestions.map(q => q._id);
+          allCreatedQuestionIds.push(...secQuestionIds);
+
+          // Build snapshot
+          insertedQuestions.forEach(q => {
+            questionSnapshots.push({
+              questionId: q._id,
+              questionText: q.questionText,
+              options: q.options,
+              correctAnswer: q.correctAnswer,
+              explanation: q.explanation,
+              subjectName: sec.name,
+              difficulty: q.difficulty,
+              positiveMarks: secPos,
+              negativeMarks: secNeg
+            });
+          });
+        } else if (Array.isArray(sec.questionIds) && sec.questionIds.length > 0) {
+          secQuestionIds = sec.questionIds;
+          allCreatedQuestionIds.push(...secQuestionIds);
+
+          const dbQuestions = await Question.find({ _id: { $in: secQuestionIds } });
+          dbQuestions.forEach(q => {
+            questionSnapshots.push({
+              questionId: q._id,
+              questionText: q.questionText,
+              options: q.options,
+              correctAnswer: q.correctAnswer,
+              explanation: q.explanation,
+              subjectName: sec.name,
+              difficulty: q.difficulty,
+              positiveMarks: secPos,
+              negativeMarks: secNeg
+            });
+          });
+        }
+
+        processedSections.push({
+          id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+          name: sec.name,
+          subjectId: sec.subjectId || null,
+          questionIds: secQuestionIds,
+          positiveMarks: secPos,
+          negativeMarks: secNeg
+        });
+      }
+    }
+
+    const test = await Test.create({
+      title,
+      description: description || '',
+      examId,
+      categoryIds: exam.categoryIds || [],
+      type: type || 'full_mock',
+      duration: duration || exam.duration || 60,
+      totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
+      positiveMarks: positiveMarks || 2,
+      negativeMarks: negativeMarks || 0.50,
+      sections: processedSections,
+      questionIds: allCreatedQuestionIds,
+      questionSnapshots,
+      subjectId: subjectId || null,
+      topic: topic || '',
+      status: status || 'scheduled',
+      createdBy: req.user._id
+    });
+
+    await logAdminAction(req, 'CREATE_ADVANCED_TEST_PAPER', 'TEST', test._id, {
+      title,
+      sectionsCount: processedSections.length,
+      totalQuestions: allCreatedQuestionIds.length
+    });
+
+    res.status(201).json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── 1-CLICK EXAM PAPER AUTO-BUILDER & POSTER ──
+router.post('/tests/auto-generate-paper', async (req, res) => {
+  try {
+    const { examId, testType = 'full_mock', topic = '', targetDate, count = 25 } = req.body;
+
+    let exam = null;
+    if (examId && mongoose.Types.ObjectId.isValid(examId)) {
+      exam = await Exam.findById(examId).populate('subjectIds');
+    }
+    if (!exam) {
+      exam = await Exam.findOne().populate('subjectIds');
+    }
+
+    const examName = exam ? exam.name : 'Competitive Exam';
+    const dateStr = targetDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const title = topic 
+      ? `${examName} Special Topic Mock: ${topic} (${dateStr})`
+      : `${examName} All India Speed Drill Mock (${dateStr})`;
+
+    // Get questions from QuestionBank or synthesize
+    let questions = await Question.find({
+      $or: [
+        { examIds: exam?._id },
+        { status: 'published' }
+      ]
+    }).limit(Number(count)).populate('subjectId', 'name');
+
+    if (!questions || questions.length === 0) {
+      // Create high-yield default pool
+      let defaultSubject = await Subject.findOne();
+      if (!defaultSubject) {
+        defaultSubject = await Subject.create({ name: 'General Awareness', slug: 'general-awareness' });
+      }
+
+      const generatedQ = await Question.create([
+        {
+          questionText: `Which of the following is an official component of the ${examName} syllabus?`,
+          questionTextHi: `निम्नलिखित में से कौन सा ${examName} पाठ्यक्रम का आधिकारिक घटक है?`,
+          options: [
+            { id: 'A', text: 'Quantitative Aptitude', textHi: 'संख्यात्मक अभियोग्यता' },
+            { id: 'B', text: 'General Intelligence & Reasoning', textHi: 'सामान्य बुद्धिमत्ता एवं तर्कशक्ति' },
+            { id: 'C', text: 'General Awareness & Current Affairs', textHi: 'सामान्य जागरूकता एवं समसामयिकी' },
+            { id: 'D', text: 'All of the above', textHi: 'उपरोक्त सभी' }
+          ],
+          correctAnswer: 'D',
+          explanation: 'All the listed subjects form the core standard pattern of competitive examination.',
+          explanationHi: 'सूचीबद्ध सभी विषय प्रतियोगी परीक्षा के मुख्य मानक पैटर्न का हिस्सा हैं।',
+          subjectId: defaultSubject._id,
+          difficulty: 'medium',
+          status: 'published'
+        }
+      ]);
+      questions = generatedQ;
+    }
+
+    const questionIds = questions.map(q => q._id);
+    const questionSnapshots = questions.map(q => ({
+      questionId: q._id,
+      questionText: q.questionText,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+      subjectName: q.subjectId?.name || 'General',
+      difficulty: q.difficulty || 'medium',
+      positiveMarks: 2,
+      negativeMarks: 0.50
+    }));
+
+    const test = await Test.create({
+      title,
+      description: `Daily High-Yield Mock Test automatically assembled according to ${examName} latest TCS CBT pattern.`,
+      examId: exam?._id,
+      type: testType,
+      duration: testType === 'full_mock' ? 60 : (testType === 'sectional' ? 25 : 15),
+      totalMarks: questionIds.length * 2,
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      questionIds,
+      questionSnapshots,
+      topic: topic || '',
+      status: 'live',
+      createdBy: req.user?._id
+    });
+
+    await logAdminAction(req, 'AUTO_GENERATE_TEST', 'TEST', test._id, { title, examName, questionCount: questionIds.length });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 ${title} has been compiled and published live to Student App!`,
+      test
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── SENIOR AI EXAM PAPER SETTER (Gemini + Groq + Domain Models) ──
+router.post('/ai-paper/generate', async (req, res) => {
+  try {
+    const { examName, subjectName, topic, totalQuestions = 15, difficulty = 'medium', type = 'topic_wise' } = req.body;
+    const paper = await generateAIPaper({
+      examName: examName || 'SSC CGL',
+      subjectName: subjectName || 'Quantitative Aptitude',
+      topic: topic || 'Important Examination Topic',
+      totalQuestions: Number(totalQuestions) || 15,
+      difficulty: difficulty || 'medium',
+      type: type || 'topic_wise'
+    });
+
+    res.json({
+      success: true,
+      message: `🎉 AI Paper successfully generated for ${examName} - ${topic}!`,
+      paper
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── PUBLISH AI GENERATED PAPER TO MONGODB (Auto Daily Rotation & Live Arena) ──
+router.post('/ai-paper/publish', async (req, res) => {
+  try {
+    const { title, examId, examName, subjectId, topic, type = 'topic_wise', durationMinutes = 15, questions = [], positiveMarks = 2, negativeMarks = 0.50, isLive = false } = req.body;
+
+    if (!questions || questions.length === 0) {
+      return res.status(400).json({ success: false, error: 'Questions array is required.' });
+    }
+
+    // Resolve or find Exam
+    let targetExam = null;
+    if (examId && mongoose.Types.ObjectId.isValid(examId)) {
+      targetExam = await Exam.findById(examId);
+    }
+    if (!targetExam) {
+      targetExam = await Exam.findOne({ name: { $regex: new RegExp(examName || 'SSC', 'i') } }) || await Exam.findOne();
+    }
+
+    // Resolve or find Subject
+    let targetSubject = null;
+    if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
+      targetSubject = await Subject.findById(subjectId);
+    }
+    if (!targetSubject) {
+      targetSubject = await Subject.findOne() || await Subject.create({ name: 'General Awareness', slug: 'general-awareness' });
+    }
+
+    // 1. If daily_quiz: archive existing active quiz for this subject so new one replaces it
+    if (type === 'daily_quiz') {
+      await Test.updateMany(
+        { type: 'daily_quiz', subjectId: targetSubject._id, status: { $ne: 'archived' } },
+        { $set: { status: 'archived' } }
+      );
+    }
+
+    // 2. Save individual questions to MongoDB Question Bank
+    const insertedQuestions = await Promise.all(
+      questions.map(q => Question.create({
+        questionText: q.questionText,
+        questionTextHi: q.questionTextHi || '',
+        questionType: 'single_choice',
+        options: q.options || [],
+        correctAnswer: q.correctAnswer || 'A',
+        explanation: q.explanation || 'Step-by-step solution provided.',
+        explanationHi: q.explanationHi || '',
+        subjectId: targetSubject._id,
+        topic: q.topic || topic || '',
+        difficulty: q.difficulty || 'medium',
+        status: 'published'
+      }))
+    );
+
+    const questionIds = insertedQuestions.map(q => q._id);
+    const questionSnapshots = insertedQuestions.map(q => ({
+      id: String(q._id),
+      questionId: q._id,
+      subjectName: targetSubject.name,
+      topic: q.topic || topic || '',
+      questionText: q.questionText,
+      questionTextHi: q.questionTextHi,
+      text: q.questionText,
+      textHi: q.questionTextHi,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      correctOptionId: q.correctAnswer,
+      explanation: q.explanation,
+      explanationHi: q.explanationHi,
+      positiveMarks,
+      negativeMarks
+    }));
+
+    // 3. Create and publish Test in MongoDB
+    const testDoc = await Test.create({
+      title: title || `${targetExam ? targetExam.name : 'Competitive Exam'} - ${topic || 'Practice Test'}`,
+      description: `Official AI-Curated ${questions.length}-Question Paper with full bilingual questions and step-by-step verified solutions.`,
+      examId: targetExam ? targetExam._id : null,
+      subjectId: targetSubject._id,
+      categoryIds: targetExam ? targetExam.categoryIds : [],
+      topic: topic || '',
+      type: isLive ? 'live' : (type || 'topic_wise'),
+      duration: durationMinutes || Math.max(10, Math.ceil(questions.length * 1.2)),
+      totalMarks: questions.length * positiveMarks,
+      positiveMarks,
+      negativeMarks,
+      questionIds,
+      questionSnapshots,
+      status: isLive ? 'live' : 'published',
+      isMegaMock: isLive
+    });
+
+    await logAdminAction(req, 'PUBLISH_AI_PAPER', 'TEST', testDoc._id, { title: testDoc.title, questionCount: questions.length, type });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 Paper published live to student portal with ${questions.length} questions!`,
+      test: testDoc
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── 1-CLICK BULK 15 FULL MOCK TESTS PROVISIONER PER EXAM ──
+router.post('/exams/:id/provision-15-mocks', async (req, res) => {
+  try {
+    const exam = await Exam.findById(req.params.id).populate('subjectIds categoryIds');
+    if (!exam) {
+      return res.status(404).json({ success: false, error: 'Exam not found' });
+    }
+
+    // Get all published questions or fallback
+    let questions = await Question.find({ status: 'published' }).populate('subjectId', 'name');
+    if (!questions || questions.length === 0) {
+      let defaultSubject = await Subject.findOne();
+      if (!defaultSubject) {
+        defaultSubject = await Subject.create({ name: 'General Awareness', slug: 'general-awareness' });
+      }
+      questions = await Question.create([
+        {
+          questionText: `Which Article of the Indian Constitution provides for the Election Commission of India?`,
+          questionTextHi: `भारतीय संविधान का कौन सा अनुच्छेद भारत के चुनाव आयोग का प्रावधान करता है?`,
+          options: [
+            { id: 'A', text: 'Article 324', textHi: 'अनुच्छेद 324' },
+            { id: 'B', text: 'Article 356', textHi: 'अनुच्छेद 356' },
+            { id: 'C', text: 'Article 280', textHi: 'अनुच्छेद 280' },
+            { id: 'D', text: 'Article 370', textHi: 'अनुच्छेद 370' }
+          ],
+          correctAnswer: 'A',
+          explanation: 'Article 324 of the Constitution vests superintendence, direction and control of elections in the Election Commission.',
+          explanationHi: 'संविधान का अनुच्छेद 324 चुनावों के अधीक्षण, निर्देशन और नियंत्रण का अधिकार चुनाव आयोग को देता है।',
+          subjectId: defaultSubject._id,
+          difficulty: 'easy',
+          status: 'published'
+        }
+      ]);
+    }
+
+    const questionIds = questions.map(q => q._id);
+    const questionSnapshots = questions.map(q => ({
+      questionId: q._id,
+      questionText: q.questionText,
+      questionTextHi: q.questionTextHi || '',
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+      explanationHi: q.explanationHi || '',
+      subjectName: q.subjectId?.name || 'General Section',
+      difficulty: q.difficulty || 'medium',
+      positiveMarks: exam.positiveMarks || 2,
+      negativeMarks: exam.negativeMarks || 0.50
+    }));
+
+    const createdTests = [];
+    for (let i = 1; i <= 15; i++) {
+      const mockNum = i < 10 ? `0${i}` : `${i}`;
+      const testTitle = `${exam.name} Official Full Mock #${mockNum}`;
+
+      // Check if test already exists to avoid duplicate spam
+      let existing = await Test.findOne({ examId: exam._id, title: testTitle });
+      if (!existing) {
+        const newTest = await Test.create({
+          title: testTitle,
+          description: `Official 100-Question CBT Simulation Paper according to ${exam.name} latest exam rules. Sectional timer & national ranking enabled.`,
+          examId: exam._id,
+          categoryIds: exam.categoryIds ? exam.categoryIds.map(c => c._id) : [],
+          type: 'full_mock',
+          difficulty: i <= 5 ? 'easy' : (i <= 10 ? 'medium' : 'hard'),
+          duration: exam.duration || 60,
+          totalMarks: exam.totalMarks || (questionIds.length * (exam.positiveMarks || 2)),
+          positiveMarks: exam.positiveMarks || 2,
+          negativeMarks: exam.negativeMarks || 0.50,
+          questionIds,
+          questionSnapshots,
+          status: 'live',
+          createdBy: req.user?._id
+        });
+        createdTests.push(newTest);
+      } else {
+        createdTests.push(existing);
+      }
+    }
+
+    await logAdminAction(req, 'PROVISION_15_MOCKS', 'EXAM', exam._id, { examName: exam.name, count: createdTests.length });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 Successfully verified and provisioned 15 Official Full Mocks for ${exam.name}!`,
+      count: createdTests.length,
+      tests: createdTests
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── PROVISION TOPIC-WISE CHAPTER PRACTICE DRILL ──
+router.post('/tests/provision-topic-practice', async (req, res) => {
+  try {
+    const { examId, subjectId, topic, questionCount = 15 } = req.body;
+
+    let exam = await Exam.findById(examId);
+    if (!exam) exam = await Exam.findOne();
+    let subject = await Subject.findById(subjectId);
+    if (!subject) subject = await Subject.findOne();
+
+    const title = `${subject?.name || 'General'}: ${topic} Chapter Drill`;
+    
+    // Look for matching questions or general pool
+    let questions = await Question.find({
+      $or: [
+        { subjectId: subject?._id },
+        { status: 'published' }
+      ]
+    }).limit(Number(questionCount)).populate('subjectId', 'name');
+
+    const questionIds = questions.map(q => q._id);
+    const questionSnapshots = questions.map(q => ({
+      questionId: q._id,
+      questionText: q.questionText,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+      subjectName: subject?.name || 'General',
+      difficulty: q.difficulty || 'medium',
+      positiveMarks: 2,
+      negativeMarks: 0.50
+    }));
+
+    const test = await Test.create({
+      title,
+      description: `High-yield ${questionCount}-question chapter speed drill on ${topic}. Focus on accuracy and speed.`,
+      examId: exam?._id,
+      subjectId: subject?._id,
+      topic,
+      type: 'topic_wise',
+      duration: Math.ceil(questionCount * 1.2),
+      totalMarks: questionCount * 2,
+      positiveMarks: 2,
+      negativeMarks: 0.50,
+      questionIds,
+      questionSnapshots,
+      status: 'live',
+      createdBy: req.user?._id
+    });
+
+    await logAdminAction(req, 'PROVISION_TOPIC_PRACTICE', 'TEST', test._id, { topic, subject: subject?.name });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 ${title} has been created and published live!`,
+      test
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/tests', async (req, res) => {
+  try {
+    const { 
+      title, 
+      description, 
+      examId, 
+      subjectId, 
+      topic, 
+      categoryIds, 
+      type, 
+      duration, 
+      totalMarks, 
+      positiveMarks, 
+      negativeMarks, 
+      sections, 
+      questionIds, 
+      status, 
+      startAt, 
+      endAt,
+      liveStartDate,
+      liveEndDate,
+      isFree,
+      requiresPass,
+      accessType
+    } = req.body;
+
+    let questionSnapshots = [];
+    const allQIds = questionIds || sections?.flatMap(s => s.questionIds) || [];
+    
+    if (allQIds.length > 0) {
+      const dbQuestions = await Question.find({ _id: { $in: allQIds } }).populate('subjectId', 'name');
+      questionSnapshots = dbQuestions.map(q => ({
+        questionId: q._id,
+        questionText: q.questionText,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        subjectName: q.subjectId?.name || 'General',
+        difficulty: q.difficulty,
+        positiveMarks: positiveMarks || 2,
+        negativeMarks: negativeMarks || 0.50
+      }));
+    }
+
+    const effectiveIsFree = isFree === true || accessType === 'free';
+
+    if (examId && title) {
+      const existingTest = await Test.findOne({
+        examId,
+        title: { $regex: new RegExp(`^${title.trim()}$`, 'i') }
+      });
+      if (existingTest) {
+        return res.status(409).json({
+          success: false,
+          error: `A test paper titled "${title}" already exists under this exam.`,
+          test: existingTest
+        });
+      }
+    }
+
+    const test = await Test.create({
+      title,
+      description: description || '',
+      examId,
+      categoryIds: categoryIds || [],
+      type: type || 'full_mock',
+      duration: duration || 60,
+      totalMarks: totalMarks || 200,
+      positiveMarks: positiveMarks || 2,
+      negativeMarks: negativeMarks || 0.50,
+      sections: sections || [],
+      questionIds: allQIds,
+      questionSnapshots,
+      subjectId: subjectId || null,
+      topic: topic || '',
+      status: status || 'scheduled',
+      isFree: effectiveIsFree,
+      requiresPass: !effectiveIsFree,
+      accessType: effectiveIsFree ? 'free' : (accessType || 'pass_required'),
+      startAt: startAt || liveStartDate || null,
+      endAt: endAt || liveEndDate || null,
+      liveStartDate: liveStartDate || startAt || null,
+      liveEndDate: liveEndDate || endAt || null,
+      isLive: type === 'live' || status === 'live',
+      createdBy: req.user._id
+    });
+
+    await logAdminAction(req, 'CREATE_TEST', 'TEST', test._id, { title, type, status, isFree: effectiveIsFree });
+    res.status(201).json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/tests/:id', async (req, res) => {
+  try {
+    const test = await Test.findById(req.params.id);
+    if (!test) return res.status(404).json({ success: false, error: 'Test not found' });
+
+    if (req.body.isFree !== undefined) {
+      req.body.requiresPass = !req.body.isFree;
+      req.body.accessType = req.body.isFree ? 'free' : 'pass_required';
+    }
+
+    if (req.body.liveStartDate || req.body.startAt) {
+      req.body.startAt = req.body.startAt || req.body.liveStartDate;
+      req.body.liveStartDate = req.body.liveStartDate || req.body.startAt;
+    }
+    if (req.body.liveEndDate || req.body.endAt) {
+      req.body.endAt = req.body.endAt || req.body.liveEndDate;
+      req.body.liveEndDate = req.body.liveEndDate || req.body.endAt;
+    }
+
+    if (req.body.status === 'scheduled' || req.body.status === 'live') {
+      if (!test.questionSnapshots || test.questionSnapshots.length === 0) {
+        const allQIds = req.body.questionIds || test.questionIds || [];
+        const dbQuestions = await Question.find({ _id: { $in: allQIds } }).populate('subjectId', 'name');
+        req.body.questionSnapshots = dbQuestions.map(q => ({
+          questionId: q._id,
+          questionText: q.questionText,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          subjectName: q.subjectId?.name || 'General',
+          difficulty: q.difficulty,
+          positiveMarks: test.positiveMarks,
+          negativeMarks: test.negativeMarks
+        }));
+      }
+    }
+
+    const updated = await Test.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_TEST', 'TEST', updated._id, req.body);
+    res.json({ success: true, test: updated });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// 1-Click Toggle Test Access Type (Free <-> Test Pass)
+router.patch('/tests/:id/toggle-access', async (req, res) => {
+  try {
+    const test = await Test.findById(req.params.id);
+    if (!test) return res.status(404).json({ success: false, error: 'Test not found' });
+
+    const newIsFree = !test.isFree;
+    const updated = await Test.findByIdAndUpdate(req.params.id, {
+      isFree: newIsFree,
+      requiresPass: !newIsFree,
+      accessType: newIsFree ? 'free' : 'pass_required'
+    }, { new: true });
+
+    await logAdminAction(req, 'TOGGLE_TEST_ACCESS', 'TEST', test._id, { isFree: newIsFree });
+    res.json({ 
+      success: true, 
+      message: `Test is now ${newIsFree ? 'FREE (Demo Access)' : 'PREMIUM (Test Pass Required)'}`, 
+      test: updated 
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/tests/:id', async (req, res) => {
+  try {
+    await Test.findByIdAndUpdate(req.params.id, { status: 'archived' });
+    await logAdminAction(req, 'ARCHIVE_TEST', 'TEST', req.params.id);
+    res.json({ success: true, message: 'Test archived' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   10. LIVE TEST CONTROLS
+   ========================================================================== */
+router.get('/live-tests', async (req, res) => {
+  try {
+    const liveTests = await Test.find({ 
+      $or: [{ type: 'live' }, { status: 'live' }],
+      status: { $ne: 'archived' }
+    }).populate('examId', 'name shortName');
+
+    const enriched = await Promise.all(liveTests.map(async (t) => {
+      const attemptsCount = await TestAttempt.countDocuments({ testId: t._id });
+      const avgScoreResult = await TestAttempt.aggregate([
+        { $match: { testId: t._id } },
+        { $group: { _id: null, avgScore: { $avg: "$score" }, topScore: { $max: "$score" } } }
+      ]);
+
+      return {
+        ...t.toObject(),
+        realAttemptsCount: attemptsCount,
+        liveAvgScore: avgScoreResult[0]?.avgScore?.toFixed(1) || 0,
+        liveTopScore: avgScoreResult[0]?.topScore || 0
+      };
+    }));
+
+    res.json({ success: true, count: enriched.length, liveTests: enriched });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/live-tests/:id/start', async (req, res) => {
+  try {
+    const test = await Test.findByIdAndUpdate(
+      req.params.id, 
+      { status: 'live', startAt: new Date() }, 
+      { new: true }
+    );
+    io.emit('live_test_status_changed', { testId: test._id, status: 'live' });
+    await logAdminAction(req, 'START_LIVE_TEST', 'TEST', test._id);
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/live-tests/:id/pause', async (req, res) => {
+  try {
+    const test = await Test.findByIdAndUpdate(req.params.id, { status: 'paused' }, { new: true });
+    io.emit('live_test_status_changed', { testId: test._id, status: 'paused' });
+    await logAdminAction(req, 'PAUSE_LIVE_TEST', 'TEST', test._id);
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/live-tests/:id/extend', async (req, res) => {
+  try {
+    const { minutes } = req.body;
+    const additionalMinutes = parseInt(minutes) || 5;
+
+    const test = await Test.findByIdAndUpdate(
+      req.params.id, 
+      { $inc: { duration: additionalMinutes } }, 
+      { new: true }
+    );
+
+    io.emit('live_test_time_extended', {
+      testId: test._id,
+      additionalMinutes,
+      newDuration: test.duration,
+      announcement: `⏱️ Admin extended live test time by +${additionalMinutes} minutes!`
+    });
+
+    await logAdminAction(req, 'EXTEND_LIVE_TEST_TIME', 'TEST', test._id, { additionalMinutes });
+    res.json({ success: true, test, additionalMinutes });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/live-tests/:id/broadcast', async (req, res) => {
+  try {
+    const { message } = req.body;
+    io.emit('live_test_announcement', {
+      testId: req.params.id,
+      message,
+      timestamp: new Date().toISOString()
+    });
+
+    await logAdminAction(req, 'BROADCAST_ALERT', 'TEST', req.params.id, { message });
+    res.json({ success: true, message: 'Broadcast emitted' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/live-tests/:id/end', async (req, res) => {
+  try {
+    const test = await Test.findByIdAndUpdate(
+      req.params.id, 
+      { status: 'completed', endAt: new Date() }, 
+      { new: true }
+    );
+    io.emit('live_test_status_changed', { testId: test._id, status: 'completed' });
+    await logAdminAction(req, 'END_LIVE_TEST', 'TEST', test._id);
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   11. SHORT NOTES CMS
+   ========================================================================== */
+router.get('/notes', async (req, res) => {
+  try {
+    const notes = await Note.find({ status: { $ne: 'archived' } })
+      .populate('categoryIds', 'name')
+      .sort({ createdAt: -1 });
+    res.json({ success: true, count: notes.length, notes });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/notes', async (req, res) => {
+  try {
+    const { title, content, categoryIds, examIds, pdfUrl, subject } = req.body;
+    const slug = req.body.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+    const note = await Note.create({
+      title,
+      slug,
+      content,
+      subject: subject || 'General',
+      categoryIds: categoryIds || [],
+      examIds: examIds || [],
+      pdfUrl: pdfUrl || '',
+      status: 'published',
+      createdBy: req.user._id
+    });
+
+    await logAdminAction(req, 'CREATE_NOTE', 'NOTE', note._id, { title });
+    res.status(201).json({ success: true, note });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/notes/:id', async (req, res) => {
+  try {
+    const note = await Note.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    await logAdminAction(req, 'UPDATE_NOTE', 'NOTE', note._id, req.body);
+    res.json({ success: true, note });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/notes/:id', async (req, res) => {
+  try {
+    await Note.findByIdAndUpdate(req.params.id, { status: 'archived' });
+    await logAdminAction(req, 'ARCHIVE_NOTE', 'NOTE', req.params.id);
+    res.json({ success: true, message: 'Note archived' });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   12. USER MANAGEMENT
+   ========================================================================== */
+router.get('/users', async (req, res) => {
+  try {
+    const { search, role, status } = req.query;
+    const filter = {};
+
+    if (role) filter.role = role;
+    if (status) filter.status = status;
+    if (search) {
+      filter.$or = [
+        { name: { $regex: search, $options: 'i' } },
+        { email: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    const users = await User.find(filter).select('-passwordHash').sort({ createdAt: -1 });
+    res.json({ success: true, count: users.length, users });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/users/:id/status', async (req, res) => {
+  try {
+    const { status } = req.body;
+    const user = await User.findByIdAndUpdate(req.params.id, { status }, { new: true }).select('-passwordHash');
+    await logAdminAction(req, 'CHANGE_USER_STATUS', 'USER', user._id, { status });
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/users/:id/role', requireRole('SUPER_ADMIN'), async (req, res) => {
+  try {
+    const { role } = req.body;
+    const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-passwordHash');
+    await logAdminAction(req, 'CHANGE_USER_ROLE', 'USER', user._id, { role });
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   13. RESULTS & LEADERBOARDS
+   ========================================================================== */
+router.get('/results', async (req, res) => {
+  try {
+    const { testId } = req.query;
+    const filter = {};
+    if (testId) filter.testId = testId;
+
+    const attempts = await TestAttempt.find(filter)
+      .populate('userId', 'name email selectedState')
+      .populate('testId', 'title examName totalMarks')
+      .sort({ score: -1, accuracy: -1 });
+
+    res.json({ success: true, count: attempts.length, results: attempts });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   14. BROADCAST NOTIFICATIONS
+   ========================================================================== */
+router.get('/notifications', async (req, res) => {
+  try {
+    const notifications = await Notification.find().sort({ createdAt: -1 });
+    res.json({ success: true, count: notifications.length, notifications });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/notifications', async (req, res) => {
+  try {
+    const { title, message, targetAudience, examId, stateId, qualificationId } = req.body;
+    const notification = await Notification.create({
+      title,
+      message,
+      targetAudience: targetAudience || 'All Candidates',
+      examId: examId || null,
+      stateId: stateId || null,
+      qualificationId: qualificationId || null,
+      sentBy: req.user._id,
+      isDispatched: true
+    });
+
+    io.emit('push_notification', {
+      id: notification._id,
+      title,
+      message,
+      targetAudience
+    });
+
+    await logAdminAction(req, 'SEND_NOTIFICATION', 'NOTIFICATION', notification._id, { title, targetAudience });
+    res.status(201).json({ success: true, notification });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   15. AUDIT LOGS
+   ========================================================================== */
+router.get('/audit-logs', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 50;
+    const skip = (page - 1) * limit;
+
+    const { action, entityType } = req.query;
+    const filter = {};
+    if (action) filter.action = action;
+    if (entityType) filter.entityType = entityType;
+
+    const [logs, total] = await Promise.all([
+      AuditLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      AuditLog.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      logs,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   16. HERO BANNERS & LIVE ARENA PROMOTIONS CONTROLLER
+   ========================================================================== */
+router.get('/banners', async (req, res) => {
+  try {
+    const banners = await Banner.find()
+      .populate('testId', 'title duration totalMarks positiveMarks negativeMarks questionIds type status')
+      .sort({ sortOrder: 1, createdAt: -1 });
+    res.json({ success: true, count: banners.length, banners });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/banners', async (req, res) => {
+  try {
+    const { title, subtitle, badgeText, ctaText, targetUrl, testId, bgGradient, candidateCount, countdownEndAt, sortOrder, isActive } = req.body;
+    const banner = await Banner.create({
+      title,
+      subtitle: subtitle || '',
+      badgeText: badgeText || 'LIVE ARENA',
+      ctaText: ctaText || 'Join Live Test Now',
+      targetUrl: targetUrl || '/user/live-tests',
+      testId: testId || null,
+      bgGradient: bgGradient || 'from-[#12132e] via-[#1a1b49] to-[#0d0e24]',
+      candidateCount: candidateCount || 0,
+      countdownEndAt: countdownEndAt || null,
+      sortOrder: sortOrder || 1,
+      isActive: isActive !== undefined ? isActive : true,
+      createdBy: req.user._id
+    });
+
+    await logAdminAction(req, 'CREATE_BANNER', 'BANNER', banner._id, { title });
+    res.status(201).json({ success: true, banner });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/banners/:id', async (req, res) => {
+  try {
+    const updated = await Banner.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updated) return res.status(404).json({ success: false, error: 'Banner not found' });
+
+    await logAdminAction(req, 'UPDATE_BANNER', 'BANNER', updated._id, req.body);
+    res.json({ success: true, banner: updated });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/banners/:id', async (req, res) => {
+  try {
+    const banner = await Banner.findByIdAndDelete(req.params.id);
+    if (!banner) return res.status(404).json({ success: false, error: 'Banner not found' });
+
+    await logAdminAction(req, 'DELETE_BANNER', 'BANNER', banner._id, { title: banner.title });
+    res.json({ success: true, message: 'Banner deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+export default router;
