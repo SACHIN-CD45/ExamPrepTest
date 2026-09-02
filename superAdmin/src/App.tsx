@@ -8,33 +8,44 @@ import { AdminLayout } from './layouts/AdminLayout';
 
 // Screens
 import { LoginScreen } from './pages/Auth/LoginScreen';
-import { DashboardScreen } from './pages/Dashboard/DashboardScreen';
-import { CategoriesScreen } from './pages/Categories/CategoriesScreen';
-import { StatesScreen } from './pages/States/StatesScreen';
-import { QualificationsScreen } from './pages/Qualifications/QualificationsScreen';
-import { SubjectsScreen } from './pages/Subjects/SubjectsScreen';
-import { ExamsScreen } from './pages/Exams/ExamsScreen';
-import { QuestionBankScreen } from './pages/QuestionBank/QuestionBankScreen';
-import { BulkImportScreen } from './pages/QuestionBank/BulkImportScreen';
-import { MockTestsScreen } from './pages/MockTests/MockTestsScreen';
-import { PaperUploadStudioScreen } from './pages/MockTests/PaperUploadStudioScreen';
-import { AIPaperSetterStudioScreen } from './pages/MockTests/AIPaperSetterStudioScreen';
-import { LiveTestsScreen } from './pages/LiveTests/LiveTestsScreen';
-import { NotesScreen } from './pages/Notes/NotesScreen';
-import { UsersScreen } from './pages/Users/UsersScreen';
-import { ResultsScreen } from './pages/Results/ResultsScreen';
-import { NotificationsScreen } from './pages/Notifications/NotificationsScreen';
-import { SettingsScreen } from './pages/Settings/SettingsScreen';
-import { BannersScreen } from './pages/Banners/BannersScreen';
-import { CurrentAffairsScreen } from './pages/CurrentAffairs/CurrentAffairsScreen';
-import { DailyQuizAutoPilotScreen } from './pages/CurrentAffairs/DailyQuizAutoPilotScreen';
-import { PlansScreen } from './pages/Plans/PlansScreen';
-import { CouponsScreen } from './pages/Coupons/CouponsScreen';
-import { ProctoringScreen } from './pages/Proctoring/ProctoringScreen';
-import { SupportTicketsScreen } from './pages/Support/SupportTicketsScreen';
-import { GuideScreen } from './pages/Guide/GuideScreen';
-import { BlogsScreen } from './pages/Blogs/BlogsScreen';
-import { FeedbacksScreen } from './pages/Feedbacks/FeedbacksScreen';
+
+// Lazy Loaded SuperAdmin Modules
+const DashboardScreen = React.lazy(() => import('./pages/Dashboard/DashboardScreen').then(m => ({ default: m.DashboardScreen })));
+const CategoriesScreen = React.lazy(() => import('./pages/Categories/CategoriesScreen').then(m => ({ default: m.CategoriesScreen })));
+const StatesScreen = React.lazy(() => import('./pages/States/StatesScreen').then(m => ({ default: m.StatesScreen })));
+const QualificationsScreen = React.lazy(() => import('./pages/Qualifications/QualificationsScreen').then(m => ({ default: m.QualificationsScreen })));
+const SubjectsScreen = React.lazy(() => import('./pages/Subjects/SubjectsScreen').then(m => ({ default: m.SubjectsScreen })));
+const ExamsScreen = React.lazy(() => import('./pages/Exams/ExamsScreen').then(m => ({ default: m.ExamsScreen })));
+const QuestionBankScreen = React.lazy(() => import('./pages/QuestionBank/QuestionBankScreen').then(m => ({ default: m.QuestionBankScreen })));
+const BulkImportScreen = React.lazy(() => import('./pages/QuestionBank/BulkImportScreen').then(m => ({ default: m.BulkImportScreen })));
+const MockTestsScreen = React.lazy(() => import('./pages/MockTests/MockTestsScreen').then(m => ({ default: m.MockTestsScreen })));
+const PaperUploadStudioScreen = React.lazy(() => import('./pages/MockTests/PaperUploadStudioScreen').then(m => ({ default: m.PaperUploadStudioScreen })));
+const AIPaperSetterStudioScreen = React.lazy(() => import('./pages/MockTests/AIPaperSetterStudioScreen').then(m => ({ default: m.AIPaperSetterStudioScreen })));
+const LiveTestsScreen = React.lazy(() => import('./pages/LiveTests/LiveTestsScreen').then(m => ({ default: m.LiveTestsScreen })));
+const NotesScreen = React.lazy(() => import('./pages/Notes/NotesScreen').then(m => ({ default: m.NotesScreen })));
+const UsersScreen = React.lazy(() => import('./pages/Users/UsersScreen').then(m => ({ default: m.UsersScreen })));
+const ResultsScreen = React.lazy(() => import('./pages/Results/ResultsScreen').then(m => ({ default: m.ResultsScreen })));
+const NotificationsScreen = React.lazy(() => import('./pages/Notifications/NotificationsScreen').then(m => ({ default: m.NotificationsScreen })));
+const SettingsScreen = React.lazy(() => import('./pages/Settings/SettingsScreen').then(m => ({ default: m.SettingsScreen })));
+const BannersScreen = React.lazy(() => import('./pages/Banners/BannersScreen').then(m => ({ default: m.BannersScreen })));
+const CurrentAffairsScreen = React.lazy(() => import('./pages/CurrentAffairs/CurrentAffairsScreen').then(m => ({ default: m.CurrentAffairsScreen })));
+const DailyQuizAutoPilotScreen = React.lazy(() => import('./pages/CurrentAffairs/DailyQuizAutoPilotScreen').then(m => ({ default: m.DailyQuizAutoPilotScreen })));
+const PlansScreen = React.lazy(() => import('./pages/Plans/PlansScreen').then(m => ({ default: m.PlansScreen })));
+const CouponsScreen = React.lazy(() => import('./pages/Coupons/CouponsScreen').then(m => ({ default: m.CouponsScreen })));
+const ProctoringScreen = React.lazy(() => import('./pages/Proctoring/ProctoringScreen').then(m => ({ default: m.ProctoringScreen })));
+const SupportTicketsScreen = React.lazy(() => import('./pages/Support/SupportTicketsScreen').then(m => ({ default: m.SupportTicketsScreen })));
+const GuideScreen = React.lazy(() => import('./pages/Guide/GuideScreen').then(m => ({ default: m.GuideScreen })));
+const BlogsScreen = React.lazy(() => import('./pages/Blogs/BlogsScreen').then(m => ({ default: m.BlogsScreen })));
+const FeedbacksScreen = React.lazy(() => import('./pages/Feedbacks/FeedbacksScreen').then(m => ({ default: m.FeedbacksScreen })));
+
+const AdminLoader: React.FC = () => (
+  <div className="min-h-[50vh] flex items-center justify-center p-8">
+    <div className="flex flex-col items-center gap-2">
+      <div className="w-8 h-8 border-3 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
+      <span className="text-[11px] font-medium text-slate-500">Loading module...</span>
+    </div>
+  </div>
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,7 +68,8 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     );
   }
 
-  if (!token) {
+  const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
+  if (!token || !user || !ADMIN_ROLES.includes(user.role)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -69,58 +81,60 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/login" element={<LoginScreen />} />
+          <React.Suspense fallback={<AdminLoader />}>
+            <Routes>
+              <Route path="/login" element={<LoginScreen />} />
 
-            {/* Protected Super Admin Suite */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Navigate to="/dashboard" replace />} />
-              <Route path="dashboard" element={<DashboardScreen />} />
-              <Route path="categories" element={<CategoriesScreen />} />
-              <Route path="states" element={<StatesScreen />} />
-              <Route path="qualifications" element={<QualificationsScreen />} />
-              <Route path="subjects" element={<SubjectsScreen />} />
-              <Route path="exams" element={<ExamsScreen />} />
-              <Route path="questions" element={<QuestionBankScreen />} />
-              <Route path="questions/import" element={<BulkImportScreen />} />
-              <Route path="mock-tests" element={<MockTestsScreen />} />
-              <Route path="mock-tests/upload-studio" element={<PaperUploadStudioScreen />} />
-              <Route path="mock-tests/ai-studio" element={<AIPaperSetterStudioScreen />} />
-              <Route path="ai-paper-studio" element={<AIPaperSetterStudioScreen />} />
-              <Route path="live-tests" element={<LiveTestsScreen />} />
-              <Route path="banners" element={<BannersScreen />} />
-              <Route path="current-affairs" element={<CurrentAffairsScreen />} />
-              <Route path="daily-quiz-autopilot" element={<DailyQuizAutoPilotScreen />} />
-              <Route path="blogs" element={<BlogsScreen />} />
-              <Route path="plans" element={<PlansScreen />} />
-              <Route path="coupons" element={<CouponsScreen />} />
-              <Route path="proctoring" element={<ProctoringScreen />} />
-              <Route path="support-tickets" element={<SupportTicketsScreen />} />
-              <Route path="feedbacks" element={<FeedbacksScreen />} />
-              <Route path="notes" element={<NotesScreen />} />
-              <Route path="users" element={<UsersScreen />} />
-              <Route path="results" element={<ResultsScreen />} />
-              <Route path="notifications" element={<NotificationsScreen />} />
-              <Route path="settings" element={<SettingsScreen />} />
-              <Route path="guide" element={<GuideScreen />} />
+              {/* Protected Super Admin Suite */}
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<Navigate to="/dashboard" replace />} />
+                <Route path="dashboard" element={<DashboardScreen />} />
+                <Route path="categories" element={<CategoriesScreen />} />
+                <Route path="states" element={<StatesScreen />} />
+                <Route path="qualifications" element={<QualificationsScreen />} />
+                <Route path="subjects" element={<SubjectsScreen />} />
+                <Route path="exams" element={<ExamsScreen />} />
+                <Route path="questions" element={<QuestionBankScreen />} />
+                <Route path="questions/import" element={<BulkImportScreen />} />
+                <Route path="mock-tests" element={<MockTestsScreen />} />
+                <Route path="mock-tests/upload-studio" element={<PaperUploadStudioScreen />} />
+                <Route path="mock-tests/ai-studio" element={<AIPaperSetterStudioScreen />} />
+                <Route path="ai-paper-studio" element={<AIPaperSetterStudioScreen />} />
+                <Route path="live-tests" element={<LiveTestsScreen />} />
+                <Route path="banners" element={<BannersScreen />} />
+                <Route path="current-affairs" element={<CurrentAffairsScreen />} />
+                <Route path="daily-quiz-autopilot" element={<DailyQuizAutoPilotScreen />} />
+                <Route path="blogs" element={<BlogsScreen />} />
+                <Route path="plans" element={<PlansScreen />} />
+                <Route path="coupons" element={<CouponsScreen />} />
+                <Route path="proctoring" element={<ProctoringScreen />} />
+                <Route path="support-tickets" element={<SupportTicketsScreen />} />
+                <Route path="feedbacks" element={<FeedbacksScreen />} />
+                <Route path="notes" element={<NotesScreen />} />
+                <Route path="users" element={<UsersScreen />} />
+                <Route path="results" element={<ResultsScreen />} />
+                <Route path="notifications" element={<NotificationsScreen />} />
+                <Route path="settings" element={<SettingsScreen />} />
+                <Route path="guide" element={<GuideScreen />} />
 
-              {/* Convenience Aliases */}
-              <Route path="user/exams" element={<Navigate to="/exams" replace />} />
-              <Route path="user/tests" element={<Navigate to="/mock-tests" replace />} />
-              <Route path="user/profile" element={<Navigate to="/settings" replace />} />
-              <Route path="user/notes" element={<Navigate to="/notes" replace />} />
-            </Route>
+                {/* Convenience Aliases */}
+                <Route path="user/exams" element={<Navigate to="/exams" replace />} />
+                <Route path="user/tests" element={<Navigate to="/mock-tests" replace />} />
+                <Route path="user/profile" element={<Navigate to="/settings" replace />} />
+                <Route path="user/notes" element={<Navigate to="/notes" replace />} />
+              </Route>
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </React.Suspense>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

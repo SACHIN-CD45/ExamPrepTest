@@ -104,33 +104,32 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Email and password are required' });
     }
 
-    let admin = await User.findOne({ email: email.toLowerCase() });
+    let admin = await User.findOne({ email: email.toLowerCase().trim() });
 
-    if (!admin && email === 'admin@prepmaster.in') {
-      const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash(password, salt);
-      admin = await User.create({
-        name: 'Super Administrator',
-        email: 'admin@prepmaster.in',
-        passwordHash,
-        role: 'SUPER_ADMIN',
-        status: 'active'
+    if (!admin) {
+      return res.status(401).json({ success: false, error: 'Invalid administrative credentials.' });
+    }
+
+    // ── STRICT RBAC AUTHORIZATION: BLOCK REGULAR USERS / STUDENTS ──
+    const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
+    if (!ADMIN_ROLES.includes(admin.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access Denied: Your account is a Student account. Only authorized Super Administrators can access this portal.'
       });
     }
 
-    if (!admin) {
-      return res.status(401).json({ success: false, error: 'Invalid admin credentials' });
-    }
-
     if (admin.status === 'blocked') {
-      return res.status(403).json({ success: false, error: 'Account has been suspended' });
+      return res.status(403).json({ success: false, error: 'Administrative account has been suspended.' });
     }
 
     if (admin.passwordHash) {
       const isMatch = await bcrypt.compare(password, admin.passwordHash);
       if (!isMatch) {
-        return res.status(401).json({ success: false, error: 'Invalid admin credentials' });
+        return res.status(401).json({ success: false, error: 'Invalid administrative credentials.' });
       }
+    } else {
+      return res.status(401).json({ success: false, error: 'Administrative password not configured.' });
     }
 
     const token = jwt.sign(

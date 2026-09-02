@@ -108,6 +108,16 @@ app.options('*', cors(corsOptions)); // Handle preflight for all routes
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Enterprise HTTP Security Headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.removeHeader('X-Powered-By');
+  next();
+});
+
 // Root Gateway Status Endpoint
 app.get('/', (req, res) => {
   res.json({
@@ -249,7 +259,6 @@ const connectDB = async () => {
     await syncFullQuestionPapers();
     await seedLiveMegaArena();
     await ensureDefaultBanner();
-    await seedApprovedFeedbacks();
     initDailyQuizCron();
   } catch (err) {
     console.error('❌ MongoDB connection error, retrying in 5s:', err.message);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   CreditCard, 
@@ -12,7 +12,17 @@ import {
   Clock, 
   ShieldCheck,
   Eye,
-  EyeOff
+  EyeOff,
+  QrCode,
+  Copy,
+  Check,
+  CheckCircle,
+  XCircle,
+  Search,
+  RefreshCw,
+  ExternalLink,
+  Save,
+  AlertCircle
 } from 'lucide-react';
 import { plansApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
@@ -36,10 +46,84 @@ interface PlanItem {
 
 export const PlansScreen: React.FC = () => {
   const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState<'approvals' | 'plans'>('approvals');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanItem | null>(null);
 
-  // Form States
+  // UPI Approvals Filters & States
+  const [statusFilter, setStatusFilter] = useState('pending');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [copiedUtr, setCopiedUtr] = useState<string | null>(null);
+
+  // UPI Gateway Settings State
+  const [upiIdInput, setUpiIdInput] = useState('zk6388502-1@okhdfcbank');
+  const [merchantNameInput, setMerchantNameInput] = useState('Examlyn EdTech');
+  const [saveSuccessMsg, setSaveSuccessMsg] = useState(false);
+
+  // 1. Fetch Dynamic UPI Gateway Configuration
+  const { data: upiSettings } = useQuery({
+    queryKey: ['admin-payment-settings'],
+    queryFn: () => plansApi.getPaymentSettings(),
+  });
+
+  useEffect(() => {
+    if (upiSettings) {
+      if (upiSettings.upiId) setUpiIdInput(upiSettings.upiId);
+      if (upiSettings.merchantName) setMerchantNameInput(upiSettings.merchantName);
+    }
+  }, [upiSettings]);
+
+  // 2. Update UPI Gateway Configuration Mutation
+  const updateSettingsMutation = useMutation({
+    mutationFn: (data: { upiId: string; merchantName: string }) => plansApi.updatePaymentSettings(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
+      setSaveSuccessMsg(true);
+      setTimeout(() => setSaveSuccessMsg(false), 3000);
+    },
+    onError: (err: any) => alert(err?.response?.data?.error || 'Failed to update UPI settings'),
+  });
+
+  // 3. Fetch Aspirant Subscription Requests
+  const { data: requestsData, isLoading: isLoadingRequests, refetch: refetchRequests } = useQuery({
+    queryKey: ['admin-subscription-requests', statusFilter, searchQuery],
+    queryFn: () => plansApi.getRequests({ status: statusFilter, search: searchQuery }),
+    refetchInterval: 15000, // auto-refresh every 15s for live incoming payments
+  });
+
+  const requests = requestsData?.requests || [];
+  const requestCounts = requestsData?.counts || { all: 0, pending: 0, approved: 0, rejected: 0 };
+
+  // 4. Action Request (Approve / Reject) Mutation
+  const actionRequestMutation = useMutation({
+    mutationFn: ({ id, action, remarks }: { id: string; action: 'approve' | 'reject'; remarks?: string }) =>
+      plansApi.actionRequest(id, action, remarks),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-subscription-requests'] });
+      alert(data.message || 'Payment status updated successfully');
+    },
+    onError: (err: any) => alert(err?.response?.data?.error || 'Action failed'),
+  });
+
+  const handleCopyUtr = (utr: string) => {
+    navigator.clipboard.writeText(utr);
+    setCopiedUtr(utr);
+    setTimeout(() => setCopiedUtr(null), 2500);
+  };
+
+  const handleSaveUpiSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!upiIdInput.trim()) {
+      alert('Please enter a valid UPI ID');
+      return;
+    }
+    updateSettingsMutation.mutate({
+      upiId: upiIdInput.trim(),
+      merchantName: merchantNameInput.trim() || 'Examlyn EdTech'
+    });
+  };
+
+  // Form States for Plan Editor
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
@@ -190,22 +274,301 @@ export const PlansScreen: React.FC = () => {
         </Button>
       </div>
 
-      {/* ── PLANS GRID ── */}
-      {isLoading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Loading subscription tiers...</div>
-      ) : plans.length === 0 ? (
-        <EmptyState
-          icon={<CreditCard className="h-10 w-10 text-slate-400" />}
-          title="No Subscription Plans Configured"
-          description="Create your first test series pass (e.g. ₹49 Starter or ₹99 Annual Pass) to start monetizing."
-          action={
-            <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
-              Add Subscription Plan
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* ── TABS SWITCHER ── */}
+      <div className="flex items-center gap-3 border-b border-slate-800 pb-3 flex-wrap">
+        <button
+          onClick={() => setActiveTab('approvals')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'approvals'
+              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
+              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+          }`}
+        >
+          <QrCode className="w-4 h-4" />
+          <span>UPI Approvals & QR Settings</span>
+          {requestCounts.pending > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 animate-pulse">
+              {requestCounts.pending} Pending
+            </span>
+          )}
+        </button>
+
+        <button
+          onClick={() => setActiveTab('plans')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'plans'
+              ? 'bg-brand-600 text-white shadow-lg shadow-brand-600/30'
+              : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
+          }`}
+        >
+          <CreditCard className="w-4 h-4" />
+          <span>Subscription Plans ({plans.length})</span>
+        </button>
+      </div>
+
+      {/* ── TAB 1: UPI APPROVALS & QR GATEWAY CONFIG ── */}
+      {activeTab === 'approvals' && (
+        <div className="space-y-6">
+          
+          {/* Live UPI Gateway Settings Card */}
+          <Card className="p-6 bg-slate-900/90 border-slate-800 shadow-xl space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+              <div className="space-y-1">
+                <h3 className="text-sm font-black text-white flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-brand-400" />
+                  Live UPI ID & QR Code Settings
+                </h3>
+                <p className="text-xs text-slate-400">
+                  This UPI ID generates the dynamic QR code for all students on the checkout screen.
+                </p>
+              </div>
+
+              {saveSuccessMsg && (
+                <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/30 animate-fade-in">
+                  <Check className="w-3.5 h-3.5" /> Updated in Database!
+                </span>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveUpiSettings} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <Input
+                label="Active UPI ID *"
+                placeholder="e.g. zk6388502-1@okhdfcbank"
+                value={upiIdInput}
+                onChange={(e) => setUpiIdInput(e.target.value.trim())}
+                required
+              />
+
+              <Input
+                label="Merchant / Business Name *"
+                placeholder="e.g. Examlyn EdTech"
+                value={merchantNameInput}
+                onChange={(e) => setMerchantNameInput(e.target.value)}
+                required
+              />
+
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={updateSettingsMutation.isPending}
+                leftIcon={<Save className="w-4 h-4" />}
+                className="font-bold h-10 cursor-pointer"
+              >
+                Save Live UPI Settings
+              </Button>
+            </form>
+          </Card>
+
+          {/* Aspirant Payment Verification Queue */}
+          <Card className="p-6 bg-slate-900/90 border-slate-800 shadow-xl space-y-5">
+            
+            {/* Filter & Search Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+              
+              {/* Status Filter Badges */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {[
+                  { key: 'pending', label: 'Pending Verification', count: requestCounts.pending, color: 'text-amber-400' },
+                  { key: 'approved', label: 'Approved & Active', count: requestCounts.approved, color: 'text-emerald-400' },
+                  { key: 'rejected', label: 'Rejected', count: requestCounts.rejected, color: 'text-rose-400' },
+                  { key: 'all', label: 'All Requests', count: requestCounts.all, color: 'text-slate-400' },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      statusFilter === tab.key
+                        ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span className={`ml-1.5 text-[11px] font-mono ${tab.color}`}>({tab.count})</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Search Box */}
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <input
+                    type="text"
+                    placeholder="Search candidate or UTR..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-48 sm:w-60"
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetchRequests()}
+                  title="Refresh List"
+                  className="cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+
+            </div>
+
+            {/* Requests Table */}
+            {isLoadingRequests ? (
+              <div className="p-12 text-center text-xs text-slate-400">Loading payment requests...</div>
+            ) : requests.length === 0 ? (
+              <div className="p-12 text-center space-y-2">
+                <CheckCircle2 className="w-8 h-8 text-slate-600 mx-auto" />
+                <p className="text-xs text-slate-400 font-bold">No {statusFilter !== 'all' ? statusFilter : ''} payment requests found.</p>
+                <p className="text-[11px] text-slate-500">When candidates submit their 12-digit UTR on the checkout screen, they appear here instantly.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 text-[11px] uppercase tracking-wider font-semibold">
+                      <th className="py-3 px-3">Candidate</th>
+                      <th className="py-3 px-3">Plan & Amount</th>
+                      <th className="py-3 px-3">12-Digit UTR Number</th>
+                      <th className="py-3 px-3">Submitted At</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                    {requests.map((req: any) => (
+                      <tr key={req._id} className="hover:bg-slate-850/50 transition-colors">
+                        
+                        {/* Candidate */}
+                        <td className="py-3 px-3 font-sans">
+                          <div className="font-bold text-white text-xs">{req.userName}</div>
+                          <div className="text-[11px] text-slate-400">{req.userEmail}</div>
+                          {req.userPhone && <div className="text-[10px] text-slate-500">{req.userPhone}</div>}
+                        </td>
+
+                        {/* Plan & Amount */}
+                        <td className="py-3 px-3 font-sans">
+                          <div className="font-bold text-slate-200">{req.planName}</div>
+                          <div className="text-xs font-black font-mono text-emerald-400">₹{req.finalAmount}</div>
+                          {req.couponCode && (
+                            <span className="text-[10px] text-indigo-400 font-bold">Coupon: {req.couponCode}</span>
+                          )}
+                        </td>
+
+                        {/* 12-Digit UTR */}
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-amber-300 select-all bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
+                              {req.utrNumber}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyUtr(req.utrNumber)}
+                              className="p-1 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
+                              title="Copy UTR"
+                            >
+                              {copiedUtr === req.utrNumber ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                        </td>
+
+                        {/* Submitted At */}
+                        <td className="py-3 px-3 text-slate-400 text-[11px] font-sans">
+                          {new Date(req.createdAt).toLocaleString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-3 font-sans">
+                          {req.status === 'pending' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                              <Clock className="w-3 h-3 animate-pulse" /> Pending
+                            </span>
+                          )}
+                          {req.status === 'approved' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                              <CheckCircle className="w-3 h-3" /> Approved
+                            </span>
+                          )}
+                          {req.status === 'rejected' && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                              <XCircle className="w-3 h-3" /> Rejected
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="py-3 px-3 text-right font-sans">
+                          {req.status === 'pending' ? (
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] py-1 px-2.5 cursor-pointer"
+                                onClick={() => {
+                                  if (confirm(`Confirm receipt of ₹${req.finalAmount} for UTR ${req.utrNumber}? This will instantly unlock PRO Pass for ${req.userName}.`)) {
+                                    actionRequestMutation.mutate({ id: req._id, action: 'approve' });
+                                  }
+                                }}
+                              >
+                                Approve & Unlock
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="danger"
+                                className="text-[11px] py-1 px-2 cursor-pointer"
+                                onClick={() => {
+                                  const reason = prompt('Enter rejection reason (optional):', 'UTR not found in bank statement');
+                                  if (reason !== null) {
+                                    actionRequestMutation.mutate({ id: req._id, action: 'reject', remarks: reason });
+                                  }
+                                }}
+                              >
+                                Reject
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-slate-500">
+                              {req.status === 'approved' ? `Approved on ${new Date(req.approvedAt || req.updatedAt).toLocaleDateString()}` : 'Rejected'}
+                            </span>
+                          )}
+                        </td>
+
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          </Card>
+
+        </div>
+      )}
+
+      {/* ── TAB 2: PLANS GRID ── */}
+      {activeTab === 'plans' && (
+        <>
+          {isLoading ? (
+            <div className="p-12 text-center text-xs text-slate-400">Loading subscription tiers...</div>
+          ) : plans.length === 0 ? (
+            <EmptyState
+              icon={<CreditCard className="h-10 w-10 text-slate-400" />}
+              title="No Subscription Plans Configured"
+              description="Create your first test series pass (e.g. ₹49 Starter or ₹99 Annual Pass) to start monetizing."
+              action={
+                <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
+                  Add Subscription Plan
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {plans.map((p) => {
             const discountPct = p.originalPrice > p.price
               ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
@@ -333,6 +696,8 @@ export const PlansScreen: React.FC = () => {
             );
           })}
         </div>
+      )}
+      </>
       )}
 
       {/* ── CREATE / EDIT MODAL ── */}

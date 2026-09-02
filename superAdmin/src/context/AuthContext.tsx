@@ -48,9 +48,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAuth();
   }, []);
 
-  const login = async (email: string, password: string = 'Admin@1234') => {
+  const login = async (email: string, password?: string) => {
+    if (!email || !password) {
+      throw new Error('Email and password are required.');
+    }
     const res = await authApi.login({ email, password });
     if (res.success && res.token) {
+      const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
+      if (!res.admin || !allowedRoles.includes(res.admin.role)) {
+        throw new Error('Access Denied: Only authorized Super Administrators can enter this portal.');
+      }
       setToken(res.token);
       setUser(res.admin);
       localStorage.setItem('prepmaster_admin_token', res.token);
@@ -60,7 +67,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const setupSuperAdmin = async (name: string, email: string, password: string = 'Admin@1234') => {
+  const setupSuperAdmin = async (name: string, email: string, password?: string) => {
+    if (!email || !password) {
+      throw new Error('Email and password are required to initialize SuperAdmin.');
+    }
     const res = await authApi.setupSuperAdmin({ name, email, password });
     if (res.success && res.token) {
       setToken(res.token);

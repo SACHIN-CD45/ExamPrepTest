@@ -1,41 +1,35 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, Mail, ArrowRight, Sparkles, KeyRound } from 'lucide-react';
+import { ShieldCheck, Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button, Input, Card } from '../../components/ui';
 
 export const LoginScreen: React.FC = () => {
-  const { login, setupSuperAdmin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('support@examlyn.in');
-  const [password, setPassword] = useState('Swt@ss#35$1987');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setIsLoading(true);
 
-    try {
-      await login(email, password);
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || 'Authentication failed');
-    } finally {
-      setIsLoading(false);
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter both administrative email and password.');
+      return;
     }
-  };
 
-  const handleBootstrap = async () => {
-    setError(null);
     setIsLoading(true);
+
     try {
-      await setupSuperAdmin('Examlyn Master SuperAdmin', 'adminjob@examlyn.com', 'Swt@ss#35$1987');
+      await login(email.trim(), password);
       navigate('/dashboard');
     } catch (err: any) {
-      setError(err?.response?.data?.error || err?.message || 'Bootstrap failed');
+      setError(err?.response?.data?.error || err?.message || 'Authentication failed. Please verify your administrative credentials.');
     } finally {
       setIsLoading(false);
     }
@@ -75,18 +69,31 @@ export const LoginScreen: React.FC = () => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="support@examlyn.in"
+              placeholder="e.g. admin@examlyn.in"
               leftIcon={<Mail className="w-4 h-4" />}
+              autoComplete="username"
               required
             />
 
             <Input
               label="Secret Key / Password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
+              placeholder="Enter your secret key"
               leftIcon={<Lock className="w-4 h-4" />}
+              rightIcon={
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="p-1 text-slate-400 hover:text-slate-200 focus:outline-hidden transition-colors cursor-pointer"
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              }
+              autoComplete="current-password"
               required
             />
 
@@ -99,26 +106,11 @@ export const LoginScreen: React.FC = () => {
               Sign In to Super Admin
             </Button>
           </form>
-
-          <div className="pt-4 border-t border-slate-800 space-y-3 text-center">
-            <div className="text-[11px] text-slate-400">
-              First time setup or initializing database?
-            </div>
-            <button
-              type="button"
-              onClick={handleBootstrap}
-              disabled={isLoading}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300 hover:underline"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>Initialize / Reset Super Admin Credentials</span>
-            </button>
-          </div>
         </Card>
 
         {/* Security watermark */}
         <div className="text-center text-[10px] text-slate-600">
-          Protected by Server-Side JWT & RBAC Authorization • MongoDB Connected
+          Protected by Server-Side JWT & Strict RBAC Authorization • MongoDB Connected
         </div>
       </div>
     </div>

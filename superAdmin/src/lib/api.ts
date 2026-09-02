@@ -291,6 +291,14 @@ export const plansApi = {
     api.patch(`/plans/${id}`, data).then(r => r.data),
   delete: (id: string) => 
     api.delete(`/plans/${id}`).then(r => r.data),
+  getPaymentSettings: () =>
+    api.get('/plans/payment-settings').then(r => r.data.settings),
+  updatePaymentSettings: (data: { upiId: string; merchantName: string; qrNote?: string; instructions?: string }) =>
+    api.put('/plans/admin/payment-settings', data).then(r => r.data),
+  getRequests: (params?: { status?: string; search?: string }) =>
+    api.get('/plans/admin/requests', { params }).then(r => r.data),
+  actionRequest: (id: string, action: 'approve' | 'reject', remarks?: string) =>
+    api.patch(`/plans/admin/requests/${id}/action`, { action, remarks }).then(r => r.data),
 };
 
 export const couponsApi = {

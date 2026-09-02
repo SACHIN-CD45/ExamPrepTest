@@ -155,8 +155,23 @@ export const studentApi = {
 
   // ── SUBSCRIPTION & TEST PASS MONETIZATION ──
   getPlans: () => api.get('/plans').then((r: any) => r.data.plans || []),
+  getPaymentSettings: () => api.get('/plans/payment-settings').then((r: any) => r.data.settings),
   validateCoupon: (code: string, orderAmount: number) => 
     api.post('/coupons/validate', { code, orderAmount }).then((r: any) => r.data),
+  submitUtrPayment: (data: {
+    planId: string;
+    userId: string;
+    userName: string;
+    userEmail: string;
+    userPhone?: string;
+    finalAmount: number;
+    baseAmount: number;
+    discountAmount?: number;
+    couponCode?: string;
+    utrNumber: string;
+  }) => api.post('/plans/submit-utr', data).then((r: any) => r.data),
+  getMySubscriptionRequest: (userId: string) => 
+    api.get(`/plans/my-request/${userId}`).then((r: any) => r.data.request),
   subscribePlan: (data: {
     planId: string;
     userId?: string;

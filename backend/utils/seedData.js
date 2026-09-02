@@ -302,51 +302,6 @@ export async function ensureDefaultBanner() {
 }
 
 export async function seedApprovedFeedbacks() {
-  try {
-    const FeedbackModel = (await import('../models/Feedback.js')).default;
-    const count = await FeedbackModel.countDocuments();
-    if (count === 0) {
-      await FeedbackModel.insertMany([
-        {
-          userName: 'Priya Sharma',
-          targetExam: 'UP Police Constable',
-          state: 'Uttar Pradesh',
-          rating: 5,
-          comment: 'Examlyn ka CBT interface bilkul official exam hall jaisa hai. AI mistake notebook se meri Hindi aur Reasoning ki silly mistakes 70% kam ho gayi!',
-          status: 'approved',
-          isFeatured: true
-        },
-        {
-          userName: 'Rahul Verma',
-          targetExam: 'SSC CGL Tier-1',
-          state: 'Bihar',
-          rating: 5,
-          comment: '1-click printable OMR sheet feature bahut hi lajawab hai! Sunday ko ghar par pen-paper mock test solve karke real examination wali feeling aati hai.',
-          status: 'approved',
-          isFeatured: true
-        },
-        {
-          userName: 'Anjali Deshmukh',
-          targetExam: 'SBI Clerk Prelims',
-          state: 'Maharashtra',
-          rating: 5,
-          comment: 'Live Mega Arena me timer countdown aur All-India Leaderboard se real competition ka pata chalta hai. ₹49 starter pass is totally worth it.',
-          status: 'approved',
-          isFeatured: true
-        },
-        {
-          userName: 'Vikramaditya Singh',
-          targetExam: 'Railway RRB NTPC',
-          state: 'Rajasthan',
-          rating: 5,
-          comment: 'Bilingual language switch bina kisi delay ke fast chalta hai. Solutions me step-by-step shortcuts aur formula notes bahut helpful hain.',
-          status: 'approved',
-          isFeatured: true
-        }
-      ]);
-      console.log('✅ Seeded initial verified aspirant reviews in MongoDB');
-    }
-  } catch (err) {
-    console.error('Feedback seed note:', err.message);
-  }
+  // Strict Production Policy: Only genuine candidate feedback submitted through the portal is stored.
+  return;
 }
