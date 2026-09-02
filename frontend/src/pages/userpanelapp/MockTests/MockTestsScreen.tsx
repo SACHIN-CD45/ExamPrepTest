@@ -40,7 +40,7 @@ export const MockTestsScreen: React.FC = () => {
   const urlExamFilter = searchParams.get('exam');
 
   const { user, requireAuth, targetGoal } = useStore();
-  const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
+  const hasActivePass = user?.subscription?.status === 'pro' || user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [selectedExamId, setSelectedExamId] = useState<string>(urlExamFilter || 'all');
   const [filterByGoal, setFilterByGoal] = useState<boolean>(targetGoal?.examId !== 'all');
@@ -69,7 +69,7 @@ export const MockTestsScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
-  // Map server tests to UI format & DEDUPLICATE STRICTLY
+  // Map server tests to UI format & DEDUPLICATE BY UNIQUE ID (Preserves all mocks across exams)
   const rawMappedTests = serverTests.length > 0 ? serverTests.map((t: any) => ({
     id: t._id || t.id,
     title: t.title,
@@ -91,12 +91,12 @@ export const MockTestsScreen: React.FC = () => {
     requiresPass: t.isFree === true || t.accessType === 'free' ? false : true,
   })) : [];
 
-  // Deduplicate tests strictly by Title
-  const seenTitles = new Set<string>();
+  // Deduplicate tests strictly by Unique ID
+  const seenIds = new Set<string>();
   const tests = rawMappedTests.filter((t: any) => {
-    const cleanTitle = (t.title || '').trim().toLowerCase();
-    if (!cleanTitle || seenTitles.has(cleanTitle)) return false;
-    seenTitles.add(cleanTitle);
+    const testId = String(t.id || '');
+    if (!testId || seenIds.has(testId)) return false;
+    seenIds.add(testId);
     return true;
   });
 
@@ -180,7 +180,7 @@ export const MockTestsScreen: React.FC = () => {
       <SeoHead 
         title="Mock Test Series, Live National Arena & Chapter Mastery | Examlyn"
         description="Attempt 100% authentic CBT mock tests, sectional tests, and downloadable printable OMR question papers for SSC, Banking, Railways, State Police & State PSC exams."
-        canonicalUrl="https://examlyn.in/user/tests"
+        canonicalUrl="https://www.examlyn.in/user/tests"
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Dashboard', url: '/user/home' },

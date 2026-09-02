@@ -23,6 +23,7 @@ export interface User {
     status: string;
     planId?: string;
     planName?: string;
+    purchasedAt?: string;
     expiresAt?: string;
   };
   isPro?: boolean;

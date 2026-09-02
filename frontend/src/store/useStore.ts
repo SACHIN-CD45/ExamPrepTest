@@ -135,6 +135,11 @@ export const GUEST_USER: User = {
   streakDays: 0,
   lastActiveDate: new Date().toISOString(),
   status: 'active',
+  subscription: {
+    status: 'free',
+    planName: 'Free Aspirant'
+  },
+  isPro: false,
   createdAt: new Date().toISOString()
 };
 

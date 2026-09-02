@@ -58,6 +58,7 @@ export const PlansScreen: React.FC = () => {
   // UPI Gateway Settings State
   const [upiIdInput, setUpiIdInput] = useState('zk6388502-1@okhdfcbank');
   const [merchantNameInput, setMerchantNameInput] = useState('Examlyn EdTech');
+  const [customQrInput, setCustomQrInput] = useState('');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState(false);
 
   // 1. Fetch Dynamic UPI Gateway Configuration
@@ -70,12 +71,13 @@ export const PlansScreen: React.FC = () => {
     if (upiSettings) {
       if (upiSettings.upiId) setUpiIdInput(upiSettings.upiId);
       if (upiSettings.merchantName) setMerchantNameInput(upiSettings.merchantName);
+      if (upiSettings.customQrImageUrl) setCustomQrInput(upiSettings.customQrImageUrl);
     }
   }, [upiSettings]);
 
   // 2. Update UPI Gateway Configuration Mutation
   const updateSettingsMutation = useMutation({
-    mutationFn: (data: { upiId: string; merchantName: string }) => plansApi.updatePaymentSettings(data),
+    mutationFn: (data: { upiId: string; merchantName: string; customQrImageUrl?: string }) => plansApi.updatePaymentSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
       setSaveSuccessMsg(true);
@@ -119,7 +121,8 @@ export const PlansScreen: React.FC = () => {
     }
     updateSettingsMutation.mutate({
       upiId: upiIdInput.trim(),
-      merchantName: merchantNameInput.trim() || 'Examlyn EdTech'
+      merchantName: merchantNameInput.trim() || 'Examlyn EdTech',
+      customQrImageUrl: customQrInput.trim()
     });
   };
 
@@ -330,32 +333,55 @@ export const PlansScreen: React.FC = () => {
               )}
             </div>
 
-            <form onSubmit={handleSaveUpiSettings} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-              <Input
-                label="Active UPI ID *"
-                placeholder="e.g. zk6388502-1@okhdfcbank"
-                value={upiIdInput}
-                onChange={(e) => setUpiIdInput(e.target.value.trim())}
-                required
-              />
+            <form onSubmit={handleSaveUpiSettings} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                <Input
+                  label="Active UPI ID *"
+                  placeholder="e.g. yourname@okhdfcbank / paytm / ybl"
+                  value={upiIdInput}
+                  onChange={(e) => setUpiIdInput(e.target.value.trim())}
+                  required
+                />
 
-              <Input
-                label="Merchant / Business Name *"
-                placeholder="e.g. Examlyn EdTech"
-                value={merchantNameInput}
-                onChange={(e) => setMerchantNameInput(e.target.value)}
-                required
-              />
+                <Input
+                  label="Merchant / Business Name *"
+                  placeholder="e.g. Examlyn EdTech / Sachin Kumar"
+                  value={merchantNameInput}
+                  onChange={(e) => setMerchantNameInput(e.target.value)}
+                  required
+                />
 
-              <Button
-                type="submit"
-                variant="primary"
-                isLoading={updateSettingsMutation.isPending}
-                leftIcon={<Save className="w-4 h-4" />}
-                className="font-bold h-10 cursor-pointer"
-              >
-                Save Live UPI Settings
-              </Button>
+                <Input
+                  label="Real UPI QR Code Image URL (Optional)"
+                  placeholder="e.g. https://... or leave blank for dynamic QR"
+                  value={customQrInput}
+                  onChange={(e) => setCustomQrInput(e.target.value.trim())}
+                />
+              </div>
+
+              {/* Informative Guidance on Banking Name & Custom QR */}
+              <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                <div className="text-slate-300 space-y-0.5">
+                  <p className="font-bold text-amber-300 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
+                    How Banking Name resolution works in Google Pay / PhonePe:
+                  </p>
+                  <p className="text-slate-400 text-[11px]">
+                    UPI apps (Google Pay, PhonePe, Paytm) verify the payee bank account live with NPCI using the UPI ID. 
+                    If you use your real personal/business UPI ID or paste your official PhonePe/GPay QR image URL above, banking apps will display your exact verified name!
+                  </p>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  isLoading={updateSettingsMutation.isPending}
+                  leftIcon={<Save className="w-4 h-4" />}
+                  className="font-bold h-9 shrink-0 cursor-pointer text-xs"
+                >
+                  Save Live UPI Settings
+                </Button>
+              </div>
             </form>
           </Card>
 

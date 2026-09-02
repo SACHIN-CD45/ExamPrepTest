@@ -4,138 +4,510 @@
         xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
 
-  <!-- ── 1. CORE ENTERPRISE LANDING & HUB PAGES ── -->
+  <!-- ── 1. CORE ENTERPRISE LANDING & FEATURE HUBS ── -->
   <url>
-    <loc>https://examlyn.in/</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.00</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/home</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/landing</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/tests</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/home</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/live-arena</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/explore</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/tests</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/exams</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/live-arena</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/explore</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.90</priority>
-  </url>
-
-  <url>
-    <loc>https://examlyn.in/user/daily-quiz</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/live-tests</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/notes</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/daily-quiz</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/current-affairs</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/notes</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/pass</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/flashcards</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.90</priority>
+    <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/leaderboard</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/syllabus</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/leaderboard</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/mistakes</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/pass</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <!-- ── 2. STATE POLICE EXAMINATIONS (BIHAR, UP, MP, RAJASTHAN, DELHI) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/police-exams</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-police</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-police-constable</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-police-si</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/up-police</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/up-police-constable</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/up-police-si</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/mp-police</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/mp-police-constable</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/rajasthan-police</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/flashcards</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/explore/delhi-police</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 3. CIVIL SERVICES & STATE COMMISSIONS (UPSC, BPSC, UPPSC, MPPSC) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/upsc-civil-services</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/upsc-prelims</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bpsc-integrated-cce</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/uppsc-combined-state-services</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/mppsc-state-services</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 4. STAFF SELECTION COMMISSION (SSC CGL, CHSL, GD, MTS) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ssc-exams</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ssc-cgl</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ssc-chsl</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ssc-gd-constable</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ssc-mts-havaldar</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 5. RAILWAY RECRUITMENT BOARDS (RRB NTPC, GROUP D, ALP) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/railway-exams</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/rrb-ntpc-cbt-1</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/rrb-group-d</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/rrb-alp-technician</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 6. BANKING & INSURANCE (SBI, IBPS, RBI) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/banking-insurance</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/sbi-clerk</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/sbi-po</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ibps-po</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ibps-clerk</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 7. SCHOOL BOARDS (CBSE, BIHAR BOARD BSEB, UP BOARD UPMSP) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/school-boards</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/cbse-class-10th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/cbse-class-12th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-board-bseb-class-10th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-board-bseb-class-12th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/up-board-upmsp-class-10th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/up-board-upmsp-class-12th</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 8. COLLEGE DEGREES & SEMESTER (B.TECH, BCA, B.SC) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/college-degrees</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/btech-engineering</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bca-computer-applications</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
   </url>
 
-  <!-- ── 2. HIGH-YIELD SEO BLOG ARTICLES ── -->
   <url>
-    <loc>https://examlyn.in/blog</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/explore/bsc-degree-science</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+  </url>
+
+  <!-- ── 9. TEACHING & ELIGIBILITY (CTET, UPTET, BIHAR STET) ── -->
+  <url>
+    <loc>https://www.examlyn.in/user/explore/teaching-exams</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/ctet-paper-1-and-2</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/uptet-examination</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bihar-stet</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.80</priority>
+  </url>
+
+  <!-- ── 10. HIGH-YIELD SEO BLOG ARTICLES ── -->
+  <url>
+    <loc>https://www.examlyn.in/blog</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/blog/up-police-constable-2026-expected-cut-off-analysis</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/blog/up-police-constable-2026-expected-cut-off-analysis</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/blog/ssc-cgl-2026-tier-1-complete-syllabus-study-plan</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/blog/bihar-police-constable-csbc-preparation-strategy-syllabus</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/blog/rrb-ntpc-2026-cbt-1-speed-accuracy-guide</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/blog/mp-police-constable-selection-process-exam-pattern</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
 
-  <!-- ── 3. LEGAL, COMPLIANCE & SUPPORT PAGES ── -->
   <url>
-    <loc>https://examlyn.in/privacy-policy</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/blog/ssc-cgl-2026-tier-1-complete-syllabus-study-plan</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/blog/rrb-ntpc-2026-cbt-1-speed-accuracy-guide</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/blog/upsc-civil-services-prelims-strategy-gs-csat</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <!-- ── 11. LEGAL, COMPLIANCE & SUPPORT PAGES ── -->
+  <url>
+    <loc>https://www.examlyn.in/privacy-policy</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/terms-and-conditions</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/terms-and-conditions</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/refund-policy</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/refund-policy</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.70</priority>
   </url>
 
   <url>
-    <loc>https://examlyn.in/user/support</loc>
-    <lastmod>2026-08-31T00:00:00+00:00</lastmod>
+    <loc>https://www.examlyn.in/user/support</loc>
+    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>

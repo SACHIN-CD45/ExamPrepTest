@@ -26,6 +26,11 @@ const paymentSettingsSchema = new mongoose.Schema(
       type: String,
       default: 'Scan QR with Google Pay, PhonePe, or Paytm. Enter 12-digit UTR to unlock instantly.',
     },
+    customQrImageUrl: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     isActive: {
       type: Boolean,
       default: true,

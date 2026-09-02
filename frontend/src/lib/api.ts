@@ -152,6 +152,7 @@ export const studentApi = {
     targetExams?: string[];
     avatar?: string;
   }) => api.put('/auth/profile', data).then((r: any) => r.data),
+  getStudentProfile: () => api.get('/auth/student/me').then((r: any) => r.data.user),
 
   // ── SUBSCRIPTION & TEST PASS MONETIZATION ──
   getPlans: () => api.get('/plans').then((r: any) => r.data.plans || []),

@@ -39,11 +39,15 @@ export const NotesScreen: React.FC = () => {
   const notes = serverNotes.length > 0
     ? serverNotes.map((n: any) => ({
         id: n._id || n.id,
+        _id: n._id || n.id,
         title: n.title,
         subject: n.subject || 'General Knowledge',
-        readTimeMinutes: 5,
-        contentMarkdown: n.content,
+        readTimeMinutes: n.readTimeMinutes || 5,
+        contentMarkdown: n.contentMarkdown || n.content || '',
         pdfUrl: n.pdfUrl,
+        examName: n.examName || n.examIds?.[0]?.name || '',
+        materialType: n.materialType || 'revision_notes',
+        isFree: n.isFree !== false,
         isBookmarked: false,
         likesCount: 0
       }))

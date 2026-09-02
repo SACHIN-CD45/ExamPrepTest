@@ -57,7 +57,7 @@ export const TermsConditionScreen: React.FC = () => {
       <SeoHead 
         title="Terms & Conditions of Service | Master Candidate Agreement | EXAMLYN.IN"
         description="Statutory terms of service, fair usage agreement, and candidate testing rules governing the EXAMLYN.IN CBT examination engine."
-        canonicalUrl="https://examlyn.in/terms-and-conditions"
+        canonicalUrl="https://www.examlyn.in/terms-and-conditions"
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Terms & Conditions', url: '/terms-and-conditions' }

@@ -37,8 +37,8 @@ export interface SeoHeadProps {
 const DEFAULT_TITLE = "Examlyn: Premier AI-Proctored CBT & OMR Mock Test Platform | School, College & Competitive Exams";
 const DEFAULT_DESCRIPTION = "India's premier AI-monitored examination platform. Attempt 100% authentic CBT mock tests, Live Mega Arena tournaments, 1-Click Printable OMR Sheets, and study notes for SSC, Banking, Railways, Police (UP/Bihar/MP/Rajasthan), State PSC, College Degrees & School Boards.";
 const DEFAULT_KEYWORDS = "Examlyn, AI proctored mock test, online CBT test series, offline printable OMR sheet, live mock test arena, AI mistake notebook, SSC CGL mock test, RRB NTPC test series, Banking IBPS SBI PO Clerk, UP Police Constable, Bihar Police CSBC, State PSC, CBSE ICSE Board, bilingual test hindi english";
-const DEFAULT_OG_IMAGE = "https://examlyn.in/weblogoexamlyn.webp";
-const BASE_URL = "https://examlyn.in";
+const DEFAULT_OG_IMAGE = "https://www.examlyn.in/weblogoexamlyn.webp";
+const BASE_URL = "https://www.examlyn.in";
 
 export const SeoHead: React.FC<SeoHeadProps> = ({
   title = DEFAULT_TITLE,

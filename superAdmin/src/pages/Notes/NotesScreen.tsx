@@ -1,7 +1,26 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { FileText, Plus, Edit2, Trash2, Search, ExternalLink, BookOpen } from 'lucide-react';
-import { notesApi, categoriesApi } from '../../lib/api';
+import { 
+  FileText, 
+  Plus, 
+  Edit2, 
+  Trash2, 
+  Search, 
+  ExternalLink, 
+  BookOpen, 
+  Sparkles, 
+  Download, 
+  CheckCircle2, 
+  Eye, 
+  Clock, 
+  ShieldCheck, 
+  Lock, 
+  Unlock,
+  Layers,
+  GraduationCap,
+  Filter
+} from 'lucide-react';
+import { notesApi, categoriesApi, examsApi, subjectsApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
 
 interface NoteItem {
@@ -10,8 +29,15 @@ interface NoteItem {
   slug: string;
   subject: string;
   content: string;
+  contentMarkdown?: string;
   pdfUrl?: string;
   categoryIds: any[];
+  examIds?: any[];
+  examName?: string;
+  materialType?: 'revision_notes' | 'pdf_capsule' | 'formula_sheet' | 'handwritten' | 'summary';
+  readTimeMinutes?: number;
+  isFree?: boolean;
+  requiresPass?: boolean;
   status: 'draft' | 'published' | 'archived';
   createdAt: string;
 }
@@ -19,17 +45,25 @@ interface NoteItem {
 export const NotesScreen: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedExamFilter, setSelectedExamFilter] = useState('all');
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState('all');
+  const [selectedAccessFilter, setSelectedAccessFilter] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNote, setEditingNote] = useState<NoteItem | null>(null);
 
   // Form State
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [subject, setSubject] = useState('General');
-  const [content, setContent] = useState('');
-  const [pdfUrl, setPdfUrl] = useState('');
+  const [subject, setSubject] = useState('General Studies');
+  const [selectedExamId, setSelectedExamId] = useState('');
   const [selectedCatId, setSelectedCatId] = useState('');
+  const [materialType, setMaterialType] = useState<string>('revision_notes');
+  const [isFree, setIsFree] = useState<boolean>(true);
+  const [readTimeMinutes, setReadTimeMinutes] = useState<number>(5);
+  const [pdfUrl, setPdfUrl] = useState('');
+  const [content, setContent] = useState('');
 
+  // Queries
   const { data, isLoading } = useQuery({
     queryKey: ['admin-notes'],
     queryFn: () => notesApi.getAll(),
@@ -40,9 +74,22 @@ export const NotesScreen: React.FC = () => {
     queryFn: () => categoriesApi.getAll(),
   });
 
+  const { data: examsData } = useQuery({
+    queryKey: ['admin-exams'],
+    queryFn: () => examsApi.getAll(),
+  });
+
+  const { data: subjectsData } = useQuery({
+    queryKey: ['admin-subjects'],
+    queryFn: () => subjectsApi.getAll(),
+  });
+
   const notes: NoteItem[] = data?.notes || [];
   const categories = catData?.categories || [];
+  const exams = examsData?.exams || [];
+  const subjectsList = subjectsData?.subjects || [];
 
+  // Mutations
   const createMutation = useMutation({
     mutationFn: (nData: any) => notesApi.create(nData),
     onSuccess: () => {
@@ -72,33 +119,58 @@ export const NotesScreen: React.FC = () => {
     setEditingNote(null);
     setTitle('');
     setSlug('');
-    setSubject('General');
-    setContent('');
-    setPdfUrl('');
+    setSubject('General Studies');
+    setSelectedExamId('');
     setSelectedCatId('');
+    setMaterialType('revision_notes');
+    setIsFree(true);
+    setReadTimeMinutes(5);
+    setPdfUrl('');
+    setContent('');
   };
 
   const handleOpenEdit = (n: NoteItem) => {
     setEditingNote(n);
     setTitle(n.title);
     setSlug(n.slug);
-    setSubject(n.subject || 'General');
-    setContent(n.content || '');
+    setSubject(n.subject || 'General Studies');
+    setSelectedExamId(n.examIds?.[0]?._id || n.examIds?.[0] || '');
+    setSelectedCatId(n.categoryIds?.[0]?._id || n.categoryIds?.[0] || '');
+    setMaterialType(n.materialType || 'revision_notes');
+    setIsFree(n.isFree !== false);
+    setReadTimeMinutes(n.readTimeMinutes || 5);
     setPdfUrl(n.pdfUrl || '');
-    setSelectedCatId(n.categoryIds?.[0]?._id || '');
+    setContent(n.contentMarkdown || n.content || '');
     setIsModalOpen(true);
+  };
+
+  const toggleAccess = (note: NoteItem) => {
+    const newIsFree = !(note.isFree !== false);
+    updateMutation.mutate({
+      id: note._id,
+      nData: { isFree: newIsFree, requiresPass: !newIsFree }
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
+    if (!title.trim()) return;
+
+    const chosenExam = exams.find((e: any) => e._id === selectedExamId);
 
     const payload = {
       title,
       slug: slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       subject,
       content,
+      contentMarkdown: content,
+      materialType,
+      isFree,
+      requiresPass: !isFree,
+      readTimeMinutes: Number(readTimeMinutes) || 5,
       pdfUrl,
+      examIds: selectedExamId ? [selectedExamId] : [],
+      examName: chosenExam?.name || '',
       categoryIds: selectedCatId ? [selectedCatId] : []
     };
 
@@ -109,166 +181,431 @@ export const NotesScreen: React.FC = () => {
     }
   };
 
-  const filteredNotes = notes.filter(n =>
-    n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    n.subject.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter logic
+  const filteredNotes = notes.filter((n) => {
+    const matchesSearch = 
+      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      n.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (n.examName && n.examName.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    const matchesExam = selectedExamFilter === 'all' || 
+      n.examIds?.some((e: any) => (e._id || e) === selectedExamFilter) ||
+      (n.examName && n.examName.toLowerCase().includes(selectedExamFilter.toLowerCase()));
+
+    const matchesType = selectedTypeFilter === 'all' || (n.materialType || 'revision_notes') === selectedTypeFilter;
+
+    const matchesAccess = selectedAccessFilter === 'all' ||
+      (selectedAccessFilter === 'free' && n.isFree !== false) ||
+      (selectedAccessFilter === 'premium' && n.isFree === false);
+
+    return matchesSearch && matchesExam && matchesType && matchesAccess;
+  });
+
+  const materialTypeLabels: Record<string, { label: string; icon: string }> = {
+    revision_notes: { label: 'Revision Notes', icon: '📖' },
+    pdf_capsule: { label: 'PDF Study Capsule', icon: '📄' },
+    formula_sheet: { label: 'Formula Sheet', icon: '📐' },
+    handwritten: { label: 'Handwritten Summary', icon: '✍️' },
+    summary: { label: 'Chapter Summary', icon: '📝' }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+      
+      {/* ── HEADER BANNER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <FileText className="w-5 h-5 text-indigo-400" />
-            Short Notes & High-Yield Capsules CMS
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Publish markdown notes, formulas, and attach downloadable PDF study materials.
+          <div className="flex items-center gap-2">
+            <span className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+              <BookOpen className="w-5 h-5" />
+            </span>
+            <h1 className="text-xl font-black text-white tracking-tight">
+              Study Material, Formula Sheets & Notes CMS
+            </h1>
+            <Badge variant="primary" size="sm">Senior Studio</Badge>
+          </div>
+          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+            Upload exam-specific high-yield study capsules, downloadable PDF handouts, handwritten notes, and formula sheets. Automatically synchronized with Student App based on their Target Goal.
           </p>
         </div>
 
-        <Button
-          onClick={() => { resetForm(); setIsModalOpen(true); }}
-          leftIcon={<Plus className="w-4 h-4" />}
-        >
-          Add Study Note
-        </Button>
+        <div className="flex items-center gap-2.5">
+          <a
+            href="https://www.examlyn.in/user/notes"
+            target="_blank"
+            rel="noreferrer"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center gap-1.5 shadow-2xs"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Open Student Notes (/user/notes)</span>
+          </a>
+
+          <Button
+            onClick={() => { resetForm(); setIsModalOpen(true); }}
+            leftIcon={<Plus className="w-4 h-4" />}
+          >
+            Create Study Material
+          </Button>
+        </div>
       </div>
 
-      <Card className="p-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Search notes title or subject..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+      {/* ── METRICS & STATS BAR ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Card className="p-3.5 border-slate-800 bg-slate-900/60">
+          <p className="text-[11px] font-bold text-slate-400">Total Materials</p>
+          <p className="text-2xl font-black text-white mt-0.5">{notes.length}</p>
+        </Card>
+        <Card className="p-3.5 border-slate-800 bg-slate-900/60">
+          <p className="text-[11px] font-bold text-slate-400">PDF Attached</p>
+          <p className="text-2xl font-black text-indigo-400 mt-0.5">
+            {notes.filter(n => !!n.pdfUrl).length}
+          </p>
+        </Card>
+        <Card className="p-3.5 border-slate-800 bg-slate-900/60">
+          <p className="text-[11px] font-bold text-slate-400">Free Demos</p>
+          <p className="text-2xl font-black text-emerald-400 mt-0.5">
+            {notes.filter(n => n.isFree !== false).length}
+          </p>
+        </Card>
+        <Card className="p-3.5 border-slate-800 bg-slate-900/60">
+          <p className="text-[11px] font-bold text-slate-400">Pro Pass Required</p>
+          <p className="text-2xl font-black text-amber-400 mt-0.5">
+            {notes.filter(n => n.isFree === false).length}
+          </p>
+        </Card>
+      </div>
+
+      {/* ── FILTER & SEARCH TOOLBAR ── */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row items-center gap-3">
+          
+          {/* Search */}
+          <div className="relative w-full lg:w-72">
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
+            <input
+              type="text"
+              placeholder="Search title, subject, or exam..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          {/* Target Exam Filter Dropdown */}
+          <div className="w-full lg:w-72">
+            <select
+              value={selectedExamFilter}
+              onChange={(e) => setSelectedExamFilter(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            >
+              <option value="all">🎯 All Target Exams ({notes.length} Materials)</option>
+              {exams.map((ex: any) => {
+                const count = notes.filter(n => 
+                  n.examIds?.some((e: any) => (e._id || e) === ex._id) ||
+                  (n.examName && n.examName.toLowerCase() === ex.name.toLowerCase())
+                ).length;
+                return (
+                  <option key={ex._id} value={ex._id}>
+                    {ex.name} ({count} notes)
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          {/* Material Type Filter */}
+          <div className="w-full sm:w-48">
+            <select
+              value={selectedTypeFilter}
+              onChange={(e) => setSelectedTypeFilter(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            >
+              <option value="all">📁 All Material Types</option>
+              <option value="revision_notes">📖 Revision Notes</option>
+              <option value="pdf_capsule">📄 PDF Study Capsule</option>
+              <option value="formula_sheet">📐 Formula Sheet</option>
+              <option value="handwritten">✍️ Handwritten Summary</option>
+              <option value="summary">📝 Chapter Summary</option>
+            </select>
+          </div>
+
+          {/* Access Filter */}
+          <div className="w-full sm:w-44">
+            <select
+              value={selectedAccessFilter}
+              onChange={(e) => setSelectedAccessFilter(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+            >
+              <option value="all">💎 All Access Levels</option>
+              <option value="free">🟢 Free Demo Only</option>
+              <option value="premium">🔒 Premium Pass Only</option>
+            </select>
+          </div>
+
         </div>
       </Card>
 
+      {/* ── NOTES CONTENT LIST ── */}
       {isLoading ? (
-        <div className="p-12 text-center text-xs text-slate-500">Loading notes from MongoDB...</div>
-      ) : notes.length === 0 ? (
+        <div className="p-16 text-center text-xs text-slate-500">Loading study materials from MongoDB Atlas...</div>
+      ) : filteredNotes.length === 0 ? (
         <EmptyState
           icon={<FileText className="w-8 h-8 text-indigo-400" />}
-          title="No study notes created yet"
-          description="Create high-yield revision capsules and link downloadable PDFs for aspirants."
-          actionLabel="Create Note"
+          title="No study materials match your filter"
+          description="Create comprehensive revision notes or select a different target exam filter above."
+          actionLabel="Add Study Note"
           onAction={() => { resetForm(); setIsModalOpen(true); }}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredNotes.map((n) => (
-            <Card key={n._id} hoverEffect className="p-5 flex flex-col justify-between space-y-4">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <Badge variant="primary" size="sm">
-                    {n.subject}
-                  </Badge>
-                  {n.pdfUrl && (
-                    <span className="text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                      <ExternalLink className="w-3 h-3" /> PDF Attached
+          {filteredNotes.map((n) => {
+            const isFreeNote = n.isFree !== false;
+            const typeInfo = materialTypeLabels[n.materialType || 'revision_notes'] || { label: 'Revision Notes', icon: '📖' };
+            const parentExam = exams.find((e: any) => n.examIds?.some((ex: any) => (ex._id || ex) === e._id))?.name || n.examName;
+
+            return (
+              <Card key={n._id} hoverEffect className="p-5 flex flex-col justify-between space-y-4 border-slate-800 bg-slate-900/70">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                      {n.subject}
                     </span>
-                  )}
+
+                    <button
+                      type="button"
+                      onClick={() => toggleAccess(n)}
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full border transition-all cursor-pointer flex items-center gap-1 ${
+                        isFreeNote
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                          : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                      }`}
+                      title="Click to toggle Free vs Premium Pass"
+                    >
+                      {isFreeNote ? (
+                        <>
+                          <Unlock className="w-3 h-3" />
+                          <span>FREE DEMO</span>
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3 h-3" />
+                          <span>PRO PASS</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug">
+                      {n.title}
+                    </h3>
+
+                    {parentExam && (
+                      <p className="text-[11px] font-semibold text-indigo-300/80 mt-1 flex items-center gap-1">
+                        <span>🎯</span>
+                        <span className="truncate">{parentExam}</span>
+                      </p>
+                    )}
+
+                    <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed mt-2">
+                      {n.contentMarkdown || n.content}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[11px] text-slate-500 pt-1">
+                    <span className="flex items-center gap-1">
+                      <span>{typeInfo.icon}</span>
+                      <span>{typeInfo.label}</span>
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-slate-500" />
+                      <span>{n.readTimeMinutes || 5} min read</span>
+                    </span>
+                    {n.pdfUrl && (
+                      <span className="text-emerald-400 font-bold flex items-center gap-0.5">
+                        <Download className="w-3 h-3" /> PDF
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <h3 className="text-base font-bold text-slate-100 line-clamp-2">
-                  {n.title}
-                </h3>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
+                  <a
+                    href={`https://www.examlyn.in/user/notes/${n._id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-slate-400 hover:text-indigo-400 transition-colors flex items-center gap-1"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview</span>
+                  </a>
 
-                <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
-                  {n.content}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800/80">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleOpenEdit(n)}
-                  leftIcon={<Edit2 className="w-3.5 h-3.5" />}
-                >
-                  Edit
-                </Button>
-                <button
-                  onClick={() => archiveMutation.mutate(n._id)}
-                  className="p-2 text-slate-400 hover:text-rose-400 rounded-xl hover:bg-slate-800 transition-colors"
-                  title="Archive Note"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </Card>
-          ))}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenEdit(n)}
+                      leftIcon={<Edit2 className="w-3.5 h-3.5" />}
+                    >
+                      Edit
+                    </Button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Archive note "${n.title}"?`)) {
+                          archiveMutation.mutate(n._id);
+                        }
+                      }}
+                      className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors"
+                      title="Archive Note"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
         </div>
       )}
 
-      {/* Modal */}
+      {/* ── CREATE / EDIT MODAL ── */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingNote ? 'Edit Study Note' : 'Create Study Note'}
-        subtitle="Provide study content and optional external PDF document URL."
+        title={editingNote ? 'Edit Study Material' : 'Create Study Material'}
+        subtitle="Associate note with a target exam, provide markdown text, and link optional PDF."
         maxWidth="2xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
+          
           <Input
-            label="Note Title *"
+            label="Study Material Title *"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Indian Polity: Major Constitutional Amendments"
+            placeholder="e.g. Bihar Police Constable: Bihar Special GK Top 500 Facts Capsule"
             required
           />
 
-          <div className="grid grid-cols-2 gap-4">
-            <Input
-              label="Subject Domain *"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="e.g. General Awareness, History"
-              required
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            
+            {/* Target Exam */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Target Exam Goal *
+              </label>
+              <select
+                value={selectedExamId}
+                onChange={(e) => setSelectedExamId(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="">Select Target Exam</option>
+                {exams.map((ex: any) => (
+                  <option key={ex._id} value={ex._id}>{ex.name}</option>
+                ))}
+              </select>
+              <p className="text-[10px] text-slate-500 mt-1">
+                Automatically links this note to students targeting this exam.
+              </p>
+            </div>
 
-            <Select
-              label="Category"
-              value={selectedCatId}
-              onChange={(e) => setSelectedCatId(e.target.value)}
-            >
-              <option value="">Select Category</option>
-              {categories.map((c: any) => (
-                <option key={c._id} value={c._id}>{c.name}</option>
-              ))}
-            </Select>
+            {/* Subject Domain */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Subject Domain *
+              </label>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder="e.g. Bihar GK, General Science, Hindi"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            
+            {/* Material Type */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Material Type
+              </label>
+              <select
+                value={materialType}
+                onChange={(e) => setMaterialType(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="revision_notes">📖 Revision Notes</option>
+                <option value="pdf_capsule">📄 PDF Study Capsule</option>
+                <option value="formula_sheet">📐 Formula Sheet</option>
+                <option value="handwritten">✍️ Handwritten Summary</option>
+                <option value="summary">📝 Chapter Summary</option>
+              </select>
+            </div>
+
+            {/* Access Level */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Access Paywall
+              </label>
+              <select
+                value={isFree ? 'free' : 'premium'}
+                onChange={(e) => setIsFree(e.target.value === 'free')}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="free">🟢 Free Demo for All</option>
+                <option value="premium">🔒 Premium Pass Required</option>
+              </select>
+            </div>
+
+            {/* Read Time */}
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                Read Time (Mins)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={60}
+                value={readTimeMinutes}
+                onChange={(e) => setReadTimeMinutes(Number(e.target.value))}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
           </div>
 
           <Input
-            label="External PDF Storage URL (Optional)"
+            label="Downloadable PDF Cloud / Drive Link (Optional)"
             value={pdfUrl}
             onChange={(e) => setPdfUrl(e.target.value)}
-            placeholder="e.g. https://storage.prepmaster.in/notes/polity_amendments.pdf"
+            placeholder="e.g. https://storage.examlyn.in/notes/bihar_police_gk.pdf"
           />
 
-          <Textarea
-            label="Note Markdown / Text Content *"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Complete summary notes text..."
-            className="min-h-[140px]"
-            required
-          />
+          <div>
+            <label className="block text-xs font-bold text-slate-300 mb-1">
+              Markdown / Text Content *
+            </label>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write high-yield revision facts, formulas, bullet points in markdown..."
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[160px] font-mono leading-relaxed"
+              required
+            />
+          </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" isLoading={createMutation.isPending || updateMutation.isPending}>
-              {editingNote ? 'Update Note' : 'Publish Note'}
+              {editingNote ? 'Update Study Material' : 'Publish Study Material'}
             </Button>
           </div>
         </form>
       </Modal>
+
     </div>
   );
 };

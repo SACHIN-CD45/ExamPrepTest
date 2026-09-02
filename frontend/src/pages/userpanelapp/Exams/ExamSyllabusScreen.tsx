@@ -28,6 +28,7 @@ import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { downloadSyllabusPDF } from '../../../lib/pdfExport';
+import { isGoalMatch } from '../../../lib/goalEngine';
 import { Download } from 'lucide-react';
 
 // Comprehensive subject chapter bank for deep CBT blueprint
@@ -87,11 +88,18 @@ const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters
 export const ExamSyllabusScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { requireAuth } = useStore();
+  const { requireAuth, targetGoal } = useStore();
 
   const [activeSubjectTab, setActiveSubjectTab] = useState<string>('all');
 
-  // Query single exam details from MongoDB
+  // Query all exams to resolve targetGoal if no ID is passed
+  const { data: allExams = [] } = useQuery({
+    queryKey: ['student-all-exams'],
+    queryFn: () => studentApi.getExams(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Query single exam details from MongoDB if ID is provided
   const { data: serverExam, isLoading } = useQuery({
     queryKey: ['student-exam-syllabus', id],
     queryFn: () => (id ? studentApi.getExamById(id) : null),
@@ -108,8 +116,14 @@ export const ExamSyllabusScreen: React.FC = () => {
     );
   }
 
-  const exam = serverExam || {
+  // Resolve exam: 1. If explicit ID provided -> serverExam, 2. If no ID -> match by targetGoal, 3. Fallback to first exam
+  const goalMatchedExam = (!id && allExams.length > 0)
+    ? (allExams.find((e: any) => isGoalMatch(targetGoal, e)) || allExams[0])
+    : null;
+
+  const exam = serverExam || goalMatchedExam || {
     id: id || 'exam_default',
+    name: 'Government Recruitment Examination',
     title: 'Government Recruitment Examination',
     conductingBody: 'National Recruitment Board',
     duration: 60,

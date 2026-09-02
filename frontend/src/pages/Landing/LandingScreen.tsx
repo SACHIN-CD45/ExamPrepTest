@@ -83,7 +83,7 @@ export const LandingScreen: React.FC = () => {
       <SeoHead 
         title="Examlyn: Premier AI-Proctored CBT & OMR Mock Test Platform | School, College & Competitive Exams"
         description="Attempt 100% authentic Online CBT Mock Tests, Live National Arena Tournaments, 1-Click Printable OMR Sheets, AI Weakness Radar, Daily Speed Quizzes & Notes for SSC, Banking, Railways, State Police (UP/Bihar/MP/Rajasthan), State PSC, College Degrees & Board Exams."
-        canonicalUrl="https://examlyn.in/"
+        canonicalUrl="https://www.examlyn.in/"
         reviewStats={reviewStats?.totalReviews ? reviewStats : undefined}
         breadcrumbs={[
           { name: 'Home', url: '/' }

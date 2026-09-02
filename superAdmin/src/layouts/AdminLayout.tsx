@@ -88,7 +88,7 @@ export const AdminLayout: React.FC = () => {
         { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "Auto" },
         { label: "SEO Blogs & Guides", path: "/blogs", icon: FileText, badge: "SEO" },
         { label: "Hero Banners & Ads", path: "/banners", icon: Sparkles, badge: "Hero" },
-        { label: "Short Notes CMS", path: "/notes", icon: FileText },
+        { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" },
       ]
     },
     {

@@ -141,7 +141,7 @@ export const NoteDetailScreen: React.FC = () => {
       {/* ── MAIN CONTENT ARTICLE BODY ── */}
       <Card className="p-6 sm:p-8 space-y-6 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 leading-relaxed">
         <div className="prose prose-sm dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 text-xs sm:text-sm whitespace-pre-line">
-          {note.content || `
+          {note.contentMarkdown || note.content || `
 ### 1. Fundamental Principles & Definition
 This chapter introduces the core conceptual framework tested across central and state government recruitment exams. Ensure complete mastery over terminology and standard formulas.
 

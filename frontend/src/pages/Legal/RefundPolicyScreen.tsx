@@ -51,7 +51,7 @@ export const RefundPolicyScreen: React.FC = () => {
       <SeoHead 
         title="Refund & Cancellation Policy | 48-Hour Fair Guarantee | EXAMLYN.IN"
         description="Comprehensive 48-hour fair refund policy, eligibility criteria, and instant billing support for EXAMLYN.IN test pass subscriptions."
-        canonicalUrl="https://examlyn.in/refund-policy"
+        canonicalUrl="https://www.examlyn.in/refund-policy"
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Refund Policy', url: '/refund-policy' }

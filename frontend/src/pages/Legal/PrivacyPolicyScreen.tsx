@@ -57,7 +57,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
       <SeoHead 
         title="Privacy Policy & Data Protection Charter | EXAMLYN.IN"
         description="Comprehensive DPDP Act 2023 compliant data protection and privacy charter for EXAMLYN.IN candidates and aspirants."
-        canonicalUrl="https://examlyn.in/privacy-policy"
+        canonicalUrl="https://www.examlyn.in/privacy-policy"
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Privacy Policy', url: '/privacy-policy' }

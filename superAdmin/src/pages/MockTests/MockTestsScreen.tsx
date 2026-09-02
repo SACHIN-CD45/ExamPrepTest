@@ -26,7 +26,14 @@ import {
   Square,
   Lock,
   Users,
-  Radio
+  Radio,
+  ExternalLink,
+  LayoutGrid,
+  List,
+  Check,
+  CheckCheck,
+  AlertCircle,
+  SlidersHorizontal
 } from 'lucide-react';
 import { testsApi, examsApi, questionsApi, subjectsApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
@@ -65,8 +72,12 @@ export const MockTestsScreen: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [selectedExamFilter, setSelectedExamFilter] = useState('all');
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState('all');
   const [examCategoryFilter, setExamCategoryFilter] = useState('all');
+  const [accessFilter, setAccessFilter] = useState<'all' | 'free' | 'paid'>('all');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [selectedTestIds, setSelectedTestIds] = useState<string[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [editingTest, setEditingTest] = useState<MockTestItem | null>(null);
@@ -171,6 +182,27 @@ export const MockTestsScreen: React.FC = () => {
     onError: (err: any) => alert(err?.response?.data?.error || 'Failed to archive test'),
   });
 
+  const bulkToggleMutation = useMutation({
+    mutationFn: ({ testIds, isFree }: { testIds: string[]; isFree: boolean }) =>
+      testsApi.bulkToggleAccess(testIds, isFree),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
+      setSelectedTestIds([]);
+      alert(data.message || 'Updated selected tests!');
+    },
+    onError: (err: any) => alert(err?.response?.data?.error || 'Bulk update failed'),
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: (testIds: string[]) => testsApi.bulkDelete(testIds),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
+      setSelectedTestIds([]);
+      alert(data.message || 'Archived selected tests!');
+    },
+    onError: (err: any) => alert(err?.response?.data?.error || 'Bulk archive failed'),
+  });
+
   const resetForm = () => {
     setEditingTest(null);
     setCurrentStep(1);
@@ -272,23 +304,102 @@ export const MockTestsScreen: React.FC = () => {
     setSelectedQuestionIds(prev => prev.filter(id => !ids.has(id)));
   };
 
+  const CATEGORY_PRESETS = [
+    { id: 'all', label: 'All Exam Papers', icon: '⚡' },
+    { id: 'police', label: '👮 Police Exams (Bihar / UP / MP)', keywords: ['police', 'csbc', 'upprpb', 'constable', 'daroga', 'si'] },
+    { id: 'ssc', label: '🏛️ SSC (CGL / CHSL / MTS / GD)', keywords: ['ssc', 'cgl', 'chsl', 'mts', 'gd'] },
+    { id: 'railway', label: '🚆 Railway (NTPC / Group D / ALP)', keywords: ['railway', 'rrb', 'ntpc', 'group d', 'alp'] },
+    { id: 'banking', label: '🏦 Banking (SBI / IBPS / RRB Clerk)', keywords: ['bank', 'sbi', 'ibps', 'po', 'clerk'] },
+    { id: 'college', label: '🎓 College & Engineering', keywords: ['b.tech', 'engineering', 'bca', 'mca', 'b.sc', 'b.com', 'b.a', 'polytechnic', 'b.ed', 'mba', 'll.b', 'pharmacy'] },
+    { id: 'school', label: '🏫 School Boards (10th / 12th)', keywords: ['cbse', 'bseb', 'upmsp', 'school', '10th', '12th', 'board'] },
+    { id: 'upsc_state', label: '📜 UPSC & State PSC', keywords: ['upsc', 'bpsc', 'uppsc', 'mppsc', 'civil services', 'cce'] },
+  ];
+
   const filteredTests = tests.filter(t => {
-    const matchesSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          (t.topic && t.topic.toLowerCase().includes(searchQuery.toLowerCase())) ||
-                          (t.subjectId?.name && t.subjectId.name.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesType = typeFilter === 'all' || t.type === typeFilter;
-    const matchesSubject = selectedSubjectFilter === 'all' || 
-                           t.subjectId?._id === selectedSubjectFilter || 
-                           t.subjectId === selectedSubjectFilter;
-    const matchesCategory = examCategoryFilter === 'all' ||
-                            (t.examId?.name && t.examId.name.toLowerCase().includes(examCategoryFilter.toLowerCase())) ||
-                            (t.title && t.title.toLowerCase().includes(examCategoryFilter.toLowerCase()));
-    return matchesSearch && matchesType && matchesSubject && matchesCategory;
+    const query = searchQuery.toLowerCase().trim();
+    const examName = (t.examId?.name || '').toLowerCase();
+    const subjectName = (t.subjectId?.name || '').toLowerCase();
+    const title = (t.title || '').toLowerCase();
+    const topic = (t.topic || '').toLowerCase();
+
+    // 1. Search Query
+    if (query) {
+      const matchesSearch = title.includes(query) || examName.includes(query) || subjectName.includes(query) || topic.includes(query);
+      if (!matchesSearch) return false;
+    }
+
+    // 2. Exam Filter Dropdown
+    if (selectedExamFilter !== 'all') {
+      const testExamId = String(t.examId?._id || t.examId || '');
+      if (testExamId !== String(selectedExamFilter)) return false;
+    }
+
+    // 3. Category Tab Filter
+    if (examCategoryFilter !== 'all') {
+      const matchedPreset = CATEGORY_PRESETS.find(c => c.id === examCategoryFilter);
+      if (matchedPreset && matchedPreset.keywords) {
+        const fullText = `${examName} ${title} ${topic}`.toLowerCase();
+        const matchesCategory = matchedPreset.keywords.some(kw => fullText.includes(kw));
+        if (!matchesCategory) return false;
+      }
+    }
+
+    // 4. Test Type Tab Filter
+    if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+
+    // 5. Subject Filter
+    if (selectedSubjectFilter !== 'all') {
+      const testSubId = String(t.subjectId?._id || t.subjectId || '');
+      if (testSubId !== String(selectedSubjectFilter)) return false;
+    }
+
+    // 6. Access Filter (Free vs Paid / Pass)
+    const isTestFree = t.isFree === true || t.accessType === 'free';
+    if (accessFilter === 'free' && !isTestFree) return false;
+    if (accessFilter === 'paid' && isTestFree) return false;
+
+    return true;
   });
 
+  const freeTestsCount = filteredTests.filter(t => t.isFree || t.accessType === 'free').length;
+  const premiumTestsCount = filteredTests.length - freeTestsCount;
+  const totalAttemptsInView = filteredTests.reduce((acc, t) => acc + (t.attemptsCount || 0), 0);
+
   return (
-    <div className="space-y-6">
-      {/* ── HEADER ── */}
+    <div className="space-y-5">
+      {/* ── LIVE SYNCHRONIZATION HEADER BANNER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-950/80 via-slate-900 to-slate-900 border border-indigo-500/30 text-xs shadow-lg">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+            <Radio className="w-5 h-5 animate-pulse text-indigo-400" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-white text-sm">Examlyn Live Mock Test Management Center</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30">
+                ● Live Synchronized
+              </span>
+            </div>
+            <p className="text-slate-400 text-xs mt-0.5">
+              All mock test papers, free/paid pass access, and schedules managed here reflect instantly on the student portal.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="https://www.examlyn.in/user/tests"
+            target="_blank"
+            rel="noreferrer"
+            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Open Student Tests (/user/tests)</span>
+          </a>
+        </div>
+      </div>
+
+      {/* ── HEADER TITLE & ACTIONS ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
@@ -296,7 +407,7 @@ export const MockTestsScreen: React.FC = () => {
             Mock Tests & CBT Test Manager
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Build Full Mocks, Subject Sectionals, Topic-Wise Chapter Tests & Live Arenas for government exams.
+            Manage {tests.length} total test papers across all 23 competitive, police, school, and college degree exams.
           </p>
         </div>
 
@@ -310,7 +421,7 @@ export const MockTestsScreen: React.FC = () => {
               setIsAutoModalOpen(true);
             }}
             leftIcon={<Sparkles className="w-4 h-4 text-amber-400" />}
-            className="border-amber-500/30 text-amber-300 hover:bg-amber-500/10 font-bold"
+            className="border-amber-500/30 text-amber-300 hover:bg-amber-500/10 font-bold text-xs"
           >
             ⚡ 1-Click Auto-Generate Mock
           </Button>
@@ -319,6 +430,7 @@ export const MockTestsScreen: React.FC = () => {
             variant="secondary"
             onClick={() => navigate('/mock-tests/upload-studio')}
             leftIcon={<FileCode className="w-4 h-4 text-indigo-400" />}
+            className="text-xs font-bold"
           >
             Raw Paper Upload Studio
           </Button>
@@ -326,39 +438,36 @@ export const MockTestsScreen: React.FC = () => {
           <Button
             onClick={() => { resetForm(); setIsModalOpen(true); }}
             leftIcon={<Plus className="w-4 h-4" />}
+            className="text-xs font-bold"
           >
-            Manual Test
+            + Create Manual Test
           </Button>
         </div>
       </div>
 
-      {/* ── EXAM CATEGORY TABS (SSC, RAILWAY, BANKING, DEFENCE) ── */}
+      {/* ── EXAM CATEGORY PRESET TABS ── */}
       <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-            <Award className="h-3.5 w-3.5" /> Exam Category Test Papers:
+            <Award className="h-3.5 w-3.5" /> Exam Categories:
           </span>
-          <span className="text-[11px] text-slate-400">
-            Click to view / manage specific exam papers
+          <span className="text-[11px] text-slate-400 font-mono">
+            Showing {filteredTests.length} of {tests.length} papers
           </span>
         </div>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            { id: 'all', label: 'All Exam Papers', icon: '⚡' },
-            { id: 'ssc', label: '🏛️ SSC (CGL / CHSL / MTS / GD)', icon: '🏛️' },
-            { id: 'railway', label: '🚆 Railway (NTPC / Group D)', icon: '🚆' },
-            { id: 'bank', label: '🏦 Banking (IBPS / SBI / PO)', icon: '🏦' },
-            { id: 'defence', label: '👮 Defence & Police (SI / NDA)', icon: '👮' },
-            { id: 'state', label: '📜 State PSC & Teaching', icon: '📜' }
-          ].map(cat => (
+          {CATEGORY_PRESETS.map(cat => (
             <button
               key={cat.id}
-              onClick={() => setExamCategoryFilter(cat.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+              onClick={() => {
+                setExamCategoryFilter(cat.id);
+                setSelectedExamFilter('all');
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                 examCategoryFilter === cat.id
                   ? 'bg-brand-600 text-white shadow-md border border-brand-400/50'
-                  : 'bg-slate-850 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-750'
+                  : 'bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700/60'
               }`}
             >
               {cat.label}
@@ -371,7 +480,7 @@ export const MockTestsScreen: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
           <div>
-            <p className="text-[10px] uppercase font-bold text-slate-400">Total Tests</p>
+            <p className="text-[10px] uppercase font-bold text-slate-400">Total in View</p>
             <p className="text-xl font-black text-white">{filteredTests.length}</p>
           </div>
           <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
@@ -381,37 +490,37 @@ export const MockTestsScreen: React.FC = () => {
 
         <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
           <div>
-            <p className="text-[10px] uppercase font-bold text-slate-400">Full Mocks</p>
-            <p className="text-xl font-black text-white">{filteredTests.filter(t => t.type === 'full_mock').length}</p>
+            <p className="text-[10px] uppercase font-bold text-slate-400">Free Demo Tests</p>
+            <p className="text-xl font-black text-emerald-400">{freeTestsCount}</p>
           </div>
           <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl">
-            <Layers className="w-5 h-5" />
+            <CheckCircle2 className="w-5 h-5" />
           </div>
         </div>
 
         <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
           <div>
-            <p className="text-[10px] uppercase font-bold text-slate-400">Subject Sectionals</p>
-            <p className="text-xl font-black text-white">{filteredTests.filter(t => t.type === 'sectional').length}</p>
-          </div>
-          <div className="p-2 bg-purple-500/10 text-purple-400 rounded-xl">
-            <BookOpen className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
-          <div>
-            <p className="text-[10px] uppercase font-bold text-slate-400">Topic Tests</p>
-            <p className="text-xl font-black text-amber-400">{filteredTests.filter(t => t.type === 'topic_wise').length}</p>
+            <p className="text-[10px] uppercase font-bold text-slate-400">Premium Pass Tests</p>
+            <p className="text-xl font-black text-amber-400">{premiumTestsCount}</p>
           </div>
           <div className="p-2 bg-amber-500/10 text-amber-400 rounded-xl">
-            <FolderTree className="w-5 h-5" />
+            <Lock className="w-5 h-5" />
           </div>
         </div>
 
         <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
           <div>
-            <p className="text-[10px] uppercase font-bold text-slate-400">Live Arenas</p>
+            <p className="text-[10px] uppercase font-bold text-slate-400">Total Candidates Attempted</p>
+            <p className="text-xl font-black text-sky-400">{totalAttemptsInView}</p>
+          </div>
+          <div className="p-2 bg-sky-500/10 text-sky-400 rounded-xl">
+            <Users className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div className="p-3.5 bg-slate-900 border border-slate-800/80 rounded-2xl flex items-center justify-between">
+          <div>
+            <p className="text-[10px] uppercase font-bold text-slate-400">Live / Scheduled</p>
             <p className="text-xl font-black text-rose-400">{filteredTests.filter(t => t.type === 'live' || t.status === 'live').length}</p>
           </div>
           <div className="p-2 bg-rose-500/10 text-rose-400 rounded-xl">
@@ -420,72 +529,371 @@ export const MockTestsScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* ── FILTER CONTROLS ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-900/60 rounded-2xl border border-slate-800">
-        <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto">
-          {[
-            { id: 'all', label: 'All Tests' },
-            { id: 'full_mock', label: 'Full Mocks' },
-            { id: 'sectional', label: 'Subject-Wise' },
-            { id: 'topic_wise', label: 'Topic-Wise' },
-            { id: 'pyq', label: 'PYQ Papers' },
-            { id: 'live', label: 'Live Arenas' }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setTypeFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                typeFilter === tab.id
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <select
-            value={selectedSubjectFilter}
-            onChange={(e) => setSelectedSubjectFilter(e.target.value)}
-            aria-label="Filter tests by subject"
-            className="h-9 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-indigo-500"
-          >
-            <option value="all">All Subjects</option>
-            {subjects.map((s: any) => (
-              <option key={s._id} value={s._id}>{s.name}</option>
+      {/* ── ADVANCED MULTI-DIMENSIONAL TOOLBAR ── */}
+      <div className="p-4 bg-slate-900/90 rounded-2xl border border-slate-800 space-y-3 shadow-md">
+        
+        {/* Row 1: Test Type Tabs + View Mode Toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto">
+            {[
+              { id: 'all', label: 'All Formats' },
+              { id: 'full_mock', label: 'Full Mocks' },
+              { id: 'sectional', label: 'Subject-Wise' },
+              { id: 'topic_wise', label: 'Topic Drills' },
+              { id: 'pyq', label: 'Previous Year (PYQ)' },
+              { id: 'live', label: 'Live Arenas' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setTypeFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  typeFilter === tab.id
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+              >
+                {tab.label}
+              </button>
             ))}
-          </select>
+          </div>
 
-          <div className="relative w-full sm:w-60">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search tests, topics..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
-            />
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-slate-400 font-bold uppercase">View:</span>
+            <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800">
+              <button
+                onClick={() => setViewMode('table')}
+                className={`p-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title="Dense Table Management View"
+              >
+                <List className="w-4 h-4" />
+                <span className="hidden sm:inline">Table</span>
+              </button>
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title="Visual Card Grid View"
+              >
+                <LayoutGrid className="w-4 h-4" />
+                <span className="hidden sm:inline">Cards</span>
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Row 2: Exam Selector + Access Filter + Subject Filter + Live Search */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          
+          {/* Target Exam Filter Dropdown */}
+          <div>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Target Exam Filter:</label>
+            <select
+              value={selectedExamFilter}
+              onChange={(e) => setSelectedExamFilter(e.target.value)}
+              aria-label="Filter tests by specific exam"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+            >
+              <option value="all">🎯 All Exams ({tests.length} Total Papers)</option>
+              {exams.map((ex: any) => {
+                const count = tests.filter(t => (t.examId?._id || t.examId) === ex._id).length;
+                return (
+                  <option key={ex._id} value={ex._id}>
+                    {ex.name} ({count} papers)
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          {/* Access / Premium Status Filter */}
+          <div>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Access Pass Filter:</label>
+            <select
+              value={accessFilter}
+              onChange={(e) => setAccessFilter(e.target.value as any)}
+              aria-label="Filter tests by access type"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+            >
+              <option value="all">⚡ All Access Types ({filteredTests.length})</option>
+              <option value="free">🟢 Free Demo Only ({freeTestsCount})</option>
+              <option value="paid">💎 Premium Pass Required Only ({premiumTestsCount})</option>
+            </select>
+          </div>
+
+          {/* Subject Filter */}
+          <div>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Subject Filter:</label>
+            <select
+              value={selectedSubjectFilter}
+              onChange={(e) => setSelectedSubjectFilter(e.target.value)}
+              aria-label="Filter tests by subject"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+            >
+              <option value="all">📚 All Subjects</option>
+              {subjects.map((s: any) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Live Search */}
+          <div>
+            <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Search Mock Tests:</label>
+            <div className="relative w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search test name, topic..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-9.5 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+        </div>
+
       </div>
 
-      {/* ── TESTS GRID ── */}
+      {/* ── BULK ACTIONS FLOATING TOOLBAR ── */}
+      {selectedTestIds.length > 0 && (
+        <div className="p-3.5 rounded-2xl bg-indigo-950 border-2 border-indigo-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xl animate-fade-in">
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-mono font-bold text-xs">
+              {selectedTestIds.length} Selected
+            </span>
+            <span className="text-indigo-200">
+              Apply bulk actions to all selected mock test papers:
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => bulkToggleMutation.mutate({ testIds: selectedTestIds, isFree: true })}
+              isLoading={bulkToggleMutation.isPending}
+              className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 font-bold text-xs"
+            >
+              🟢 Make Free Demo (Bulk)
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => bulkToggleMutation.mutate({ testIds: selectedTestIds, isFree: false })}
+              isLoading={bulkToggleMutation.isPending}
+              className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10 font-bold text-xs"
+            >
+              💎 Make Premium Pass (Bulk)
+            </Button>
+
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                if (confirm(`Archive ${selectedTestIds.length} test papers?`)) {
+                  bulkDeleteMutation.mutate(selectedTestIds);
+                }
+              }}
+              isLoading={bulkDeleteMutation.isPending}
+              className="font-bold text-xs"
+            >
+              🗑️ Archive Selected
+            </Button>
+
+            <button
+              onClick={() => setSelectedTestIds([])}
+              className="text-xs text-slate-400 hover:text-white underline cursor-pointer ml-2"
+            >
+              Cancel Selection
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── TESTS DISPLAY (TABLE OR GRID) ── */}
       {filteredTests.length === 0 ? (
         <EmptyState
-          title="No mock tests found"
-          description="Create your first test or upload full question papers using the upload studio."
+          title="No mock tests match your criteria"
+          description="Try selecting a different Exam from the dropdown above, clearing filters, or create a new test."
           actionText="Create Mock Test"
           onAction={() => { resetForm(); setIsModalOpen(true); }}
           icon={<FileCheck2 className="w-12 h-12 text-slate-500" />}
         />
+      ) : viewMode === 'table' ? (
+        /* ── SENIOR CTO HIGH-DENSITY TABLE MANAGEMENT VIEW ── */
+        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl">
+          <table className="w-full text-left text-xs text-slate-300">
+            <thead className="bg-slate-950/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <tr>
+                <th className="p-3.5 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedTestIds.length > 0 && selectedTestIds.length === filteredTests.length}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedTestIds(filteredTests.map(t => t._id));
+                      } else {
+                        setSelectedTestIds([]);
+                      }
+                    }}
+                    className="rounded border-slate-700 bg-slate-900 text-brand-600 focus:ring-0 cursor-pointer"
+                  />
+                </th>
+                <th className="p-3.5">Test Paper Title & Type</th>
+                <th className="p-3.5">Target Exam</th>
+                <th className="p-3.5 text-center">Questions / Marks</th>
+                <th className="p-3.5 text-center">Duration</th>
+                <th className="p-3.5 text-center">Access (Free / Premium)</th>
+                <th className="p-3.5 text-center">Status</th>
+                <th className="p-3.5 text-center">Candidates</th>
+                <th className="p-3.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60 font-medium">
+              {filteredTests.map((t) => {
+                const isSelected = selectedTestIds.includes(t._id);
+                const isTestFree = t.isFree || t.accessType === 'free';
+                return (
+                  <tr
+                    key={t._id}
+                    className={`hover:bg-slate-800/40 transition-colors ${isSelected ? 'bg-indigo-950/25' : ''}`}
+                  >
+                    <td className="p-3.5 text-center">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedTestIds(prev => [...prev, t._id]);
+                          } else {
+                            setSelectedTestIds(prev => prev.filter(id => id !== t._id));
+                          }
+                        }}
+                        className="rounded border-slate-700 bg-slate-900 text-brand-600 focus:ring-0 cursor-pointer"
+                      />
+                    </td>
+                    <td className="p-3.5 max-w-xs sm:max-w-sm">
+                      <div className="font-bold text-white text-xs line-clamp-1">{t.title}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-mono font-bold capitalize">
+                          {t.type === 'topic_wise' ? 'Topic Drill' : t.type === 'sectional' ? 'Sectional' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
+                        </span>
+                        {t.topic && (
+                          <span className="text-[10px] text-indigo-300 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/20 font-mono">
+                            {t.topic}
+                          </span>
+                        )}
+                        {t.difficulty && (
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold ${
+                            t.difficulty === 'easy' ? 'text-emerald-400 bg-emerald-950/40' :
+                            t.difficulty === 'hard' ? 'text-rose-400 bg-rose-950/40' :
+                            'text-amber-400 bg-amber-950/40'
+                          }`}>
+                            {t.difficulty}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-3.5">
+                      <span className="font-bold text-slate-200 text-xs block">{t.examId?.name || 'General Exam'}</span>
+                      <span className="text-[10px] text-slate-400 font-sans">{t.examId?.conductingBody || 'All India Exam'}</span>
+                    </td>
+                    <td className="p-3.5 text-center font-mono">
+                      <span className="text-white font-bold">{t.questionIds?.length || 0} Qs</span>
+                      <span className="text-[10px] text-slate-400 block">{t.totalMarks} Marks (+{t.positiveMarks}/-{t.negativeMarks})</span>
+                    </td>
+                    <td className="p-3.5 text-center font-mono">
+                      <span className="text-slate-200 font-bold">{t.duration}m</span>
+                    </td>
+                    <td className="p-3.5 text-center">
+                      <div className="flex flex-col items-center gap-1">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold flex items-center gap-1 border ${
+                          isTestFree
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                        }`}>
+                          {isTestFree ? (
+                            <>
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                              FREE DEMO
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-2.5 h-2.5" />
+                              PASS (PREMIUM)
+                            </>
+                          )}
+                        </span>
+                        <button
+                          onClick={() => toggleAccessMutation.mutate(t._id)}
+                          className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 hover:underline cursor-pointer"
+                          title="Click to toggle access type"
+                        >
+                          {isTestFree ? 'Make Paid 🔒' : 'Make Free 🟢'}
+                        </button>
+                      </div>
+                    </td>
+                    <td className="p-3.5 text-center">
+                      <Badge variant={t.status === 'live' ? 'danger' : t.status === 'scheduled' ? 'success' : 'default'} size="sm">
+                        {t.status}
+                      </Badge>
+                    </td>
+                    <td className="p-3.5 text-center font-mono">
+                      <span className="text-slate-300 font-bold text-xs">{t.attemptsCount || 0}</span>
+                    </td>
+                    <td className="p-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <a
+                          href="https://www.examlyn.in/user/tests"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-slate-800 transition-colors"
+                          title="View live on student app"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                        <button
+                          onClick={() => handleOpenEdit(t)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Edit test paper"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Archive test paper "${t.title}"?`)) {
+                              archiveMutation.mutate(t._id);
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
+                          title="Archive test paper"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
+        /* ── VISUAL CARD GRID VIEW ── */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredTests.map((t) => (
             <Card
               key={t._id}
-              className="p-5 border border-slate-800 hover:border-slate-700 bg-slate-900/90 flex flex-col justify-between space-y-4"
+              className="p-5 border border-slate-800 hover:border-slate-700 bg-slate-900/90 flex flex-col justify-between space-y-4 shadow-lg"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
@@ -516,7 +924,7 @@ export const MockTestsScreen: React.FC = () => {
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-extrabold flex items-center gap-1">
                           <Lock className="w-2.5 h-2.5" />
-                          TEST PASS (₹49)
+                          TEST PASS REQUIRED
                         </span>
                       )}
                     </div>
@@ -594,8 +1002,12 @@ export const MockTestsScreen: React.FC = () => {
                     Edit
                   </Button>
                   <button
-                    onClick={() => archiveMutation.mutate(t._id)}
-                    className="p-2 text-slate-400 hover:text-rose-400 rounded-xl hover:bg-slate-800 transition-colors"
+                    onClick={() => {
+                      if (confirm(`Archive test paper "${t.title}"?`)) {
+                        archiveMutation.mutate(t._id);
+                      }
+                    }}
+                    className="p-2 text-slate-400 hover:text-rose-400 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
                     title="Archive Test"
                   >
                     <Trash2 className="w-4 h-4" />

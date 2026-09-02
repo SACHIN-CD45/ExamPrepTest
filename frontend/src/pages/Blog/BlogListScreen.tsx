@@ -114,7 +114,7 @@ export const BlogListScreen: React.FC = () => {
       <SeoHead 
         title="Official Exam Guides, Cut-Offs & Syllabus Breakdown | Examlyn Insights"
         description="Data-backed analysis of shift-wise question trends, normalization safe scores, chapter weightage, and proven topper strategies for SSC, Railways, Banking, Police & State PSC exams."
-        canonicalUrl="https://examlyn.in/blog"
+        canonicalUrl="https://www.examlyn.in/blog"
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Exam Guides & Insights', url: '/blog' }

@@ -190,9 +190,9 @@ export const BlogDetailScreen: React.FC = () => {
         title={`${blog.metaTitle || blog.title} | Examlyn`}
         description={blog.metaDescription || blog.summary || displaySummary}
         keywords={blog.keywords ? blog.keywords.join(', ') : `${blog.category}, Examlyn exam guide, syllabus, cut off`}
-        canonicalUrl={`https://examlyn.in/blog/${blog.slug}`}
+        canonicalUrl={`https://www.examlyn.in/blog/${blog.slug}`}
         ogType="article"
-        ogImage={blog.featuredImage?.startsWith('http') ? blog.featuredImage : `https://examlyn.in${blog.featuredImage || '/weblogoexamlyn.webp'}`}
+        ogImage={blog.featuredImage?.startsWith('http') ? blog.featuredImage : `https://www.examlyn.in${blog.featuredImage || '/weblogoexamlyn.webp'}`}
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Exam Guides & Insights', url: '/blog' },

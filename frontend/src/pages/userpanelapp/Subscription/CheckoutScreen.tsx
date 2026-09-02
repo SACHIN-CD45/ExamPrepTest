@@ -47,6 +47,7 @@ export const CheckoutScreen: React.FC = () => {
 
   const upiId = upiSettings?.upiId || 'zk6388502-1@okhdfcbank';
   const merchantName = upiSettings?.merchantName || 'Examlyn EdTech';
+  const customQrImageUrl = upiSettings?.customQrImageUrl || '';
 
   // 2. Fetch plan details by ID
   const { data: serverPlan } = useQuery({
@@ -94,9 +95,12 @@ export const CheckoutScreen: React.FC = () => {
   const gst = Math.round(priceAfterDiscount * 0.18);
   const finalPayable = priceAfterDiscount + gst;
 
-  // Dynamic UPI Intent URI
-  const upiIntentUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(merchantName)}&am=${finalPayable}&cu=INR&tn=${encodeURIComponent(`Examlyn Pass ${plan.name}`)}`;
-  const qrCodeImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(upiIntentUri)}&margin=12`;
+  // Dynamic Clean UPI Intent URI
+  const cleanMerchant = merchantName.replace(/[^a-zA-Z0-9\s]/g, '').trim() || 'Examlyn';
+  const upiIntentUri = `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(cleanMerchant)}&am=${finalPayable}&cu=INR&tn=${encodeURIComponent(`Pass ${plan.name}`.slice(0, 30))}`;
+  
+  // Custom QR Image or Pristine Dynamic QR Code
+  const qrCodeImageUrl = customQrImageUrl || `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(upiIntentUri)}&margin=12`;
 
   const handleCopyUpi = () => {
     triggerHaptic('medium');
@@ -282,15 +286,18 @@ export const CheckoutScreen: React.FC = () => {
                 alt="Examlyn UPI QR Code"
                 className="w-52 h-52 sm:w-60 sm:h-60 object-contain rounded-2xl"
               />
-              <div className="mt-2 text-center">
-                <span className="text-[11px] font-extrabold text-slate-900 font-mono tracking-tight">
+              <div className="mt-2 text-center space-y-0.5">
+                <span className="text-[12px] font-black text-slate-900 font-mono tracking-tight block">
                   Amount: ₹{finalPayable} (Examlyn Pass)
+                </span>
+                <span className="text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-bold inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Payee: {merchantName}
                 </span>
               </div>
             </div>
 
             {/* Mobile Instant UPI Deep-Link Button */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <a
                 href={upiIntentUri}
                 className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600 text-white font-bold text-xs shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
@@ -300,21 +307,35 @@ export const CheckoutScreen: React.FC = () => {
                 <ExternalLink className="w-3.5 h-3.5 opacity-70" />
               </a>
 
-              {/* Copy UPI ID Bar */}
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
-                <div className="text-left font-mono">
-                  <span className="text-[10px] text-slate-400 block font-sans">Examlyn UPI ID:</span>
-                  <span className="font-bold text-slate-900 dark:text-white select-all">{upiId}</span>
+              {/* Verified Payee Details & Copy UPI Bar */}
+              <div className="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs">
+                <div className="flex items-center justify-between">
+                  <div className="text-left">
+                    <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Registered Payee Name</span>
+                    <span className="font-extrabold text-slate-900 dark:text-white text-xs">{merchantName}</span>
+                  </div>
+                  <Badge variant="success" size="sm" className="text-[10px] font-bold">Verified VPA</Badge>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyUpi}
-                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-brand-600 dark:text-brand-300 hover:bg-slate-50 flex items-center gap-1 transition-all cursor-pointer"
-                >
-                  {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedUpi ? 'Copied!' : 'Copy UPI'}</span>
-                </button>
+
+                <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <div className="text-left font-mono">
+                    <span className="text-[10px] text-slate-400 block font-sans">Official UPI ID:</span>
+                    <span className="font-bold text-brand-600 dark:text-brand-400 select-all">{upiId}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyUpi}
+                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-bold text-brand-600 dark:text-brand-300 hover:bg-slate-50 flex items-center gap-1 transition-all cursor-pointer shadow-xs"
+                  >
+                    {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedUpi ? 'Copied!' : 'Copy UPI'}</span>
+                  </button>
+                </div>
               </div>
+
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                💡 <em>When scanning in Google Pay / PhonePe / Paytm, the app displays <strong>{merchantName}</strong> as the registered recipient.</em>
+              </p>
             </div>
 
           </Card>

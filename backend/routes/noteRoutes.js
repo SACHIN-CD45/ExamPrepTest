@@ -8,10 +8,12 @@ router.get('/', async (req, res) => {
     const filter = { status: { $ne: 'archived' } };
     if (req.query.categoryId) filter.categoryId = req.query.categoryId;
     if (req.query.subjectId) filter.subjectId = req.query.subjectId;
+    if (req.query.examId) filter.examIds = req.query.examId;
 
     const notes = await Note.find(filter)
       .populate({ path: 'subjectId', select: 'name icon', strictPopulate: false })
-      .populate({ path: 'examIds', select: 'name', strictPopulate: false })
+      .populate({ path: 'examIds', select: 'name conductingBody', strictPopulate: false })
+      .populate({ path: 'categoryIds', select: 'name', strictPopulate: false })
       .sort({ createdAt: -1 })
       .lean();
 

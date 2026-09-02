@@ -168,6 +168,10 @@ export const testsApi = {
     api.patch(`/admin/tests/${id}`, data).then(r => r.data),
   delete: (id: string) => 
     api.delete(`/admin/tests/${id}`).then(r => r.data),
+  bulkToggleAccess: (testIds: string[], isFree: boolean) =>
+    api.patch('/admin/tests/bulk-access', { testIds, isFree }).then(r => r.data),
+  bulkDelete: (testIds: string[]) =>
+    api.post('/admin/tests/bulk-delete', { testIds }).then(r => r.data),
 };
 
 export const aiPaperApi = {
@@ -293,7 +297,7 @@ export const plansApi = {
     api.delete(`/plans/${id}`).then(r => r.data),
   getPaymentSettings: () =>
     api.get('/plans/payment-settings').then(r => r.data.settings),
-  updatePaymentSettings: (data: { upiId: string; merchantName: string; qrNote?: string; instructions?: string }) =>
+  updatePaymentSettings: (data: { upiId: string; merchantName: string; qrNote?: string; instructions?: string; customQrImageUrl?: string }) =>
     api.put('/plans/admin/payment-settings', data).then(r => r.data),
   getRequests: (params?: { status?: string; search?: string }) =>
     api.get('/plans/admin/requests', { params }).then(r => r.data),

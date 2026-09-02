@@ -117,15 +117,16 @@ router.get('/payment-settings', async (req, res) => {
 
 router.put('/admin/payment-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
-    const { upiId, merchantName, qrNote, instructions } = req.body;
+    const { upiId, merchantName, qrNote, instructions, customQrImageUrl } = req.body;
     let settings = await PaymentSettings.findOne({ key: 'upi_config' });
     if (!settings) {
       settings = new PaymentSettings({ key: 'upi_config' });
     }
-    if (upiId) settings.upiId = upiId.trim();
-    if (merchantName) settings.merchantName = merchantName.trim();
-    if (qrNote) settings.qrNote = qrNote.trim();
-    if (instructions) settings.instructions = instructions.trim();
+    if (upiId !== undefined) settings.upiId = upiId.trim();
+    if (merchantName !== undefined) settings.merchantName = merchantName.trim();
+    if (qrNote !== undefined) settings.qrNote = qrNote.trim();
+    if (instructions !== undefined) settings.instructions = instructions.trim();
+    if (customQrImageUrl !== undefined) settings.customQrImageUrl = customQrImageUrl.trim();
     await settings.save();
 
     res.json({ success: true, message: 'UPI Payment settings updated successfully', settings });

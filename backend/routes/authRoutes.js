@@ -213,7 +213,9 @@ router.post('/student/register', async (req, res) => {
         qualification: student.qualification,
         socialCategory: student.socialCategory || 'UR',
         targetExams: student.targetExams,
-        streakDays: 7
+        streakDays: 7,
+        subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
+        isPro: student.subscription?.status === 'pro'
       }
     });
   } catch (err) {
@@ -250,7 +252,8 @@ router.post('/student/login', async (req, res) => {
         qualification: 'Graduate',
         socialCategory: 'UR',
         status: 'active',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        subscription: { status: 'free', planName: 'Free Aspirant' }
       });
     }
 
@@ -290,7 +293,9 @@ router.post('/student/login', async (req, res) => {
         qualification: student.qualification,
         socialCategory: student.socialCategory || 'UR',
         targetExams: student.targetExams,
-        streakDays: 7
+        streakDays: 7,
+        subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
+        isPro: student.subscription?.status === 'pro'
       }
     });
   } catch (err) {
@@ -353,7 +358,46 @@ router.put('/profile', async (req, res) => {
   }
 });
 
-// ── 6. GET CURRENT ADMIN PROFILE ──
+// ── 6. GET REALTIME STUDENT PROFILE (WITH SUBSCRIPTION STATUS) ──
+router.get('/student/me', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'Authentication token required' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    const student = await User.findById(decoded.id).select('-passwordHash');
+
+    if (!student) {
+      return res.status(404).json({ success: false, error: 'Candidate profile not found' });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        id: student._id,
+        name: student.name,
+        email: student.email,
+        phone: student.phone,
+        role: student.role,
+        avatar: student.avatar,
+        selectedState: student.selectedState,
+        qualification: student.qualification,
+        socialCategory: student.socialCategory || 'UR',
+        targetExams: student.targetExams,
+        streakDays: student.streakDays || 7,
+        subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
+        isPro: student.subscription?.status === 'pro'
+      }
+    });
+  } catch (err) {
+    res.status(401).json({ success: false, error: 'Session expired or invalid' });
+  }
+});
+
+// ── 7. GET CURRENT ADMIN PROFILE ──
 router.get('/me', protectAdmin, async (req, res) => {
   const user = req.user || {};
   res.json({
