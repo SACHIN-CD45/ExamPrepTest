@@ -435,7 +435,7 @@ export class ProctoringEngine {
           timestamp: new Date().toISOString(),
           screenSize: `${window.innerWidth}x${window.innerHeight}`
         }
-      }).catch((err) => {
+      }).catch((err: any) => {
         console.warn('Background security sync notice:', err);
       });
     }

@@ -36,36 +36,36 @@ api.interceptors.response.use(
 
 export const studentApi = {
   // Categories
-  getCategories: () => api.get('/categories').then(r => r.data.categories || []),
-  getCategoryTree: () => api.get('/categories/tree').then(r => r.data.tree || []),
-  getCategoryRoots: () => api.get('/categories/roots').then(r => r.data.categories || []),
-  getCategoryBySlug: (slug: string) => api.get(`/categories/by-slug/${slug}`).then(r => r.data),
+  getCategories: () => api.get('/categories').then((r: any) => r.data.categories || []),
+  getCategoryTree: () => api.get('/categories/tree').then((r: any) => r.data.tree || []),
+  getCategoryRoots: () => api.get('/categories/roots').then((r: any) => r.data.categories || []),
+  getCategoryBySlug: (slug: string) => api.get(`/categories/by-slug/${slug}`).then((r: any) => r.data),
 
   // Exams
-  getExams: (params?: any) => api.get('/exams', { params }).then(r => r.data.exams || []),
-  getExamById: (id: string) => api.get(`/exams/${id}`).then(r => r.data.exam),
+  getExams: (params?: any) => api.get('/exams', { params }).then((r: any) => r.data.exams || []),
+  getExamById: (id: string) => api.get(`/exams/${id}`).then((r: any) => r.data.exam),
 
   // Mock Tests & Live Mocks
-  getTests: (params?: any) => api.get('/tests', { params }).then(r => r.data.tests || []),
-  getTestById: (id: string) => api.get(`/tests/${id}`).then(r => r.data.test),
-  getPlatformStats: () => api.get('/tests/public-stats').then(r => r.data.stats || {}),
-  registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then(r => r.data),
+  getTests: (params?: any) => api.get('/tests', { params }).then((r: any) => r.data.tests || []),
+  getTestById: (id: string) => api.get(`/tests/${id}`).then((r: any) => r.data.test),
+  getPlatformStats: () => api.get('/tests/public-stats').then((r: any) => r.data.stats || {}),
+  registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then((r: any) => r.data),
 
   // Live Arena Tests
-  getLiveTests: () => api.get('/tests?type=live').then(r => r.data.tests || []),
+  getLiveTests: () => api.get('/tests?type=live').then((r: any) => r.data.tests || []),
 
   // Real Leaderboard from MongoDB
   getLeaderboard: (testId?: string, category?: string) => 
-    api.get(`/attempts/leaderboard/${testId || 'all'}${category && category !== 'ALL' ? `?category=${category}` : ''}`).then(r => r.data.leaderboard || []),
+    api.get(`/attempts/leaderboard/${testId || 'all'}${category && category !== 'ALL' ? `?category=${category}` : ''}`).then((r: any) => r.data.leaderboard || []),
 
   // AI Performance Coach & Weakness Analysis
-  getPerformanceAnalysis: () => api.get('/attempts/performance/analysis').then(r => r.data),
+  getPerformanceAnalysis: () => api.get('/attempts/performance/analysis').then((r: any) => r.data),
 
   // Notes Library
-  getNotes: (params?: any) => api.get('/notes', { params }).then(r => r.data.notes || []),
+  getNotes: (params?: any) => api.get('/notes', { params }).then((r: any) => r.data.notes || []),
 
   // Push Notifications
-  getNotifications: () => api.get('/notifications').then(r => r.data.notifications || []),
+  getNotifications: () => api.get('/notifications').then((r: any) => r.data.notifications || []),
 
   // Realtime Autosave during test execution
   autosaveAnswer: (data: {
@@ -74,7 +74,7 @@ export const studentApi = {
     selectedOptionId?: string;
     status?: string;
     timeSpentSeconds?: number;
-  }) => api.post('/attempts/autosave', data).then(r => r.data),
+  }) => api.post('/attempts/autosave', data).then((r: any) => r.data),
 
   // Final Test Submission & Instant Grading
   submitTest: (data: {
@@ -86,10 +86,10 @@ export const studentApi = {
     timeSpentSeconds?: number;
     answers: Record<string, any>;
     antiCheatEvents?: any[];
-  }) => api.post('/attempts/submit', data).then(r => r.data),
+  }) => api.post('/attempts/submit', data).then((r: any) => r.data),
 
   // Single Result Scorecard
-  getAttemptById: (id: string) => api.get(`/attempts/${id}`).then(r => r.data.attempt),
+  getAttemptById: (id: string) => api.get(`/attempts/${id}`).then((r: any) => r.data.attempt),
 
   // ── SECURE EXAM MODE & PROCTORING AUDIT ──
   logSecurityEvent: (attemptId: string, data: {
@@ -97,31 +97,31 @@ export const studentApi = {
     durationSeconds?: number;
     occurrences?: number;
     metadata?: any;
-  }) => api.post(`/attempts/${attemptId}/security-events`, data).then(r => r.data),
+  }) => api.post(`/attempts/${attemptId}/security-events`, data).then((r: any) => r.data),
 
   getSecuritySummary: (attemptId: string) => 
-    api.get(`/attempts/${attemptId}/security-summary`).then(r => r.data.summary),
+    api.get(`/attempts/${attemptId}/security-summary`).then((r: any) => r.data.summary),
 
   // Subjects
-  getSubjects: () => api.get('/subjects').then(r => r.data.subjects || []),
+  getSubjects: () => api.get('/subjects').then((r: any) => r.data.subjects || []),
 
   // States
-  getStates: () => api.get('/states').then(r => r.data.states || []),
+  getStates: () => api.get('/states').then((r: any) => r.data.states || []),
 
   // Hero Banners & Live Arena Promotions
-  getBanners: () => api.get('/banners').then(r => r.data.banners || []),
+  getBanners: () => api.get('/banners').then((r: any) => r.data.banners || []),
 
   // ── DAILY HABIT & CURRENT AFFAIRS ──
-  getDailyQuiz: () => api.get('/daily/quiz-today').then(r => r.data.quiz),
-  getCurrentAffairs: (params?: any) => api.get('/daily/current-affairs', { params }).then(r => r.data.currentAffairs || []),
+  getDailyQuiz: () => api.get('/daily/quiz-today').then((r: any) => r.data.quiz),
+  getCurrentAffairs: (params?: any) => api.get('/daily/current-affairs', { params }).then((r: any) => r.data.currentAffairs || []),
 
   // ── MISTAKE VAULT & ERROR NOTEBOOK ──
   getMistakes: (params?: { userId?: string; subject?: string; status?: string }) => 
-    api.get('/mistakes', { params }).then(r => r.data),
+    api.get('/mistakes', { params }).then((r: any) => r.data),
   toggleMistakeMastered: (mistakeId: string, isMastered: boolean) => 
-    api.post('/mistakes/toggle-mastered', { mistakeId, isMastered }).then(r => r.data),
+    api.post('/mistakes/toggle-mastered', { mistakeId, isMastered }).then((r: any) => r.data),
   generateMistakeDrill: (data: { userId?: string; subject?: string; limit?: number }) => 
-    api.post('/mistakes/generate-drill', data).then(r => r.data.test),
+    api.post('/mistakes/generate-drill', data).then((r: any) => r.data.test),
 
   // ── PROFILE UPDATE ──
   updateProfile: (data: {
@@ -134,12 +134,12 @@ export const studentApi = {
     socialCategory?: string;
     targetExams?: string[];
     avatar?: string;
-  }) => api.put('/auth/profile', data).then(r => r.data),
+  }) => api.put('/auth/profile', data).then((r: any) => r.data),
 
   // ── SUBSCRIPTION & TEST PASS MONETIZATION ──
-  getPlans: () => api.get('/plans').then(r => r.data.plans || []),
+  getPlans: () => api.get('/plans').then((r: any) => r.data.plans || []),
   validateCoupon: (code: string, orderAmount: number) => 
-    api.post('/coupons/validate', { code, orderAmount }).then(r => r.data),
+    api.post('/coupons/validate', { code, orderAmount }).then((r: any) => r.data),
   subscribePlan: (data: {
     planId: string;
     userId?: string;
@@ -147,7 +147,7 @@ export const studentApi = {
     paymentId?: string;
     couponCode?: string;
     finalAmount?: number;
-  }) => api.post('/plans/subscribe', data).then(r => r.data),
+  }) => api.post('/plans/subscribe', data).then((r: any) => r.data),
 
   // ── CANDIDATE DOUBTS & ERROR REPORTING ──
   submitTicket: (data: {
@@ -161,17 +161,17 @@ export const studentApi = {
     issueType?: string;
     subject: string;
     description: string;
-  }) => api.post('/tickets', data).then(r => r.data),
-  getMyTickets: (userId: string) => api.get(`/tickets/user/${userId}`).then(r => r.data.tickets || []),
+  }) => api.post('/tickets', data).then((r: any) => r.data),
+  getMyTickets: (userId: string) => api.get(`/tickets/user/${userId}`).then((r: any) => r.data.tickets || []),
 
   // ── SINGLE ITEM GETTERS FOR DEEP READERS ──
-  getNoteById: (id: string) => api.get(`/notes/${id}`).then(r => r.data.note),
-  getCurrentAffairById: (id: string) => api.get(`/daily/current-affairs/${id}`).then(r => r.data.currentAffair),
-  getPlanById: (id: string) => api.get(`/plans/${id}`).then(r => r.data.plan),
+  getNoteById: (id: string) => api.get(`/notes/${id}`).then((r: any) => r.data.note),
+  getCurrentAffairById: (id: string) => api.get(`/daily/current-affairs/${id}`).then((r: any) => r.data.currentAffair),
+  getPlanById: (id: string) => api.get(`/plans/${id}`).then((r: any) => r.data.plan),
 
   // ── SEO BLOGS & EXAM GUIDES ──
-  getBlogs: (params?: any) => api.get('/blogs', { params }).then(r => r.data),
-  getBlogBySlug: (slug: string) => api.get(`/blogs/${slug}`).then(r => r.data),
+  getBlogs: (params?: any) => api.get('/blogs', { params }).then((r: any) => r.data),
+  getBlogBySlug: (slug: string) => api.get(`/blogs/${slug}`).then((r: any) => r.data),
 };
 
 export const blogApi = {
@@ -185,7 +185,7 @@ export const noteApi = {
 };
 
 export const feedbackApi = {
-  getPublicReviews: () => api.get('/feedbacks/public').then(r => r.data),
+  getPublicReviews: () => api.get('/feedbacks/public').then((r: any) => r.data),
   submitFeedback: (data: {
     userId?: string;
     userName: string;
@@ -196,6 +196,6 @@ export const feedbackApi = {
     comment: string;
     testId?: string;
     testTitle?: string;
-  }) => api.post('/feedbacks', data).then(r => r.data),
+  }) => api.post('/feedbacks', data).then((r: any) => r.data),
 };
 

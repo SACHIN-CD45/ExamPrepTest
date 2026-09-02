@@ -46,7 +46,7 @@ export const SubscriptionScreen: React.FC = () => {
   const validateCouponMutation = useMutation({
     mutationFn: ({ code, amount }: { code: string; amount: number }) => 
       studentApi.validateCoupon(code, amount),
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       triggerHaptic('success');
       setAppliedCoupon(data.coupon);
       setCouponError('');
@@ -60,7 +60,7 @@ export const SubscriptionScreen: React.FC = () => {
 
   const subscribeMutation = useMutation({
     mutationFn: (payload: any) => studentApi.subscribePlan(payload),
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       triggerHaptic('success');
       setUser({
         ...user,

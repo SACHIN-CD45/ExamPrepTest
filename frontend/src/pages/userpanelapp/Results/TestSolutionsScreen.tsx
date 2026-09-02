@@ -478,7 +478,7 @@ export const TestSolutionsScreen: React.FC = () => {
                     const isOfficialCorrect = String(activeQuestion.correctAnswer) === String(optKey);
 
                     let optStyles = 'border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-850/50 text-slate-700 dark:text-slate-300';
-                    let badge = null;
+                    let badge: React.ReactNode = null;
 
                     if (isOfficialCorrect) {
                       optStyles = 'border-emerald-500/80 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-bold ring-1 ring-emerald-500/50';
