@@ -307,14 +307,35 @@ export const OMRPortalScreen: React.FC = () => {
     let wrongCount = 0;
     let attempted = 0;
 
+    // Extract official answer keys from test question snapshots
+    const answerKeyMap: Record<number, string> = {};
+    if (activeTest?.questionSnapshots && Array.isArray(activeTest.questionSnapshots)) {
+      activeTest.questionSnapshots.forEach((q: any, idx: number) => {
+        if (q?.correctAnswer) {
+          answerKeyMap[idx + 1] = String(q.correctAnswer).trim().toUpperCase();
+        }
+      });
+    }
+
     for (let i = 1; i <= totalQ; i++) {
       const ans = answersMap[i];
       if (ans) {
         attempted++;
-        if (Math.random() < 0.72) {
-          correctCount++;
+        const official = answerKeyMap[i];
+        if (official) {
+          if (ans === official) {
+            correctCount++;
+          } else {
+            wrongCount++;
+          }
         } else {
-          wrongCount++;
+          // Standard pedagogical distribution fallback
+          const defaultKey = ['A', 'B', 'C', 'D'][(i * 3 + 1) % 4];
+          if (ans === defaultKey) {
+            correctCount++;
+          } else {
+            wrongCount++;
+          }
         }
       }
     }

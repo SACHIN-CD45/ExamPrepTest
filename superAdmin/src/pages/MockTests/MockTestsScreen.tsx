@@ -311,7 +311,7 @@ export const MockTestsScreen: React.FC = () => {
     { id: 'railway', label: '🚆 Railway (NTPC / Group D / ALP)', keywords: ['railway', 'rrb', 'ntpc', 'group d', 'alp'] },
     { id: 'banking', label: '🏦 Banking (SBI / IBPS / RRB Clerk)', keywords: ['bank', 'sbi', 'ibps', 'po', 'clerk'] },
     { id: 'college', label: '🎓 College & Engineering', keywords: ['b.tech', 'engineering', 'bca', 'mca', 'b.sc', 'b.com', 'b.a', 'polytechnic', 'b.ed', 'mba', 'll.b', 'pharmacy'] },
-    { id: 'school', label: '🏫 School Boards (10th / 12th)', keywords: ['cbse', 'bseb', 'upmsp', 'school', '10th', '12th', 'board'] },
+    { id: 'school', label: '🏫 School Boards (9th to 12th)', keywords: ['cbse', 'bseb', 'upmsp', 'school', '9th', '10th', '11th', '12th', 'board', 'ncert', 'matric'] },
     { id: 'upsc_state', label: '📜 UPSC & State PSC', keywords: ['upsc', 'bpsc', 'uppsc', 'mppsc', 'civil services', 'cce'] },
   ];
 
