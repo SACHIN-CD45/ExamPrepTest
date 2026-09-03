@@ -458,7 +458,7 @@ export const TestInstructionsScreen: React.FC = () => {
                   <p>
                     {isHindi
                       ? 'आप प्रश्न पैलेट या अगला / पिछला बटन का उपयोग करके प्रश्नों के बीच स्वतंत्र रूप से नेविगेट कर सकते हैं।'
-                      : 'Navigate seamlessly between questions using the standard TCS iON question palette or Next/Previous buttons.'}
+                      : 'Navigate seamlessly between questions using the standard question palette or Next/Previous buttons.'}
                   </p>
                 </div>
 
@@ -475,7 +475,7 @@ export const TestInstructionsScreen: React.FC = () => {
               {/* Question Palette Legend Guide */}
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
                 <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
-                  {isHindi ? 'प्रश्न पैलेट स्थिति गाइड' : 'TCS iON Question Palette Status Guide'}
+                  {isHindi ? 'प्रश्न पैलेट स्थिति गाइड' : 'Official Question Palette Status Guide'}
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                   <div className="flex items-center gap-2 p-2 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-500/20">

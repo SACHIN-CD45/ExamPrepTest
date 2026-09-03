@@ -51,15 +51,13 @@ import {
   ExamGridSkeleton 
 } from '../../../components/ui';
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
-import { GOAL_PRESETS, GoalSelectorModal } from '../../../components/Goal/GoalSelectorModal';
-import { HomeHeaderAbstractBackground } from '../../../components/layout/HomeHeaderAbstractBackground';
+import { GOAL_PRESETS } from '../../../components/Goal/GoalSelectorModal';
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal } = useStore();
+  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal } = useStore();
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
   const [categoryBrowserOpen, setCategoryBrowserOpen] = useState(false);
-  const [goalModalOpen, setGoalModalOpen] = useState(false);
 
   // ── LIVE QUERIES FROM MONGODB ATLAS (Fast Cached Lean Queries) ──
   const { data: serverBanners = [], isLoading: isBannersLoading } = useQuery({
@@ -199,11 +197,7 @@ export const HomeScreen: React.FC = () => {
     });
   };
 
-  // Greeting
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
-
-  const activeTargetGoal = targetGoal.examId !== 'all' ? targetGoal.examName : (user?.targetExams?.[0] || 'All Competitive Exams');
+  const activeTargetGoal = targetGoal.examId !== 'all' ? targetGoal.examName : (user?.targetExams?.[0] || 'All Govt & Academic Exams');
   const activePreset = GOAL_PRESETS.find(p => p.id === targetGoal.examId);
   const isCustomGoalActive = targetGoal.examId !== 'all';
 
@@ -238,60 +232,7 @@ export const HomeScreen: React.FC = () => {
     <div className="space-y-5 sm:space-y-6 animate-fade-in w-full max-w-[1700px] mx-auto pb-12">
       
       {/* ─────────────────────────────────────────────────────────────
-          1. CANDIDATE COMMAND BAR (Greeting, Active Goal & 1-Click Goal Switcher)
-      ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/30 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800/90 shadow-sm transition-all">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500 z-10" />
-
-        {/* Premium Decorative Abstract Background: Subtle Flowing Contour Wave Lines, Soft Radial Purple Glows, Gradient Mesh & Minimal Particles */}
-        <HomeHeaderAbstractBackground />
-
-        <div className="space-y-0.5 relative z-10">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{greeting} 👋</span>
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-              {isAuthenticated ? 'Enrolled Student' : 'Guest Mode'}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
-              <span>Target Goal:</span>
-              <span className="bg-gradient-to-r from-brand-600 to-indigo-600 bg-clip-text text-transparent">{activeTargetGoal}</span>
-            </h1>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('medium');
-                setGoalModalOpen(true);
-              }}
-              className="px-2.5 py-1 rounded-xl bg-brand-50 dark:bg-brand-950/50 hover:bg-brand-100 dark:hover:bg-brand-900/50 border border-brand-200 dark:border-brand-800 text-[11px] font-black text-brand-600 dark:text-brand-400 transition-all flex items-center gap-1 active:scale-95 shadow-2xs cursor-pointer"
-            >
-              <Target className="h-3.5 w-3.5 text-brand-500" />
-              <span>Switch Goal ▾</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 relative z-10">
-          {user?.streakDays > 0 && (
-            <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-bold shadow-2xs">
-              <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-500 animate-bounce" />
-              <span>{user.streakDays}d Streak</span>
-            </div>
-          )}
-          {!isAuthenticated && (
-            <button
-              onClick={() => openAuthModal()}
-              className="py-1.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all active:scale-98"
-            >
-              Sign In
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. ENTERPRISE DUAL-COLUMN DESKTOP DASHBOARD (Main Feed + Right Widgets)
+          1. ENTERPRISE DUAL-COLUMN DESKTOP DASHBOARD (Main Feed + Right Widgets)
       ───────────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         
@@ -514,7 +455,7 @@ export const HomeScreen: React.FC = () => {
                     {targetGoal.examName}
                   </h2>
                   <p className="text-xs text-slate-300 font-medium">
-                    State Jurisdiction: <strong className="text-white">{targetGoal.state}</strong> • 100% TCS CBT Pattern
+                    State Jurisdiction: <strong className="text-white">{targetGoal.state}</strong> • 100% Official Exam Pattern
                   </p>
                 </div>
 
@@ -535,7 +476,7 @@ export const HomeScreen: React.FC = () => {
                   <button
                     onClick={() => {
                       triggerHaptic('light');
-                      setGoalModalOpen(true);
+                      openGoalModal();
                     }}
                     className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer"
                   >
@@ -1177,12 +1118,6 @@ export const HomeScreen: React.FC = () => {
       <CategoryBrowserModal
         isOpen={categoryBrowserOpen}
         onClose={() => setCategoryBrowserOpen(false)}
-      />
-
-      {/* ── 1-CLICK TARGET GOAL SELECTOR MODAL ── */}
-      <GoalSelectorModal
-        isOpen={goalModalOpen}
-        onClose={() => setGoalModalOpen(false)}
       />
 
     </div>

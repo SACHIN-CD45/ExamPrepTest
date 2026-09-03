@@ -313,32 +313,35 @@ router.put('/profile', async (req, res) => {
         const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
         authUserId = decoded.id;
       } catch (err) {
-        // invalid token
+        return res.status(401).json({ success: false, error: 'Invalid or expired session token.' });
       }
     }
 
-    const { userId, email, name, phone, selectedState, qualification, socialCategory, targetExams, avatar } = req.body;
+    if (!authUserId) {
+      return res.status(401).json({
+        success: false,
+        error: 'Unauthorized. Authentication token is required to update candidate profile.'
+      });
+    }
 
-    const targetId = authUserId || (userId && userId !== 'guest_student' && mongoose.Types.ObjectId.isValid(userId) ? userId : null);
-    const query = targetId
-      ? { _id: targetId }
-      : (email ? { email: email.toLowerCase().trim() } : null);
+    const { name, phone, selectedState, qualification, socialCategory, targetExams, avatar } = req.body;
 
-    let user;
-    if (query) {
-      user = await User.findOneAndUpdate(
-        query,
-        {
-          ...(name && { name: name.trim() }),
-          ...(phone && { phone: phone.trim() }),
-          ...(selectedState && { selectedState }),
-          ...(qualification && { qualification }),
-          ...(socialCategory && { socialCategory }),
-          ...(targetExams && { targetExams }),
-          ...(avatar && { avatar })
-        },
-        { new: true }
-      ).select('-passwordHash');
+    const user = await User.findByIdAndUpdate(
+      authUserId,
+      {
+        ...(name && typeof name === 'string' && { name: name.trim().slice(0, 80) }),
+        ...(phone && typeof phone === 'string' && { phone: phone.trim().slice(0, 20) }),
+        ...(selectedState && typeof selectedState === 'string' && { selectedState: selectedState.trim().slice(0, 50) }),
+        ...(qualification && typeof qualification === 'string' && { qualification: qualification.trim().slice(0, 50) }),
+        ...(socialCategory && typeof socialCategory === 'string' && { socialCategory: socialCategory.trim().slice(0, 20) }),
+        ...(Array.isArray(targetExams) && { targetExams: targetExams.map(t => String(t).trim().slice(0, 60)).slice(0, 10) }),
+        ...(avatar && typeof avatar === 'string' && { avatar: avatar.trim().slice(0, 500) })
+      },
+      { new: true }
+    ).select('-passwordHash');
+
+    if (!user) {
+      return res.status(404).json({ success: false, error: 'User record not found.' });
     }
 
     res.json({

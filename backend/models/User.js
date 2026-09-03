@@ -44,4 +44,20 @@ const userSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// Strict Security: Never expose passwordHash in API JSON responses
+userSchema.set('toJSON', {
+  transform: function(doc, ret) {
+    delete ret.passwordHash;
+    return ret;
+  }
+});
+
+userSchema.set('toObject', {
+  transform: function(doc, ret) {
+    delete ret.passwordHash;
+    return ret;
+  }
+});
+
 export const User = mongoose.model('User', userSchema);
+

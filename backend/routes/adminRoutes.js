@@ -1188,7 +1188,7 @@ router.post('/tests/auto-generate-paper', async (req, res) => {
 
     const test = await Test.create({
       title,
-      description: `Daily High-Yield Mock Test automatically assembled according to ${examName} latest TCS CBT pattern.`,
+      description: `Daily High-Yield Mock Test automatically assembled according to ${examName} latest official CBT pattern.`,
       examId: exam?._id,
       type: testType,
       duration: testType === 'full_mock' ? 60 : (testType === 'sectional' ? 25 : 15),

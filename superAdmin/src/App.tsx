@@ -37,6 +37,7 @@ const SupportTicketsScreen = React.lazy(() => import('./pages/Support/SupportTic
 const GuideScreen = React.lazy(() => import('./pages/Guide/GuideScreen').then(m => ({ default: m.GuideScreen })));
 const BlogsScreen = React.lazy(() => import('./pages/Blogs/BlogsScreen').then(m => ({ default: m.BlogsScreen })));
 const FeedbacksScreen = React.lazy(() => import('./pages/Feedbacks/FeedbacksScreen').then(m => ({ default: m.FeedbacksScreen })));
+const LandingSettingsScreen = React.lazy(() => import('./pages/Landing/LandingSettingsScreen').then(m => ({ default: m.LandingSettingsScreen })));
 
 const AdminLoader: React.FC = () => (
   <div className="min-h-[50vh] flex items-center justify-center p-8">
@@ -117,6 +118,8 @@ export const App: React.FC = () => {
                 <Route path="proctoring" element={<ProctoringScreen />} />
                 <Route path="support-tickets" element={<SupportTicketsScreen />} />
                 <Route path="feedbacks" element={<FeedbacksScreen />} />
+                <Route path="landing-settings" element={<LandingSettingsScreen />} />
+                <Route path="landing-page" element={<LandingSettingsScreen />} />
                 <Route path="notes" element={<NotesScreen />} />
                 <Route path="users" element={<UsersScreen />} />
                 <Route path="results" element={<ResultsScreen />} />

@@ -50,11 +50,28 @@ import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeader
 export const UserLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, setUser, notifications, isDarkMode, toggleDarkMode, isAuthenticated, openAuthModal, logoutStudent, targetGoal, setTargetGoal } = useStore();
+  const { 
+    user, 
+    setUser, 
+    notifications, 
+    isDarkMode, 
+    toggleDarkMode, 
+    isAuthenticated, 
+    openAuthModal, 
+    logoutStudent, 
+    targetGoal, 
+    setTargetGoal,
+    goalModalOpen,
+    openGoalModal,
+    closeGoalModal
+  } = useStore();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [showOnboardingFlow, setShowOnboardingFlow] = useState(false);
-  const [goalModalOpen, setGoalModalOpen] = useState(false);
+
+  // Dynamic Greeting based on time of day
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
 
   // ── 0. REMOTE PROFILE SYNC FOR RETURNING USERS (Auto-sync targetGoal from MongoDB) ──
   const { data: remoteProfile } = useQuery({
@@ -290,7 +307,7 @@ export const UserLayout: React.FC = () => {
             <button 
               onClick={() => {
                 triggerHaptic('medium');
-                setGoalModalOpen(true);
+                openGoalModal();
               }}
               className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-all shrink-0 cursor-pointer"
             >
@@ -419,14 +436,19 @@ export const UserLayout: React.FC = () => {
                     if (isAuthenticated) navigate('/user/profile');
                     else openAuthModal();
                   }}
-                  className="text-left"
+                  className="text-left flex flex-col justify-center"
                 >
-                  <div className="text-[9px] font-black text-indigo-100 uppercase tracking-widest leading-tight opacity-90">
-                    {isAuthenticated ? 'Student Account' : 'Candidate Portal'}
+                  <div className="flex items-center gap-1.5 leading-none">
+                    <span className="text-[11px] font-extrabold text-indigo-100">
+                      {greeting} 👋
+                    </span>
+                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-white/20 text-white border border-white/30 leading-none">
+                      {isAuthenticated ? 'Enrolled' : 'Guest Mode'}
+                    </span>
                   </div>
-                  <div className="text-sm font-black text-white leading-tight flex items-center gap-1">
+                  <div className="text-xs sm:text-sm font-black text-white leading-tight flex items-center gap-1 mt-0.5">
                     <span className="truncate max-w-[130px]">{isAuthenticated ? user.name.split(' ')[0] : 'Sign In / Register'}</span>
-                    <ChevronRight className="h-3.5 w-3.5 text-indigo-200 shrink-0" />
+                    <ChevronRight className="h-3 w-3 text-indigo-200 shrink-0" />
                   </div>
                 </button>
               </div>
@@ -476,7 +498,7 @@ export const UserLayout: React.FC = () => {
             <button
               onClick={() => {
                 triggerHaptic('medium');
-                setGoalModalOpen(true);
+                openGoalModal();
               }}
               className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-sm active:scale-98 transition-all cursor-pointer"
             >
@@ -537,7 +559,7 @@ export const UserLayout: React.FC = () => {
             <button
               onClick={() => {
                 triggerHaptic('medium');
-                setGoalModalOpen(true);
+                openGoalModal();
               }}
               className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-xs font-bold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/50 transition-all cursor-pointer shadow-xs"
             >
@@ -792,7 +814,7 @@ export const UserLayout: React.FC = () => {
         <AuthModal />
 
         {/* 1-Click Goal Switcher Modal */}
-        <GoalSelectorModal isOpen={goalModalOpen} onClose={() => setGoalModalOpen(false)} />
+        <GoalSelectorModal isOpen={goalModalOpen} onClose={closeGoalModal} />
 
       </div>
     </div>

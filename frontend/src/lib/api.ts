@@ -203,6 +203,14 @@ export const studentApi = {
   // ── OMR DYNAMIC CONFIGURATION & MONETIZATION (SUPERADMIN CONTROLLED) ──
   getOMRSettings: () => api.get('/plans/omr-settings').then((r: any) => r.data.settings || null),
   updateOMRSettings: (data: any) => api.put('/plans/admin/omr-settings', data).then((r: any) => r.data),
+  evaluateOMR: (data: {
+    testId?: string;
+    bookletSet?: string;
+    answers: Record<number, string>;
+    studentName?: string;
+    rollNumber?: string;
+    userId?: string;
+  }) => api.post('/attempts/evaluate-omr', data).then((r: any) => r.data),
 
   // ── SEO BLOGS & EXAM GUIDES ──
   getBlogs: (params?: any) => api.get('/blogs', { params }).then((r: any) => r.data),
@@ -233,4 +241,15 @@ export const feedbackApi = {
     testTitle?: string;
   }) => api.post('/feedbacks', data).then((r: any) => r.data),
 };
+
+export const planApi = {
+  getPlans: () => studentApi.getPlans(),
+  getPaymentSettings: () => studentApi.getPaymentSettings(),
+  getPlanById: (id: string) => studentApi.getPlanById(id),
+};
+
+export const settingsApi = {
+  getLandingSettings: () => api.get('/settings/landing').then((r: any) => r.data.settings),
+};
+
 

@@ -3,6 +3,8 @@
 // Instant transparent fallback translator that caches question & option translations
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { API_BASE_URL } from './api';
+
 const translationCache = new Map<string, string>();
 
 export async function translateText(text: string, targetLang: 'hi' | 'en' = 'hi'): Promise<string> {
@@ -14,7 +16,7 @@ export async function translateText(text: string, targetLang: 'hi' | 'en' = 'hi'
   }
 
   try {
-    const res = await fetch('/api/translate', {
+    const res = await fetch(`${API_BASE_URL}/translate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, targetLang })

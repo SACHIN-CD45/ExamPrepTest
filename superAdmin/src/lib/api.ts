@@ -336,3 +336,9 @@ export const feedbackAdminApi = {
   delete: (id: string) => 
     api.delete(`/feedbacks/admin/${id}`).then(r => r.data),
 };
+
+export const landingSettingsApi = {
+  get: () => api.get('/settings/landing').then(r => r.data.settings),
+  update: (data: any) => api.put('/settings/landing', data).then(r => r.data),
+};
+

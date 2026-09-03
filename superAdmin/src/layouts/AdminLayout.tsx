@@ -32,7 +32,8 @@ import {
   MessageSquareQuote,
   Compass,
   RotateCcw,
-  Star
+  Star,
+  Palette
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
@@ -88,6 +89,7 @@ export const AdminLayout: React.FC = () => {
         { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "Auto" },
         { label: "SEO Blogs & Guides", path: "/blogs", icon: FileText, badge: "SEO" },
         { label: "Hero Banners & Ads", path: "/banners", icon: Sparkles, badge: "Hero" },
+        { label: "Landing Page Studio", path: "/landing-settings", icon: Palette, badge: "New" },
         { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" },
       ]
     },

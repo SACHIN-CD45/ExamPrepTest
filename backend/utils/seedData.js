@@ -242,7 +242,7 @@ export async function seedInitialDatabase() {
 
     await Test.create({
       title: 'SSC CGL Tier-I All India Mega Mock #01',
-      description: 'National Ranking Mock Test • 100% Latest TCS Exam Pattern • All India Leaderboard',
+      description: 'National Ranking Mock Test • 100% Latest Official Exam Pattern • All India Leaderboard',
       examId: sscCgl._id,
       categoryIds: [centralCat._id],
       type: 'live',
@@ -285,7 +285,7 @@ export async function ensureDefaultBanner() {
       const liveTest = await Test.findOne({ type: 'live' });
       await Banner.create({
         title: liveTest ? liveTest.title : 'SSC CGL Tier-I All India Mega Mock #01',
-        subtitle: 'National Ranking Mock Test • 100% Latest TCS Exam Pattern • All India Leaderboard',
+        subtitle: 'National Ranking Mock Test • 100% Latest Official Exam Pattern • All India Leaderboard',
         badgeText: 'LIVE MEGA ARENA',
         ctaText: 'Join Live Test Now',
         targetUrl: liveTest ? `/user/tests/${liveTest._id}/instructions` : '/user/live-tests',

@@ -28,6 +28,7 @@ import proctoringRoutes from './routes/proctoringRoutes.js';
 import translateRoutes from './routes/translateRoutes.js';
 import blogRoutes from './routes/blogRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
+import settingRoutes from './routes/settingRoutes.js';
 
 dotenv.config();
 
@@ -118,6 +119,54 @@ app.use((req, res, next) => {
   next();
 });
 
+// ── ENTERPRISE SECURITY: NOSQL INJECTION & OPERATOR SANITIZATION ──
+const sanitizeNoSql = (obj) => {
+  if (!obj || typeof obj !== 'object') return;
+  for (const key of Object.keys(obj)) {
+    if (key.startsWith('$') || key.includes('.')) {
+      delete obj[key];
+    } else if (typeof obj[key] === 'object' && obj[key] !== null) {
+      sanitizeNoSql(obj[key]);
+    }
+  }
+};
+
+app.use((req, res, next) => {
+  if (req.body) sanitizeNoSql(req.body);
+  if (req.query) sanitizeNoSql(req.query);
+  if (req.params) sanitizeNoSql(req.params);
+  next();
+});
+
+// ── IN-MEMORY BRUTE-FORCE RATE LIMITER FOR AUTH ENDPOINTS ──
+const authRateLimitMap = new Map();
+const authRateLimiter = (req, res, next) => {
+  const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000; // 15 mins
+  const maxAttempts = 35;
+
+  const record = authRateLimitMap.get(ip);
+  if (!record || now > record.resetTime) {
+    authRateLimitMap.set(ip, { count: 1, resetTime: now + windowMs });
+    return next();
+  }
+
+  if (record.count >= maxAttempts) {
+    return res.status(429).json({
+      success: false,
+      error: 'Too many authentication attempts from this IP. Please wait 15 minutes before trying again.'
+    });
+  }
+
+  record.count += 1;
+  next();
+};
+
+app.use('/api/auth/login', authRateLimiter);
+app.use('/api/auth/student/login', authRateLimiter);
+app.use('/api/auth/setup-superadmin', authRateLimiter);
+
 // Root Gateway Status Endpoint
 app.get('/', (req, res) => {
   res.json({
@@ -171,6 +220,7 @@ app.use('/api/translate', translateRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/api/admin/blogs', blogRoutes);
 app.use('/api/feedbacks', feedbackRoutes);
+app.use('/api/settings', settingRoutes);
 
 // Global 404 Route Handler for undefined API requests
 app.use('/api/*', (req, res) => {

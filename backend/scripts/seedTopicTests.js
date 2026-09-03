@@ -60,7 +60,7 @@ async function seedTopicAndSubjectTests() {
     // 2. Create Topic-Wise Test
     const topicTest = await Test.create({
       title: 'Quantitative Aptitude: Percentage & Profit Loss Chapter Test',
-      description: 'High-yield 20-question concept and calculation drill based on previous 5 years TCS questions.',
+      description: 'High-yield 20-question concept and calculation drill based on previous 5 years official exam questions.',
       examId: sscExam._id,
       subjectId: quantSub._id,
       topic: 'Percentage & Profit Loss',

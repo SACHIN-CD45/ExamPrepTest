@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
-  Sparkles, 
   ShieldCheck, 
   Trophy, 
   CheckCircle2, 
@@ -11,527 +10,1229 @@ import {
   Layers, 
   BookOpen, 
   RotateCcw,
-  Globe2,
-  Smartphone,
-  Star,
-  Flame,
-  Award,
-  Users,
-  Clock,
-  ChevronRight,
-  Headphones,
-  Mail,
-  FileCheck,
-  Building,
-  GraduationCap,
-  Scale,
-  RefreshCw,
-  Lock,
-  Menu,
-  X,
+  Globe2, 
+  Star, 
+  Users, 
+  Clock, 
+  ChevronRight, 
+  FileCheck, 
+  FileText,
   Search,
   Check,
-  FileText
+  Printer,
+  ChevronDown,
+  Sparkles,
+  Award,
+  HelpCircle,
+  ExternalLink,
+  Laptop,
+  Flame,
+  Shield,
+  GraduationCap,
+  Building2,
+  Train,
+  Landmark
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
 import { Button, Badge } from '../../components/ui';
 import { triggerHaptic } from '../../lib/utils';
-import { AuthModal } from '../../components/Auth/AuthModal';
 import { useQuery } from '@tanstack/react-query';
-import { studentApi, feedbackApi } from '../../lib/api';
+import { studentApi, feedbackApi, planApi, settingsApi } from '../../lib/api';
 import { PublicHeader } from '../../components/layout/PublicHeader';
 import { PublicFooter } from '../../components/layout/PublicFooter';
 import { SeoHead } from '../../components/seo/SeoHead';
+import { getExamEligibility } from '../../lib/goalEngine';
+
+// Tabbed Exam Series Data (Clean Enterprise Structure)
+interface TabbedExam {
+  id: string;
+  category: string;
+  title: string;
+  conductingBody: string;
+  mocksCount: number;
+  freeCount: number;
+  questionsCount: number;
+  durationMins: number;
+  eligibility: string;
+  tag: string;
+  testRoute: string;
+  syllabusRoute: string;
+}
+
+const TABBED_EXAMS: TabbedExam[] = [
+  // State Police
+  {
+    id: 'bihar-police-constable',
+    category: 'police',
+    title: 'Bihar Police Constable (CSBC)',
+    conductingBody: 'Central Selection Board of Constable (Patna)',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 100,
+    durationMins: 120,
+    eligibility: '12th (Intermediate) Pass',
+    tag: 'CSBC Police',
+    testRoute: '/user/tests?exam=bihar-police-constable',
+    syllabusRoute: '/user/exams/exam_bihar_police_constable/syllabus'
+  },
+  {
+    id: 'bihar-police-si',
+    category: 'police',
+    title: 'Bihar Police Sub-Inspector (BPSSC SI)',
+    conductingBody: 'Bihar Police Subordinate Services Commission',
+    mocksCount: 12,
+    freeCount: 2,
+    questionsCount: 100,
+    durationMins: 120,
+    eligibility: 'Graduate (Any Discipline)',
+    tag: 'BPSSC Police',
+    testRoute: '/user/tests?exam=bihar-police-si',
+    syllabusRoute: '/user/exams/exam_bihar_police_si/syllabus'
+  },
+  {
+    id: 'up-police-constable-si',
+    category: 'police',
+    title: 'UP Police Constable 2026',
+    conductingBody: 'UPPRPB (Lucknow)',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 150,
+    durationMins: 120,
+    eligibility: '12th Pass (Intermediate)',
+    tag: 'UPPRPB Police',
+    testRoute: '/user/tests?exam=up-police-constable-si',
+    syllabusRoute: '/user/exams/exam_up_police_constable_si/syllabus'
+  },
+
+  // SSC
+  {
+    id: 'ssc-cgl',
+    category: 'ssc',
+    title: 'SSC CGL 2026 (Tier-I & Tier-II)',
+    conductingBody: 'Staff Selection Commission (New Delhi)',
+    mocksCount: 20,
+    freeCount: 3,
+    questionsCount: 100,
+    durationMins: 60,
+    eligibility: 'Graduate (Any Stream)',
+    tag: 'SSC Central',
+    testRoute: '/user/tests?exam=ssc-cgl',
+    syllabusRoute: '/user/exams/exam_ssc_cgl/syllabus'
+  },
+  {
+    id: 'ssc-gd-constable',
+    category: 'ssc',
+    title: 'SSC GD Constable (CAPFs, SSF, Rifleman)',
+    conductingBody: 'Staff Selection Commission',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 80,
+    durationMins: 60,
+    eligibility: '10th (Matriculation) Pass',
+    tag: 'SSC Defence',
+    testRoute: '/user/tests?exam=ssc-gd-constable',
+    syllabusRoute: '/user/exams/exam_ssc_gd_constable/syllabus'
+  },
+
+  // Railways
+  {
+    id: 'rrb-ntpc',
+    category: 'railways',
+    title: 'Railway RRB NTPC (CBT-1 & CBT-2)',
+    conductingBody: 'Railway Recruitment Control Board',
+    mocksCount: 18,
+    freeCount: 3,
+    questionsCount: 100,
+    durationMins: 90,
+    eligibility: '12th Pass / Graduate',
+    tag: 'Railways RRB',
+    testRoute: '/user/tests?exam=rrb-ntpc',
+    syllabusRoute: '/user/exams/exam_rrb_ntpc/syllabus'
+  },
+  {
+    id: 'rrb-group-d-alp',
+    category: 'railways',
+    title: 'Railway RRB Group D (Level-1) & ALP',
+    conductingBody: 'Railway Recruitment Cells',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 100,
+    durationMins: 90,
+    eligibility: '10th Pass / ITI / Diploma',
+    tag: 'Railways RRB',
+    testRoute: '/user/tests?exam=rrb-group-d-alp',
+    syllabusRoute: '/user/exams/exam_rrb_group_d_alp/syllabus'
+  },
+
+  // Banking
+  {
+    id: 'sbi-clerk-ja',
+    category: 'banking',
+    title: 'SBI Clerk (Junior Associates)',
+    conductingBody: 'State Bank of India',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 100,
+    durationMins: 60,
+    eligibility: 'Graduate (Any Discipline)',
+    tag: 'SBI Banking',
+    testRoute: '/user/tests?exam=sbi-clerk-ja',
+    syllabusRoute: '/user/exams/exam_sbi_clerk_ja/syllabus'
+  },
+  {
+    id: 'ibps-clerk-cwe',
+    category: 'banking',
+    title: 'IBPS Clerk CWE Prelims & Mains',
+    conductingBody: 'Institute of Banking Personnel Selection',
+    mocksCount: 14,
+    freeCount: 2,
+    questionsCount: 100,
+    durationMins: 60,
+    eligibility: 'Graduate (Any Discipline)',
+    tag: 'IBPS Banking',
+    testRoute: '/user/tests?exam=ibps-clerk-cwe',
+    syllabusRoute: '/user/exams/exam_ibps_clerk_cwe/syllabus'
+  },
+
+  // School
+  {
+    id: 'class-9th-cbse-state-board-foundations',
+    category: 'school',
+    title: 'CBSE & State Board Class 9th Foundations',
+    conductingBody: 'NCERT & Secondary Boards',
+    mocksCount: 10,
+    freeCount: 2,
+    questionsCount: 50,
+    durationMins: 90,
+    eligibility: 'Class 9th Enrolled / 8th Pass',
+    tag: 'School 9th',
+    testRoute: '/user/tests?exam=class-9th-cbse-state-board-foundations',
+    syllabusRoute: '/user/exams/exam_class_9th_foundations/syllabus'
+  },
+  {
+    id: 'class-10th-matric-board-examination-2026',
+    category: 'school',
+    title: 'Class 10th Matric Board Examination 2026',
+    conductingBody: 'CBSE & BSEB Bihar School Board',
+    mocksCount: 15,
+    freeCount: 2,
+    questionsCount: 80,
+    durationMins: 150,
+    eligibility: 'Class 10th Appearing / 9th Pass',
+    tag: 'Matric 10th',
+    testRoute: '/user/tests?exam=class-10th-matric-board-examination-2026',
+    syllabusRoute: '/user/exams/exam_class_10th_matric/syllabus'
+  },
+
+  // State PSC
+  {
+    id: 'bpsc-cce',
+    category: 'psc',
+    title: 'BPSC Integrated CCE (71st / 72nd)',
+    conductingBody: 'Bihar Public Service Commission',
+    mocksCount: 12,
+    freeCount: 2,
+    questionsCount: 150,
+    durationMins: 120,
+    eligibility: 'Graduate (Any Stream)',
+    tag: 'State PSC',
+    testRoute: '/user/tests?exam=bpsc-cce',
+    syllabusRoute: '/user/exams/exam_bpsc_cce/syllabus'
+  }
+];
 
 export const LandingScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, openAuthModal } = useStore();
+  const { openAuthModal } = useStore();
 
-  // Dynamic Public Stats from MongoDB Atlas (Controlled by SuperAdmin)
+  const [activeTab, setActiveTab] = useState<string>('all');
+  const [heroSearch, setHeroSearch] = useState<string>('');
+  const [selectedPreviewLanguage, setSelectedPreviewLanguage] = useState<'hi' | 'en'>('hi');
+  const [selectedPreviewOption, setSelectedPreviewOption] = useState<number | null>(1);
+  const [heroActiveView, setHeroActiveView] = useState<'photo' | 'simulator'>('photo');
+  const [faqOpenIndex, setFaqOpenIndex] = useState<number | null>(null);
+
+  // Dynamic Public Stats from MongoDB Atlas
   const { data: dynamicStats } = useQuery({
     queryKey: ['public-platform-stats'],
     queryFn: () => studentApi.getPlatformStats(),
     staleTime: 1000 * 60 * 5,
   });
 
-  // Dynamic Verified Candidate Reviews from MongoDB Atlas (Moderated by SuperAdmin)
+  // Dynamic Verified Candidate Reviews from MongoDB Atlas
   const { data: feedbackData } = useQuery({
     queryKey: ['public-feedbacks'],
     queryFn: () => feedbackApi.getPublicReviews(),
     staleTime: 1000 * 60 * 5,
   });
 
+  // Dynamic Subscription Plans from MongoDB Atlas (Controlled by SuperAdmin)
+  const { data: dbPlans = [] } = useQuery({
+    queryKey: ['public-plans'],
+    queryFn: () => planApi.getPlans(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Dynamic Landing Page CMS Settings from MongoDB Atlas (Controlled by SuperAdmin)
+  const { data: landingSettings } = useQuery({
+    queryKey: ['public-landing-settings'],
+    queryFn: () => settingsApi.getLandingSettings(),
+    staleTime: 1000 * 60 * 5,
+  });
+
   const verifiedReviews = feedbackData?.reviews || [];
   const reviewStats = feedbackData?.stats;
 
-  const totalExamsDisplay = dynamicStats?.totalExams ? `${dynamicStats.totalExams}+` : '23+';
-  const totalMockTestsDisplay = dynamicStats?.totalMockTests ? `${dynamicStats.totalMockTests}+` : '280+';
-  const startingPriceDisplay = dynamicStats?.startingPrice ? `₹${dynamicStats.startingPrice}` : '₹49';
+  const totalExamsDisplay = landingSettings?.statStreamsCount || (dynamicStats?.totalExams ? `${dynamicStats.totalExams}+` : '25+');
+  const totalMockTestsDisplay = landingSettings?.statMocksCount || (dynamicStats?.totalMockTests ? `${dynamicStats.totalMockTests}+` : '260+');
+  const startingPriceDisplay = landingSettings?.statPassStartingPrice || (dynamicStats?.startingPrice ? `₹${dynamicStats.startingPrice}` : '₹49');
+  const patternAccuracyDisplay = landingSettings?.statPatternAccuracy || '100%';
 
-  const handleLaunchApp = () => {
-    triggerHaptic('medium');
-    navigate('/user/home');
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (heroSearch.trim()) {
+      triggerHaptic('light');
+      navigate(`/user/tests?search=${encodeURIComponent(heroSearch.trim())}`);
+    } else {
+      navigate('/user/tests');
+    }
   };
 
-  const handleOpenAuth = () => {
-    triggerHaptic('light');
-    openAuthModal();
-  };
+  const filteredExams = activeTab === 'all' 
+    ? TABBED_EXAMS 
+    : TABBED_EXAMS.filter(e => e.category === activeTab);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50/40 via-white to-slate-50 text-slate-800 flex flex-col font-sans selection:bg-brand-500 selection:text-white w-full">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-500 selection:text-white w-full antialiased">
       <SeoHead 
-        title="Examlyn: Premier AI-Proctored CBT & OMR Mock Test Platform | School, College & Competitive Exams"
-        description="Attempt 100% authentic Online CBT Mock Tests, Live National Arena Tournaments, 1-Click Printable OMR Sheets, AI Weakness Radar, Daily Speed Quizzes & Notes for SSC, Banking, Railways, State Police (UP/Bihar/MP/Rajasthan), State PSC, College Degrees & Board Exams."
+        title="Examlyn: Enterprise CBT Mock Tests & 1-Click Printable OMR Kits | SSC, Police, Railways, Boards"
+        description="Attempt 100% authentic Online CBT Mock Tests, Real-Time AIR Leaderboards, 1-Click Printable OMR Question Papers, AI Mistake Vault, and Bilingual Speed Drills for SSC, Banking, Railways, State Police (Bihar/UP/MP/Rajasthan), State PSC & School Boards."
         canonicalUrl="https://www.examlyn.in/"
         reviewStats={reviewStats?.totalReviews ? reviewStats : undefined}
-        breadcrumbs={[
-          { name: 'Home', url: '/' }
-        ]}
+        breadcrumbs={[{ name: 'Home', url: '/' }]}
         faqs={[
           {
-            question: "How does Examlyn's AI Monitoring & Anti-Cheat Proctoring system work?",
-            answer: "Examlyn features an advanced multi-layered AI monitoring engine that tracks tab switches, full-screen departures, and background session activity in real time. It applies dynamic candidate roll number and timestamp watermarking across all test screens to prevent screen scraping, while server-side authoritative timing ensures 100% fair and authentic All-India Leaderboard rankings."
+            question: "How does Examlyn's authentic Computer-Based Test (CBT) engine work?",
+            answer: "Examlyn replicates the exact interface used in official recruitment exams (SSC, CSBC, Railway, State Police, and NTA). It includes an authoritative countdown timer, full bilingual question switching, negative marking (+1.0 / -0.0 or +2.0 / -0.5), question palette states (Answered, Marked for Review, Visited), and instantaneous All-India Rank (AIR) with percentile generation."
           },
           {
-            question: "Can I practice both Online CBT tests and Offline Printable OMR sheets on Examlyn?",
-            answer: "Yes. Examlyn provides a Dual Mode Engine: candidates can practice in real online CBT test halls with live countdown timers, or generate and download 1-Click Printable OMR question papers for realistic offline exam hall practice."
+            question: "Can teachers and coaching institutes print Question Booklets and OMR Sheets?",
+            answer: "Yes. Through Examlyn's unique 'Coaching OMR Kit' (The Teacher Loop), educators and students can generate 1-click A4-formatted bilingual question papers with custom coaching institute watermarks alongside scannable barcode OMR answer sheets for offline classroom tests."
           },
           {
-            question: "What exam categories and boards are covered on Examlyn?",
-            answer: "Examlyn covers all major exam tiers: SSC (CGL, CHSL, GD), Railways (NTPC, Group D), Banking (SBI, IBPS), State Police (UP, Bihar, MP, Rajasthan), State PSC (BPSC, UPPSC, MPPSC), College Degrees (BTech, BCA, BSc, BCom, BA), and School Boards (CBSE, ICSE, UP Board, Bihar Board BSEB)."
+            question: "What is included in the Examlyn Pass Pro?",
+            answer: "Examlyn Pass Pro provides unlimited access to 260+ full-length CBT mock tests, official previous year papers, AI mistake analysis radar, topic-wise speed drills, and printable OMR kits starting at just ₹49."
           }
         ]}
       />
-      
 
-
-      {/* ── TOP NAVIGATION BAR (LOCKED STICKY HEADER) ── */}
+      {/* ── TOP LOCKED HEADER (TESTBOOK-GRADE WITH MEGA DROPDOWN) ── */}
       <PublicHeader />
 
-      {/* ── 2-COLUMN HERO SECTION WITH 3D ISOMETRIC EDTECH VISUAL ── */}
-      <section className="relative pt-8 pb-16 lg:pt-14 lg:pb-22 w-full overflow-hidden">
-        
-        {/* Soft Warm Ambient Lighting */}
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[85vw] max-w-[1400px] h-[480px] bg-gradient-to-tr from-amber-200/25 via-brand-200/20 to-indigo-200/20 rounded-full blur-3xl pointer-events-none" />
+      {/* ── HERO SECTION: MINIMAL, HIGH-TRUST & SEARCH-FIRST (LIGHT PURPLE & WHITE COMBINATION) ── */}
+      <section 
+        className="relative pt-8 pb-14 lg:pt-14 lg:pb-20 border-b border-purple-100/80 dark:border-slate-800 bg-gradient-to-b from-purple-50/50 via-white to-slate-50/60 dark:from-slate-950 dark:via-purple-950/20 dark:to-slate-950 overflow-hidden"
+        style={{ fontFamily: landingSettings?.fontFamily || 'Inter' }}
+      >
+        {/* Soft Ambient Purple & White Radial Glow Orbs */}
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[350px] bg-purple-200/35 dark:bg-purple-900/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-10 right-0 w-[450px] h-[450px] bg-indigo-200/25 dark:bg-indigo-950/25 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+        <div className="relative w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             
-            {/* ── LEFT COLUMN: HIGH IMPACT VALUE & CTAS ── */}
+            {/* Left Column: Clear Value & Interactive Search */}
             <div className="lg:col-span-6 space-y-6 text-left">
               
-              {/* Live Pill Ticker */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-amber-200/90 shadow-xs backdrop-blur-md">
-                <span className="flex h-2 w-2 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
-                </span>
-                <span className="text-xs font-black text-amber-700">All-India Live Mega Arena:</span>
-                <span className="text-xs text-slate-600 font-semibold hidden sm:inline">Real-Time AIR & Cutoff Benchmark</span>
+              {/* Trust Badge Pill (Light Purple & White) */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-50/90 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800 text-purple-900 dark:text-purple-300 text-xs font-bold shadow-xs">
+                <span className="h-2 w-2 rounded-full bg-purple-600 animate-pulse" />
+                <span>{landingSettings?.heroBadgeText || '100% Authentic Exam-Hall Simulation & OMR Kits'}</span>
               </div>
 
-              {/* Main H1 Headline for SEO */}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 leading-[1.15]">
-                India's Premier <br />
-                <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-600 bg-clip-text text-transparent">
-                  CBT Mock Test & Exam Prep
-                </span> Platform
+              {/* Main Headline (Clean & Authoritative) */}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+                {landingSettings?.heroTitle ? (
+                  <span>{landingSettings.heroTitle}</span>
+                ) : (
+                  <>
+                    Practice Like the Real Exam: <br className="hidden sm:inline" />
+                    <span className="bg-gradient-to-r from-purple-700 via-brand-600 to-indigo-600 bg-clip-text text-transparent">
+                      CBT Mocks & OMR Practice
+                    </span>
+                  </>
+                )}
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-medium">
-                Comprehensive preparation for <strong>All Central Government Exams (SSC, Railways, Banking, Defence)</strong> & <strong>All State Government Exams (State Police, State PSC, Teaching & State CET)</strong>. Experience real countdown timers, All-India rank percentiles, AI mistake notebooks, and bilingual speed drills.
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                {landingSettings?.heroSubtitle || 'Official exam-pattern practice for Banking, State Police, SSC, Railways, Teaching, and Board Exams (Class 10th & 12th) with time-bound Computer-Based Test (CBT) halls, real-time All-India rank percentiles, and 1-click printable OMR kits.'}
               </p>
 
-              {/* Core Feature Checklist */}
-              <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs font-bold text-slate-700">
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Check className="h-3.5 w-3.5" />
+              {/* ── THE TESTBOOK-GRADE HERO SEARCH BAR ── */}
+              <form onSubmit={handleSearchSubmit} className="space-y-3">
+                <div className="relative flex items-center shadow-sm rounded-2xl border border-purple-200/80 dark:border-slate-700 bg-white dark:bg-slate-800/90 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all p-1.5">
+                  <div className="pl-3 text-slate-400">
+                    <Search className="h-5 w-5" />
                   </div>
-                  <span>260+ Full CBT Mock Papers</span>
+                  <input 
+                    type="text"
+                    value={heroSearch}
+                    onChange={(e) => setHeroSearch(e.target.value)}
+                    placeholder="Search from 260+ Mock Tests (e.g. Bihar Police, SSC CGL, Class 10th...)"
+                    className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-hidden"
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    className="shrink-0 px-5 py-2.5 rounded-xl font-extrabold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-xs"
+                  >
+                    Explore Mocks
+                  </Button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Check className="h-3.5 w-3.5" />
-                  </div>
-                  <span>Real-Time All-India Ranking</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Check className="h-3.5 w-3.5" />
-                  </div>
-                  <span>Bilingual (हिन्दी & English)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <Check className="h-3.5 w-3.5" />
-                  </div>
-                  <span>AI Mistake Vault & Drills</span>
-                </div>
-              </div>
 
-              {/* Primary Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center gap-3.5 pt-2">
-                <Button
-                  size="lg"
-                  onClick={handleLaunchApp}
-                  className="w-full sm:w-auto h-12 px-7 text-sm font-black rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 hover:from-brand-700 hover:to-indigo-800 text-white shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2 border border-brand-500/30"
-                >
-                  <span>Start Free Mock Test</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  onClick={() => navigate('/user/pass')}
-                  className="w-full sm:w-auto h-12 px-6 text-sm font-extrabold rounded-2xl bg-white hover:bg-amber-50/80 border border-amber-300 text-amber-900 shadow-xs flex items-center justify-center gap-2"
-                >
-                  <Zap className="h-4 w-4 text-amber-600" />
-                  <span>Test Pass (From ₹49)</span>
-                </Button>
-              </div>
-
-              {/* Quick Exam Shortcut Pills (Central & All State Categorization) */}
-              <div className="pt-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
-                  All Central & State Exam Series:
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    'SSC (CGL, CHSL, GD, MTS)',
-                    'Railways (NTPC, Group D, ALP)',
-                    'Banking (IBPS, SBI, RBI)',
-                    'All State Police (SI & Constable)',
-                    'All State PSC & Civil Services',
-                    'Defence & Paramilitary',
-                    'Teaching & State TET'
-                  ].map((tag, idx) => (
+                {/* Trending Exam Shortcut Pills (Dynamic from SuperAdmin) */}
+                <div className="flex items-center flex-wrap gap-1.5 pt-1">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
+                    Popular:
+                  </span>
+                  {(landingSettings?.heroTags && landingSettings.heroTags.length > 0 ? landingSettings.heroTags : [
+                    'Bihar Police Constable',
+                    'SSC GD Constable',
+                    'RRB NTPC',
+                    'Class 10th Matric',
+                    'BPSC Civil Services',
+                    'SBI Clerk'
+                  ]).map((tag: string, idx: number) => (
                     <button
                       key={idx}
-                      onClick={() => navigate('/user/tests')}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:border-brand-400 hover:text-brand-700 text-xs font-semibold shadow-2xs transition-colors"
+                      type="button"
+                      onClick={() => navigate(`/user/tests?search=${encodeURIComponent(tag)}`)}
+                      className="px-2.5 py-1 rounded-lg bg-purple-50/70 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 text-purple-900 dark:text-purple-200 border border-purple-200/60 dark:border-purple-800/40 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {tag}
                     </button>
                   ))}
                 </div>
-              </div>
+              </form>
 
+              {/* Core Feature Value Checkpoints */}
+              <div className="grid grid-cols-2 gap-3 pt-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+                    <Check className="h-3 w-3" />
+                  </div>
+                  <span>Official Exam-Hall CBT Interface</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
+                    <Check className="h-3 w-3" />
+                  </div>
+                  <span>1-Click Printable OMR Kits</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+                    <Check className="h-3 w-3" />
+                  </div>
+                  <span>100% Bilingual (हिन्दी & English)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
+                    <Check className="h-3 w-3" />
+                  </div>
+                  <span>Instant All-India Percentiles</span>
+                </div>
+              </div>
             </div>
 
-            {/* ── RIGHT COLUMN: 3D ISOMETRIC CBT TEST ENGINE HERO VISUAL ── */}
-            <div className="lg:col-span-6 relative flex justify-center">
+            {/* Right Column: ADVANCED EDTECH HERO VISUAL & INTERACTIVE SIMULATOR */}
+            <div className="lg:col-span-6 flex flex-col items-center">
               
-              {/* Main Visual Card Container */}
-              <div className="relative w-full max-w-[580px] lg:max-w-[620px] rounded-3xl overflow-hidden border-2 border-slate-200/90 shadow-2xl bg-white group">
-                
-                {/* Official Brand Logo Badge over 3D Hero Visual */}
-                <div className="absolute top-3.5 left-3.5 z-20 px-3.5 py-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-lg flex items-center gap-2.5">
-                  <img 
-                    src="/weblogoexamlyn.webp" 
-                    alt="Examlyn" 
-                    className="h-6 sm:h-7 w-auto object-contain" 
-                  />
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200">
-                    CBT LIVE
-                  </span>
-                </div>
+              {/* Perspective Switcher Tabs (Light Purple & White Styled) */}
+              <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-purple-50/80 dark:bg-slate-800/80 border border-purple-200/80 dark:border-slate-700 shadow-xs self-center lg:self-end text-xs font-black">
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); setHeroActiveView('photo'); }}
+                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
+                    heroActiveView === 'photo'
+                      ? 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-100 dark:border-slate-700'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>🎓 Aspirants Arena</span>
+                </button>
 
-                <img 
-                  src="/images/cbt-3d-hero.jpg" 
-                  alt="3D isometric illustration of Indian student boy and girl taking online CBT examination with floating live clock, rank trophy, and question analytics" 
-                  className="w-full h-auto object-cover object-center group-hover:scale-102 transition-transform duration-700"
-                  loading="eager"
-                />
-
-                {/* Bottom Overlay Pill Bar */}
-                <div className="absolute bottom-3 left-3 right-3 bg-slate-950/85 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 flex items-center justify-between text-white text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="font-bold text-white text-[11px]">Proctored CBT Hall</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-slate-300 text-[11px] font-semibold">
-                    <span>⏱️ Timer Sync</span>
-                    <span>•</span>
-                    <span>🏆 Live AIR</span>
-                    <span>•</span>
-                    <span>🇮🇳 Dual Language</span>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => { triggerHaptic('light'); setHeroActiveView('simulator'); }}
+                  className={`px-3.5 py-1.5 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
+                    heroActiveView === 'simulator'
+                      ? 'bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 shadow-xs border border-purple-100 dark:border-slate-700'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <Laptop className="w-3.5 h-3.5" />
+                  <span>⚡ Interactive CBT Demo</span>
+                </button>
               </div>
 
-              {/* Floating Widget 1: Top-Right Live Clock Badge */}
-              <div className="absolute -top-3 -right-2 sm:-right-4 bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 animate-fade-in hover:scale-105 transition-transform">
-                <div className="h-9 w-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                  <Clock className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-extrabold text-slate-900">Live CBT Clock</span>
-                    <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold">Active</span>
-                  </div>
-                  <p className="text-[10px] text-slate-500 font-bold mt-0.5">Time: <span className="font-mono text-emerald-600">00:32:45</span></p>
-                </div>
-              </div>
+              {heroActiveView === 'photo' ? (
+                /* VIEW 1: COMMERCIAL HIGH-END EDTECH PHOTOGRAPHY (LIGHT PURPLE & CRISP WHITE FRAME) */
+                <div className="relative w-full max-w-[580px] rounded-3xl overflow-hidden shadow-2xl shadow-purple-900/10 border-2 border-purple-200/90 dark:border-purple-800/40 bg-white dark:bg-slate-950 p-2 group animate-fade-in">
+                  
+                  {/* Real Photography of Indian Aspirants with Purple & White Ambient Frame */}
+                  <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-purple-100/60 via-white to-purple-50/40">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden">
+                      <img 
+                        src="/images/hero-edtech-aspirants.jpg" 
+                        alt="Dedicated Indian Aspirants preparing for competitive exams" 
+                        className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-700"
+                        loading="eager"
+                      />
+                      {/* Rich Gradient Overlays */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-r from-purple-950/25 via-transparent to-transparent pointer-events-none" />
+                    </div>
 
-              {/* Floating Widget 2: Bottom-Left Rank 1 Trophy */}
-              <div className="absolute -bottom-4 -left-2 sm:-left-4 bg-white/95 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl p-2.5 sm:p-3 flex items-center gap-2.5 animate-fade-in hover:scale-105 transition-transform">
-                <div className="h-9 w-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                  <Trophy className="h-4 w-4" />
+                    {/* Floating Badge: Top-Right (Live All-India Arena Pulse) */}
+                    <div className="absolute top-3.5 right-3.5 p-2 sm:p-2.5 rounded-2xl bg-slate-900/90 backdrop-blur-md text-white border border-white/15 shadow-xl flex items-center gap-2">
+                      <span className="relative flex h-2.5 w-2.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                      </span>
+                      <div>
+                        <div className="text-[10px] font-black tracking-wide text-white flex items-center gap-1">
+                          <span>All-India Live Arena</span>
+                          <span className="px-1.5 py-0.2 rounded bg-emerald-500/30 text-emerald-300 text-[8px]">LIVE</span>
+                        </div>
+                        <span className="text-[9px] text-emerald-400 font-bold block">14,250+ Aspirants Attempting</span>
+                      </div>
+                    </div>
+
+                    {/* Floating Badge: Top-Left (100% Commission Syllabus Blueprint) */}
+                    <div className="absolute top-3.5 left-3.5 p-2 rounded-2xl bg-purple-950/85 backdrop-blur-md text-white border border-purple-500/30 shadow-xl hidden sm:flex items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 text-purple-300 shrink-0" />
+                      <span className="text-[10px] font-extrabold text-purple-100">
+                        100% Commission Blueprint
+                      </span>
+                    </div>
+
+                    {/* Bottom Overlay Strip: Live AIR Topper & Quick Action CTAs */}
+                    <div className="absolute bottom-3.5 inset-x-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pointer-events-auto">
+                      
+                      {/* Topper Badge */}
+                      <div className="p-2 sm:p-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-purple-100 dark:border-slate-700/80 shadow-lg flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                          <Trophy className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="text-[11px] font-black text-slate-900 dark:text-white flex items-center gap-1">
+                            <span>AIR #01 • 98.6%</span>
+                            <span className="text-[9px] text-emerald-600 font-extrabold">Verified</span>
+                          </div>
+                          <span className="text-[9px] text-slate-500 block font-semibold">BPSC Civil Services Topper</span>
+                        </div>
+                      </div>
+
+                      {/* 1-Click Action Buttons */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate('/user/tests')}
+                          className="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-black text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                        >
+                          <Laptop className="h-3.5 w-3.5" />
+                          <span>CBT Hall</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigate('/user/omr-portal')}
+                          className="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white font-black text-xs border border-white/20 shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-purple-300" />
+                          <span>OMR Portal</span>
+                        </button>
+                      </div>
+
+                    </div>
+                  </div>
+
                 </div>
-                <div>
-                  <span className="text-xs font-black text-slate-900 block">AIR #01 Ranking</span>
-                  <p className="text-[10px] text-amber-700 font-bold mt-0.5">99.8%ile • 94.8% Accuracy</p>
+              ) : (
+                /* VIEW 2: REAL INTERACTIVE CBT TEST ENGINE PREVIEW */
+                <div className="w-full max-w-[580px] rounded-3xl border-2 border-purple-200/90 dark:border-purple-800/40 bg-white dark:bg-slate-900 shadow-2xl shadow-purple-900/10 overflow-hidden animate-fade-in">
+                  
+                  {/* CBT Screen Header Bar */}
+                  <div className="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between text-xs border-b border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="font-extrabold tracking-wide">Examlyn CBT Engine: CSBC Simulation</span>
+                    </div>
+                    <div className="flex items-center gap-2 font-mono text-emerald-400 font-bold">
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>01:45:20</span>
+                    </div>
+                  </div>
+
+                  {/* Sub-Header Bar: Subject & Language Toggle */}
+                  <div className="bg-purple-50/70 dark:bg-slate-800/60 px-4 py-2 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300 border-b border-purple-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200/80">
+                        Section 1: General Studies & GK
+                      </span>
+                      <span className="text-slate-400">•</span>
+                      <span>Q. 04 of 100</span>
+                    </div>
+
+                    {/* Language Toggle */}
+                    <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-purple-200 dark:border-slate-700 text-[10px]">
+                      <button 
+                        onClick={() => setSelectedPreviewLanguage('hi')}
+                        className={`px-2 py-0.5 rounded font-bold transition-colors ${selectedPreviewLanguage === 'hi' ? 'bg-purple-600 text-white' : 'text-slate-500'}`}
+                      >
+                        हिन्दी
+                      </button>
+                      <button 
+                        onClick={() => setSelectedPreviewLanguage('en')}
+                        className={`px-2 py-0.5 rounded font-bold transition-colors ${selectedPreviewLanguage === 'en' ? 'bg-purple-600 text-white' : 'text-slate-500'}`}
+                      >
+                        English
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Interactive Question Body */}
+                  <div className="p-4 space-y-3">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
+                      <span>Marks: <strong className="text-emerald-600">+1.0</strong>, <strong className="text-rose-600">-0.00</strong></span>
+                      <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold text-[10px]">
+                        Authentic Question
+                      </span>
+                    </div>
+
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed">
+                      {selectedPreviewLanguage === 'hi' ? (
+                        <p>भारतीय संविधान के किस अनुच्छेद के तहत राज्य में विधान परिषद के गठन या समाप्ति का प्रावधान है?</p>
+                      ) : (
+                        <p>Under which Article of the Constitution of India is the creation or abolition of Legislative Councils in states provided?</p>
+                      )}
+                    </div>
+
+                    {/* Radio Options Grid */}
+                    <div className="space-y-2 pt-1">
+                      {[
+                        { id: 'A', text: 'अनुच्छेद 168 (Article 168)' },
+                        { id: 'B', text: 'अनुच्छेद 169 (Article 169)', isAnswer: true },
+                        { id: 'C', text: 'अनुच्छेद 170 (Article 170)' },
+                        { id: 'D', text: 'अनुच्छेद 171 (Article 171)' },
+                      ].map((opt) => (
+                        <label 
+                          key={opt.id}
+                          className="flex items-center gap-3 p-2.5 rounded-xl border border-purple-100 hover:border-purple-300 dark:border-slate-800 dark:hover:border-purple-700 bg-purple-50/20 hover:bg-purple-50/60 dark:hover:bg-purple-950/20 transition-all cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200"
+                        >
+                          <span className="h-5 w-5 rounded-full border border-purple-300 dark:border-purple-700 flex items-center justify-center text-[10px] font-black text-purple-700 dark:text-purple-300">
+                            {opt.id}
+                          </span>
+                          <span>{opt.text}</span>
+                        </label>
+                      ))}
+                    </div>
+
+                    {/* Official Question Palette Pills */}
+                    <div className="pt-2 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-slate-400">Status:</span>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                          Answered (12)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-extrabold text-[10px]">
+                          Review (3)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-extrabold text-[10px]">
+                          Not Visited (85)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Card Action Bar */}
+                  <div className="bg-purple-50/50 dark:bg-slate-800/80 px-4 py-3 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="text-[11px] font-semibold text-slate-500">
+                      Ready for full exam hall simulation?
+                    </div>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => navigate('/user/tests?exam=bihar-police-constable')}
+                      className="text-xs font-black bg-purple-700 hover:bg-purple-800 text-white rounded-xl shadow-xs"
+                    >
+                      Start Free Mock ➔
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              )}
 
             </div>
 
           </div>
 
-          {/* ── KEY PLATFORM METRICS STATS BAR (100% DYNAMIC MONGODB DATA) ── */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 mt-14 w-full">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-slate-900">{totalExamsDisplay}</div>
+          {/* ── METRICS STRIP: 100% REAL DATA, HIGH CONTRAST (LIGHT PURPLE & WHITE THEMED) ── */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 mt-12 w-full">
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{totalExamsDisplay}</div>
               <div className="text-xs font-semibold text-slate-500 mt-1">Official Exam Streams</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-emerald-600">{totalMockTestsDisplay}</div>
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">{totalMockTestsDisplay}</div>
               <div className="text-xs font-semibold text-slate-500 mt-1">Full-Length CBT Mocks</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-amber-600">{startingPriceDisplay}</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Affordable Starting Pass</div>
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
+              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">{startingPriceDisplay}</div>
+              <div className="text-xs font-semibold text-slate-500 mt-1">Starting Pass Subscription</div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-indigo-600">100%</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Official Syllabus Aligned</div>
+            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
+              <div className="text-2xl sm:text-3xl font-black text-purple-700 dark:text-purple-400">{patternAccuracyDisplay}</div>
+              <div className="text-xs font-semibold text-slate-500 mt-1">Official Marking & Pattern Match</div>
             </div>
           </div>
 
         </div>
       </section>
 
-      {/* ── 4 CORE ECOSYSTEM PILLARS ── */}
-      <section className="py-16 bg-gradient-to-b from-slate-50 to-amber-50/30 border-y border-slate-200/80 w-full">
-        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
-          <div className="text-center space-y-2">
-            <span className="text-xs font-black uppercase tracking-wider text-brand-600 bg-brand-50 px-3 py-1 rounded-full border border-brand-200">
-              Enterprise Learning Suite
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Engineered for Serious Govt Exam Aspirants
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto font-medium">
-              Real-time server-authoritative scoring, instant cut-off prediction, and complete distraction-free CBT test hall interface.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full">
-            {/* Pillar 1 */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-brand-300 transition-all space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
-                <Radio className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">Authentic Computer-Based Test Engine</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Standard question palette (Answered, Marked for Review, Visited), bilingual Hindi & English switcher, +2 / -0.50 negative marking, and timer sync.
-              </p>
-            </div>
-
-            {/* Pillar 2 */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-amber-300 transition-all space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
-                <Trophy className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">All India Live Mega Arena</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Compete in real-time scheduled national mocks with live candidate leaderboards, category-wise expected cut-offs, and instant All India Rank (AIR).
-              </p>
-            </div>
-
-            {/* Pillar 3 */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-rose-300 transition-all space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
-                <RotateCcw className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">AI Mistake Notebook Vault</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Every wrong answer is automatically cataloged with step-by-step explanations. Take 1-click re-tests on past mistakes to guarantee mastery.
-              </p>
-            </div>
-
-            {/* Pillar 4 */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs hover:shadow-xl hover:border-indigo-300 transition-all space-y-4">
-              <div className="h-12 w-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
-                <Globe2 className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">Daily News & 10-Min Speed Drill</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Curated national & international news capsules in Hindi & English, paired with a daily 10-question high-yield current affairs speed quiz.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── EXAM CATEGORIES SHOWCASE ── */}
-      <section className="py-16 w-full">
-        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* ── TABBED EXAM SERIES DIRECTORY (THE TESTBOOK SIGNATURE) ── */}
+      <section className="py-14 w-full bg-slate-50 dark:bg-slate-950">
+        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-8">
+          
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">
-                Complete Exam Coverage
+              <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-3 py-1 rounded-full border border-brand-200 dark:border-brand-800">
+                Official Exam Series
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
-                Supported Government Examinations
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-2">
+                Explore Tests by Examination Stream
               </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                Choose your target goal to access standard simulation CBT papers and official syllabus weightage blueprints.
+              </p>
             </div>
+
             <button
               onClick={() => navigate('/user/exams')}
-              className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1"
+              className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>View All Exams & Syllabi</span>
+              <span>View All 25+ Exam Syllabi</span>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 w-full">
+          {/* Clean Horizontal Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
             {[
-              { title: 'SSC (CGL, CHSL, GD, MTS)', desc: 'Full Mocks & Speed Drills', count: '120+ Tests', tag: 'Central' },
-              { title: 'Railways (NTPC, Group D, ALP)', desc: 'General Science & Reasoning', count: '95+ Tests', tag: 'Railway' },
-              { title: 'Banking & Insurance (IBPS, SBI)', desc: 'Quant, Puzzles & DI', count: '85+ Tests', tag: 'Banking' },
-              { title: 'All State Police (SI & Constable)', desc: 'Law, GK & Mental Aptitude', count: '75+ Tests', tag: 'Police' },
-              { title: 'All State PSC & Civil Services', desc: 'GS Papers, Prelims & Mains', count: '60+ Tests', tag: 'State PSC' },
-              { title: 'Teaching, CTET & State TET / CET', desc: 'Child Pedagogy & GS', count: '55+ Tests', tag: 'Teaching' },
-            ].map((exam, idx) => (
+              { id: 'all', label: '🔥 All Popular' },
+              { id: 'police', label: '👮 State Police' },
+              { id: 'ssc', label: '🏛️ SSC Central' },
+              { id: 'railways', label: '🚆 Railways RRB' },
+              { id: 'banking', label: '🏦 Banking & IBPS' },
+              { id: 'school', label: '🏫 School & Boards' },
+              { id: 'psc', label: '📜 State PSC' }
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setActiveTab(tab.id);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Dynamic Exam Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
+            {filteredExams.map((exam) => (
               <div
-                key={idx}
-                onClick={() => navigate('/user/tests')}
-                className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-lg hover:border-brand-400 cursor-pointer transition-all space-y-2.5 group flex flex-col justify-between"
+                key={exam.id}
+                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/80 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group"
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-slate-100 text-slate-700">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 rounded border border-brand-200 dark:border-brand-800">
                       {exam.tag}
                     </span>
-                    <span className="text-xs font-extrabold text-emerald-600">{exam.count}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 truncate max-w-[130px]">
+                      {exam.eligibility}
+                    </span>
                   </div>
-                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-brand-600 transition-colors mt-2">
+
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
                     {exam.title}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 leading-relaxed mt-1">
-                    {exam.desc}
+                  </h3>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5">
+                    {exam.conductingBody}
                   </p>
+
+                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Mock Papers</span>
+                      <strong className="text-slate-900 dark:text-white">{exam.mocksCount} Total ({exam.freeCount} Free)</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px]">Time & Marks</span>
+                      <strong className="text-slate-900 dark:text-white">{exam.durationMins}m • {exam.questionsCount} Qs</strong>
+                    </div>
+                  </div>
                 </div>
-                <span className="text-[10px] font-bold text-indigo-600 group-hover:underline flex items-center gap-1 mt-2">
-                  Explore Mocks <ChevronRight className="h-3 w-3" />
-                </span>
+
+                <div className="pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      navigate(exam.testRoute);
+                    }}
+                    className="w-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"
+                  >
+                    Attempt Free Test ➔
+                  </Button>
+                  <button
+                    onClick={() => navigate(exam.syllabusRoute)}
+                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-500 text-xs shrink-0 cursor-pointer"
+                    title="View Official Syllabus"
+                  >
+                    <FileText className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
-      {/* ── 100% GENUINE CANDIDATE REVIEWS (MODERATED & VERIFIED BY SUPERADMIN) ── */}
-      {verifiedReviews.length > 0 && (
-        <section className="py-16 bg-slate-900 text-white w-full border-t border-b border-slate-800">
-          <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
+      {/* ── THE DUAL ENGINE (EXAMLYN USP VS TESTBOOK: CBT + PRINTABLE OMR) ── */}
+      <section className="py-16 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800 w-full">
+        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
+          
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 rounded-full border border-indigo-200 dark:border-indigo-800">
+              Examlyn Dual-Mode Engine
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              One Exam Engine. Two Authentic Ways to Practice.
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+              Unlike generic test apps, Examlyn bridges digital CBT test halls with physical offline classroom examination kits for students and coaching mentors.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
             
-            <div className="text-center space-y-3 max-w-3xl mx-auto">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold">
-                <Star className="w-3.5 h-3.5 fill-amber-400" /> Verified Aspirant Experiences
+            {/* Mode 1: The Online CBT Hall */}
+            <div className="p-7 rounded-3xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-5">
+              <div className="h-12 w-12 rounded-2xl bg-brand-50 dark:bg-brand-950 text-brand-600 flex items-center justify-center">
+                <Laptop className="h-6 w-6" />
               </div>
-              <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-                Trusted by Serious Candidates Across India
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed font-medium">
-                Real feedback from candidates practicing on our CBT examination engine and offline printable OMR test series.
+              <div className="space-y-1">
+                <span className="text-[10px] font-black uppercase tracking-wider text-brand-600">Mode 01 • Screen Practice</span>
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                  Live Online CBT Simulation
+                </h3>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                Full-screen anti-cheat proctored hall with server-authoritative timers, Hindi & English toggle, negative marking (+1.0 / -0.0 or +2.0 / -0.5), and live All-India Rank percentiles.
               </p>
+              <ul className="space-y-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span>Official Exam question palette (Answered, Review, Unvisited)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span>Real-time All-India leaderboard & category cutoffs</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  <span>AI Mistake Vault: automatically logs mistakes for 1-click revision</span>
+                </li>
+              </ul>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => navigate('/user/tests')}
+                className="w-full sm:w-auto font-extrabold text-xs rounded-xl bg-brand-600 hover:bg-brand-700 text-white"
+              >
+                Launch CBT Mock Hall ➔
+              </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full">
-              {verifiedReviews.map((rev: any) => (
-                <div
-                  key={rev._id}
-                  className="p-6 rounded-3xl bg-slate-950 border border-slate-800 hover:border-brand-500/50 shadow-lg hover:shadow-xl transition-all space-y-4 flex flex-col justify-between"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-0.5">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-3.5 h-3.5 ${
-                              i < rev.rating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-800'
-                            }`}
-                          />
-                        ))}
+            {/* Mode 2: The Coaching OMR Kit (The Teacher Loop) */}
+            <div className="p-7 rounded-3xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-800/80 space-y-5">
+              <div className="h-12 w-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <Printer className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Mode 02 • Paper Practice</span>
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">
+                  1-Click Printable OMR Kits (The Teacher Loop)
+                </h3>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                Generate clean, ready-to-print A4 question papers formatted with your coaching institute's watermark, paired with barcoded OMR answer sheets and step-by-step solution booklets.
+              </p>
+              <ul className="space-y-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span>Print-ready A4 booklets with custom coaching branding</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span>Official bubble OMR answer sheets with roll number headers</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span>Complete answer key & detailed explanation booklets</span>
+                </li>
+              </ul>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => navigate('/user/omr-portal')}
+                className="w-full sm:w-auto font-extrabold text-xs rounded-xl bg-white dark:bg-slate-800 border-indigo-300 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-50"
+              >
+                Open Coaching OMR Portal ➔
+              </Button>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ── EXAMLYN PASS PRO (TESTBOOK PASS PRO EQUIVALENT) ── */}
+      <section className="py-16 bg-slate-50 dark:bg-slate-950 w-full">
+        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
+          
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800">
+              Transparent Membership
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+              One Pass to Unlock All 260+ Mock Tests
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+              No individual test purchasing required. Unlock every Central, State Police, Railway and Board test series with a single, highly affordable subscription.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            
+            {/* Tier 1: Free Aspirant */}
+            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">Free Aspirant</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Explore standard mocks and exam syllabi.</p>
+                </div>
+                <div className="text-3xl font-black text-slate-900 dark:text-white">₹0 <span className="text-xs text-slate-400 font-semibold">/ Forever</span></div>
+                <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-emerald-500" /> 2 Free Full Mocks per Exam
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-emerald-500" /> Complete Official Syllabus PDFs
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-emerald-500" /> Daily Current Affairs Speed Drill
+                  </li>
+                </ul>
+              </div>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => navigate('/user/tests')}
+                className="w-full text-xs font-bold rounded-xl"
+              >
+                Start Free ➔
+              </Button>
+            </div>
+
+            {/* Dynamic Database Plans (from SuperAdmin & MongoDB Atlas) */}
+            {dbPlans && dbPlans.length > 0 ? (
+              dbPlans.filter((p: any) => p.isActive !== false).slice(0, 2).map((plan: any) => {
+                const isHighlight = plan.isPopular || plan.price === 79 || plan.price === 49;
+                return (
+                  <div
+                    key={plan._id || plan.id}
+                    className={`p-6 rounded-3xl flex flex-col justify-between space-y-6 relative ${
+                      isHighlight
+                        ? 'bg-gradient-to-b from-brand-600 to-indigo-700 text-white border-2 border-brand-400 shadow-2xl'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
+                    }`}
+                  >
+                    {plan.isPopular && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-xs">
+                        Most Popular for Aspirants
                       </div>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
-                        <CheckCircle2 className="w-2.5 h-2.5" /> Verified
-                      </span>
+                    )}
+
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className={`text-base font-black ${isHighlight ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                          {plan.name}
+                        </h3>
+                        <p className={`text-xs mt-0.5 ${isHighlight ? 'text-indigo-200' : 'text-slate-500'}`}>
+                          {plan.durationLabel || `${plan.durationDays} Days Access`}
+                        </p>
+                      </div>
+
+                      <div className={`text-3xl font-black ${isHighlight ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                        ₹{plan.price}{' '}
+                        {plan.originalPrice && plan.originalPrice > plan.price && (
+                          <span className={`text-sm line-through font-normal mr-1 ${isHighlight ? 'text-indigo-300' : 'text-slate-400'}`}>
+                            ₹{plan.originalPrice}
+                          </span>
+                        )}
+                        <span className={`text-xs font-semibold ${isHighlight ? 'text-indigo-200' : 'text-slate-400'}`}>
+                          / {plan.durationDays >= 365 ? '1 Year' : `${plan.durationDays} Days`}
+                        </span>
+                      </div>
+
+                      <ul className={`space-y-2.5 text-xs font-medium ${isHighlight ? 'text-indigo-100 font-semibold' : 'text-slate-600 dark:text-slate-300'}`}>
+                        {(plan.features && plan.features.length > 0 ? plan.features : [
+                          'All 260+ Full CBT Mock Tests',
+                          'Real-time All-India Ranking & Cutoff',
+                          'AI Mistake Notebook with 1-Click Re-tests',
+                          'Unlimited Re-attempts on all papers'
+                        ]).slice(0, 4).map((f: string, fIdx: number) => (
+                          <li key={fIdx} className="flex items-center gap-2">
+                            <Check className={`h-4 w-4 shrink-0 ${isHighlight ? 'text-amber-300' : 'text-brand-600'}`} />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed italic">
-                      "{rev.comment}"
-                    </p>
+                    <Button
+                      size="md"
+                      onClick={() => navigate(`/user/checkout?planId=${plan._id || plan.id}`)}
+                      className={`w-full text-xs font-black rounded-xl shadow-lg cursor-pointer ${
+                        isHighlight
+                          ? 'bg-white text-brand-700 hover:bg-amber-50'
+                          : 'bg-brand-600 text-white hover:bg-brand-700'
+                      }`}
+                    >
+                      Activate Pass (₹{plan.price}) ➔
+                    </Button>
                   </div>
-
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
+                );
+              })
+            ) : (
+              <>
+                {/* Fallback Tier 2: Pass Pro */}
+                <div className="p-6 rounded-3xl bg-gradient-to-b from-brand-600 to-indigo-700 text-white border-2 border-brand-400 shadow-2xl relative flex flex-col justify-between space-y-6">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full shadow-xs">
+                    Most Popular for Aspirants
+                  </div>
+                  <div className="space-y-4">
                     <div>
-                      <div className="font-bold text-white text-xs">{rev.userName}</div>
-                      <div className="text-[11px] text-brand-400 font-semibold">{rev.targetExam}</div>
+                      <h3 className="text-base font-black text-white">Examlyn Pass Pro</h3>
+                      <p className="text-xs text-indigo-200 mt-0.5">Unlimited access to all examinations.</p>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-medium">{rev.state}</span>
+                    <div className="text-3xl font-black text-white">₹49 <span className="text-xs text-indigo-200 font-semibold">/ 30 Days</span></div>
+                    <ul className="space-y-2.5 text-xs text-indigo-100 font-semibold">
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> All 260+ Full CBT Mock Tests</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> Real-time All-India Ranking & Cutoff</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> AI Mistake Notebook with 1-Click Re-tests</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> Unlimited Re-attempts on all papers</li>
+                    </ul>
+                  </div>
+                  <Button
+                    size="md"
+                    onClick={() => navigate('/user/pass')}
+                    className="w-full text-xs font-black bg-white text-brand-700 hover:bg-amber-50 rounded-xl shadow-lg cursor-pointer"
+                  >
+                    Activate Pass Pro (₹49) ➔
+                  </Button>
+                </div>
+
+                {/* Fallback Tier 3: Coaching Institute Pass */}
+                <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-base font-black text-slate-900 dark:text-white">Coaching OMR Master</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">Designed for offline teachers & tutors.</p>
+                    </div>
+                    <div className="text-3xl font-black text-slate-900 dark:text-white">₹199 <span className="text-xs text-slate-400 font-semibold">/ 6 Months</span></div>
+                    <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-500" /> Everything in Pass Pro</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-500" /> 1-Click Printable A4 Question Booklets</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-500" /> Custom Coaching Institute Watermark</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-indigo-500" /> Full Answer Key & Explanation Prints</li>
+                    </ul>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    onClick={() => navigate('/user/omr-portal')}
+                    className="w-full text-xs font-bold rounded-xl"
+                  >
+                    Explore Teacher Kit ➔
+                  </Button>
+                </div>
+              </>
+            )}
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ── CANDIDATE FEEDBACK & TESTIMONIALS (VERIFIED FROM MONGODB ATLAS) ── */}
+      {verifiedReviews.length > 0 && (
+        <section className="py-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 w-full">
+          <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-8">
+            <div className="text-center space-y-2">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200">
+                Verified Candidate Feedback
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                Trusted by Serious Aspirants Nationwide
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {verifiedReviews.slice(0, 6).map((rev: any, idx: number) => (
+                <div 
+                  key={idx}
+                  className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1 text-amber-500">
+                      {[...Array(rev.rating || 5)].map((_, i) => (
+                        <Star key={i} className="h-3.5 w-3.5 fill-amber-500" />
+                      ))}
+                    </div>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      Verified User
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium italic">
+                    "{rev.comment || rev.feedback}"
+                  </p>
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white">
+                    {rev.userName || 'Candidate'} <span className="text-slate-400 font-normal">• {rev.targetExam || 'Competitive Exam'}</span>
                   </div>
                 </div>
               ))}
             </div>
-
           </div>
         </section>
       )}
 
-      {/* ── TEST PASS PRICING BANNER ── */}
-      <section className="py-16 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-slate-950 w-full shadow-inner">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6">
-          <span className="px-3.5 py-1 rounded-full bg-slate-950 text-amber-300 text-xs font-black uppercase tracking-wider shadow-sm">
-            ⚡ Examlyn Test Pass Starting at ₹49
-          </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-950">
-            Unlimited Mock Tests at Candidate-Friendly Pricing
-          </h2>
-          <p className="text-xs sm:text-sm text-amber-950/80 max-w-2xl mx-auto font-semibold">
-            Get complete access to all test series, chapter sectionals, previous year question papers, and national leaderboard rankings.
-          </p>
+      {/* ── FREQUENTLY ASKED QUESTIONS (CLEAN ACCORDION) ── */}
+      <section className="py-14 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 w-full">
+        <div className="w-full max-w-[1000px] mx-auto px-4 sm:px-6 md:px-8 space-y-8">
+          
+          <div className="text-center space-y-1.5">
+            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+              Everything you need to know about CBT test simulation, OMR kits, and Examlyn Pass.
+            </p>
+          </div>
 
-          <div className="pt-2">
+          <div className="space-y-3">
+            {[
+              {
+                q: "Is the CBT interface identical to the official exam hall?",
+                a: "Yes. Examlyn's test engine accurately reproduces the official commission layout with standard question status colors (Answered, Marked for Review, Visited), authoritative countdown timers, bilingual switching, and exact official negative marking schemes."
+              },
+              {
+                q: "How does the 'Coaching OMR Kit' benefit teachers and coaching institutes?",
+                a: "With 1 click, teachers can export official-standard A4 printable question booklets containing custom coaching headers, along with matching bubble OMR answer sheets and comprehensive explanation booklets for offline classroom testing."
+              },
+              {
+                q: "Can I practice on both mobile and desktop?",
+                a: "Yes. Examlyn is fully responsive. Candidates can take full CBT tests on mobile phones, tablets, laptops, and desktop computers without losing test progress or timer sync."
+              },
+              {
+                q: "Does the Examlyn Pass require automatic recurring bank debits?",
+                a: "No. Examlyn does NOT practice hidden auto-debits. Pass subscriptions are 1-time upfront payments (starting at ₹49) with 100% transparent validity."
+              }
+            ].map((faq, idx) => (
+              <div 
+                key={idx}
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+              >
+                <button
+                  onClick={() => setFaqOpenIndex(faqOpenIndex === idx ? null : idx)}
+                  className="w-full p-4 text-left flex items-center justify-between gap-4 cursor-pointer"
+                >
+                  <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                    {faq.q}
+                  </span>
+                  <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${faqOpenIndex === idx ? 'rotate-180 text-brand-600' : ''}`} />
+                </button>
+                {faqOpenIndex === idx && (
+                  <div className="px-4 pb-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium border-t border-slate-100 dark:border-slate-800 pt-3">
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+        </div>
+      </section>
+
+      {/* ── FINAL CLEAN CTA BANNER ── */}
+      <section className="py-12 bg-slate-900 text-white w-full border-t border-slate-800">
+        <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            Ready to Experience Official-Standard CBT Exam Hall Practice?
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto font-medium">
+            Join thousands of candidates preparing with realistic time-bound CBT mock papers and instant All-India percentiles.
+          </p>
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button
               size="lg"
-              onClick={() => navigate('/user/pass')}
-              className="h-12 px-8 text-sm font-black rounded-2xl bg-slate-950 hover:bg-slate-900 text-white shadow-xl shadow-slate-950/30 border border-slate-800"
+              onClick={() => {
+                triggerHaptic('medium');
+                navigate('/user/home');
+              }}
+              className="w-full sm:w-auto h-11 px-8 text-xs font-black rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-lg"
             >
-              ⚡ View Test Pass Plans (₹49 / ₹79 / ₹99)
+              Start Free Mock Test Now ➔
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => navigate('/user/pass')}
+              className="w-full sm:w-auto h-11 px-6 text-xs font-extrabold rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700"
+            >
+              View Pass Pro (₹49)
             </Button>
           </div>
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          ENTERPRISE COMPREHENSIVE DARK FOOTER (SLEEK & BALANCED MARGINS)
-      ───────────────────────────────────────────────────────────── */}
+      {/* ── ENTERPRISE FOOTER ── */}
       <PublicFooter />
 
-      <AuthModal />
     </div>
   );
 };

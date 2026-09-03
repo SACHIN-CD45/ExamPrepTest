@@ -53,6 +53,9 @@ interface AppStore {
     state: string;
   };
   setTargetGoal: (examId: string, examName: string, state?: string) => void;
+  goalModalOpen: boolean;
+  openGoalModal: () => void;
+  closeGoalModal: () => void;
 
   // Data Collections
   categories: Category[];
@@ -246,6 +249,10 @@ export const useStore = create<AppStore>()(
         examName: 'All Govt & Academic Exams',
         state: 'All India',
       },
+
+      goalModalOpen: false,
+      openGoalModal: () => set({ goalModalOpen: true }),
+      closeGoalModal: () => set({ goalModalOpen: false }),
 
       setTargetGoal: (examId, examName, state = 'All India') => {
         set((prev) => ({

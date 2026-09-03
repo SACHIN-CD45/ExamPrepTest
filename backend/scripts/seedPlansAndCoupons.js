@@ -38,7 +38,7 @@ const defaultPlans = [
       'Everything in Starter Monthly Pass',
       'Sunday National Mega Mock Live Halls',
       'Dual Language Switcher (हिन्दी / English)',
-      'TCS Standard Sectional Timing Mode',
+      'Official Sectional Timing Mode',
       'High-Yield Short Notes & Formula Capsules',
       'Priority Academic Doubt Support Desk'
     ],
