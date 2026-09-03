@@ -169,6 +169,7 @@ async function seed() {
         conductingBody: 'NCERT / CBSE / State Education Boards',
         description: 'Comprehensive Class 9th Foundation series covering NCERT Science, Mathematics & Social Science for CBSE, Bihar Board & UP Board students.',
         categoryIds: class9CatIds,
+        eligibility: 'Class 9th Enrolled / 8th Pass',
         duration: 45,
         totalMarks: 50,
         positiveMarks: 2,
@@ -178,8 +179,9 @@ async function seed() {
       console.log("Created Class 9 Exam:", class9Exam.name);
     } else {
       class9Exam.categoryIds = class9CatIds;
+      class9Exam.eligibility = 'Class 9th Enrolled / 8th Pass';
       await class9Exam.save();
-      console.log("Updated Class 9 Exam categoryIds.");
+      console.log("Updated Class 9 Exam categoryIds & eligibility.");
     }
 
     // 4. Upsert Class 9 Mock Test
@@ -222,6 +224,7 @@ async function seed() {
         conductingBody: 'BSEB / UPMSP / CBSE Board',
         description: 'Official Matriculation Class 10th Model Papers & Mock Tests aligned with Bihar Board, UP Board, and CBSE curriculum standards.',
         categoryIds: class10CatIds,
+        eligibility: 'Class 10th Appearing / 9th Pass',
         duration: 60,
         totalMarks: 50,
         positiveMarks: 1,
@@ -231,8 +234,9 @@ async function seed() {
       console.log("Created Class 10 Exam:", class10Exam.name);
     } else {
       class10Exam.categoryIds = class10CatIds;
+      class10Exam.eligibility = 'Class 10th Appearing / 9th Pass';
       await class10Exam.save();
-      console.log("Updated Class 10 Exam categoryIds.");
+      console.log("Updated Class 10 Exam categoryIds & eligibility.");
     }
 
     // 6. Upsert Class 10 Mock Test

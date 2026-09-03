@@ -35,6 +35,7 @@ import { studentApi } from '../../../lib/api';
 import { triggerHaptic, cn } from '../../../lib/utils';
 import { useStore } from '../../../store/useStore';
 import { getEntityTheme } from '../../../lib/themeEngine';
+import { getExamEligibility } from '../../../lib/goalEngine';
 
 // Type → color mapping
 const typeThemes: Record<string, { bg: string; border: string; text: string; gradient: string; hoverBorder: string; darkBg: string }> = {
@@ -435,7 +436,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                           {exam.conductingBody || 'National Examination Authority'}
                         </span>
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
-                          {exam.eligibility || exam.qualification || 'All Eligible'}
+                          {getExamEligibility(exam)}
                         </span>
                       </div>
 

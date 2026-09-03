@@ -21,7 +21,18 @@ import { api } from '../../lib/api';
 import { triggerHaptic } from '../../lib/utils';
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, closeAuthModal, loginStudent, user, setUser, setTargetGoal } = useStore();
+  const { authModalOpen, closeAuthModal, loginStudent, user, setUser, setTargetGoal, targetGoal } = useStore();
+
+  const inferQual = (examName: string) => {
+    const lower = examName.toLowerCase();
+    if (lower.includes('class 9') || lower.includes('9th')) return 'Class 9th (School Student)';
+    if (lower.includes('class 10') || lower.includes('10th') || lower.includes('matric')) return 'Class 10th (Matric Appearing)';
+    if (lower.includes('class 11') || lower.includes('11th')) return 'Class 11th (Senior Secondary)';
+    if (lower.includes('class 12') || lower.includes('12th') || lower.includes('inter')) return 'Class 12th (Inter Appearing)';
+    if (lower.includes('police')) return '12th Pass (Higher Secondary)';
+    if (lower.includes('gd constable') || lower.includes('group d')) return '10th Pass (Matriculation)';
+    return 'Graduate (Any Stream)';
+  };
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [step, setStep] = useState<'auth' | 'profile'>('auth');
@@ -32,9 +43,9 @@ export const AuthModal: React.FC = () => {
 
   // Profile completion fields
   const [socialCategory, setSocialCategory] = useState<'UR' | 'OBC_NCL' | 'OBC_CL' | 'EWS' | 'SC' | 'ST'>('UR');
-  const [selectedState, setSelectedState] = useState('Bihar');
-  const [targetExam, setTargetExam] = useState('SSC CGL');
-  const [qualification, setQualification] = useState('Graduate');
+  const [selectedState, setSelectedState] = useState(targetGoal?.state || 'Bihar');
+  const [targetExam, setTargetExam] = useState(targetGoal?.examName || 'SSC CGL');
+  const [qualification, setQualification] = useState(inferQual(targetGoal?.examName || 'SSC CGL'));
 
   // Close on Escape key
   useEffect(() => {
@@ -320,7 +331,11 @@ export const AuthModal: React.FC = () => {
                 <Select
                   label="Target Exam Goal *"
                   value={targetExam}
-                  onChange={(e) => setTargetExam(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setTargetExam(val);
+                    setQualification(inferQual(val));
+                  }}
                 >
                   <optgroup label="👮 State Police Examinations">
                     <option value="Bihar Police Constable (CSBC)">Bihar Police Constable (CSBC)</option>
@@ -358,6 +373,7 @@ export const AuthModal: React.FC = () => {
                     <option value="B.Sc (Physics, Chemistry, Math / Bio)">B.Sc Science Semester</option>
                   </optgroup>
                   <optgroup label="🏫 School Boards">
+                    <option value="CBSE & State Board Class 9th Foundations">CBSE & State Board Class 9th Foundations</option>
                     <option value="CBSE Class 10th Board Exam">CBSE Class 10th Board</option>
                     <option value="CBSE Class 12th Board Exam (Science/Commerce/Arts)">CBSE Class 12th Board</option>
                     <option value="Bihar Board Class 12th (BSEB Inter)">Bihar Board 12th (BSEB)</option>

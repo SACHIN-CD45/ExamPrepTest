@@ -30,9 +30,13 @@ export const INDIAN_STATES = [
 ] as const;
 
 export const QUALIFICATIONS = [
+  'Class 9th (School Student)',
+  'Class 10th (Matric Appearing)',
+  'Class 11th (Senior Secondary)',
+  'Class 12th (Inter Appearing)',
   '10th Pass (Matriculation)',
   '12th Pass (Higher Secondary)',
-  'Diploma',
+  'Diploma / ITI',
   'Graduate (Any Stream)',
   'Post Graduate',
   'B.Tech / B.E.',

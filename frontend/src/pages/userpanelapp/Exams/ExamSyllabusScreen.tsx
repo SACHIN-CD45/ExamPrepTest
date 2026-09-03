@@ -28,7 +28,7 @@ import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { downloadSyllabusPDF } from '../../../lib/pdfExport';
-import { isGoalMatch } from '../../../lib/goalEngine';
+import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { Download } from 'lucide-react';
 
 // Comprehensive subject chapter bank for deep CBT blueprint
@@ -130,7 +130,7 @@ export const ExamSyllabusScreen: React.FC = () => {
     totalMarks: 200,
     positiveMarks: 2,
     negativeMarks: 0.50,
-    qualification: 'Graduate',
+    qualification: getExamEligibility({ name: targetGoal?.examName || 'Government Exam' }),
     description: 'Comprehensive CBT syllabus and chapter-by-chapter weightage breakdown strictly adhering to official notification standards.',
     subjectIds: [
       { name: 'Quantitative Aptitude' },

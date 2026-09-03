@@ -27,7 +27,7 @@ import { Card, Badge, Button, Modal, ExamGridSkeleton } from '../../../component
 import { studentApi } from '../../../lib/api';
 import { triggerHaptic } from '../../../lib/utils';
 import { getEntityTheme } from '../../../lib/themeEngine';
-import { isGoalMatch } from '../../../lib/goalEngine';
+import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 
 export const ExamsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -82,7 +82,7 @@ export const ExamsScreen: React.FC = () => {
       totalMarks: e.totalMarks || 200,
       positiveMarks: e.positiveMarks || 2,
       negativeMarks: e.negativeMarks || 0.50,
-      eligibility: e.qualification || e.eligibility || 'Graduate / 12th',
+      eligibility: getExamEligibility(e),
       description: e.description || 'Comprehensive exam test series designed as per official examination standards.',
       syllabus: syllabusArr
     };

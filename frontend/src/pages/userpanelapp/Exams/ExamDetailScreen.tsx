@@ -23,6 +23,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
+import { getExamEligibility } from '../../../lib/goalEngine';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, ExamGridSkeleton } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
@@ -149,7 +150,7 @@ export const ExamDetailScreen: React.FC = () => {
             </div>
 
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
-              🎓 {exam.eligibility || 'Graduate / 12th Pass'}
+              🎓 {getExamEligibility(exam)}
             </span>
           </div>
 

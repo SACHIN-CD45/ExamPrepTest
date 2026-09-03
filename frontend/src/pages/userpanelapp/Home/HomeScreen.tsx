@@ -39,7 +39,7 @@ import {
   Landmark as BankIcon
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
-import { isGoalMatch } from '../../../lib/goalEngine';
+import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { formatTime, formatNumber, triggerHaptic } from '../../../lib/utils';
 import { studentApi, noteApi } from '../../../lib/api';
 import { getEntityTheme } from '../../../lib/themeEngine';
@@ -891,7 +891,7 @@ export const HomeScreen: React.FC = () => {
                           {exam.conductingBody || 'Examination Authority'}
                         </span>
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
-                          {exam.qualification || 'Graduate / 12th'}
+                          {getExamEligibility(exam)}
                         </span>
                       </div>
 

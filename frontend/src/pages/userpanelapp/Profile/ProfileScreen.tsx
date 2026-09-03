@@ -32,6 +32,21 @@ import { formatNumber, triggerHaptic } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { INDIAN_STATES, QUALIFICATIONS, SOCIAL_CATEGORIES } from '../../../lib/constants';
 
+function inferDefaultQualification(targetGoalName: string, currentQual?: string): string {
+  const lower = (targetGoalName || '').toLowerCase();
+  if (lower.includes('class 9') || lower.includes('9th')) return 'Class 9th (School Student)';
+  if (lower.includes('class 10') || lower.includes('10th') || lower.includes('matric')) return 'Class 10th (Matric Appearing)';
+  if (lower.includes('class 11') || lower.includes('11th')) return 'Class 11th (Senior Secondary)';
+  if (lower.includes('class 12') || lower.includes('12th') || lower.includes('inter')) return 'Class 12th (Inter Appearing)';
+  if (lower.includes('bihar police') || lower.includes('up police')) {
+    if (currentQual && currentQual.includes('12th')) return currentQual;
+    return '12th Pass (Higher Secondary)';
+  }
+  if (lower.includes('gd constable') || lower.includes('group d')) return '10th Pass (Matriculation)';
+  if (currentQual && currentQual.trim() && currentQual !== 'Graduate') return currentQual;
+  return currentQual || 'Graduate (Any Stream)';
+}
+
 export const ProfileScreen: React.FC = () => {
   const navigate = useNavigate();
   const { 
@@ -45,14 +60,15 @@ export const ProfileScreen: React.FC = () => {
     setTargetGoal
   } = useStore();
 
+  const initialTarget = user.targetExams?.[0] || 'SSC CGL';
   const [name, setName] = useState(user.name || (isAuthenticated ? '' : 'Guest Aspirant'));
   const [email, setEmail] = useState(user.email || '');
   const [selectedAvatarId, setSelectedAvatarId] = useState(user.avatar || 'male-scholar');
   const [selectedGender, setSelectedGender] = useState<'male' | 'female'>('male');
   const [selectedState, setSelectedState] = useState(user.selectedState || 'Bihar');
-  const [qualification, setQualification] = useState(user.qualification || 'Graduate');
+  const [qualification, setQualification] = useState(inferDefaultQualification(initialTarget, user.qualification));
   const [socialCategory, setSocialCategory] = useState<string>(user.socialCategory || 'UR');
-  const [targetExam, setTargetExam] = useState(user.targetExams?.[0] || 'SSC CGL');
+  const [targetExam, setTargetExam] = useState(initialTarget);
   const [isSaved, setIsSaved] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
@@ -61,9 +77,11 @@ export const ProfileScreen: React.FC = () => {
     setEmail(user.email || '');
     setSelectedAvatarId(user.avatar || 'male-scholar');
     setSelectedState(user.selectedState || 'Bihar');
-    setQualification(user.qualification || 'Graduate');
+    const target = user.targetExams?.[0] || 'SSC CGL';
+    setTargetExam(target);
+    setQualification(inferDefaultQualification(target, user.qualification));
     setSocialCategory(user.socialCategory || 'UR');
-    setTargetExam(user.targetExams?.[0] || 'SSC CGL');
+    setTargetExam(target);
   }, [user, isAuthenticated]);
 
   // Live real candidate performance from MongoDB Atlas
@@ -626,7 +644,11 @@ export const ProfileScreen: React.FC = () => {
             <Select
               label="Primary Target Exam *"
               value={targetExam}
-              onChange={(e) => setTargetExam(e.target.value)}
+              onChange={(e) => {
+                const newTarget = e.target.value;
+                setTargetExam(newTarget);
+                setQualification(inferDefaultQualification(newTarget));
+              }}
             >
               <optgroup label="👮 State Police Examinations">
                 <option value="Bihar Police Constable (CSBC)">Bihar Police Constable (CSBC)</option>
@@ -664,6 +686,7 @@ export const ProfileScreen: React.FC = () => {
                 <option value="B.Sc (Physics, Chemistry, Math / Bio)">B.Sc Science Semester</option>
               </optgroup>
               <optgroup label="🏫 School Boards">
+                <option value="CBSE & State Board Class 9th Foundations">CBSE & State Board Class 9th Foundations</option>
                 <option value="CBSE Class 10th Board Exam">CBSE Class 10th Board</option>
                 <option value="CBSE Class 12th Board Exam (Science/Commerce/Arts)">CBSE Class 12th Board</option>
                 <option value="Bihar Board Class 10th (BSEB Matric)">Bihar Board 10th (BSEB Matric)</option>
