@@ -1584,8 +1584,9 @@ router.post('/tests', async (req, res) => {
       startAt: startAt || liveStartDate || null,
       endAt: endAt || liveEndDate || null,
       liveStartDate: liveStartDate || startAt || null,
-      liveEndDate: liveEndDate || endAt || null,
       isLive: type === 'live' || status === 'live',
+      targetAudience: req.body.targetAudience || 'all',
+      isTeacherExclusive: req.body.targetAudience === 'coaching_teachers_only' || !!req.body.isTeacherExclusive,
       createdBy: req.user._id
     });
 

@@ -14,6 +14,7 @@ import {
   LeaderboardEntry,
   AuditLog
 } from '../types';
+import { SupportedLanguage } from '../lib/i18n/translations';
 
 interface ActiveTestState {
   testId: string | null;
@@ -56,6 +57,10 @@ interface AppStore {
   goalModalOpen: boolean;
   openGoalModal: () => void;
   closeGoalModal: () => void;
+
+  // Regional Language Engine
+  language: SupportedLanguage;
+  setLanguage: (lang: SupportedLanguage) => void;
 
   // Data Collections
   categories: Category[];
@@ -253,6 +258,14 @@ export const useStore = create<AppStore>()(
       goalModalOpen: false,
       openGoalModal: () => set({ goalModalOpen: true }),
       closeGoalModal: () => set({ goalModalOpen: false }),
+
+      language: (localStorage.getItem('examlyn_lang') as SupportedLanguage) || 'en',
+      setLanguage: (lang) => {
+        try {
+          localStorage.setItem('examlyn_lang', lang);
+        } catch (_) {}
+        set({ language: lang });
+      },
 
       setTargetGoal: (examId, examName, state = 'All India') => {
         set((prev) => ({

@@ -10,6 +10,9 @@ const planSchema = new mongoose.Schema({
   durationLabel: { type: String, default: '1 Month' }, // '1 Month', '6 Months', '1 Year'
   badge: { type: String, default: '' }, // 'Popular', 'Best Value', 'Most Economical'
   features: [{ type: String }],
+  mockTestsLimit: { type: Number, default: -1 }, // -1 = Unlimited, e.g. 2, 5, 10
+  omrDownloadsLimit: { type: Number, default: -1 }, // -1 = Unlimited, e.g. 5, 20
+  targetRole: { type: String, enum: ['ALL', 'STUDENT', 'TEACHER'], default: 'ALL' },
   isPopular: { type: Boolean, default: false },
   isActive: { type: Boolean, default: true },
   order: { type: Number, default: 0 }

@@ -70,16 +70,30 @@ export const OMRPortalScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  // ── B2B vs B2C AUDIENCE SEPARATION (Teacher vs Student Question Papers) ──
+  const availableTestsForTab = serverTests.filter((t: any) => {
+    if (activeTab === 'teacher') {
+      // Teachers and Coaching can access standard tests plus Coaching-Exclusive question papers
+      return true;
+    } else {
+      // Normal students NEVER see or download Coaching-Exclusive offline test booklets
+      return t.targetAudience !== 'coaching_teachers_only' && !t.isTeacherExclusive;
+    }
+  });
+
   // Selected Test State
   const [selectedTestId, setSelectedTestId] = useState<string>(preSelectedTestId || '');
 
   useEffect(() => {
-    if (!selectedTestId && serverTests.length > 0) {
-      setSelectedTestId(preSelectedTestId || serverTests[0].id || serverTests[0]._id);
+    if (availableTestsForTab.length > 0) {
+      const exists = availableTestsForTab.some((t: any) => (t.id === selectedTestId || t._id === selectedTestId));
+      if (!exists) {
+        setSelectedTestId(availableTestsForTab[0].id || availableTestsForTab[0]._id);
+      }
     }
-  }, [serverTests, preSelectedTestId]);
+  }, [activeTab, availableTestsForTab, selectedTestId]);
 
-  const activeTest = serverTests.find((t: any) => (t.id === selectedTestId || t._id === selectedTestId)) || serverTests[0];
+  const activeTest = availableTestsForTab.find((t: any) => (t.id === selectedTestId || t._id === selectedTestId)) || availableTestsForTab[0];
 
   // ── 3. DYNAMIC EXAM PATTERN RESOLVER ──
   const getInferredQCount = (test: any): number => {
@@ -590,9 +604,9 @@ export const OMRPortalScreen: React.FC = () => {
             }}
             className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-brand-500 max-w-[180px]"
           >
-            {serverTests.map((t: any) => (
+            {availableTestsForTab.map((t: any) => (
               <option key={t.id || t._id} value={t.id || t._id}>
-                {t.title}
+                {t.targetAudience === 'coaching_teachers_only' ? '🏫 [Coaching Exclusive] ' : ''}{t.title}
               </option>
             ))}
           </select>

@@ -29,6 +29,8 @@ import { useStore } from '../../store/useStore';
 import { Button } from '../ui';
 import { triggerHaptic } from '../../lib/utils';
 import { AuthModal } from '../Auth/AuthModal';
+import { LanguageSelectorModal } from '../Language/LanguageSelectorModal';
+import { SUPPORTED_LANGUAGES, t } from '../../lib/i18n/translations';
 
 // Enterprise Category & Exam Data for Mega Dropdown
 interface MegaCategory {
@@ -334,7 +336,9 @@ const MEGA_CATEGORIES: MegaCategory[] = [
 export const PublicHeader: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, user, openAuthModal } = useStore();
+  const { isAuthenticated, user, openAuthModal, language } = useStore();
+  const [langModalOpen, setLangModalOpen] = useState(false);
+  const currentLang = SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
@@ -637,6 +641,19 @@ export const PublicHeader: React.FC = () => {
               <kbd className="hidden md:inline px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded text-slate-400">⌘K</kbd>
             </button>
 
+            {/* Desktop Language Switcher Tag */}
+            <button
+              onClick={() => {
+                triggerHaptic('light');
+                setLangModalOpen(true);
+              }}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-black text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
+              title="Change Platform Language"
+            >
+              <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span>{currentLang.nativeName} ({currentLang.shortLabel})</span>
+            </button>
+
             {!isAuthenticated ? (
               <button
                 onClick={handleOpenAuth}
@@ -663,6 +680,19 @@ export const PublicHeader: React.FC = () => {
               Start Free Test
             </Button>
 
+            {/* Mobile Language Switcher Button */}
+            <button
+              onClick={() => {
+                triggerHaptic('light');
+                setLangModalOpen(true);
+              }}
+              className="lg:hidden p-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 flex items-center gap-1 cursor-pointer text-xs font-black shadow-xs"
+              title="Change Language"
+            >
+              <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-[11px] font-black">{currentLang.shortLabel}</span>
+            </button>
+
             {/* Mobile Hamburger Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -683,6 +713,25 @@ export const PublicHeader: React.FC = () => {
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300 border border-brand-200">
                 260+ Mocks
               </span>
+            </div>
+
+            {/* Mobile Language Switcher Row */}
+            <div className="pb-1">
+              <button
+                onClick={() => {
+                  triggerHaptic('light');
+                  setLangModalOpen(true);
+                }}
+                className="w-full flex items-center justify-between p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/80 text-indigo-900 dark:text-indigo-200 font-bold text-xs shadow-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  <span>Language: {currentLang.name} ({currentLang.nativeName})</span>
+                </div>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700">
+                  Change ▾
+                </span>
+              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs font-bold">
@@ -824,6 +873,7 @@ export const PublicHeader: React.FC = () => {
       )}
 
       <AuthModal />
+      <LanguageSelectorModal isOpen={langModalOpen} onClose={() => setLangModalOpen(false)} />
     </>
   );
 };

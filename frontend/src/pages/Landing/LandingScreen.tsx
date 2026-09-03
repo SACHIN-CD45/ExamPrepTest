@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -42,6 +42,7 @@ import { PublicHeader } from '../../components/layout/PublicHeader';
 import { PublicFooter } from '../../components/layout/PublicFooter';
 import { SeoHead } from '../../components/seo/SeoHead';
 import { getExamEligibility } from '../../lib/goalEngine';
+import { changePlatformLanguage } from '../../lib/i18n/translations';
 
 // Tabbed Exam Series Data (Clean Enterprise Structure)
 interface TabbedExam {
@@ -243,7 +244,7 @@ const TABBED_EXAMS: TabbedExam[] = [
 
 export const LandingScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { openAuthModal } = useStore();
+  const { openAuthModal, language } = useStore();
 
   const [activeTab, setActiveTab] = useState<string>('all');
   const [heroSearch, setHeroSearch] = useState<string>('');
@@ -251,6 +252,16 @@ export const LandingScreen: React.FC = () => {
   const [selectedPreviewOption, setSelectedPreviewOption] = useState<number | null>(1);
   const [heroActiveView, setHeroActiveView] = useState<'photo' | 'simulator'>('photo');
   const [faqOpenIndex, setFaqOpenIndex] = useState<number | null>(null);
+
+  // Sync chosen regional language across public landing DOM
+  useEffect(() => {
+    if (language && language !== 'en') {
+      const timer = setTimeout(() => {
+        changePlatformLanguage(language);
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [language]);
 
   // Dynamic Public Stats from MongoDB Atlas
   const { data: dynamicStats } = useQuery({

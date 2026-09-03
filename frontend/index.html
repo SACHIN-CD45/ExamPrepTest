@@ -5,6 +5,7 @@
     <link rel="icon" type="image/webp" href="/examlyn.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#4F46E5" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
@@ -179,8 +180,104 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+
+    <!-- ── ABSOLUTE SUPPRESSION OF GOOGLE TRANSLATE BANNER, FRAMES & POPUPS ── -->
+    <style>
+      .goog-te-banner-frame,
+      .goog-te-banner-frame.skiptranslate,
+      iframe.goog-te-banner-frame,
+      iframe[id*="container"],
+      iframe.VIpgJd-ZVi9I-ORHb-OEVmcd,
+      .VIpgJd-ZVi9I-ORHb-OEVmcd,
+      #goog-gt-tt,
+      .goog-tooltip,
+      .goog-tooltip:hover,
+      .goog-te-balloon-frame,
+      div.skiptranslate:not(#root *):not(#portal-root *),
+      iframe.skiptranslate,
+      body > .skiptranslate {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0px !important;
+        width: 0px !important;
+        max-height: 0px !important;
+        max-width: 0px !important;
+        border: none !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        position: fixed !important;
+        left: -9999px !important;
+        top: -9999px !important;
+        z-index: -99999 !important;
+      }
+
+      body {
+        top: 0px !important;
+        position: static !important;
+        margin-top: 0px !important;
+        padding-top: 0px !important;
+      }
+
+      .goog-text-highlight {
+        background: none !important;
+        box-shadow: none !important;
+      }
+
+      font[style*="vertical-align: inherit;"] {
+        vertical-align: inherit !important;
+      }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden overflow-y-auto overscroll-contain min-h-screen">
+    <!-- Headless Regional Translation Engine (Zero-UI, Zero-Flicker, Full-Page DOM Mutation) -->
+    <div id="google_translate_element" style="position:fixed; bottom:0; left:0; width:1px; height:1px; opacity:0.01; overflow:hidden; pointer-events:none; z-index:-9999;"></div>
+    <script type="text/javascript">
+      window.googleTranslateElementInit = function() {
+        if (window.google && window.google.translate) {
+          new window.google.translate.TranslateElement({
+            pageLanguage: 'en',
+            includedLanguages: 'en,hi,mr,gu,te,bn',
+            autoDisplay: false
+          }, 'google_translate_element');
+        }
+      };
+
+      window.triggerGlobalTranslate = function(langCode) {
+        if (!langCode) return;
+        var targetLang = langCode.toLowerCase();
+        var cookieVal = targetLang === 'en' ? '/en/en' : '/en/' + targetLang;
+        var host = window.location.hostname;
+
+        document.cookie = 'googtrans=' + cookieVal + '; path=/; max-age=31536000';
+        document.cookie = 'googtrans=' + cookieVal + '; domain=' + host + '; path=/; max-age=31536000';
+        if (host.indexOf('.') !== -1) {
+          var rootDomain = host.substring(host.indexOf('.'));
+          document.cookie = 'googtrans=' + cookieVal + '; domain=' + rootDomain + '; path=/; max-age=31536000';
+        }
+
+        var applyChange = function() {
+          var combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            combo.value = targetLang;
+            combo.dispatchEvent(new Event('change', { bubbles: true }));
+            return true;
+          }
+          return false;
+        };
+
+        if (!applyChange()) {
+          var tries = 0;
+          var tInterval = setInterval(function() {
+            tries++;
+            if (applyChange() || tries > 25) {
+              clearInterval(tInterval);
+            }
+          }, 100);
+        }
+      };
+    </script>
+    <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

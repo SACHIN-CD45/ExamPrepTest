@@ -53,8 +53,11 @@ async function getAllDescendantCategoryIds(rootCatId) {
 // List tests for student app (Ultra-Fast Lean & Projected Query)
 router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
   try {
-    const { examId, type, subjectId, topic, categoryId, categorySlug } = req.query;
+    const { examId, type, subjectId, topic, categoryId, categorySlug, audience } = req.query;
     const filter = { status: { $ne: 'archived' } };
+    if (audience !== 'coaching_teachers_only') {
+      filter.targetAudience = { $ne: 'coaching_teachers_only' };
+    }
     if (examId) filter.examId = examId;
     if (type && type !== 'all') filter.type = type;
     if (subjectId && subjectId !== 'all') filter.subjectId = subjectId;

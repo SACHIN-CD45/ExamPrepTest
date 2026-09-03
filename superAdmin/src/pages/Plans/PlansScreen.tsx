@@ -38,6 +38,9 @@ interface PlanItem {
   durationLabel: string;
   badge: string;
   features: string[];
+  mockTestsLimit?: number;
+  omrDownloadsLimit?: number;
+  targetRole?: 'ALL' | 'STUDENT' | 'TEACHER';
   isPopular: boolean;
   isActive: boolean;
   order: number;
@@ -136,6 +139,9 @@ export const PlansScreen: React.FC = () => {
   const [durationLabel, setDurationLabel] = useState('1 Month (30 Days)');
   const [badge, setBadge] = useState('Starter');
   const [featuresText, setFeaturesText] = useState('');
+  const [mockTestsLimit, setMockTestsLimit] = useState('-1');
+  const [omrDownloadsLimit, setOmrDownloadsLimit] = useState('-1');
+  const [targetRole, setTargetRole] = useState<'ALL' | 'STUDENT' | 'TEACHER'>('ALL');
   const [isPopular, setIsPopular] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [order, setOrder] = useState('1');
@@ -184,6 +190,9 @@ export const PlansScreen: React.FC = () => {
     setDurationLabel('1 Month (30 Days)');
     setBadge('Starter');
     setFeaturesText('');
+    setMockTestsLimit('-1');
+    setOmrDownloadsLimit('-1');
+    setTargetRole('ALL');
     setIsPopular(false);
     setIsActive(true);
     setOrder('1');
@@ -200,6 +209,9 @@ export const PlansScreen: React.FC = () => {
     setDurationLabel(p.durationLabel || `${p.durationDays} Days`);
     setBadge(p.badge || '');
     setFeaturesText(p.features ? p.features.join('\n') : '');
+    setMockTestsLimit(String(p.mockTestsLimit !== undefined ? p.mockTestsLimit : -1));
+    setOmrDownloadsLimit(String(p.omrDownloadsLimit !== undefined ? p.omrDownloadsLimit : -1));
+    setTargetRole(p.targetRole || 'ALL');
     setIsPopular(p.isPopular);
     setIsActive(p.isActive);
     setOrder(String(p.order || 0));
@@ -225,6 +237,9 @@ export const PlansScreen: React.FC = () => {
       durationLabel,
       badge,
       features,
+      mockTestsLimit: Number(mockTestsLimit),
+      omrDownloadsLimit: Number(omrDownloadsLimit),
+      targetRole,
       isPopular,
       isActive,
       order: Number(order || 0)
@@ -657,6 +672,18 @@ export const PlansScreen: React.FC = () => {
                       <Clock className="h-3.5 w-3.5 text-brand-500" />
                       Validity: {p.durationLabel}
                     </p>
+
+                    {/* CTO Quota Chips */}
+                    <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px] font-bold">
+                      <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-indigo-500">Mocks Allowed</span>
+                        {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined ? '🔥 Unlimited' : `🎯 ${p.mockTestsLimit} Tests`}
+                      </div>
+                      <div className="p-2 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-purple-500">OMR Booklets</span>
+                        {p.omrDownloadsLimit === -1 || p.omrDownloadsLimit === undefined ? '🔥 Unlimited' : `📄 ${p.omrDownloadsLimit} OMRs`}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Feature Bullets */}
@@ -809,6 +836,47 @@ export const PlansScreen: React.FC = () => {
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
             />
+          </div>
+
+          {/* Quota & Target Audience Controls */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-850 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <div>
+              <Input
+                label="Mock Tests Quota *"
+                type="number"
+                placeholder="-1 for Unlimited"
+                value={mockTestsLimit}
+                onChange={(e) => setMockTestsLimit(e.target.value)}
+                required
+              />
+              <span className="text-[10px] text-slate-500 font-medium mt-1 block">Set -1 for Unlimited or e.g. 2, 10</span>
+            </div>
+            <div>
+              <Input
+                label="OMR Booklets Quota *"
+                type="number"
+                placeholder="-1 for Unlimited"
+                value={omrDownloadsLimit}
+                onChange={(e) => setOmrDownloadsLimit(e.target.value)}
+                required
+              />
+              <span className="text-[10px] text-slate-500 font-medium mt-1 block">Set -1 for Unlimited or e.g. 5, 20</span>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                Target Role *
+              </label>
+              <select
+                value={targetRole}
+                onChange={(e) => setTargetRole(e.target.value as any)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white"
+              >
+                <option value="ALL">All (Students & Teachers)</option>
+                <option value="STUDENT">Students Only</option>
+                <option value="TEACHER">Teachers / Coaching Only</option>
+              </select>
+              <span className="text-[10px] text-slate-500 font-medium mt-1 block">Controls which portal sees this pass</span>
+            </div>
           </div>
 
           <div>

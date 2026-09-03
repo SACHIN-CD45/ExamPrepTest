@@ -97,6 +97,7 @@ export const MockTestsScreen: React.FC = () => {
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
   const [status, setStatus] = useState<'draft' | 'scheduled' | 'live'>('scheduled');
   const [isFree, setIsFree] = useState(false);
+  const [targetAudience, setTargetAudience] = useState<'all' | 'students_only' | 'coaching_teachers_only'>('all');
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
 
@@ -220,6 +221,7 @@ export const MockTestsScreen: React.FC = () => {
     setSelectedQuestionIds([]);
     setStatus('scheduled');
     setIsFree(false);
+    setTargetAudience('all');
     setStartAt('');
     setEndAt('');
     setQSearch('');
@@ -243,6 +245,7 @@ export const MockTestsScreen: React.FC = () => {
     setSelectedQuestionIds(t.questionIds || []);
     setStatus(t.status as any);
     setIsFree(t.isFree === true || t.accessType === 'free');
+    setTargetAudience((t as any).targetAudience || 'all');
     setStartAt(t.startAt ? new Date(t.startAt).toISOString().slice(0, 16) : '');
     setEndAt(t.endAt ? new Date(t.endAt).toISOString().slice(0, 16) : '');
     setIsModalOpen(true);
@@ -268,6 +271,8 @@ export const MockTestsScreen: React.FC = () => {
       isFree,
       requiresPass: !isFree,
       accessType: isFree ? 'free' : 'pass_required',
+      targetAudience,
+      isTeacherExclusive: targetAudience === 'coaching_teachers_only',
       startAt: startAt ? new Date(startAt).toISOString() : null,
       endAt: endAt ? new Date(endAt).toISOString() : null,
       liveStartDate: startAt ? new Date(startAt).toISOString() : null,
@@ -1111,6 +1116,81 @@ export const MockTestsScreen: React.FC = () => {
                     <div>
                       <span className="text-xs font-black text-amber-400 block">🔒 Premium (Test Pass - ₹49)</span>
                       <span className="text-[11px] text-slate-400 block mt-0.5">Locks test behind Examlyn Test Pass paywall for paid candidates.</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Target Audience / Teacher Separation */}
+              <div className="space-y-2 p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-black text-slate-200">
+                    Target Portal & Audience
+                  </label>
+                  <span className="text-[11px] text-slate-400">Separate B2C Students vs B2B Coaching Teachers</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div
+                    onClick={() => setTargetAudience('all')}
+                    className={`p-3 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
+                      targetAudience === 'all'
+                        ? 'bg-indigo-950/60 border-indigo-500/70 text-white shadow-xs'
+                        : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="audienceRadio"
+                      checked={targetAudience === 'all'}
+                      onChange={() => setTargetAudience('all')}
+                      className="mt-0.5 text-indigo-500 focus:ring-indigo-500 cursor-pointer"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-indigo-300 block">🌐 Universal (All)</span>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">Available to both normal students & teachers.</span>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setTargetAudience('students_only')}
+                    className={`p-3 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
+                      targetAudience === 'students_only'
+                        ? 'bg-cyan-950/60 border-cyan-500/70 text-white shadow-xs'
+                        : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="audienceRadio"
+                      checked={targetAudience === 'students_only'}
+                      onChange={() => setTargetAudience('students_only')}
+                      className="mt-0.5 text-cyan-500 focus:ring-cyan-500 cursor-pointer"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-cyan-300 block">🎒 Students Only</span>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">Visible on Student CBT Portal only.</span>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setTargetAudience('coaching_teachers_only')}
+                    className={`p-3 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
+                      targetAudience === 'coaching_teachers_only'
+                        ? 'bg-purple-950/60 border-purple-500/70 text-white shadow-xs'
+                        : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="audienceRadio"
+                      checked={targetAudience === 'coaching_teachers_only'}
+                      onChange={() => setTargetAudience('coaching_teachers_only')}
+                      className="mt-0.5 text-purple-500 focus:ring-purple-500 cursor-pointer"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-purple-300 block">🏫 Teachers & Coaching</span>
+                      <span className="text-[10px] text-slate-400 block mt-0.5">Exclusive to Teacher OMR & Offline Booklets.</span>
                     </div>
                   </div>
                 </div>

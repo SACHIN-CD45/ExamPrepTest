@@ -4,10 +4,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { API_BASE_URL } from './api';
+import { SupportedLanguage } from './i18n/translations';
 
 const translationCache = new Map<string, string>();
 
-export async function translateText(text: string, targetLang: 'hi' | 'en' = 'hi'): Promise<string> {
+export async function translateText(text: string, targetLang: SupportedLanguage = 'hi'): Promise<string> {
   if (!text || targetLang === 'en') return text;
 
   const cacheKey = `${targetLang}:${text}`;

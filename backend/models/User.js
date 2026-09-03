@@ -18,9 +18,12 @@ const userSchema = new mongoose.Schema({
   avatar: { type: String },
   role: { 
     type: String, 
-    enum: ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR', 'STUDENT'], 
+    enum: ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR', 'STUDENT', 'TEACHER'], 
     default: 'STUDENT' 
   },
+  instituteName: { type: String, default: '' },
+  coachingWatermark: { type: String, default: '' },
+  isEducatorVerified: { type: Boolean, default: false },
   selectedState: { type: String, default: 'Bihar' },
   qualification: { type: String, default: 'Graduate' },
   socialCategory: { 

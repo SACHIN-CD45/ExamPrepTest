@@ -233,6 +233,18 @@ export const SubscriptionScreen: React.FC = () => {
                       <Clock className="h-3.5 w-3.5 text-brand-500" />
                       Validity: {p.durationLabel || `${p.durationDays} Days`}
                     </p>
+
+                    {/* Mock Tests & OMR Quotas */}
+                    <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px] font-bold">
+                      <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-indigo-500">Mocks Included</span>
+                        {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined ? '🔥 Unlimited' : `🎯 ${p.mockTestsLimit} Tests`}
+                      </div>
+                      <div className="p-2 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-purple-500">OMR Kits</span>
+                        {p.omrDownloadsLimit === -1 || p.omrDownloadsLimit === undefined ? '🔥 Unlimited' : `📄 ${p.omrDownloadsLimit} OMRs`}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Features */}

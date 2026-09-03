@@ -74,6 +74,12 @@ const testSchema = new mongoose.Schema({
     enum: ['free', 'pass_required', 'premium'], 
     default: 'pass_required' 
   },
+  targetAudience: {
+    type: String,
+    enum: ['all', 'students_only', 'coaching_teachers_only'],
+    default: 'all'
+  },
+  isTeacherExclusive: { type: Boolean, default: false },
   attemptsCount: { type: Number, default: 0 },
 
   // LIVE ARENA REAL SCHEDULE & PRE-REGISTRATION

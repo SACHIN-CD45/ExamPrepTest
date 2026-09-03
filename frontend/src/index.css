@@ -175,3 +175,54 @@
   box-shadow: 0 12px 28px -6px rgba(99, 102, 241, 0.25), 0 4px 12px -2px rgba(0, 0, 0, 0.4);
 }
 
+/* ── STEALTH HEADLESS TRANSLATION ENGINE (ZERO GOOGLE BRANDING, ZERO FLICKER) ── */
+#google_translate_element,
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.goog-te-banner-frame,
+iframe[id*="container"],
+iframe.VIpgJd-ZVi9I-ORHb-OEVmcd,
+.VIpgJd-ZVi9I-ORHb-OEVmcd,
+.goog-te-gadget,
+.goog-te-gadget-simple,
+iframe.skiptranslate,
+body > .skiptranslate,
+div.skiptranslate:not(#root *):not(#portal-root *) {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0px !important;
+  width: 0px !important;
+  max-height: 0px !important;
+  max-width: 0px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: fixed !important;
+  top: -9999px !important;
+  left: -9999px !important;
+  z-index: -99999 !important;
+}
+
+body {
+  top: 0px !important;
+  position: static !important;
+  margin-top: 0px !important;
+  padding-top: 0px !important;
+}
+
+.goog-tooltip,
+.goog-tooltip:hover,
+#goog-gt-tt,
+.goog-te-balloon-frame {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+font[style*="vertical-align: inherit;"] {
+  vertical-align: inherit !important;
+}
+

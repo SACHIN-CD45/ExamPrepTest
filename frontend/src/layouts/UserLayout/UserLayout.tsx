@@ -45,7 +45,9 @@ import { AuthModal } from '../../components/Auth/AuthModal';
 import { GlobalSearchModal } from '../../components/Search/GlobalSearchModal';
 import { OnboardingFlowContainer } from '../../components/OnboardingFlow/OnboardingFlowContainer';
 import { GoalSelectorModal } from '../../components/Goal/GoalSelectorModal';
+import { LanguageSelectorModal } from '../../components/Language/LanguageSelectorModal';
 import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeaderAbstractBackground';
+import { t, SUPPORTED_LANGUAGES, changePlatformLanguage } from '../../lib/i18n/translations';
 
 export const UserLayout: React.FC = () => {
   const location = useLocation();
@@ -63,15 +65,44 @@ export const UserLayout: React.FC = () => {
     setTargetGoal,
     goalModalOpen,
     openGoalModal,
-    closeGoalModal
+    closeGoalModal,
+    language
   } = useStore();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [showOnboardingFlow, setShowOnboardingFlow] = useState(false);
+  const [langModalOpen, setLangModalOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  // Dynamic Greeting based on time of day
+  // Auto-collapse header rows 2 & 3 on scroll to save mobile screen real estate
+  React.useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 30) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const currentLang = SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
+
+  // Real-time synchronization of chosen regional language across in-place DOM
+  React.useEffect(() => {
+    if (language && language !== 'en') {
+      const timer = setTimeout(() => {
+        changePlatformLanguage(language);
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [language, location.pathname]);
+
+  // Dynamic Greeting based on time of day and active regional language
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const greetingKey = hour < 12 ? 'good_morning' : hour < 17 ? 'good_afternoon' : 'good_evening';
+  const greeting = t(greetingKey, language);
 
   // ── 0. REMOTE PROFILE SYNC FOR RETURNING USERS (Auto-sync targetGoal from MongoDB) ──
   const { data: remoteProfile } = useQuery({
@@ -102,10 +133,10 @@ export const UserLayout: React.FC = () => {
 
   // ── MOBILE BOTTOM NAVBAR (Home, Exams, Tests, Live Arena, More) ──
   const mobileNavItems = [
-    { label: 'Home', path: '/user/home', icon: <Home className="h-5 w-5" /> },
-    { label: 'Explore', path: '/user/explore', icon: <Compass className="h-5 w-5" /> },
-    { label: 'Tests', path: '/user/tests', icon: <FileText className="h-5 w-5" /> },
-    { label: 'Live Arena', path: '/user/live-tests', icon: <Radio className="h-5 w-5 text-rose-500" />, isLive: true },
+    { label: t('nav_home', language), path: '/user/home', icon: <Home className="h-5 w-5" /> },
+    { label: t('explore', language), path: '/user/explore', icon: <Compass className="h-5 w-5" /> },
+    { label: t('nav_tests', language), path: '/user/tests', icon: <FileText className="h-5 w-5" /> },
+    { label: t('nav_live_tests', language), path: '/user/live-tests', icon: <Radio className="h-5 w-5 text-rose-500" />, isLive: true },
   ];
 
   // ── MORE BOTTOM SHEET QUICK NAVIGATION OPTIONS ──
@@ -415,10 +446,12 @@ export const UserLayout: React.FC = () => {
           {/* Ambient Abstract Background (Flowing Contour Wave Lines, Indigo Glows & Shimmering Particles) */}
           <HomeHeaderAbstractBackground className="opacity-85" />
 
-          <div className="w-full px-4 pt-safe pt-3 pb-3 flex flex-col gap-2.5 relative z-10">
-            {/* Top Row: User Avatar + Name + Streak + Notifs + Theme Toggle */}
+          <div className={`w-full px-4 pt-safe transition-all duration-300 relative z-10 flex flex-col gap-2 ${
+            isScrolled ? 'pt-2 pb-2' : 'pt-3 pb-3'
+          }`}>
+            {/* Top Row: User Avatar + Name + Greeting + Streak + Language + Notifs + Theme Toggle */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <button 
                   onClick={() => {
                     triggerHaptic('light');
@@ -443,11 +476,11 @@ export const UserLayout: React.FC = () => {
                       {greeting} 👋
                     </span>
                     <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-white/20 text-white border border-white/30 leading-none">
-                      {isAuthenticated ? 'Enrolled' : 'Guest Mode'}
+                      {isAuthenticated ? t('enrolled', language) : t('guest_mode', language)}
                     </span>
                   </div>
                   <div className="text-xs sm:text-sm font-black text-white leading-tight flex items-center gap-1 mt-0.5">
-                    <span className="truncate max-w-[130px]">{isAuthenticated ? user.name.split(' ')[0] : 'Sign In / Register'}</span>
+                    <span className="truncate max-w-[120px]">{isAuthenticated ? user.name.split(' ')[0] : t('sign_in_register', language)}</span>
                     <ChevronRight className="h-3 w-3 text-indigo-200 shrink-0" />
                   </div>
                 </button>
@@ -455,21 +488,48 @@ export const UserLayout: React.FC = () => {
 
               {/* Right Controls */}
               <div className="flex items-center gap-1.5">
+                {/* When scrolled down: show compact search button */}
+                {isScrolled && (
+                  <button
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSearchModalOpen(true);
+                    }}
+                    className="h-8 w-8 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-2xs transition-all active:scale-95"
+                    title="Search"
+                  >
+                    <Search className="h-3.5 w-3.5 text-white" />
+                  </button>
+                )}
+
                 {isAuthenticated && user.streakDays > 0 && (
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[11px] font-black shadow-xs">
-                    <Flame className="h-3.5 w-3.5 text-amber-300 fill-amber-300 animate-bounce" />
+                  <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[10px] font-black shadow-xs">
+                    <Flame className="h-3 w-3 text-amber-300 fill-amber-300 animate-bounce" />
                     <span>{user.streakDays}d</span>
                   </div>
                 )}
 
-                {!isAuthenticated && (
+                {!isAuthenticated && !isScrolled && (
                   <button
                     onClick={() => openAuthModal()}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 font-black text-[11px] shadow-md shadow-indigo-950/30 active:scale-95 transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 font-black text-[11px] shadow-md shadow-indigo-950/30 active:scale-95 transition-all cursor-pointer"
                   >
-                    Log In
+                    {t('log_in', language)}
                   </button>
                 )}
+
+                {/* Language Switcher Tag */}
+                <button
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setLangModalOpen(true);
+                  }}
+                  className="h-8 px-2.5 rounded-xl border border-white/40 bg-white/20 hover:bg-white/30 text-white flex items-center gap-1.5 backdrop-blur-md shadow-xs transition-all active:scale-95 cursor-pointer text-xs font-black"
+                  title="Change Language"
+                >
+                  <Globe2 className="h-3.5 w-3.5 text-white" />
+                  <span className="text-[11px] font-black">{currentLang.shortLabel}</span>
+                </button>
 
                 {/* Notification Bell */}
                 <button
@@ -486,7 +546,7 @@ export const UserLayout: React.FC = () => {
                   )}
                 </button>
 
-                {/* Theme Toggle - Ultra Visible High-Contrast Pill */}
+                {/* Theme Toggle */}
                 <ThemeToggle 
                   className="h-8 w-8 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white shadow-sm flex items-center justify-center backdrop-blur-md transition-all active:scale-95" 
                   iconClassName="h-4.5 w-4.5 text-amber-300 drop-shadow-sm"
@@ -494,42 +554,49 @@ export const UserLayout: React.FC = () => {
               </div>
             </div>
 
-            {/* Middle Row: 1-Click Target Goal Switcher (Glassmorphic Indigo Pill) */}
-            <button
-              onClick={() => {
-                triggerHaptic('medium');
-                openGoalModal();
-              }}
-              className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-sm active:scale-98 transition-all cursor-pointer"
-            >
-              <div className="flex items-center gap-2 truncate">
-                <div className="p-1 rounded-lg bg-white/20 text-white border border-white/30">
-                  <Target className="h-3.5 w-3.5" />
+            {/* Collapsible Middle (Goal) & Bottom (Search) Rows */}
+            <div className={`flex flex-col gap-2 transition-all duration-300 ease-in-out overflow-hidden ${
+              isScrolled 
+                ? 'max-h-0 opacity-0 -translate-y-2 pointer-events-none' 
+                : 'max-h-36 opacity-100 translate-y-0 mt-0.5'
+            }`}>
+              {/* Middle Row: 1-Click Target Goal Switcher */}
+              <button
+                onClick={() => {
+                  triggerHaptic('medium');
+                  openGoalModal();
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <div className="p-1 rounded-lg bg-white/20 text-white border border-white/30 shrink-0">
+                    <Target className="h-3 w-3" />
+                  </div>
+                  <span className="text-[10px] uppercase font-black tracking-wider text-indigo-100 shrink-0">{t('goal', language)}:</span>
+                  <span className="truncate text-xs font-black text-white">{targetGoal.examName}</span>
                 </div>
-                <span className="text-[10px] uppercase font-black tracking-wider text-indigo-100">Goal:</span>
-                <span className="truncate text-xs font-black text-white">{targetGoal.examName}</span>
-              </div>
-              <span className="text-[10px] font-black px-2.5 py-0.5 rounded-lg bg-white/25 hover:bg-white/35 text-white border border-white/30 shrink-0 transition-colors">
-                Change ▾
-              </span>
-            </button>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white/25 hover:bg-white/35 text-white border border-white/30 shrink-0 transition-colors">
+                  {t('change', language)} ▾
+                </span>
+              </button>
 
-            {/* Bottom Row: Working Quick Search Pill (Glassmorphic Indigo Pill) */}
-            <button
-              onClick={() => {
-                triggerHaptic('light');
-                setSearchModalOpen(true);
-              }}
-              className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-sm active:scale-98 transition-all cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5">
-                <Search className="h-3.5 w-3.5 text-white" />
-                <span className="text-xs font-medium text-indigo-100">Search tests, exams, notes...</span>
-              </div>
-              <span className="text-[10px] font-black text-white bg-white/25 hover:bg-white/35 border border-white/30 px-2.5 py-0.5 rounded-lg shadow-2xs">
-                Search 🔍
-              </span>
-            </button>
+              {/* Bottom Row: Working Quick Search Pill */}
+              <button
+                onClick={() => {
+                  triggerHaptic('light');
+                  setSearchModalOpen(true);
+                }}
+                className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <Search className="h-3.5 w-3.5 text-white" />
+                  <span className="text-xs font-medium text-indigo-100">{t('search_placeholder', language)}</span>
+                </div>
+                <span className="text-[10px] font-black text-white bg-white/25 hover:bg-white/35 border border-white/30 px-2 py-0.5 rounded-md shadow-2xs">
+                  {t('search', language)} 🔍
+                </span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -602,6 +669,19 @@ export const UserLayout: React.FC = () => {
               )}
             </button>
 
+            {/* Desktop Language Switcher Tag */}
+            <button
+              onClick={() => {
+                triggerHaptic('light');
+                setLangModalOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-black text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
+              title="Change Platform Language"
+            >
+              <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span>{currentLang.nativeName} ({currentLang.shortLabel})</span>
+            </button>
+
             <ThemeToggle />
           </div>
         </header>
@@ -671,7 +751,7 @@ export const UserLayout: React.FC = () => {
                 <Menu className="h-5 w-5" />
               </div>
               <span className="text-[10px] font-bold mt-0.5 tracking-tight">
-                More
+                {language === 'hi' ? 'अधिक' : language === 'mr' ? 'अधिक' : language === 'gu' ? 'વધુ' : language === 'te' ? 'మరిన్ని' : language === 'bn' ? 'আরও' : 'More'}
               </span>
               {moreSheetOpen && (
                 <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-brand-600 dark:bg-brand-400"></span>
@@ -815,6 +895,9 @@ export const UserLayout: React.FC = () => {
 
         {/* 1-Click Goal Switcher Modal */}
         <GoalSelectorModal isOpen={goalModalOpen} onClose={closeGoalModal} />
+
+        {/* 1-Click Multi-Language Indian Selector Modal */}
+        <LanguageSelectorModal isOpen={langModalOpen} onClose={() => setLangModalOpen(false)} />
 
       </div>
     </div>

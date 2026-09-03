@@ -52,10 +52,11 @@ import {
 } from '../../../components/ui';
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
 import { GOAL_PRESETS } from '../../../components/Goal/GoalSelectorModal';
+import { t } from '../../../lib/i18n/translations';
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal } = useStore();
+  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal, language } = useStore();
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
   const [categoryBrowserOpen, setCategoryBrowserOpen] = useState(false);
 
