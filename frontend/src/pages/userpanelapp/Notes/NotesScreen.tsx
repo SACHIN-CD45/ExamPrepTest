@@ -57,6 +57,12 @@ export const NotesScreen: React.FC = () => {
 
   const [filterByGoal, setFilterByGoal] = useState(targetGoal?.examId !== 'all');
 
+  React.useEffect(() => {
+    if (targetGoal && targetGoal.examId !== 'all') {
+      setFilterByGoal(true);
+    }
+  }, [targetGoal?.examId, targetGoal?.examName]);
+
   const filteredNotes = notes.filter((n: any) => {
     if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
       if (!isGoalMatch(targetGoal, n)) return false;

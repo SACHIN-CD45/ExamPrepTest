@@ -195,7 +195,7 @@ export const useStore = create<AppStore>()(
           token,
           isAuthenticated: true,
           authModalOpen: false,
-          targetGoal: primaryTargetExam && (state.targetGoal.examId === 'all' || !state.targetGoal.examId)
+          targetGoal: primaryTargetExam
             ? {
                 examId: primaryTargetExam.toLowerCase().replace(/[^a-z0-9]/g, '_'),
                 examName: primaryTargetExam,
@@ -230,7 +230,7 @@ export const useStore = create<AppStore>()(
         const primaryTargetExam = nextUser.targetExams?.[0];
         return {
           user: nextUser,
-          targetGoal: primaryTargetExam && (state.targetGoal.examId === 'all' || !state.targetGoal.examId)
+          targetGoal: primaryTargetExam
             ? {
                 examId: primaryTargetExam.toLowerCase().replace(/[^a-z0-9]/g, '_'),
                 examName: primaryTargetExam,
@@ -248,9 +248,14 @@ export const useStore = create<AppStore>()(
       },
 
       setTargetGoal: (examId, examName, state = 'All India') => {
-        set({
-          targetGoal: { examId, examName, state }
-        });
+        set((prev) => ({
+          targetGoal: { examId, examName, state },
+          user: {
+            ...prev.user,
+            targetExams: examId === 'all' ? [] : [examName],
+            selectedState: state
+          }
+        }));
       },
 
       categories: [],

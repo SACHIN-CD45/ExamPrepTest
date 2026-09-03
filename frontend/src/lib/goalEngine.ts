@@ -69,6 +69,27 @@ export function isGoalMatch(
   if (isEntityPolice && !isGoalPolice) return false;
   if (!isEntityPolice && isGoalPolice) return false;
 
+  // Specific State Police Isolation
+  if (isGoalPolice) {
+    // Bihar Police (CSBC / BPSSC)
+    if (goalName.includes('bihar') || goalName.includes('csbc') || goalName.includes('bpssc')) {
+      if (combinedEntity.includes('up police') || combinedEntity.includes('uttar pradesh') || combinedEntity.includes('mp police') || combinedEntity.includes('delhi police') || combinedEntity.includes('rajasthan police')) return false;
+      return combinedEntity.includes('bihar') || combinedEntity.includes('csbc') || combinedEntity.includes('bpssc') || combinedEntity.includes('police');
+    }
+
+    // UP Police (UPPRPB / UPSI)
+    if (goalName.includes('up police') || goalName.includes('upsi') || goalName.includes('upprpb') || goalName.includes('uttar pradesh')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('csbc') || combinedEntity.includes('mp police') || combinedEntity.includes('delhi police')) return false;
+      return combinedEntity.includes('up') || combinedEntity.includes('uttar pradesh') || combinedEntity.includes('upprpb') || combinedEntity.includes('upsi') || combinedEntity.includes('police');
+    }
+
+    // Delhi Police
+    if (goalName.includes('delhi police') || goalName.includes('delhi')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('up police') || combinedEntity.includes('mp police')) return false;
+      return combinedEntity.includes('delhi') || combinedEntity.includes('police');
+    }
+  }
+
   // 1C. Specific Class-Level Strict Isolation:
   // Class 9th:
   if (goalName.includes('class 9') || goalName.includes('9th')) {
@@ -79,6 +100,19 @@ export function isGoalMatch(
   // Class 10th (Matric):
   if (goalName.includes('class 10') || goalName.includes('10th') || goalName.includes('matric')) {
     if (combinedEntity.includes('class 9') || combinedEntity.includes('9th') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12') || combinedEntity.includes('inter')) return false;
+    
+    // If specifically Bihar Board Class 10th:
+    if (goalName.includes('bihar') || goalName.includes('bseb')) {
+      if (combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('bseb') || combinedEntity.includes('bihar');
+    }
+
+    // If specifically UP Board Class 10th:
+    if (goalName.includes('up board') || goalName.includes('upmsp')) {
+      if (combinedEntity.includes('bihar board') || combinedEntity.includes('bseb') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('upmsp') || combinedEntity.includes('up board');
+    }
+
     return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('board');
   }
 

@@ -37,6 +37,12 @@ export const ExamsScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedExam, setSelectedExam] = useState<any | null>(null);
 
+  React.useEffect(() => {
+    if (targetGoal && targetGoal.examId !== 'all') {
+      setFilterByGoal(true);
+    }
+  }, [targetGoal?.examId, targetGoal?.examName]);
+
   // Live queries from MongoDB
   const { data: serverExams = [], isLoading } = useQuery({
     queryKey: ['student-exams-directory'],

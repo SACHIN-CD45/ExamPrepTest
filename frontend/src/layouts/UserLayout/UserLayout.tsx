@@ -50,11 +50,30 @@ import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeader
 export const UserLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, notifications, isDarkMode, toggleDarkMode, isAuthenticated, openAuthModal, logoutStudent, targetGoal } = useStore();
+  const { user, setUser, notifications, isDarkMode, toggleDarkMode, isAuthenticated, openAuthModal, logoutStudent, targetGoal, setTargetGoal } = useStore();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [showOnboardingFlow, setShowOnboardingFlow] = useState(false);
   const [goalModalOpen, setGoalModalOpen] = useState(false);
+
+  // ── 0. REMOTE PROFILE SYNC FOR RETURNING USERS (Auto-sync targetGoal from MongoDB) ──
+  const { data: remoteProfile } = useQuery({
+    queryKey: ['student-remote-profile', isAuthenticated],
+    queryFn: () => studentApi.getStudentProfile(),
+    enabled: !!isAuthenticated,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  React.useEffect(() => {
+    if (remoteProfile) {
+      setUser(remoteProfile);
+      const primaryTarget = remoteProfile.targetExams?.[0];
+      if (primaryTarget && typeof primaryTarget === 'string' && primaryTarget.trim() !== '') {
+        const goalId = primaryTarget.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        setTargetGoal(goalId, primaryTarget, remoteProfile.selectedState || 'All India');
+      }
+    }
+  }, [remoteProfile]);
 
   const { data: serverNotifs = [] } = useQuery({
     queryKey: ['live-notifications'],

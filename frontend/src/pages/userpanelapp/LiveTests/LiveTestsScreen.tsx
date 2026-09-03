@@ -31,6 +31,12 @@ export const LiveTestsScreen: React.FC = () => {
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
   const [filterByGoal, setFilterByGoal] = useState<boolean>(targetGoal?.examId !== 'all');
 
+  React.useEffect(() => {
+    if (targetGoal && targetGoal.examId !== 'all') {
+      setFilterByGoal(true);
+    }
+  }, [targetGoal?.examId, targetGoal?.examName]);
+
   // Fetch tests from MongoDB
   const { data: serverTestsRaw = [], isLoading } = useQuery({
     queryKey: ['student-live-tests'],

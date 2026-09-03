@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -53,6 +53,14 @@ export const MockTestsScreen: React.FC = () => {
   const [paywallModalTest, setPaywallModalTest] = useState<any>(null);
   const [showTeacherKitModal, setShowTeacherKitModal] = useState(false);
   const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
+
+  // Auto-activate goal filtering when active target goal changes
+  useEffect(() => {
+    if (targetGoal && targetGoal.examId !== 'all') {
+      setFilterByGoal(true);
+      setSelectedExamId('all');
+    }
+  }, [targetGoal?.examId, targetGoal?.examName]);
 
   // ── LIVE MONGODB QUERIES ──
   const { data: serverTests = [], isLoading: isTestsLoading } = useQuery({

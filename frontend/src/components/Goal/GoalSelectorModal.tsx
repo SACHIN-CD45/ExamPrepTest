@@ -15,6 +15,7 @@ import {
   Award
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
+import { studentApi } from '../../lib/api';
 import { triggerHaptic } from '../../lib/utils';
 
 interface GoalSelectorModalProps {
@@ -378,9 +379,15 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     if (!goal) {
       // Universal mode
       setTargetGoal('all', 'All Govt & Academic Exams', 'All India');
+      setUser({ targetExams: [] });
+      studentApi.updateProfile({ targetExams: [] }).catch(err => console.warn('Goal sync skipped:', err));
     } else {
       setTargetGoal(goal.id, goal.name, goal.state);
       setUser({ selectedState: goal.state, targetExams: [goal.name] });
+      studentApi.updateProfile({ 
+        targetExams: [goal.name], 
+        selectedState: goal.state 
+      }).catch(err => console.warn('Goal sync skipped:', err));
     }
     onClose();
   };

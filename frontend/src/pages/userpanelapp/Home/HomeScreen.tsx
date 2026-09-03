@@ -222,8 +222,11 @@ export const HomeScreen: React.FC = () => {
     ? (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || null)
     : (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || serverNotes[0] || null);
 
-  // Filter exams by category
+  // Filter exams by category and active target goal
   const filteredExams = serverExams.filter((exam: any) => {
+    if (isCustomGoalActive && !isGoalMatch(targetGoal, exam)) {
+      return false;
+    }
     if (selectedExamCategory === 'all') return true;
     return exam.type === selectedExamCategory;
   });

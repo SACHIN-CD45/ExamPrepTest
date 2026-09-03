@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { triggerHaptic } from '../../lib/utils';
 import { useStore } from '../../store/useStore';
+import { studentApi } from '../../lib/api';
 import { useNavigate } from 'react-router-dom';
 
 interface CategoryBrowserModalProps {
@@ -35,7 +36,7 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
   onSelectGoal
 }) => {
   const navigate = useNavigate();
-  const { user, setUser } = useStore();
+  const { user, setUser, setTargetGoal, isAuthenticated } = useStore();
 
   const [selectedMainCat, setSelectedMainCat] = useState<MainCategoryType | null>(null);
 
@@ -168,9 +169,32 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
 
   const handleSelectFinalGoal = (goalTitle: string) => {
     triggerHaptic('heavy');
-    if (user) {
-      setUser({ targetExams: [goalTitle] });
+    
+    // Infer state from goal title
+    let detectedState = 'All India';
+    const lower = goalTitle.toLowerCase();
+    if (lower.includes('bihar')) detectedState = 'Bihar';
+    else if (lower.includes('up ') || lower.includes('uttar pradesh') || lower.includes('upmsp')) detectedState = 'Uttar Pradesh';
+    else if (lower.includes('mp ') || lower.includes('madhya pradesh')) detectedState = 'Madhya Pradesh';
+    else if (lower.includes('delhi')) detectedState = 'Delhi';
+    else if (lower.includes('rajasthan')) detectedState = 'Rajasthan';
+
+    const goalId = goalTitle.toLowerCase().replace(/[^a-z0-9]/g, '_');
+
+    // 1. Immediately activate hyper-personalized target goal across all screens
+    setTargetGoal(goalId, goalTitle, detectedState);
+
+    // 2. Update local store user
+    setUser({ targetExams: [goalTitle], selectedState: detectedState });
+
+    // 3. Persist to MongoDB backend if user is authenticated
+    if (isAuthenticated) {
+      studentApi.updateProfile({
+        targetExams: [goalTitle],
+        selectedState: detectedState
+      }).catch(err => console.warn('Failed to sync target goal to server:', err));
     }
+
     if (onSelectGoal) {
       onSelectGoal(goalTitle);
     }
