@@ -83,11 +83,23 @@ export const DashboardScreen: React.FC = () => {
   };
   const recentLogs = data?.recentLogs || [];
 
+  const isDarkMode = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+  const gridStroke = isDarkMode ? '#1e293b' : '#e2e8f0';
+  const tooltipStyle = {
+    backgroundColor: isDarkMode ? '#0f172a' : '#ffffff',
+    borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+    borderRadius: '12px',
+    fontSize: '11px',
+    color: isDarkMode ? '#ffffff' : '#0f172a',
+    boxShadow: '0 4px 14px rgba(0,0,0,0.08)'
+  };
+  const tooltipItemStyle = { color: isDarkMode ? '#ffffff' : '#0f172a' };
+
   return (
     <div className="space-y-6">
       
       {/* ── 1. MISSION CONTROL HEADER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-800/80">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
@@ -310,12 +322,12 @@ export const DashboardScreen: React.FC = () => {
                     <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                 <XAxis dataKey="month" stroke="#64748b" fontSize={11} tickLine={false} />
                 <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                  itemStyle={{ color: '#fff' }}
+                  contentStyle={tooltipStyle}
+                  itemStyle={tooltipItemStyle}
                 />
                 <Area type="monotone" dataKey="candidates" name="Registered Candidates" stroke="#10b981" fillOpacity={1} fill="url(#gradTraffic)" strokeWidth={2} />
                 <Area type="monotone" dataKey="testAttempts" name="Mock Test Attempts" stroke="#6366f1" fillOpacity={1} fill="url(#gradAttempts)" strokeWidth={2} />
@@ -325,14 +337,14 @@ export const DashboardScreen: React.FC = () => {
         </Card>
 
         {/* Platform Revenue Chart */}
-        <Card className="p-5 border-slate-800 bg-slate-900/70 space-y-4">
+        <Card className="p-5 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 space-y-4 shadow-xs">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
-                <IndianRupee className="w-4 h-4 text-amber-400" />
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <IndianRupee className="w-4 h-4 text-amber-500" />
                 Monthly Revenue & Pass Subscriptions
               </h3>
-              <p className="text-xs text-slate-400">Gross revenue generated from Pro Pass purchases</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Gross revenue generated from Pro Pass purchases</p>
             </div>
             <Badge variant="warning" size="sm">Monetization</Badge>
           </div>
@@ -340,12 +352,12 @@ export const DashboardScreen: React.FC = () => {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={charts.monthlyRevenueChart || []}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
                 <XAxis dataKey="month" stroke="#64748b" fontSize={11} tickLine={false} />
                 <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
-                  itemStyle={{ color: '#fff' }}
+                  contentStyle={tooltipStyle}
+                  itemStyle={tooltipItemStyle}
                   formatter={(value: any) => [`₹${value}`, 'Revenue']}
                 />
                 <Bar dataKey="revenue" name="Revenue (₹)" fill="#f59e0b" radius={[6, 6, 0, 0]} />

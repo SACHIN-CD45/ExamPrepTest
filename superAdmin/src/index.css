@@ -3,25 +3,145 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --canvas-bg: #f8fafc;
+    --surface-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #020617; /* slate-950 */
+    background-color: #f8fafc;
+    color: #0f172a;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  html.dark body {
+    background-color: #020617;
     color: #f8fafc;
   }
 }
 
-/* Custom Scrollbar for Super Admin Tables & Drawers */
+/* ── Custom Scrollbar for Super Admin (Light & Dark Adaptive) ── */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+html.dark ::-webkit-scrollbar-track {
   background: #0f172a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
 ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+
+/* ── Global SaaS Warm Light Theme System (100% Industry Grade) ── */
+html:not(.dark) {
+  /* Surfaces & Containers */
+  .bg-slate-950 {
+    background-color: #f8fafc !important;
+  }
+
+  .bg-slate-900,
+  .bg-slate-900\/95,
+  .bg-slate-900\/90,
+  .bg-slate-900\/80,
+  .bg-slate-900\/70,
+  .bg-slate-900\/60,
+  .bg-slate-900\/50 {
+    background-color: #ffffff !important;
+  }
+
+  .bg-slate-850,
+  .bg-slate-800,
+  .bg-slate-800\/80,
+  .bg-slate-800\/60,
+  .bg-slate-800\/50,
+  .bg-slate-800\/40,
+  .bg-slate-800\/20 {
+    background-color: #f1f5f9 !important;
+  }
+
+  /* Borders & Dividers */
+  .border-slate-950,
+  .border-slate-900,
+  .border-slate-850,
+  .border-slate-800,
+  .border-slate-800\/80,
+  .border-slate-800\/60,
+  .border-slate-700,
+  .border-slate-700\/60,
+  .border-slate-700\/50 {
+    border-color: #e2e8f0 !important;
+  }
+
+  /* Typography Hierarchy */
+  .text-slate-100,
+  .text-slate-200 {
+    color: #0f172a !important;
+  }
+
+  .text-white:not([class*="bg-indigo-"]):not([class*="bg-brand-"]):not([class*="bg-rose-"]):not([class*="bg-emerald-"]):not([class*="bg-amber-"]):not([class*="bg-purple-"]):not([class*="bg-slate-900"]):not(.text-white-force) {
+    color: #0f172a !important;
+  }
+
+  .text-slate-300 {
+    color: #334155 !important;
+  }
+
+  .text-slate-400 {
+    color: #64748b !important;
+  }
+
+  .text-slate-500 {
+    color: #64748b !important;
+  }
+
+  /* Input fields & Select Controls */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+
+  /* Hover States for Interactive Rows & Buttons */
+  .hover\:bg-slate-800:hover,
+  .hover\:bg-slate-800\/60:hover,
+  .hover\:bg-slate-800\/80:hover {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .hover\:border-slate-700:hover {
+    border-color: #cbd5e1 !important;
+  }
+
+  /* Modal Backdrop */
+  .bg-slate-950\/80,
+  .bg-slate-950\/70 {
+    background-color: rgba(15, 23, 42, 0.45) !important;
+  }
+}
+

@@ -16,15 +16,15 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }) => {
   const variantStyles = {
-    default: "bg-slate-800 text-slate-300 border-slate-700/60",
-    secondary: "bg-slate-800/80 text-slate-400 border-slate-700/50",
-    brand: "bg-brand-500/15 text-brand-300 border-brand-500/30",
-    primary: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
-    success: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-    warning: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    danger: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-    purple: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-    outline: "bg-transparent text-slate-300 border-slate-700",
+    default: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700/60 font-semibold",
+    secondary: "bg-slate-100/80 text-slate-600 border-slate-200/80 dark:bg-slate-800/80 dark:text-slate-400 dark:border-slate-700/50",
+    brand: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30 font-semibold",
+    primary: "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20 font-semibold",
+    success: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20 font-semibold",
+    warning: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20 font-semibold",
+    danger: "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20 font-semibold",
+    purple: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-500/10 dark:text-purple-400 dark:border-purple-500/20 font-semibold",
+    outline: "bg-transparent text-slate-700 border-slate-300 dark:text-slate-300 dark:border-slate-700",
   };
 
   const sizeStyles = {
