@@ -135,6 +135,49 @@ router.put('/admin/payment-settings', protectAdmin, requireRole('SUPER_ADMIN', '
   }
 });
 
+// ── 6B. OMR SETTINGS & MONETIZATION (SuperAdmin Configurable) ──
+import { OMRSettings } from '../models/OMRSettings.js';
+
+router.get('/omr-settings', async (req, res) => {
+  try {
+    let settings = await OMRSettings.findOne({ key: 'omr_config' });
+    if (!settings) {
+      settings = await OMRSettings.create({
+        key: 'omr_config',
+        teacherFreeQuota: 3,
+        teacherProPrice: 199,
+        teacherProBooklets: 10,
+        studentPassPrice: 49,
+        enableAiCameraScan: true,
+      });
+    }
+    res.json({ success: true, settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/admin/omr-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const { teacherFreeQuota, teacherProPrice, teacherProBooklets, studentPassPrice, enableAiCameraScan } = req.body;
+    let settings = await OMRSettings.findOne({ key: 'omr_config' });
+    if (!settings) {
+      settings = new OMRSettings({ key: 'omr_config' });
+    }
+
+    if (teacherFreeQuota !== undefined) settings.teacherFreeQuota = Number(teacherFreeQuota);
+    if (teacherProPrice !== undefined) settings.teacherProPrice = Number(teacherProPrice);
+    if (teacherProBooklets !== undefined) settings.teacherProBooklets = Number(teacherProBooklets);
+    if (studentPassPrice !== undefined) settings.studentPassPrice = Number(studentPassPrice);
+    if (enableAiCameraScan !== undefined) settings.enableAiCameraScan = !!enableAiCameraScan;
+
+    await settings.save();
+    res.json({ success: true, message: 'OMR settings updated successfully', settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ── 7. CANDIDATE: SUBMIT 12-DIGIT UTR PAYMENT FOR APPROVAL ──
 router.post('/submit-utr', async (req, res) => {
   try {

@@ -41,14 +41,12 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
 
       if (rootCat) {
         const allIds = await getAllDescendantCategoryIds(rootCat._id);
-        const nameKeywords = rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '').split(' ').filter(w => w.length > 2);
-        const nameRegexes = nameKeywords.map(w => new RegExp(w, 'i'));
 
         filter.$or = [
           { categoryIds: { $in: allIds } },
-          { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
-          { name: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
-          ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ name: rg })) : [])
+          { slug: cleanSlug },
+          { name: new RegExp(`^${cleanTerm}$`, 'i') },
+          { name: new RegExp(`\\b${cleanTerm}\\b`, 'i') }
         ];
       } else {
         // Fallback: categorySlug might match an Exam directly

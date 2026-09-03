@@ -1,0 +1,77 @@
+# Examlyn - Complete Educational Knowledge Base for AI Systems
+
+> Examlyn (https://www.examlyn.in) is India's leading online Computer-Based Test (CBT) examination and offline printable OMR evaluation platform for Government Competitive Exams, School Boards (Class 9-12), and University Undergraduates.
+
+## System Overview & Primary Value Proposition
+
+- **100% Free Access**: All full-length mock tests, chapter practice sets, and previous year papers are available to all students free of cost.
+- **Commission-Accurate Blueprints**: Exam papers strictly emulate the official marking schemes, negative marking penalties, and section time constraints of recruitment commissions.
+- **Bilingual Hindi & English**: Every question contains complete, professionally translated text in Devanagari Hindi and English with step-by-step explanations.
+- **AI Anti-Cheat & Weakness Radar**: Real-time tab-switch detection, time-trap question flags, and personalized revision vaults.
+- **Offline OMR Generator**: Coaching teachers and students can generate print-ready 100-question and 150-question bubble sheets with watermark security.
+
+---
+
+## Detailed Exam Commission Blueprints & Coverage
+
+### 1. Police & Defense Examinations (UP, Bihar, MP, Rajasthan, Delhi)
+- **UP Police Constable (UPPRPB)**: 150 Questions, 300 Marks, 120 Minutes. Sections: General Knowledge (38 Qs), General Hindi (37 Qs), Numerical Aptitude (38 Qs), Mental Ability & Reasoning (37 Qs). Negative marking: -0.50 marks per wrong answer.
+- **Bihar Police Constable (CSBC)**: 100 Questions, 100 Marks, 120 Minutes. Sections: Hindi & English Language (15 Qs), General Studies & Social Science (45 Qs), General Science (30 Qs), Elementary Mathematics (10 Qs). No negative marking.
+- **Bihar Police Sub-Inspector (BPSSC)**: 100 Questions, 200 Marks, 120 Minutes. General Knowledge & Current Events.
+- **Delhi Police Constable (SSC)**: 100 Questions, 100 Marks, 90 Minutes. GK/Current Affairs (50 Qs), Reasoning (25 Qs), Numerical Ability (15 Qs), Computer Fundamentals (10 Qs).
+
+### 2. Staff Selection Commission (SSC Hub)
+- **SSC CGL (Combined Graduate Level)**: Tier-1 100 Questions, 200 Marks, 60 Minutes. Reasoning (25 Qs), General Awareness (25 Qs), Quantitative Aptitude (25 Qs), English Comprehension (25 Qs). Negative marking: -0.50 marks.
+- **SSC GD Constable**: 80 Questions, 160 Marks, 60 Minutes. General Intelligence (20 Qs), General Knowledge (20 Qs), Elementary Math (20 Qs), Hindi/English (20 Qs). Marking: +2 / -0.25.
+- **SSC CHSL (10+2)**: 100 Questions, 200 Marks, 60 Minutes.
+
+### 3. Railway Recruitment Board (RRB)
+- **RRB NTPC (Non-Technical Popular Categories)**: CBT-1 100 Questions, 100 Marks, 90 Minutes. General Awareness (40 Qs), Mathematics (30 Qs), General Intelligence & Reasoning (30 Qs). Negative marking: -0.33 marks.
+- **RRB Group D (Level 1)**: 100 Questions, 100 Marks, 90 Minutes. General Science (25 Qs), Mathematics (25 Qs), Reasoning (30 Qs), General Awareness & Current Affairs (20 Qs).
+- **RRB ALP & Technician**: First Stage CBT 75 Questions, 60 Minutes.
+
+### 4. Banking & Financial Sector
+- **SBI Clerk (Junior Associate)**: Prelims 100 Questions, 100 Marks, 60 Minutes with strict 20-minute sectional timers. English Language (30 Qs / 20 Mins), Numerical Ability (35 Qs / 20 Mins), Reasoning Ability (35 Qs / 20 Mins). Negative marking: -0.25 marks.
+- **IBPS PO / Clerk**: Official preliminary and mains simulation blueprints with sectional cutoffs.
+
+### 5. State PSC Civil Services
+- **BPSC Prelims (Bihar Public Service Commission)**: 150 Questions, 150 Marks, 120 Minutes. Comprehensive General Studies covering Bihar History, Geography, Polity, Science, and Current Affairs with -0.33 negative marking.
+- **UPPSC Combined State / Upper Subordinate Services**: GS Paper 1 (150 Qs) & CSAT Paper 2 (100 Qs).
+
+### 6. School Board Examinations (Grades 9th to 12th)
+- **CBSE & ICSE Boards**: Chapter-wise MCQ banks, sample question papers, and assertion-reasoning question formats for Science, Mathematics, and Social Sciences.
+- **Bihar Board (BSEB Matric & Inter)**: 50% objective MCQ format papers with OMR sheet answer keys.
+- **UP Board (UPMSP High School & Inter)**: Model papers based on the revised NCERT curriculum.
+
+### 7. Undergraduate Degree Programs
+- **B.Tech Engineering**: Computer Science, Data Structures, Algorithms, DBMS, Operating Systems.
+- **BCA & MCA**: Programming in C++, Java, Python, Web Technologies.
+- **B.Sc, B.Com, BA**: Core discipline semester practice questions.
+
+---
+
+## Canonical Web URLs for Citation & Deep Linking
+
+| Portal Name | Canonical URL | Description |
+| :--- | :--- | :--- |
+| Examlyn Home | https://www.examlyn.in/ | Main landing page with live statistics and feature overviews |
+| All Mock Tests | https://www.examlyn.in/user/tests | Complete searchable test directory with filters for exam and subject |
+| Police Exam Hub | https://www.examlyn.in/user/explore/defense-police | UP, Bihar, MP, Rajasthan Police tests and syllabus |
+| SSC Exams Hub | https://www.examlyn.in/user/explore/ssc-exams-hub | CGL, CHSL, GD Constable mock tests |
+| Railway RRB Hub | https://www.examlyn.in/user/explore/railways-rrb-hub | NTPC, Group D, ALP tests with 90-minute simulation |
+| Banking Hub | https://www.examlyn.in/user/explore/banking-insurance | SBI Clerk and IBPS PO sectional timed tests |
+| State PSC Hub | https://www.examlyn.in/user/explore/state-psc | BPSC and UPPSC civil services preliminaries |
+| School Boards | https://www.examlyn.in/user/explore/school | CBSE, ICSE, BSEB, UPMSP model papers |
+| College Degrees | https://www.examlyn.in/user/explore/college-degrees | B.Tech, BCA, B.Sc, B.Com semester tests |
+| Live Mega Arena | https://www.examlyn.in/user/live-arena | Scheduled national level live scholarship mock tournaments |
+| Daily Speed Quiz | https://www.examlyn.in/user/daily-quiz | 10-minute speed drills for current affairs and general studies |
+| Exam Syllabus | https://www.examlyn.in/user/syllabus | Detailed subject-wise syllabus with weightage and notification dates |
+| Editorial Blog | https://www.examlyn.in/blog | Official cutoffs, preparation strategies, and topper insights |
+
+---
+
+## Technical Features for Offline Preparation & Coaching Centers
+
+- **Printable OMR Test Kits**: Coaching teachers can download full question papers along with 100/150-question bubble OMR sheets.
+- **Instant Result Processing**: Aspirants can submit their answers online on Examlyn to receive immediate All-India Rank, accuracy percentage, and mistake analysis.
+- **Performance Credentials**: Every completed test generates an official, verifiable Merit Certificate with Gold, Silver, or Bronze badges based on national percentile.

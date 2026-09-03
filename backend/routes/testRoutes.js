@@ -76,15 +76,13 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
 
       if (rootCat) {
         const allIds = await getAllDescendantCategoryIds(rootCat._id);
-        const nameKeywords = rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '').split(' ').filter(w => w.length > 2);
-        const nameRegexes = nameKeywords.map(w => new RegExp(w, 'i'));
 
         const exams = await Exam.find({
           $or: [
             { categoryIds: { $in: allIds } },
-            { slug: new RegExp(cleanSlug.replace(/-/g, '.*'), 'i') },
-            { name: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
-            ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ name: rg })) : [])
+            { slug: cleanSlug },
+            { name: new RegExp(`^${cleanTerm}$`, 'i') },
+            { name: new RegExp(`\\b${cleanTerm}\\b`, 'i') }
           ]
         }).select('_id').lean();
 
@@ -92,9 +90,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
 
         filter.$or = [
           { categoryIds: { $in: allIds } },
-          { examId: { $in: examIds } },
-          { title: new RegExp(rootCat.name.replace(/[^a-zA-Z0-9\s]/g, '.*'), 'i') },
-          ...(nameRegexes.length > 0 ? nameRegexes.map(rg => ({ title: rg })) : [])
+          { examId: { $in: examIds } }
         ];
       } else {
         // Fallback: categorySlug might match an Exam directly (e.g. bihar-police-constable)

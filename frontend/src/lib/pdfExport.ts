@@ -500,14 +500,34 @@ export const downloadSyllabusPDF = (data: SyllabusExportData) => {
  * For Offline State Police, State PSC, TET & SSC pen-paper simulation.
  * ─────────────────────────────────────────────────────────────────────────────
  */
+export interface OMRKitOptions {
+  coachingName?: string;
+  tagline?: string;
+  bookletSet?: 'A' | 'B' | 'C' | 'D' | string;
+  examDate?: string;
+  watermark?: string;
+  testId?: string;
+}
+
 export const downloadOMRKitPDF = (
   testTitle: string,
   examName: string,
   totalQuestions: number = 100,
-  questions: QuestionExportItem[] = []
+  questions: QuestionExportItem[] = [],
+  coachingNameOrOptions?: string | OMRKitOptions
 ) => {
-  const qCount = Math.min(150, Math.max(10, totalQuestions || questions.length || 100));
-  const columns = qCount > 100 ? 5 : 4;
+  const options: OMRKitOptions = typeof coachingNameOrOptions === 'string'
+    ? { coachingName: coachingNameOrOptions }
+    : (coachingNameOrOptions || {});
+
+  const coachingName = options.coachingName || '';
+  const tagline = options.tagline || '';
+  const bookletSet = options.bookletSet || 'A';
+  const examDate = options.examDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const testId = options.testId || 'EXAM-CBT-101';
+
+  const qCount = Math.min(180, Math.max(10, totalQuestions || questions.length || 100));
+  const columns = qCount <= 50 ? 2 : (qCount <= 80 ? 4 : (qCount <= 100 ? 4 : 5));
   const rowsPerCol = Math.ceil(qCount / columns);
 
   // Build OMR Bubble Columns
@@ -518,13 +538,13 @@ export const downloadOMRKitPDF = (
       const qNum = c * rowsPerCol + r;
       if (qNum <= qCount) {
         omrGridHtml += `
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; border-bottom: 1px dashed #e2e8f0; font-size: 10px; font-family: monospace;">
-            <span style="font-weight: 800; width: 24px; color: #1e293b;">${qNum < 10 ? '0' + qNum : qNum}</span>
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 2.5px 4px; border-bottom: 1px dashed #cbd5e1; font-size: 10px; font-family: monospace;">
+            <span style="font-weight: 900; width: 22px; color: #0f172a;">${qNum < 10 ? '0' + qNum : qNum}</span>
             <div style="display: flex; gap: 4px;">
-              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #0f172a; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: bold;">A</span>
-              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #0f172a; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: bold;">B</span>
-              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #0f172a; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: bold;">C</span>
-              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #0f172a; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: bold;">D</span>
+              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: 900; color: #000;">A</span>
+              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: 900; color: #000;">B</span>
+              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: 900; color: #000;">C</span>
+              <span style="display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; border-radius: 50%; text-align: center; line-height: 12px; font-size: 8px; font-weight: 900; color: #000;">D</span>
             </div>
           </div>
         `;
@@ -534,92 +554,145 @@ export const downloadOMRKitPDF = (
   }
 
   const html = `
-    <!-- ════════════════ PAGE 1: OFFICIAL OMR BUBBLE SHEET ════════════════ -->
-    <div style="page-break-after: always;">
-      <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 12px;">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <img src="/weblogoexamlyn.webp" style="height: 38px;" alt="Examlyn" />
-          <div>
-            <h2 style="margin: 0; font-size: 16px; font-weight: 900; text-transform: uppercase; color: #0f172a; letter-spacing: 0.5px;">
-              OFFICIAL OMR ANSWER RESPONSE SHEET
-            </h2>
-            <div style="font-size: 10px; font-weight: 700; color: #475569;">
-              ${examName} • ${testTitle}
+    <!-- ════════════════ PAGE 1: OFFICIAL SCAN-COMPATIBLE OMR SHEET ════════════════ -->
+    <div style="page-break-after: always; position: relative; padding: 6px; font-family: system-ui, -apple-system, sans-serif;">
+      
+      <!-- ── 4 FIDUCIAL CORNER ALIGNMENT MARKERS (FOR AI CAMERA SCANNER) ── -->
+      <div style="position: absolute; top: 0; left: 0; width: 16px; height: 16px; background: #000;"></div>
+      <div style="position: absolute; top: 0; right: 0; width: 16px; height: 16px; background: #000;"></div>
+      <div style="position: absolute; bottom: 0; left: 0; width: 16px; height: 16px; background: #000;"></div>
+      <div style="position: absolute; bottom: 0; right: 0; width: 16px; height: 16px; background: #000;"></div>
+
+      <div style="margin: 4px 16px;">
+        <!-- Header Strip -->
+        <div style="text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <img src="/weblogoexamlyn.webp" style="height: 38px;" alt="Examlyn" />
+            <div style="text-align: center;">
+              ${coachingName ? `
+                <div style="font-size: 16px; font-weight: 900; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">${coachingName}</div>
+                ${tagline ? `<div style="font-size: 10px; color: #475569; font-weight: 600;">${tagline}</div>` : ''}
+                <div style="font-size: 9px; color: #64748b; font-weight: 600;">Academic Partner: EXAMLYN CBT NATIONAL PORTAL</div>
+              ` : `
+                <div style="font-size: 16px; font-weight: 900; color: #1e3a8a; text-transform: uppercase;">EXAMLYN NATIONAL TESTING COUNCIL</div>
+              `}
+              <h2 style="margin: 3px 0 0 0; font-size: 15px; font-weight: 900; text-transform: uppercase; color: #0f172a; letter-spacing: 0.5px;">
+                OFFICIAL OMR ANSWER RESPONSE SHEET
+              </h2>
+              <div style="font-size: 10px; font-weight: 700; color: #334155;">
+                ${examName} • ${testTitle} (${qCount} Questions)
+              </div>
+            </div>
+
+            <!-- Booklet Set & Barcode Block -->
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+              <div style="border: 2px solid #000; padding: 2px 10px; font-family: monospace; font-size: 10px; font-weight: 900; text-align: center; background: #f8fafc;">
+                BOOKLET SET<br/><strong style="font-size: 16px; color: #1e3a8a;">${bookletSet}</strong>
+              </div>
+              <div style="display: flex; align-items: center; gap: 1px; height: 16px;">
+                ${[2,3,1,4,2,1,3,2,4,1,2,3,1,3,2,1,4,2].map(w => `<span style="display:inline-block; width:${w}px; height:16px; background:#000;"></span>`).join('')}
+              </div>
+              <span style="font-family: monospace; font-size: 8px; font-weight: bold; color: #475569;">${testId}</span>
             </div>
           </div>
-          <div style="border: 1.5px solid #000; padding: 4px 8px; font-family: monospace; font-size: 10px; font-weight: 900; text-align: center;">
-            BOOKLET SET<br/><strong style="font-size: 14px;">A</strong>
+        </div>
+
+        <!-- Candidate Metadata Grid -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; font-size: 10px;">
+          <div style="border: 1.5px solid #0f172a; padding: 5px 8px; border-radius: 4px; background: #fff;">
+            <strong style="display: block; margin-bottom: 2px; color: #0f172a; font-size: 9px;">
+              CANDIDATE FULL NAME (IN CAPITAL LETTERS ONLY):
+            </strong>
+            <div style="border-bottom: 1px solid #94a3b8; height: 16px;"></div>
+          </div>
+
+          <div style="border: 1.5px solid #0f172a; padding: 5px 8px; border-radius: 4px; background: #fff;">
+            <strong style="display: block; margin-bottom: 2px; color: #0f172a; font-size: 9px;">ROLL NUMBER:</strong>
+            <div style="display: flex; gap: 2px;">
+              ${[1,2,3,4,5,6,7,8].map(() => `<span style="flex: 1; border: 1px solid #0f172a; height: 16px; display: inline-block;"></span>`).join('')}
+            </div>
+          </div>
+
+          <div style="border: 1.5px solid #0f172a; padding: 5px 8px; border-radius: 4px; background: #fff;">
+            <strong style="display: block; margin-bottom: 2px; color: #0f172a; font-size: 9px;">EXAM DATE:</strong>
+            <div style="font-size: 10px; font-weight: 700; color: #0f172a; margin-top: 2px;">${examDate}</div>
           </div>
         </div>
-      </div>
 
-      <!-- Candidate Metadata Grid -->
-      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 12px; font-size: 10px;">
-        <div style="border: 1px solid #0f172a; padding: 6px; border-radius: 4px;">
-          <strong style="display: block; margin-bottom: 4px;">CANDIDATE NAME (IN CAPITAL LETTERS):</strong>
-          <div style="border-bottom: 1px solid #94a3b8; height: 16px;"></div>
-        </div>
-
-        <div style="border: 1px solid #0f172a; padding: 6px; border-radius: 4px;">
-          <strong style="display: block; margin-bottom: 4px;">ROLL NUMBER:</strong>
-          <div style="display: flex; gap: 2px;">
-            ${[1,2,3,4,5,6,7,8].map(() => `<span style="flex: 1; border: 1px solid #0f172a; height: 16px; display: inline-block;"></span>`).join('')}
+        <!-- Anti-Mistake Instructions Bar (Candidate Safety Guidelines) -->
+        <div style="background: #f8fafc; border: 1.5px solid #0f172a; padding: 6px 10px; border-radius: 6px; font-size: 8.5px; line-height: 1.35; margin-bottom: 10px; color: #0f172a;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-bottom: 4px;">
+            <strong style="color: #b91c1c; font-size: 9.5px;">⚠️ MANDATORY CANDIDATE INSTRUCTIONS / उम्मीदवारों के लिए अनिवार्य निर्देश:</strong>
+            <span style="font-weight: 800; color: #1e3a8a; font-family: monospace; font-size: 9px;">CORNER ANCHOR SCAN ENABLED 📷</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <div>
+              • <strong>FULL NAME:</strong> Write in <u>CAPITAL (BLOCK) LETTERS</u> only (उदा. AMAN KUMAR SINGH).<br/>
+              • <strong>PEN:</strong> Use <u>Blue or Black Ballpoint Pen</u> only. Gel pen/pencil is strictly prohibited.
+            </div>
+            <div>
+              • <strong>DARKENING:</strong> Darken circle completely <span style="display: inline-block; width: 8px; height: 8px; background: #000; border-radius: 50%; vertical-align: middle;"></span> (Correct). Do NOT use <span style="color:#b91c1c;">✖</span> or <span style="color:#b91c1c;">✔</span>.<br/>
+              • <strong>BOOKLET SET:</strong> Booklet Set (${bookletSet}) must match your question paper. Do NOT fold sheet.
+            </div>
           </div>
         </div>
 
-        <div style="border: 1px solid #0f172a; padding: 6px; border-radius: 4px;">
-          <strong style="display: block; margin-bottom: 4px;">EXAM DATE:</strong>
-          <div style="border-bottom: 1px solid #94a3b8; height: 16px;"></div>
+        <!-- OMR Dynamic Question Bubble Matrix -->
+        <div style="border: 1.5px solid #0f172a; padding: 6px; border-radius: 6px; display: flex; justify-content: space-between; background: #fff;">
+          ${omrGridHtml}
         </div>
-      </div>
 
-      <!-- OMR Instructions Bar -->
-      <div style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 6px 10px; border-radius: 4px; font-size: 9px; line-height: 1.4; margin-bottom: 12px;">
-        <strong>INSTRUCTIONS FOR FILLING OMR:</strong>
-        Use Blue or Black Ballpoint Pen only. Darken the circle completely like <span style="display: inline-block; width: 10px; height: 10px; background: #000; border-radius: 50%; vertical-align: middle;"></span>. Do not make any stray marks or use white correction fluid.
-      </div>
-
-      <!-- OMR 100/150 Question Bubble Matrix -->
-      <div style="border: 1.5px solid #0f172a; padding: 8px; border-radius: 6px; display: flex; justify-content: space-between;">
-        ${omrGridHtml}
-      </div>
-
-      <!-- Signatures Footer -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 14px; font-size: 10px;">
-        <div style="border: 1px solid #94a3b8; padding: 8px; text-align: center; border-radius: 4px; height: 50px;">
-          <span style="color: #64748b; font-size: 9px; display: block;">Candidate Left Thumb Impression</span>
+        <!-- Viral Result Submission Callout Banner -->
+        <div style="margin-top: 8px; padding: 6px 10px; background: #eef2ff; border: 1.5px solid #6366f1; border-radius: 6px; text-align: center; font-size: 10px; color: #1e1b4b;">
+          <strong style="color: #4338ca; font-size: 11px;">🚀 SCAN OMR OR CHECK NATIONAL RANK ONLINE:</strong><br/>
+          Scan this sheet using mobile camera or enter marks at <strong>https://www.examlyn.in/user/omr-portal</strong> to get your All-India Rank & AI Solution Explanations!
         </div>
-        <div style="border: 1px solid #94a3b8; padding: 8px; text-align: center; border-radius: 4px; height: 50px;">
-          <span style="color: #64748b; font-size: 9px; display: block;">Candidate Signature</span>
-        </div>
-        <div style="border: 1px solid #94a3b8; padding: 8px; text-align: center; border-radius: 4px; height: 50px;">
-          <span style="color: #64748b; font-size: 9px; display: block;">Room Invigilator Signature</span>
+
+        <!-- Signatures Footer -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 10px; font-size: 9px;">
+          <div style="border: 1px solid #94a3b8; padding: 6px; text-align: center; border-radius: 4px; height: 42px;">
+            <span style="color: #64748b; display: block;">Candidate Left Thumb</span>
+          </div>
+          <div style="border: 1px solid #94a3b8; padding: 6px; text-align: center; border-radius: 4px; height: 42px;">
+            <span style="color: #64748b; display: block;">Candidate Signature</span>
+          </div>
+          <div style="border: 1px solid #94a3b8; padding: 6px; text-align: center; border-radius: 4px; height: 42px;">
+            <span style="color: #64748b; display: block;">Invigilator Signature</span>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- ════════════════ PAGE 2+: QUESTION BOOKLET ════════════════ -->
-    <div>
-      <div style="border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
-        <h3 style="margin: 0; font-size: 14px; font-weight: 800; color: #1e3a8a;">
-          ${testTitle} • Question Paper Booklet
-        </h3>
-        <span style="font-size: 11px; font-weight: 700; color: #64748b;">
-          Total Questions: ${questions.length || totalQuestions}
-        </span>
+    <div style="font-family: system-ui, -apple-system, sans-serif; padding: 12px;">
+      <div style="border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="margin: 0; font-size: 15px; font-weight: 900; color: #1e3a8a;">
+            ${coachingName ? `${coachingName} • ` : ''}${testTitle}
+          </h3>
+          <span style="font-size: 10px; color: #64748b; font-weight: 600;">Booklet Set: ${bookletSet} • Bilingual Question Paper</span>
+        </div>
+        <div style="text-align: right;">
+          <span style="font-size: 11px; font-weight: 800; color: #0f172a; display: block;">
+            Total Questions: ${questions.length || totalQuestions}
+          </span>
+          <span style="font-size: 10px; font-weight: 600; color: #16a34a;">
+            Max Marks: ${(questions.length || totalQuestions) * 1}
+          </span>
+        </div>
       </div>
 
       ${questions.length > 0 ? questions.map((q, idx) => `
-        <div style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
-          <div style="font-weight: 800; font-size: 12px; margin-bottom: 4px;">
-            <span style="color: #2563eb;">Q${idx + 1}.</span> ${q.questionText}
+        <div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; page-break-inside: avoid;">
+          <div style="font-weight: 800; font-size: 11.5px; margin-bottom: 3px; color: #0f172a;">
+            <span style="color: #2563eb; font-weight: 900;">Q${idx + 1}.</span> ${q.questionText}
           </div>
-          ${q.questionTextHi ? `<div style="font-weight: 600; font-size: 11px; color: #475569; margin-bottom: 6px;">${q.questionTextHi}</div>` : ''}
+          ${q.questionTextHi ? `<div style="font-weight: 600; font-size: 11px; color: #475569; margin-bottom: 5px;">${q.questionTextHi}</div>` : ''}
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px; margin-left: 14px;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 11px; margin-left: 12px;">
             ${(q.options || []).map(opt => `
               <div>
-                <strong>(${opt.id})</strong> ${opt.text}
+                <strong style="color: #1e3a8a;">(${opt.id})</strong> ${opt.text}
                 ${opt.textHi && opt.textHi !== opt.text ? `<span style="color: #64748b; font-size: 10px;"> / ${opt.textHi}</span>` : ''}
               </div>
             `).join('')}
@@ -627,12 +700,12 @@ export const downloadOMRKitPDF = (
         </div>
       `).join('') : `
         <p style="text-align: center; color: #64748b; padding: 40px;">
-          Question booklet generated. Complete questions are mapped with standard national curriculum.
+          Question booklet generated. Complete questions are mapped with official commission curriculum.
         </p>
       `}
     </div>
   `;
 
-  printDocument(html, `${examName.replace(/\s+/g, '_')}_OMR_Mock_Kit.pdf`);
+  printDocument(html, `${(coachingName || examName).replace(/\s+/g, '_')}_OMR_Booklet.pdf`);
 };
 

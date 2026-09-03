@@ -33,7 +33,8 @@ import {
   Bookmark,
   LifeBuoy,
   Brain,
-  Target
+  Target,
+  Camera
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
@@ -44,6 +45,7 @@ import { AuthModal } from '../../components/Auth/AuthModal';
 import { GlobalSearchModal } from '../../components/Search/GlobalSearchModal';
 import { OnboardingFlowContainer } from '../../components/OnboardingFlow/OnboardingFlowContainer';
 import { GoalSelectorModal } from '../../components/Goal/GoalSelectorModal';
+import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeaderAbstractBackground';
 
 export const UserLayout: React.FC = () => {
   const location = useLocation();
@@ -79,6 +81,14 @@ export const UserLayout: React.FC = () => {
       icon: <Zap className="h-5 w-5 text-amber-500" />,
       badge: 'From ₹49',
       badgeColor: 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30'
+    },
+    {
+      label: '🏛️ Coaching OMR & AI Scanner',
+      subtitle: 'Print custom OMR booklets & scan physical sheets',
+      path: '/user/omr-portal',
+      icon: <Camera className="h-5 w-5 text-indigo-500" />,
+      badge: 'Hybrid AI',
+      badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
     },
     {
       label: 'Daily Current Affairs',
@@ -193,6 +203,7 @@ export const UserLayout: React.FC = () => {
       group: 'PRACTICE & TESTS',
       items: [
         { label: 'Mock Test Series', path: '/user/tests', icon: <FileText className="h-4 w-4 text-blue-500" /> },
+        { label: 'Coaching OMR Arena', path: '/user/omr-portal', icon: <Camera className="h-4 w-4 text-indigo-500" />, badge: 'AI & Print', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
         { label: 'Exams & Syllabus', path: '/user/exams', icon: <Layers className="h-4 w-4 text-indigo-500" /> },
         { label: 'Daily Affairs & Quiz', path: '/user/current-affairs', icon: <Globe2 className="h-4 w-4 text-cyan-500" />, badge: 'Daily', badgeColor: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20' },
         { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
@@ -363,10 +374,13 @@ export const UserLayout: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
-        {/* ── MOBILE NATIVE APP HEADER CARD (< 1024px) ── */}
-        <header className="lg:hidden sticky top-0 z-40 px-3 pt-safe pt-2 pb-2 bg-slate-50/80 dark:bg-slate-950/80 backdrop-blur-md">
-          <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-200/90 dark:border-slate-800/90 shadow-md shadow-slate-900/5 p-3 flex flex-col gap-2.5">
-            {/* Top Row: User Avatar + Name + Streak + Notifs + Theme */}
+        {/* ── MOBILE NATIVE APP FULL-SCREEN HEADER (LIGHT & DARK INDIGO GRADIENT) (< 1024px) ── */}
+        <header className="lg:hidden sticky top-0 z-40 w-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-700 dark:from-[#18133b] dark:via-[#21184f] dark:to-[#110e2d] text-white shadow-lg shadow-indigo-600/20 dark:shadow-indigo-950/40 border-b border-indigo-400/30 dark:border-indigo-500/25 relative overflow-hidden transition-colors duration-300">
+          {/* Ambient Abstract Background (Flowing Contour Wave Lines, Indigo Glows & Shimmering Particles) */}
+          <HomeHeaderAbstractBackground className="opacity-85" />
+
+          <div className="w-full px-4 pt-safe pt-3 pb-3 flex flex-col gap-2.5 relative z-10">
+            {/* Top Row: User Avatar + Name + Streak + Notifs + Theme Toggle */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <button 
@@ -375,7 +389,7 @@ export const UserLayout: React.FC = () => {
                     if (isAuthenticated) navigate('/user/profile');
                     else openAuthModal();
                   }}
-                  className="relative rounded-full ring-2 ring-brand-500/30 active:scale-95 transition-transform shrink-0"
+                  className="relative rounded-full ring-2 ring-white/60 ring-offset-2 ring-offset-indigo-600 dark:ring-offset-[#18133b] active:scale-95 transition-transform shrink-0 shadow-md"
                   title={isAuthenticated ? 'Open Profile & Settings' : 'Sign In'}
                 >
                   <UserAvatar avatarId={isAuthenticated ? user.avatar : ''} name={isAuthenticated ? user.name : 'Guest'} size="sm" showStatusDot={isAuthenticated} />
@@ -388,12 +402,12 @@ export const UserLayout: React.FC = () => {
                   }}
                   className="text-left"
                 >
-                  <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-tight">
+                  <div className="text-[9px] font-black text-indigo-100 uppercase tracking-widest leading-tight opacity-90">
                     {isAuthenticated ? 'Student Account' : 'Candidate Portal'}
                   </div>
-                  <div className="text-sm font-black text-slate-900 dark:text-white leading-tight flex items-center gap-1">
+                  <div className="text-sm font-black text-white leading-tight flex items-center gap-1">
                     <span className="truncate max-w-[130px]">{isAuthenticated ? user.name.split(' ')[0] : 'Sign In / Register'}</span>
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <ChevronRight className="h-3.5 w-3.5 text-indigo-200 shrink-0" />
                   </div>
                 </button>
               </div>
@@ -401,8 +415,8 @@ export const UserLayout: React.FC = () => {
               {/* Right Controls */}
               <div className="flex items-center gap-1.5">
                 {isAuthenticated && user.streakDays > 0 && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[11px] font-black">
-                    <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-500 animate-bounce" />
+                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[11px] font-black shadow-xs">
+                    <Flame className="h-3.5 w-3.5 text-amber-300 fill-amber-300 animate-bounce" />
                     <span>{user.streakDays}d</span>
                   </div>
                 )}
@@ -410,7 +424,7 @@ export const UserLayout: React.FC = () => {
                 {!isAuthenticated && (
                   <button
                     onClick={() => openAuthModal()}
-                    className="px-2.5 py-1 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-black shadow-xs active:scale-95 transition-all"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 font-black text-[11px] shadow-md shadow-indigo-950/30 active:scale-95 transition-all cursor-pointer"
                   >
                     Log In
                   </button>
@@ -422,51 +436,56 @@ export const UserLayout: React.FC = () => {
                     triggerHaptic('light');
                     navigate('/user/notifications');
                   }}
-                  className="relative h-8 w-8 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 flex items-center justify-center"
+                  className="relative h-8 w-8 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-2xs transition-colors"
                   aria-label="Notifications"
                 >
-                  <Bell className="h-4 w-4" />
+                  <Bell className="h-4 w-4 text-white" />
                   {unreadNotifsCount > 0 && (
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-indigo-900"></span>
                   )}
                 </button>
 
-                {/* Theme Toggle */}
-                <ThemeToggle />
+                {/* Theme Toggle - Ultra Visible High-Contrast Pill */}
+                <ThemeToggle 
+                  className="h-8 w-8 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white shadow-sm flex items-center justify-center backdrop-blur-md transition-all active:scale-95" 
+                  iconClassName="h-4.5 w-4.5 text-amber-300 drop-shadow-sm"
+                />
               </div>
             </div>
 
-            {/* Middle Row: 1-Click Target Goal Switcher */}
+            {/* Middle Row: 1-Click Target Goal Switcher (Glassmorphic Indigo Pill) */}
             <button
               onClick={() => {
                 triggerHaptic('medium');
                 setGoalModalOpen(true);
               }}
-              className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800/80 text-xs text-brand-700 dark:text-brand-300 font-bold active:scale-98 transition-all"
+              className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-sm active:scale-98 transition-all cursor-pointer"
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <Target className="h-3.5 w-3.5 text-brand-500 shrink-0" />
-                <span className="text-[10px] uppercase font-black tracking-wider text-brand-500">Goal:</span>
-                <span className="truncate text-xs">{targetGoal.examName}</span>
+              <div className="flex items-center gap-2 truncate">
+                <div className="p-1 rounded-lg bg-white/20 text-white border border-white/30">
+                  <Target className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-[10px] uppercase font-black tracking-wider text-indigo-100">Goal:</span>
+                <span className="truncate text-xs font-black text-white">{targetGoal.examName}</span>
               </div>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-brand-200/80 dark:bg-brand-900/80 text-brand-800 dark:text-brand-200 shrink-0">
+              <span className="text-[10px] font-black px-2.5 py-0.5 rounded-lg bg-white/25 hover:bg-white/35 text-white border border-white/30 shrink-0 transition-colors">
                 Change ▾
               </span>
             </button>
 
-            {/* Bottom Row: Working Quick Search Pill */}
+            {/* Bottom Row: Working Quick Search Pill (Glassmorphic Indigo Pill) */}
             <button
               onClick={() => {
                 triggerHaptic('light');
                 setSearchModalOpen(true);
               }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs text-slate-400 active:scale-98 transition-all"
+              className="w-full flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-sm active:scale-98 transition-all cursor-pointer"
             >
-              <div className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5 text-brand-500" />
-                <span className="font-medium text-slate-500 dark:text-slate-400">Search tests, exams, notes...</span>
+              <div className="flex items-center gap-2.5">
+                <Search className="h-3.5 w-3.5 text-white" />
+                <span className="text-xs font-medium text-indigo-100">Search tests, exams, notes...</span>
               </div>
-              <span className="text-[10px] font-bold text-brand-600 dark:text-brand-400 bg-brand-500/10 px-2 py-0.5 rounded-md">
+              <span className="text-[10px] font-black text-white bg-white/25 hover:bg-white/35 border border-white/30 px-2.5 py-0.5 rounded-lg shadow-2xs">
                 Search 🔍
               </span>
             </button>
@@ -474,8 +493,12 @@ export const UserLayout: React.FC = () => {
         </header>
 
         {/* ── DESKTOP TOP COMMAND BAR (>= 1024px) ── */}
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20">
-          <div className="flex items-center gap-3">
+        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
+          {location.pathname === '/user/home' && (
+            <HomeHeaderAbstractBackground className="opacity-70" />
+          )}
+
+          <div className="flex items-center gap-3 relative z-10">
             <div className="w-80">
               <button
                 onClick={() => setSearchModalOpen(true)}
@@ -507,7 +530,7 @@ export const UserLayout: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 relative z-10">
             {isAuthenticated && user.streakDays > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-extrabold shadow-2xs">
                 <Flame className="h-4 w-4 text-amber-500 fill-amber-500 animate-bounce" />

@@ -10,13 +10,15 @@ interface CandidateFeedbackModalProps {
   onClose: () => void;
   testId?: string;
   testTitle?: string;
+  onClaimCertificate?: () => void;
 }
 
 export const CandidateFeedbackModal: React.FC<CandidateFeedbackModalProps> = ({
   isOpen,
   onClose,
   testId,
-  testTitle
+  testTitle,
+  onClaimCertificate
 }) => {
   const { user } = useStore();
   const [rating, setRating] = useState<number>(5);
@@ -103,9 +105,32 @@ export const CandidateFeedbackModal: React.FC<CandidateFeedbackModalProps> = ({
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
               Your genuine review has been submitted to the academic quality desk and will appear on the portal once verified.
             </p>
+
+            {/* Claim Merit Certificate & Medal Banner */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-yellow-500/15 to-amber-500/10 border border-amber-500/30 text-center space-y-2">
+              <div className="text-xs font-black text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                <span>🎉 Examlyn Merit Certificate & Medal Unlocked!</span>
+              </div>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300">
+                Claim and download your official merit certificate with your score, All-India Rank, and gold/silver medal badge.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  if (onClaimCertificate) onClaimCertificate();
+                }}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>🏆 View & Download Merit Certificate</span>
+              </button>
+            </div>
+
             <button
+              type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+              className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-white font-semibold transition-colors cursor-pointer"
             >
               Back to Scorecard
             </button>

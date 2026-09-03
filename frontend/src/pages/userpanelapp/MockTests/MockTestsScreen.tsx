@@ -23,7 +23,8 @@ import {
   Target,
   ShieldCheck,
   Lock,
-  Unlock
+  Unlock,
+  Camera
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, Tabs, TestGridSkeleton } from '../../../components/ui';
@@ -33,6 +34,7 @@ import { getEntityTheme } from '../../../lib/themeEngine';
 import { downloadOMRKitPDF } from '../../../lib/pdfExport';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { isGoalMatch } from '../../../lib/goalEngine';
+import { TeacherKitModal } from '../../../components/Teacher/TeacherKitModal';
 
 export const MockTestsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -49,6 +51,8 @@ export const MockTestsScreen: React.FC = () => {
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [paywallModalTest, setPaywallModalTest] = useState<any>(null);
+  const [showTeacherKitModal, setShowTeacherKitModal] = useState(false);
+  const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
 
   // ── LIVE MONGODB QUERIES ──
   const { data: serverTests = [], isLoading: isTestsLoading } = useQuery({
@@ -207,16 +211,31 @@ export const MockTestsScreen: React.FC = () => {
           </p>
         </div>
 
-        {/* Search */}
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search test name, exam, topic..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all shadow-xs"
-          />
+        {/* Actions Bar: Search + Teacher Kit */}
+        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+          {/* Coaching / Teacher Kit Button */}
+          <button
+            onClick={() => {
+              triggerHaptic('medium');
+              navigate('/user/omr-portal?tab=teacher');
+            }}
+            className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-brand-600 to-indigo-700 hover:from-indigo-500 hover:to-brand-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-indigo-500/20 cursor-pointer shrink-0"
+          >
+            <Building2 className="w-4 h-4 text-amber-300" />
+            <span>Coaching OMR Arena 🖨️</span>
+          </button>
+
+          {/* Search */}
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search test name, exam..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all shadow-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -539,12 +558,12 @@ export const MockTestsScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Dual Action Buttons (Start CBT Mock + Download OMR Mock Kit) */}
-                <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {/* Action Buttons (Start CBT Mock + Download OMR Mock Kit + WhatsApp Challenge) */}
+                <div className="pt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <Button
                     variant={test.isFree || hasActivePass ? "primary" : "secondary"}
                     className={cn(
-                      "w-full justify-center text-xs font-black py-2.5 rounded-xl shadow-xs transition-all",
+                      "w-full justify-center text-xs font-black py-2.5 rounded-xl shadow-xs transition-all col-span-2 sm:col-span-1",
                       test.isFree || hasActivePass
                         ? "bg-brand-600 hover:bg-brand-700 text-white"
                         : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
@@ -558,7 +577,7 @@ export const MockTestsScreen: React.FC = () => {
                       )
                     }
                   >
-                    {test.isFree || hasActivePass ? "Start CBT Mock" : "Unlock Pass (₹49)"}
+                    {test.isFree || hasActivePass ? "Start CBT" : "Pass (₹49)"}
                   </Button>
 
                   <Button
@@ -566,13 +585,25 @@ export const MockTestsScreen: React.FC = () => {
                     size="sm"
                     onClick={() => {
                       triggerHaptic('medium');
-                      downloadOMRKitPDF(test.title, test.examName, test.totalQuestions);
+                      navigate(`/user/omr-portal?testId=${test.id}&tab=student`);
                     }}
                     className="w-full justify-center text-xs font-bold py-2.5 rounded-xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-2xs"
-                    leftIcon={<FileText className="h-3.5 w-3.5 text-brand-600" />}
+                    leftIcon={<Camera className="h-3.5 w-3.5 text-brand-600" />}
                   >
-                    OMR Mock Kit 📄
+                    OMR Scan 📷
                   </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      const shareTxt = `🔥 Solve this with me! "${test.title}" (${test.examName || 'Govt Exam'}) is 100% Free on Examlyn.\n\nLet's compete for All-India Rank #1!\n👉 https://www.examlyn.in/user/tests/${test.id}/instructions`;
+                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTxt)}`, '_blank');
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1"
+                  >
+                    <span>⚔️ Challenge</span>
+                  </button>
                 </div>
               </Card>
             );
@@ -651,6 +682,13 @@ export const MockTestsScreen: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ── COACHING & TEACHER OFFLINE OMR KIT MODAL ── */}
+      <TeacherKitModal
+        isOpen={showTeacherKitModal}
+        onClose={() => setShowTeacherKitModal(false)}
+        selectedTestId={teacherKitTestId}
+      />
 
     </div>
   );

@@ -55,25 +55,31 @@ Allow: /
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
 
 User-agent: ChatGPT-User
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
 
 User-agent: PerplexityBot
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
 
 User-agent: ClaudeBot
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
 
 User-agent: Google-Extended
 Allow: /
 Allow: /llms.txt
+Allow: /llms-full.txt
 
 # LLM Specification Documentation
 # https://www.examlyn.in/llms.txt
+# https://www.examlyn.in/llms-full.txt
 
 # Canonical Global XML Sitemap
 Sitemap: https://www.examlyn.in/sitemap.xml

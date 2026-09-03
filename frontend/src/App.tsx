@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Core Layout & Immediate Landing Page
 import { UserLayout } from './layouts/UserLayout/UserLayout';
 import { LandingScreen } from './pages/Landing/LandingScreen';
+import { WebPushPromptBanner } from './components/Notifications/WebPushPromptBanner';
 
 // High-Performance Route-Level Code Splitting (React.lazy)
 const WelcomeScreen = React.lazy(() => import('./pages/Welcome/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
@@ -38,6 +39,7 @@ const TermsConditionScreen = React.lazy(() => import('./pages/Legal/TermsConditi
 const RefundPolicyScreen = React.lazy(() => import('./pages/Legal/RefundPolicyScreen').then(m => ({ default: m.RefundPolicyScreen })));
 const BlogListScreen = React.lazy(() => import('./pages/Blog/BlogListScreen').then(m => ({ default: m.BlogListScreen })));
 const BlogDetailScreen = React.lazy(() => import('./pages/Blog/BlogDetailScreen').then(m => ({ default: m.BlogDetailScreen })));
+const OMRPortalScreen = React.lazy(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })));
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
@@ -146,6 +148,8 @@ export const App: React.FC = () => {
               <Route path="notifications" element={<NotificationsScreen />} />
               <Route path="explore" element={<ExploreScreen />} />
               <Route path="explore/:slug" element={<ExploreCategoryScreen />} />
+              <Route path="omr-portal" element={<OMRPortalScreen />} />
+              <Route path="omr" element={<Navigate to="/user/omr-portal" replace />} />
             </Route>
 
             {/* Dedicated Fullscreen Exam Engine (Distraction-Free) */}
@@ -155,6 +159,7 @@ export const App: React.FC = () => {
             <Route path="*" element={<Navigate to="/user/home" replace />} />
           </Routes>
         </Suspense>
+        <WebPushPromptBanner />
       </BrowserRouter>
     </QueryClientProvider>
   );

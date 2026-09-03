@@ -1,6 +1,7 @@
 # Examlyn
 
 > Examlyn is India's premier online Computer-Based Test (CBT) mock test and offline printable OMR preparation platform for Government Competitive Exams (Police, SSC, Railway, Banking, State PSC), School Board Examinations (CBSE, ICSE, UPMSP, BSEB), and College Degree Programs.
+> Full comprehensive documentation and commission blueprint details: https://www.examlyn.in/llms-full.txt
 
 Examlyn provides 100% free, authentic full-length mock tests, previous year question papers (PYQs), daily speed quizzes, bilingual question sets (Hindi & English), printable OMR sheets, AI-powered mistake notebook analytics, and live All-India leaderboard rankings.
 

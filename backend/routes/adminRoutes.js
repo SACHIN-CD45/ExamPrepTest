@@ -252,7 +252,7 @@ router.get('/categories', async (req, res) => {
 
 router.post('/categories', async (req, res) => {
   try {
-    const { name, slug, parentId, type, level, sortOrder, icon, description } = req.body;
+    const { name, slug, parentId, type, level, sortOrder, icon, description, board, classStandard, stream } = req.body;
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     const category = await Category.create({
@@ -264,8 +264,16 @@ router.post('/categories', async (req, res) => {
       sortOrder: sortOrder || 1,
       icon: icon || 'Folder',
       description: description || '',
+      board: board || '',
+      classStandard: classStandard || '',
+      stream: stream || '',
       isActive: true
     });
+
+    // Clear caches so website updates instantly
+    cacheEngine.del('categories');
+    cacheEngine.del('categories-tree');
+    cacheEngine.del('categories-roots');
 
     await logAdminAction(req, 'CREATE_CATEGORY', 'CATEGORY', category._id, { name, slug: generatedSlug });
     res.status(201).json({ success: true, category });
@@ -274,10 +282,152 @@ router.post('/categories', async (req, res) => {
   }
 });
 
+// 1-Click Senior EdTech School Ecosystem Builder (Class 9-12, CBSE, Bihar Board, UP Board, Streams)
+router.post('/categories/seed-school-ecosystem', async (req, res) => {
+  try {
+    // 1. Root Category: School Education
+    let rootSchool = await Category.findOne({ slug: 'school' });
+    if (!rootSchool) {
+      rootSchool = await Category.create({
+        name: 'School Education & Boards',
+        slug: 'school',
+        parentId: null,
+        type: 'schooling',
+        level: 1,
+        sortOrder: 1,
+        icon: 'School',
+        description: 'Comprehensive K-12 education, national & state boards, chapter-wise MCQs and board exams.',
+        isActive: true
+      });
+    }
+
+    // 2. Class Levels
+    const classConfigs = [
+      {
+        name: 'Class 9th (Foundations & NCERT)',
+        slug: 'class-9th',
+        classStandard: 'Class 9',
+        sortOrder: 1,
+        description: 'Class 9th foundational concepts, NCERT chapter tests for Science, Maths, Social Science & Hindi/English.',
+        boards: ['CBSE Board', 'Bihar Board (BSEB)', 'UP Board (UPMSP)', 'State Board']
+      },
+      {
+        name: 'Class 10th (Matric Board Exams)',
+        slug: 'class-10th-matric',
+        classStandard: 'Class 10',
+        sortOrder: 2,
+        description: 'Class 10th Board Exam blueprint, matric question banks, 50-question OMR tests and model papers.',
+        boards: ['CBSE Board', 'Bihar Board (BSEB)', 'UP Board (UPMSP)', 'ICSE Board', 'State Board']
+      },
+      {
+        name: 'Class 11th (Stream Foundation)',
+        slug: 'class-11th',
+        classStandard: 'Class 11',
+        sortOrder: 3,
+        description: 'Class 11th stream selection, fundamental theories & competitive base (NEET/JEE foundation).',
+        streams: ['Science (PCM)', 'Science (PCB)', 'Commerce', 'Arts & Humanities']
+      },
+      {
+        name: 'Class 12th (Inter / Senior Boards)',
+        slug: 'class-12th-inter',
+        classStandard: 'Class 12',
+        sortOrder: 4,
+        description: 'Class 12th Board examinations, Bihar Inter, CBSE Class 12, previous 10 years papers and mock series.',
+        streams: ['Science (PCM)', 'Science (PCB)', 'Commerce', 'Arts & Humanities']
+      }
+    ];
+
+    const createdNodes = [];
+
+    for (const cfg of classConfigs) {
+      let classNode = await Category.findOne({ slug: cfg.slug });
+      if (!classNode) {
+        classNode = await Category.create({
+          name: cfg.name,
+          slug: cfg.slug,
+          parentId: rootSchool._id,
+          type: 'schooling',
+          level: 2,
+          sortOrder: cfg.sortOrder,
+          icon: 'BookOpen',
+          classStandard: cfg.classStandard,
+          description: cfg.description,
+          isActive: true
+        });
+      }
+      createdNodes.push(classNode);
+
+      // Create Boards under Class 9 / 10
+      if (cfg.boards) {
+        for (let bIdx = 0; bIdx < cfg.boards.length; bIdx++) {
+          const boardName = cfg.boards[bIdx];
+          const bSlug = `${cfg.slug}-${boardName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          let boardNode = await Category.findOne({ slug: bSlug });
+          if (!boardNode) {
+            boardNode = await Category.create({
+              name: `${boardName} - ${cfg.classStandard}`,
+              slug: bSlug,
+              parentId: classNode._id,
+              type: 'schooling',
+              level: 3,
+              sortOrder: bIdx + 1,
+              board: boardName,
+              classStandard: cfg.classStandard,
+              description: `Official syllabus, chapter-wise MCQs and mock papers for ${boardName} ${cfg.classStandard}.`,
+              isActive: true
+            });
+            createdNodes.push(boardNode);
+          }
+        }
+      }
+
+      // Create Streams under Class 11 / 12
+      if (cfg.streams) {
+        for (let sIdx = 0; sIdx < cfg.streams.length; sIdx++) {
+          const streamName = cfg.streams[sIdx];
+          const sSlug = `${cfg.slug}-${streamName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+          let streamNode = await Category.findOne({ slug: sSlug });
+          if (!streamNode) {
+            streamNode = await Category.create({
+              name: `${cfg.classStandard} - ${streamName}`,
+              slug: sSlug,
+              parentId: classNode._id,
+              type: 'schooling',
+              level: 3,
+              sortOrder: sIdx + 1,
+              stream: streamName,
+              classStandard: cfg.classStandard,
+              description: `Core subjects, mock tests and study notes for ${cfg.classStandard} ${streamName}.`,
+              isActive: true
+            });
+            createdNodes.push(streamNode);
+          }
+        }
+      }
+    }
+
+    cacheEngine.del('categories');
+    cacheEngine.del('categories-tree');
+    cacheEngine.del('categories-roots');
+
+    res.json({
+      success: true,
+      message: 'School ecosystem (Class 9-12 with CBSE, Bihar Board, UP Board, and Streams) provisioned successfully!',
+      nodesCount: createdNodes.length
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.patch('/categories/:id', async (req, res) => {
   try {
     const category = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!category) return res.status(404).json({ success: false, error: 'Category not found' });
+
+    cacheEngine.del('categories');
+    cacheEngine.del('categories-tree');
+    cacheEngine.del('categories-roots');
 
     await logAdminAction(req, 'UPDATE_CATEGORY', 'CATEGORY', category._id, req.body);
     res.json({ success: true, category });
@@ -306,6 +456,10 @@ router.delete('/categories/:id', async (req, res) => {
     }
 
     await Category.findByIdAndDelete(categoryId);
+    cacheEngine.del('categories');
+    cacheEngine.del('categories-tree');
+    cacheEngine.del('categories-roots');
+
     await logAdminAction(req, 'DELETE_CATEGORY', 'CATEGORY', categoryId);
     res.json({ success: true, message: 'Category removed successfully' });
   } catch (err) {
@@ -806,16 +960,13 @@ router.post('/tests/with-questions', async (req, res) => {
     const exam = await Exam.findById(examId);
     if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
 
-    // Prevent duplicate test creation under same exam
-    const existingTest = await Test.findOne({
-      examId,
-      title: { $regex: new RegExp(`^${title.trim()}$`, 'i') }
-    });
-    if (existingTest) {
-      return res.status(409).json({
-        success: false,
-        error: `A test paper titled "${title}" already exists under this exam.`,
-        test: existingTest
+    // Ensure we have a default subject fallback in database
+    let defaultSubject = await Subject.findOne();
+    if (!defaultSubject) {
+      defaultSubject = await Subject.create({
+        name: 'General Studies',
+        slug: 'general-studies',
+        description: 'Core General Aptitude & Studies'
       });
     }
 
@@ -832,16 +983,37 @@ router.post('/tests/with-questions', async (req, res) => {
 
         // If raw questions were passed for this section, bulk insert them
         if (Array.isArray(sec.questions) && sec.questions.length > 0) {
-          const formattedQuestions = sec.questions.map(q => ({
-            questionText: q.questionText,
-            options: q.options,
-            correctAnswer: q.correctAnswer.toUpperCase(),
-            explanation: q.explanation || 'Verified solution logic.',
-            subjectId: sec.subjectId || exam.subjectIds?.[0],
-            difficulty: q.difficulty || 'medium',
-            status: 'published',
-            createdBy: req.user._id
-          }));
+          const resolvedSubId = sec.subjectId || exam.subjectIds?.[0] || defaultSubject._id;
+
+          const formattedQuestions = sec.questions.map((q, qIdx) => {
+            const rawOpts = Array.isArray(q.options) ? q.options : [];
+            const safeOpts = rawOpts.length >= 2 
+              ? rawOpts.map((opt, oIdx) => ({
+                  id: typeof opt === 'object' && opt.id ? String(opt.id) : ['A','B','C','D','E'][oIdx] || 'A',
+                  text: typeof opt === 'object' && opt.text ? String(opt.text) : String(opt || ''),
+                  textHi: typeof opt === 'object' && opt.textHi ? String(opt.textHi) : ''
+                }))
+              : [
+                  { id: 'A', text: 'Option A' },
+                  { id: 'B', text: 'Option B' },
+                  { id: 'C', text: 'Option C' },
+                  { id: 'D', text: 'Option D' }
+                ];
+
+            return {
+              questionText: q.questionText || q.question || `Question ${qIdx + 1}`,
+              questionTextHi: q.questionTextHi || '',
+              options: safeOpts,
+              correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase().trim(),
+              explanation: q.explanation || q.solution || 'Official verified step-by-step solution logic.',
+              explanationHi: q.explanationHi || '',
+              subjectId: resolvedSubId,
+              topic: q.topic || topic || '',
+              difficulty: q.difficulty || difficulty || 'medium',
+              status: 'published',
+              createdBy: req.user?._id || null
+            };
+          });
 
           const insertedQuestions = await Question.insertMany(formattedQuestions);
           secQuestionIds = insertedQuestions.map(q => q._id);
@@ -852,9 +1024,11 @@ router.post('/tests/with-questions', async (req, res) => {
             questionSnapshots.push({
               questionId: q._id,
               questionText: q.questionText,
+              questionTextHi: q.questionTextHi,
               options: q.options,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
+              explanationHi: q.explanationHi,
               subjectName: sec.name,
               difficulty: q.difficulty,
               positiveMarks: secPos,
@@ -870,9 +1044,11 @@ router.post('/tests/with-questions', async (req, res) => {
             questionSnapshots.push({
               questionId: q._id,
               questionText: q.questionText,
+              questionTextHi: q.questionTextHi,
               options: q.options,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
+              explanationHi: q.explanationHi,
               subjectName: sec.name,
               difficulty: q.difficulty,
               positiveMarks: secPos,
@@ -892,24 +1068,43 @@ router.post('/tests/with-questions', async (req, res) => {
       }
     }
 
-    const test = await Test.create({
-      title,
-      description: description || '',
+    // Check if test exists -> update or create cleanly
+    let test = await Test.findOne({
       examId,
-      categoryIds: exam.categoryIds || [],
-      type: type || 'full_mock',
-      duration: duration || exam.duration || 60,
-      totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
-      positiveMarks: positiveMarks || 2,
-      negativeMarks: negativeMarks || 0.50,
-      sections: processedSections,
-      questionIds: allCreatedQuestionIds,
-      questionSnapshots,
-      subjectId: subjectId || null,
-      topic: topic || '',
-      status: status || 'scheduled',
-      createdBy: req.user._id
+      title: { $regex: new RegExp(`^${title.trim()}$`, 'i') }
     });
+
+    if (test) {
+      test.description = description || test.description;
+      test.sections = processedSections;
+      test.questionIds = allCreatedQuestionIds;
+      test.questionSnapshots = questionSnapshots;
+      test.totalMarks = totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2));
+      test.positiveMarks = positiveMarks || 2;
+      test.negativeMarks = negativeMarks || 0.50;
+      test.duration = duration || test.duration || 60;
+      test.status = status || 'published';
+      await test.save();
+    } else {
+      test = await Test.create({
+        title: title.trim(),
+        description: description || '',
+        examId,
+        categoryIds: exam.categoryIds || [],
+        type: type || 'full_mock',
+        duration: duration || exam.duration || 60,
+        totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
+        positiveMarks: positiveMarks || 2,
+        negativeMarks: negativeMarks || 0.50,
+        sections: processedSections,
+        questionIds: allCreatedQuestionIds,
+        questionSnapshots,
+        subjectId: subjectId || null,
+        topic: topic || '',
+        status: status || 'published',
+        createdBy: req.user?._id || null
+      });
+    }
 
     await logAdminAction(req, 'CREATE_ADVANCED_TEST_PAPER', 'TEST', test._id, {
       title,

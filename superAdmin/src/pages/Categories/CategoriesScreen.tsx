@@ -276,6 +276,17 @@ export const CategoriesScreen: React.FC = () => {
     );
   };
 
+  const seedSchoolMutation = useMutation({
+    mutationFn: () => categoriesApi.seedSchoolEcosystem(),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      alert(res.message || '🎉 School ecosystem created successfully!');
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.error || 'Failed to seed school ecosystem');
+    }
+  });
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -286,13 +297,50 @@ export const CategoriesScreen: React.FC = () => {
             Ecosystem Categories & School Boards Manager
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            Full SuperAdmin Control: Add, edit, reorder & delete categories, classes (9th-12th), boards (CBSE/State), and streams.
+            Senior EdTech Category Pipeline (PW / Testbook Style): Add, nest & organize categories, classes (9th-12th), boards (CBSE/State), and streams.
           </p>
         </div>
 
-        <Button onClick={() => handleOpenCreate()} leftIcon={<Plus className="w-4 h-4" />}>
-          Add Root Category / Domain
-        </Button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Button 
+            variant="outline" 
+            onClick={() => {
+              if (confirm('Create/Update complete School Education ecosystem (Class 9, 10, 11, 12 + CBSE + Bihar Board + UP Board + Streams)?')) {
+                seedSchoolMutation.mutate();
+              }
+            }}
+            isLoading={seedSchoolMutation.isPending}
+            leftIcon={<Sparkles className="w-4 h-4 text-amber-400" />}
+          >
+            ⚡ 1-Click Setup School (9th-12th & Boards)
+          </Button>
+
+          <Button onClick={() => handleOpenCreate()} leftIcon={<Plus className="w-4 h-4" />}>
+            Add Category / Class Node
+          </Button>
+        </div>
+      </div>
+
+      {/* Visual Hierarchy Architecture Banner */}
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/60 via-purple-950/40 to-slate-900 border border-indigo-500/20 text-xs space-y-2">
+        <div className="flex items-center gap-2 font-black text-indigo-300 uppercase tracking-wider">
+          <GraduationCap className="w-4 h-4 text-amber-400" />
+          <span>Category & Class Hierarchy (Jaise Testbook / PW me hota hai):</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-300">
+          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <strong className="text-white block mb-0.5">1. Level 1: Root Domain</strong>
+            <span className="text-slate-400">e.g. <strong>School Education</strong>, <strong>State Police</strong>, <strong>Central Govt</strong>.</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <strong className="text-white block mb-0.5">2. Level 2: Class / Branch</strong>
+            <span className="text-slate-400">Under School: <strong>Class 9th</strong>, <strong>Class 10th (Matric)</strong>, <strong>Class 11th</strong>, <strong>Class 12th</strong>.</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+            <strong className="text-white block mb-0.5">3. Level 3: Board / Stream</strong>
+            <span className="text-slate-400">Under Class 10: <strong>Bihar Board (BSEB)</strong>, <strong>CBSE</strong>. Under Class 12: <strong>Science PCM</strong>, <strong>Commerce</strong>.</span>
+          </div>
+        </div>
       </div>
 
       {deleteError && (

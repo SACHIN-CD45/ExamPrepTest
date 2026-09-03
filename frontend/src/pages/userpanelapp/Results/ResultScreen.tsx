@@ -37,6 +37,7 @@ import { WeaknessRadarCard } from '../../../components/Analytics/WeaknessRadarCa
 import { TimeManagementAnalytics } from '../../../components/Analytics/TimeManagementAnalytics';
 import { TopperComparisonTimeline } from '../../../components/Analytics/TopperComparisonTimeline';
 import { CandidateFeedbackModal } from '../../../components/Feedback/CandidateFeedbackModal';
+import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
 import { Download, FileDown, Star } from 'lucide-react';
 
 export const ResultScreen: React.FC = () => {
@@ -51,6 +52,7 @@ export const ResultScreen: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [notified, setNotified] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [showCertificateModal, setShowCertificateModal] = useState(false);
 
   const isLivePending = Boolean((attempt as any)?.isLive && (attempt as any)?.isLiveResultPending) || Boolean((attempt as any)?.isResultLocked);
 
@@ -343,6 +345,18 @@ export const ResultScreen: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {/* 🏆 Official Examlyn Merit Certificate & Medal Badge Button */}
+            <button
+              onClick={() => {
+                triggerHaptic('medium');
+                setShowCertificateModal(true);
+              }}
+              className="touch-target px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all shadow-md shadow-amber-500/25 cursor-pointer ring-2 ring-amber-300/40"
+            >
+              <Award className="h-4 w-4 text-slate-950" />
+              <span>🏆 Merit Certificate & Medal</span>
+            </button>
+
             <button
               onClick={handleDownloadScorecard}
               className="touch-target px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
@@ -433,6 +447,35 @@ export const ResultScreen: React.FC = () => {
 
         </div>
 
+      </div>
+
+      {/* ── VIRAL MERIT CERTIFICATE CALLOUT BANNER ── */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-yellow-500/15 to-indigo-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+        <div className="flex items-center gap-3 text-center sm:text-left">
+          <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center text-2xl shrink-0 shadow-inner">
+            🏆
+          </div>
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2 justify-center sm:justify-start">
+              <span>Official Performance Credential & Medal Award</span>
+              <span className="px-2 py-0.5 text-[10px] bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-full font-bold">Examlyn.in</span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Download your verified score credential with All-India Rank to share as your WhatsApp or Instagram Status story!
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => {
+            triggerHaptic('medium');
+            setShowCertificateModal(true);
+          }}
+          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0 cursor-pointer"
+        >
+          <Award className="w-4 h-4" />
+          <span>Claim Merit Certificate</span>
+        </button>
       </div>
 
       {/* ── OFFICIAL PROCTORING & EXAM INTEGRITY CERTIFICATE ── */}
@@ -716,6 +759,31 @@ export const ResultScreen: React.FC = () => {
         onClose={() => setShowFeedbackModal(false)}
         testId={attempt.testId}
         testTitle={attempt.testTitle}
+        onClaimCertificate={() => {
+          triggerHaptic('success');
+          setShowCertificateModal(true);
+        }}
+      />
+
+      {/* ── OFFICIAL EXAMLYN MERIT CERTIFICATE & MEDAL MODAL ── */}
+      <MeritCertificateModal
+        isOpen={showCertificateModal}
+        onClose={() => setShowCertificateModal(false)}
+        data={{
+          candidateName: attempt.userName || user?.name || 'Candidate',
+          targetGoal: (user as any)?.targetGoal || (user as any)?.goal || attempt.examName || 'Government Exam',
+          testTitle: attempt.testTitle,
+          examName: attempt.examName,
+          score: attempt.score,
+          totalMarks: attempt.totalMarks,
+          accuracy: attempt.accuracy,
+          percentile: attempt.percentile,
+          allIndiaRank: safeRank,
+          totalParticipants: safeTotalParticipants,
+          timeSpentStr: formatTime(attempt.timeSpentSeconds),
+          dateStr: new Date(attempt.submitTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+          certificateId: (attempt as any).certificateId || `EXM-2026-${(attempt.id || 'CERT').slice(-8).toUpperCase()}`
+        }}
       />
 
     </div>

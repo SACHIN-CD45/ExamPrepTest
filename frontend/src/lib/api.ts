@@ -11,9 +11,7 @@ export const getApiBaseUrl = (): string => {
   if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
     return envUrl.trim().replace(/\/+$/, '');
   }
-  return import.meta.env.PROD 
-    ? 'https://api.examlyn.in/api' 
-    : 'http://localhost:5001/api';
+  return 'https://api.examlyn.in/api';
 };
 
 export const API_BASE_URL = getApiBaseUrl();
@@ -201,6 +199,10 @@ export const studentApi = {
   getNoteById: (id: string) => api.get(`/notes/${id}`).then((r: any) => r.data.note),
   getCurrentAffairById: (id: string) => api.get(`/daily/current-affairs/${id}`).then((r: any) => r.data.currentAffair),
   getPlanById: (id: string) => api.get(`/plans/${id}`).then((r: any) => r.data.plan),
+
+  // ── OMR DYNAMIC CONFIGURATION & MONETIZATION (SUPERADMIN CONTROLLED) ──
+  getOMRSettings: () => api.get('/plans/omr-settings').then((r: any) => r.data.settings || null),
+  updateOMRSettings: (data: any) => api.put('/plans/admin/omr-settings', data).then((r: any) => r.data),
 
   // ── SEO BLOGS & EXAM GUIDES ──
   getBlogs: (params?: any) => api.get('/blogs', { params }).then((r: any) => r.data),

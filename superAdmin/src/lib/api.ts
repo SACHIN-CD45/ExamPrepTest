@@ -11,9 +11,7 @@ export const getApiBaseUrl = (): string => {
   if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
     return envUrl.trim().replace(/\/+$/, '');
   }
-  return import.meta.env.PROD 
-    ? 'https://api.examlyn.in/api' 
-    : 'http://localhost:5001/api';
+  return 'https://api.examlyn.in/api';
 };
 
 /**
@@ -25,9 +23,7 @@ export const getStudentPortalUrl = (): string => {
   if (portalUrl && typeof portalUrl === 'string' && portalUrl.trim() !== '') {
     return portalUrl.trim().replace(/\/+$/, '');
   }
-  return import.meta.env.PROD 
-    ? 'https://www.examlyn.in' 
-    : 'http://localhost:5173';
+  return 'https://www.examlyn.in';
 };
 
 export const API_BASE_URL = getApiBaseUrl();
@@ -86,6 +82,8 @@ export const categoriesApi = {
     api.get('/admin/categories').then(r => r.data),
   create: (data: any) => 
     api.post('/admin/categories', data).then(r => r.data),
+  seedSchoolEcosystem: () =>
+    api.post('/admin/categories/seed-school-ecosystem').then(r => r.data),
   update: (id: string, data: any) => 
     api.patch(`/admin/categories/${id}`, data).then(r => r.data),
   delete: (id: string) => 

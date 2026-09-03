@@ -53,34 +53,45 @@ export function isGoalMatch(
 
   const combinedEntity = `${entityTitle} ${entityExam} ${entityCategory} ${entitySubject} ${entityTopic} ${entityDesc}`.trim();
 
-  // 1. Hard Domain Barrier: Police vs Non-Police
+  // 1. Hard Domain Barrier: School vs Govt / Recruitment
+  const isGoalSchool = goalName.includes('class 9') || goalName.includes('class 10') || goalName.includes('class 11') || goalName.includes('class 12') || goalName.includes('school') || goalName.includes('matric') || goalName.includes('inter') || goalName.includes('cbse') || goalName.includes('icse');
+  const isEntityGovtRecruitment = combinedEntity.includes('railway') || combinedEntity.includes('rrb') || combinedEntity.includes('ntpc') || combinedEntity.includes('sbi') || combinedEntity.includes('ibps') || combinedEntity.includes('bank') || combinedEntity.includes('ssc') || combinedEntity.includes('cgl') || combinedEntity.includes('police') || combinedEntity.includes('constable') || combinedEntity.includes('daroga') || combinedEntity.includes('bpsc') || combinedEntity.includes('upsc');
+
+  // If a student's goal is School (e.g. Class 9th / 10th / 12th), NEVER show Railway/Banking/Police/SSC!
+  if (isGoalSchool && isEntityGovtRecruitment) return false;
+  // If a student's goal is Govt Exam, don't show School classes
+  if (!isGoalSchool && (combinedEntity.includes('class 9') || combinedEntity.includes('class 10') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12'))) return false;
+
+  // 1B. Hard Domain Barrier: Police vs Non-Police
   const isEntityPolice = combinedEntity.includes('police') || combinedEntity.includes('csbc') || combinedEntity.includes('upprpb') || combinedEntity.includes('bpssc') || combinedEntity.includes('daroga');
   const isGoalPolice = goalName.includes('police') || goalName.includes('csbc') || goalName.includes('upprpb') || goalName.includes('bpssc');
 
   if (isEntityPolice && !isGoalPolice) return false;
   if (!isEntityPolice && isGoalPolice) return false;
 
-  // 2. Specific Strict Major Domain Rules
-  // State Police: Bihar Police (CSBC / BPSSC)
-  if (goalName.includes('bihar police') || goalName.includes('csbc') || goalName.includes('bpssc')) {
-    if (combinedEntity.includes('up police') || combinedEntity.includes('mp police') || combinedEntity.includes('rajasthan police')) return false;
-    return combinedEntity.includes('bihar') || combinedEntity.includes('csbc') || combinedEntity.includes('bpssc');
+  // 1C. Specific Class-Level Strict Isolation:
+  // Class 9th:
+  if (goalName.includes('class 9') || goalName.includes('9th')) {
+    if (combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12') || combinedEntity.includes('inter')) return false;
+    return combinedEntity.includes('class 9') || combinedEntity.includes('9th') || combinedEntity.includes('foundation') || combinedEntity.includes('ncert 9');
   }
 
-  // State Police: UP Police (UPPRPB / UPSI)
-  if (goalName.includes('up police') || goalName.includes('upsi') || goalName.includes('upprpb')) {
-    if (combinedEntity.includes('bihar police') || combinedEntity.includes('mp police') || combinedEntity.includes('rajasthan police')) return false;
-    return combinedEntity.includes('up') || combinedEntity.includes('uttar pradesh') || combinedEntity.includes('upprpb') || combinedEntity.includes('upsi');
+  // Class 10th (Matric):
+  if (goalName.includes('class 10') || goalName.includes('10th') || goalName.includes('matric')) {
+    if (combinedEntity.includes('class 9') || combinedEntity.includes('9th') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12') || combinedEntity.includes('inter')) return false;
+    return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('board');
   }
 
-  // State Police: MP Police (ESB)
-  if (goalName.includes('mp police')) {
-    return combinedEntity.includes('mp') && (combinedEntity.includes('police') || combinedEntity.includes('constable') || combinedEntity.includes('esb'));
+  // Class 11th:
+  if (goalName.includes('class 11') || goalName.includes('11th')) {
+    if (combinedEntity.includes('class 9') || combinedEntity.includes('class 10') || combinedEntity.includes('class 12') || combinedEntity.includes('matric') || combinedEntity.includes('inter')) return false;
+    return combinedEntity.includes('class 11') || combinedEntity.includes('11th') || combinedEntity.includes('pcm') || combinedEntity.includes('pcb');
   }
 
-  // State Police: Rajasthan Police
-  if (goalName.includes('rajasthan police')) {
-    return combinedEntity.includes('rajasthan') && (combinedEntity.includes('police') || combinedEntity.includes('constable'));
+  // Class 12th (Inter):
+  if (goalName.includes('class 12') || goalName.includes('12th') || goalName.includes('inter')) {
+    if (combinedEntity.includes('class 9') || combinedEntity.includes('class 10') || combinedEntity.includes('matric') || combinedEntity.includes('class 11')) return false;
+    return combinedEntity.includes('class 12') || combinedEntity.includes('12th') || combinedEntity.includes('inter') || combinedEntity.includes('senior board');
   }
 
   // Banking & Insurance

@@ -35,6 +35,7 @@ import {
   Globe2,
   RotateCcw,
   School,
+  Scale,
   Landmark as BankIcon
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
@@ -51,6 +52,7 @@ import {
 } from '../../../components/ui';
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
 import { GOAL_PRESETS, GoalSelectorModal } from '../../../components/Goal/GoalSelectorModal';
+import { HomeHeaderAbstractBackground } from '../../../components/layout/HomeHeaderAbstractBackground';
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -138,6 +140,15 @@ export const HomeScreen: React.FC = () => {
   const [showAllExams, setShowAllExams] = useState(false);
   const [showAllSubjects, setShowAllSubjects] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const streamsScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollStreams = (direction: 'left' | 'right') => {
+    triggerHaptic('light');
+    if (streamsScrollRef.current) {
+      const scrollAmount = direction === 'left' ? -260 : 260;
+      streamsScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  };
 
   useEffect(() => {
     if (carouselItems.length <= 1 || isPaused) return;
@@ -202,13 +213,14 @@ export const HomeScreen: React.FC = () => {
     return isGoalMatch(targetGoal, t);
   });
 
-  const recommendedMockTest = matchedRecommendedTests[0] || serverTests[0] || null;
+  const recommendedMockTest = isCustomGoalActive
+    ? (matchedRecommendedTests[0] || null)
+    : (matchedRecommendedTests[0] || serverTests[0] || null);
 
   // Smart AI Recommended Study Note
-  const matchedRecommendedNote = serverNotes.find((n: any) => {
-    if (!n) return false;
-    return isGoalMatch(targetGoal, n);
-  }) || serverNotes[0] || null;
+  const matchedRecommendedNote = isCustomGoalActive
+    ? (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || null)
+    : (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || serverNotes[0] || null);
 
   // Filter exams by category
   const filteredExams = serverExams.filter((exam: any) => {
@@ -225,10 +237,13 @@ export const HomeScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. CANDIDATE COMMAND BAR (Greeting, Active Goal & 1-Click Goal Switcher)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500" />
+      <div className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/30 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800/90 shadow-sm transition-all">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500 z-10" />
 
-        <div className="space-y-0.5">
+        {/* Premium Decorative Abstract Background: Subtle Flowing Contour Wave Lines, Soft Radial Purple Glows, Gradient Mesh & Minimal Particles */}
+        <HomeHeaderAbstractBackground />
+
+        <div className="space-y-0.5 relative z-10">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{greeting} 👋</span>
             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
@@ -254,7 +269,7 @@ export const HomeScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 relative z-10">
           {user?.streakDays > 0 && (
             <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-bold shadow-2xs">
               <Flame className="h-3.5 w-3.5 text-amber-500 fill-amber-500 animate-bounce" />
@@ -280,100 +295,204 @@ export const HomeScreen: React.FC = () => {
         {/* ── LEFT & CENTER MAIN FEED (xl:col-span-8) ── */}
         <div className="xl:col-span-8 space-y-5 sm:space-y-6">
           
-          {/* 1.5 SIX CORE ACADEMIC & EXAM DOMAIN TILES */}
-          <div className="space-y-1.5">
+          {/* 1.5 SIX CORE ACADEMIC & EXAM DOMAIN TILES (HORIZONTAL SLIDING TRACK) */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                <Target className="h-3.5 w-3.5 text-brand-500" />
-                Select Domain & Streams
-              </span>
-              <button
-                type="button"
-                onClick={() => navigate('/user/explore')}
-                className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5"
-              >
-                <span>Browse All ({serverExams.length} Exams)</span>
-                <ChevronRight className="h-3 w-3" />
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                  <Target className="h-3.5 w-3.5 text-brand-500" />
+                  Select Domain & Streams
+                </span>
+                <span className="hidden sm:inline-flex text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-full">
+                  Swipe / Slide ➔
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* Left & Right Slide Controls */}
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => scrollStreams('left')}
+                    aria-label="Scroll left"
+                    className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollStreams('right')}
+                    aria-label="Scroll right"
+                    className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/user/explore')}
+                  className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 ml-1 cursor-pointer"
+                >
+                  <span>Browse All ({serverExams.length > 0 ? serverExams.length : '18+'} Exams)</span>
+                  <ChevronRight className="h-3 w-3" />
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {/* Horizontally Slideable Track */}
+            <div 
+              ref={streamsScrollRef}
+              className="flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory scroll-smooth -mx-1 px-1 touch-pan-x"
+            >
               {/* Tile 1: School */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/school'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 group-hover:scale-105 transition-transform">
-                  <School className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 group-hover:scale-110 transition-transform">
+                  <School className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">School</span>
-                <span className="text-[9px] text-purple-600 dark:text-purple-400 font-medium">9th-12th</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">School</span>
+                  <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">9th-12th Boards</span>
+                </div>
               </button>
 
               {/* Tile 2: College & Entrance */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/college'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-105 transition-transform">
-                  <GraduationCap className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
+                  <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">College</span>
-                <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">NEET • JEE</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">College</span>
+                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">NEET • JEE • CUET</span>
+                </div>
               </button>
 
               {/* Tile 3: Central Govt */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/central-govt'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 group-hover:scale-105 transition-transform">
-                  <Building2 className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 group-hover:scale-110 transition-transform">
+                  <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">SSC & Rly</span>
-                <span className="text-[9px] text-blue-600 dark:text-blue-400 font-medium">CGL • NTPC</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">SSC & Railway</span>
+                  <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block mt-0.5">CGL • GD • NTPC</span>
+                </div>
               </button>
 
-              {/* Tile 4: Banking */}
+              {/* Tile 4: Banking & Insurance */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/banking'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 group-hover:scale-105 transition-transform">
-                  <BankIcon className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
+                  <BankIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">Banking</span>
-                <span className="text-[9px] text-amber-600 dark:text-amber-400 font-medium">SBI • IBPS</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Banking</span>
+                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold block mt-0.5">SBI • IBPS • RBI</span>
+                </div>
               </button>
 
               {/* Tile 5: Police & Defence */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/police'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:scale-105 transition-transform">
-                  <ShieldCheck className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
+                  <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">Defence</span>
-                <span className="text-[9px] text-rose-600 dark:text-rose-400 font-medium">Police • NDA</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Defence</span>
+                  <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold block mt-0.5">Police • NDA • CDS</span>
+                </div>
               </button>
 
               {/* Tile 6: State PSC */}
               <button
                 type="button"
                 onClick={() => { triggerHaptic('light'); navigate('/user/explore/state-psc'); }}
-                className="p-2 sm:p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-teal-500 hover:shadow-xs transition-all flex flex-col items-center text-center gap-1 group cursor-pointer"
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-teal-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
               >
-                <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 group-hover:scale-105 transition-transform">
-                  <Award className="h-4 w-4" />
+                <div className="p-2 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 group-hover:scale-110 transition-transform">
+                  <Award className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 leading-tight">State PSC</span>
-                <span className="text-[9px] text-teal-600 dark:text-teal-400 font-medium">BPSC • PCS</span>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">State PSC</span>
+                  <span className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold block mt-0.5">BPSC • UPPSC • PCS</span>
+                </div>
+              </button>
+
+              {/* Tile 7: Teaching & TET */}
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); navigate('/user/explore/teaching'); }}
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-fuchsia-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+              >
+                <div className="p-2 rounded-xl bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-500/20 group-hover:scale-110 transition-transform">
+                  <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Teaching</span>
+                  <span className="text-[10px] text-fuchsia-600 dark:text-fuchsia-400 font-semibold block mt-0.5">CTET • STET • KVS</span>
+                </div>
+              </button>
+
+              {/* Tile 8: Engineering & AE/JE */}
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); navigate('/user/explore/engineering'); }}
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+              >
+                <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 group-hover:scale-110 transition-transform">
+                  <Brain className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Engineering</span>
+                  <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold block mt-0.5">GATE • PSU • AE/JE</span>
+                </div>
+              </button>
+
+              {/* Tile 9: Law & Judiciary */}
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); navigate('/user/explore/law'); }}
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+              >
+                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 group-hover:scale-110 transition-transform">
+                  <Scale className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div>
+                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Law & Justice</span>
+                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block mt-0.5">CLAT • PCS-J</span>
+                </div>
+              </button>
+
+              {/* Tile 10: All Categories Explorer */}
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); navigate('/user/explore'); }}
+                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-gradient-to-br from-brand-50 to-indigo-50 dark:from-brand-950/40 dark:to-indigo-950/40 border border-brand-300 dark:border-brand-800 hover:border-brand-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+              >
+                <div className="p-2 rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/30 group-hover:scale-110 transition-transform">
+                  <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div>
+                  <span className="text-xs font-black text-brand-700 dark:text-brand-300 block leading-tight">All Streams</span>
+                  <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">260+ Mocks ➔</span>
+                </div>
               </button>
             </div>
           </div>
@@ -574,7 +693,7 @@ export const HomeScreen: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-0.5">
               {/* Card 1: Top Recommended Full Mock */}
-              {recommendedMockTest && (
+              {recommendedMockTest ? (
                 <div
                   onClick={() => {
                     triggerHaptic('light');
@@ -603,6 +722,36 @@ export const HomeScreen: React.FC = () => {
 
                   <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-brand-300 group-hover:text-brand-200">
                     <span>Start Mock</span>
+                    <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setCategoryBrowserOpen(true);
+                  }}
+                  className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-brand-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded border border-purple-500/30">
+                        Target Series
+                      </span>
+                      <span className="text-[10px] text-indigo-200 font-mono">
+                        {activeTargetGoal}
+                      </span>
+                    </div>
+                    <h4 className="text-xs font-bold text-white group-hover:text-brand-300 transition-colors line-clamp-1">
+                      {activeTargetGoal} Papers
+                    </h4>
+                    <p className="text-[10px] text-indigo-200/80 line-clamp-1">
+                      Browse board papers, syllabus & chapter tests
+                    </p>
+                  </div>
+
+                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-purple-300 group-hover:text-purple-200">
+                    <span>Explore Stream</span>
                     <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </div>
