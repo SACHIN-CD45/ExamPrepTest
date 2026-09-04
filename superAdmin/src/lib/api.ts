@@ -176,6 +176,25 @@ export const hierarchyApi = {
   }) => api.post('/hierarchy/publish-content', data).then(r => r.data),
 };
 
+export const stagingApi = {
+  createPackages: (data: { packages: any[]; batchId?: string }) =>
+    api.post('/staging/packages', data).then(r => r.data),
+  getAll: (params?: any) =>
+    api.get('/staging/packages', { params }).then(r => r.data),
+  getById: (id: string) =>
+    api.get(`/staging/packages/${id}`).then(r => r.data),
+  update: (id: string, data: any) =>
+    api.patch(`/staging/packages/${id}`, data).then(r => r.data),
+  delete: (id: string) =>
+    api.delete(`/staging/packages/${id}`).then(r => r.data),
+  deleteBatch: (batchId: string) =>
+    api.delete(`/staging/batches/${batchId}`).then(r => r.data),
+  publish: (id: string) =>
+    api.post(`/staging/packages/${id}/publish`).then(r => r.data),
+  publishBatch: (packageIds: string[]) =>
+    api.post('/staging/packages/publish-batch', { packageIds }).then(r => r.data),
+};
+
 export const questionsApi = {
   getPaginated: (params?: any) => 
     api.get('/admin/questions', { params }).then(r => r.data),

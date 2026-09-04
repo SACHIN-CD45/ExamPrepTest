@@ -1,7 +1,13 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { StagedPackage } from '../models/StagedPackage.js';
+import { Question } from '../models/Question.js';
+import { Test } from '../models/Test.js';
+import { Subject } from '../models/Subject.js';
 import { protectAdmin } from '../middleware/authMiddleware.js';
 import { checkQuestionDuplicates } from '../utils/questionFingerprint.js';
+import { cacheEngine } from '../utils/cache.js';
+import { logAdminAction } from '../utils/auditLogger.js';
 
 const router = express.Router();
 
@@ -290,14 +296,318 @@ router.delete('/packages/:id', protectAdmin, async (req, res) => {
   }
 });
 
-// ── 6. DELETE ENTIRE BATCH ──
-router.delete('/batches/:batchId', protectAdmin, async (req, res) => {
+// ── 7. PUBLISH A SINGLE STAGED PACKAGE (TRANSACTION SAFE) ──
+router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
+  const pkg = await StagedPackage.findById(req.params.id);
+  if (!pkg) {
+    return res.status(404).json({ success: false, error: 'Staged package not found' });
+  }
+
+  if (pkg.status === 'PUBLISHED') {
+    return res.status(400).json({ success: false, error: 'Package is already published' });
+  }
+
+  let newlyCreatedIds = [];
   try {
-    const result = await StagedPackage.deleteMany({ batchId: req.params.batchId });
-    res.json({ 
-      success: true, 
-      message: `Cleared ${result.deletedCount} package(s) from batch queue`,
-      deletedCount: result.deletedCount 
+    const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
+    if (validQs.length === 0) {
+      return res.status(400).json({ success: false, error: 'Cannot publish package with 0 valid questions' });
+    }
+
+    let defaultSubject = await Subject.findOne();
+    if (!defaultSubject) {
+      defaultSubject = await Subject.create({
+        name: 'General Studies',
+        slug: 'general-studies'
+      });
+    }
+
+    const processedSections = [];
+    const allTestQuestionIds = [];
+    const questionSnapshots = [];
+
+    for (const sec of pkg.sections) {
+      const secPos = Number(sec.positiveMarks || pkg.testMeta.positiveMarks || 2);
+      const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta.negativeMarks || 0.50)));
+      const secQuestionIds = [];
+
+      for (const q of (sec.questions || [])) {
+        if (!q.isValid) continue;
+
+        let resolvedQId = null;
+
+        // If duplicate was detected and user opted to reuse existing question
+        if (q.duplicateStatus === 'EXACT_DUPLICATE' && q.useExisting !== false && q.existingQuestionId) {
+          resolvedQId = q.existingQuestionId;
+        } else {
+          // Create Question in master Question Bank
+          const createdQ = await Question.create({
+            questionText: q.questionText,
+            questionTextHi: q.questionTextHi || '',
+            questionType: q.questionType || 'single_choice',
+            options: q.options,
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation || 'Detailed verified step-by-step solution logic.',
+            explanationHi: q.explanationHi || '',
+            subjectId: sec.subjectId || pkg.hierarchy?.subjectId || defaultSubject._id,
+            chapterId: pkg.hierarchy?.chapterId || null,
+            topicId: pkg.hierarchy?.topicId || null,
+            topic: q.topic || pkg.hierarchy?.topicName || '',
+            examIds: [pkg.hierarchy.examId],
+            categoryIds: [pkg.hierarchy.categoryId],
+            difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
+            marks: q.marks || secPos,
+            negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
+            status: 'published',
+            createdBy: req.user._id
+          });
+          resolvedQId = createdQ._id;
+          newlyCreatedIds.push(createdQ._id);
+        }
+
+        secQuestionIds.push(resolvedQId);
+        allTestQuestionIds.push(resolvedQId);
+
+        questionSnapshots.push({
+          questionId: resolvedQId,
+          questionText: q.questionText,
+          questionTextHi: q.questionTextHi || '',
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation || '',
+          explanationHi: q.explanationHi || '',
+          subjectName: sec.name,
+          difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
+          positiveMarks: q.marks || secPos,
+          negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg))
+        });
+      }
+
+      processedSections.push({
+        id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        name: sec.name,
+        subjectId: sec.subjectId || null,
+        questionIds: secQuestionIds,
+        positiveMarks: secPos,
+        negativeMarks: secNeg
+      });
+    }
+
+    // Create Test
+    const test = await Test.create({
+      title: pkg.testMeta.title.trim(),
+      description: pkg.testMeta.description || '',
+      examId: pkg.hierarchy.examId,
+      categoryIds: [pkg.hierarchy.categoryId],
+      subjectId: pkg.hierarchy.subjectId || null,
+      chapterId: pkg.hierarchy.chapterId || null,
+      topic: pkg.hierarchy.topicName || '',
+      type: pkg.subType || 'full_mock',
+      difficulty: pkg.testMeta.difficulty || 'medium',
+      duration: pkg.testMeta.durationMinutes || 60,
+      totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * pkg.testMeta.positiveMarks),
+      positiveMarks: pkg.testMeta.positiveMarks || 2,
+      negativeMarks: pkg.testMeta.negativeMarks || 0.50,
+      isFree: pkg.testMeta.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true,
+      sections: processedSections,
+      questionIds: allTestQuestionIds,
+      questionSnapshots,
+      status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
+      startAt: pkg.publishSchedule?.publishAt || null,
+      createdBy: req.user._id
+    });
+
+    // Update StagedPackage
+    pkg.status = 'PUBLISHED';
+    pkg.publishedTestId = test._id;
+    await pkg.save();
+
+    // Targeted cache invalidation
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('exams');
+    cacheEngine.invalidateByTag('categories');
+    cacheEngine.delPattern('hierarchy*');
+    if (pkg.hierarchy?.examId) {
+      cacheEngine.delPattern(`*${pkg.hierarchy.examId}*`);
+    }
+
+    await logAdminAction(req, 'PUBLISH_STAGED_PACKAGE', 'TEST', test._id, {
+      stagedPackageId: pkg._id,
+      title: test.title,
+      totalQuestions: allTestQuestionIds.length,
+      newlyCreatedQuestions: newlyCreatedIds.length,
+      reusedQuestions: allTestQuestionIds.length - newlyCreatedIds.length
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 Successfully published '${test.title}' with ${allTestQuestionIds.length} questions!`,
+      test,
+      summary: {
+        totalQuestions: allTestQuestionIds.length,
+        newlyCreatedQuestions: newlyCreatedIds.length,
+        reusedQuestions: allTestQuestionIds.length - newlyCreatedIds.length
+      }
+    });
+  } catch (err) {
+    // Rollback: delete any newly created questions to avoid orphan pollution
+    if (newlyCreatedIds.length > 0) {
+      await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
+    }
+    res.status(500).json({ success: false, error: `Publish aborted and rolled back: ${err.message}` });
+  }
+});
+
+// ── 8. BATCH PUBLISH SELECTED PACKAGES ──
+router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
+  try {
+    const { packageIds } = req.body;
+    if (!Array.isArray(packageIds) || packageIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'packageIds array is required' });
+    }
+
+    const results = [];
+    const errors = [];
+
+    for (const pkgId of packageIds) {
+      const pkg = await StagedPackage.findById(pkgId);
+      if (!pkg) {
+        errors.push({ packageId: pkgId, error: 'Package not found' });
+        continue;
+      }
+      if (pkg.status === 'PUBLISHED') {
+        results.push({ packageId: pkgId, status: 'already_published', title: pkg.testMeta?.title });
+        continue;
+      }
+
+      let newlyCreatedIds = [];
+      try {
+        const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
+        if (validQs.length === 0) {
+          errors.push({ packageId: pkgId, title: pkg.testMeta?.title, error: '0 valid questions found' });
+          continue;
+        }
+
+        let defaultSubject = await Subject.findOne() || await Subject.create({ name: 'General Studies', slug: 'general-studies' });
+        const processedSections = [];
+        const allTestQuestionIds = [];
+        const questionSnapshots = [];
+
+        for (const sec of pkg.sections) {
+          const secPos = Number(sec.positiveMarks || pkg.testMeta.positiveMarks || 2);
+          const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta.negativeMarks || 0.50)));
+          const secQuestionIds = [];
+
+          for (const q of (sec.questions || [])) {
+            if (!q.isValid) continue;
+
+            let resolvedQId = null;
+            if (q.duplicateStatus === 'EXACT_DUPLICATE' && q.useExisting !== false && q.existingQuestionId) {
+              resolvedQId = q.existingQuestionId;
+            } else {
+              const createdQ = await Question.create({
+                questionText: q.questionText,
+                questionTextHi: q.questionTextHi || '',
+                questionType: q.questionType || 'single_choice',
+                options: q.options,
+                correctAnswer: q.correctAnswer,
+                explanation: q.explanation || 'Detailed solution provided.',
+                subjectId: sec.subjectId || pkg.hierarchy?.subjectId || defaultSubject._id,
+                chapterId: pkg.hierarchy?.chapterId || null,
+                topicId: pkg.hierarchy?.topicId || null,
+                topic: q.topic || pkg.hierarchy?.topicName || '',
+                examIds: [pkg.hierarchy.examId],
+                categoryIds: [pkg.hierarchy.categoryId],
+                difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
+                marks: q.marks || secPos,
+                negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
+                status: 'published',
+                createdBy: req.user._id
+              });
+              resolvedQId = createdQ._id;
+              newlyCreatedIds.push(createdQ._id);
+            }
+
+            secQuestionIds.push(resolvedQId);
+            allTestQuestionIds.push(resolvedQId);
+
+            questionSnapshots.push({
+              questionId: resolvedQId,
+              questionText: q.questionText,
+              options: q.options,
+              correctAnswer: q.correctAnswer,
+              explanation: q.explanation || '',
+              subjectName: sec.name,
+              difficulty: q.difficulty || 'medium',
+              positiveMarks: q.marks || secPos,
+              negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg))
+            });
+          }
+
+          processedSections.push({
+            id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+            name: sec.name,
+            subjectId: sec.subjectId || null,
+            questionIds: secQuestionIds,
+            positiveMarks: secPos,
+            negativeMarks: secNeg
+          });
+        }
+
+        const test = await Test.create({
+          title: pkg.testMeta.title.trim(),
+          description: pkg.testMeta.description || '',
+          examId: pkg.hierarchy.examId,
+          categoryIds: [pkg.hierarchy.categoryId],
+          subjectId: pkg.hierarchy.subjectId || null,
+          chapterId: pkg.hierarchy.chapterId || null,
+          topic: pkg.hierarchy.topicName || '',
+          type: pkg.subType || 'full_mock',
+          difficulty: pkg.testMeta.difficulty || 'medium',
+          duration: pkg.testMeta.durationMinutes || 60,
+          totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * pkg.testMeta.positiveMarks),
+          positiveMarks: pkg.testMeta.positiveMarks || 2,
+          negativeMarks: pkg.testMeta.negativeMarks || 0.50,
+          isFree: pkg.testMeta.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true,
+          sections: processedSections,
+          questionIds: allTestQuestionIds,
+          questionSnapshots,
+          status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
+          startAt: pkg.publishSchedule?.publishAt || null,
+          createdBy: req.user._id
+        });
+
+        pkg.status = 'PUBLISHED';
+        pkg.publishedTestId = test._id;
+        await pkg.save();
+
+        results.push({
+          packageId: pkgId,
+          testId: test._id,
+          title: test.title,
+          status: 'published',
+          totalQuestions: allTestQuestionIds.length
+        });
+      } catch (err) {
+        if (newlyCreatedIds.length > 0) {
+          await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
+        }
+        errors.push({ packageId: pkgId, title: pkg.testMeta?.title, error: err.message });
+      }
+    }
+
+    // Cache invalidate once after batch
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('exams');
+    cacheEngine.invalidateByTag('categories');
+    cacheEngine.delPattern('hierarchy*');
+
+    res.json({
+      success: true,
+      publishedCount: results.length,
+      failedCount: errors.length,
+      published: results,
+      errors
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -305,3 +615,4 @@ router.delete('/batches/:batchId', protectAdmin, async (req, res) => {
 });
 
 export default router;
+

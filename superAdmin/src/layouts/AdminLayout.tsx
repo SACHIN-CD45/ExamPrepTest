@@ -35,7 +35,8 @@ import {
   Star,
   Palette,
   Sun,
-  Moon
+  Moon,
+  UploadCloud
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
@@ -101,6 +102,7 @@ export const AdminLayout: React.FC = () => {
     {
       title: "Exams & Content",
       items: [
+        { label: "Publishing Wizard", path: "/publishing-wizard", icon: UploadCloud, badge: "PIPELINE" },
         { label: "Universal Studio", path: "/universal-studio", icon: Sparkles, badge: "NEW" },
         { label: "Exams Master", path: "/exams", icon: Award },
         { label: "AI Paper Studio", path: "/ai-paper-studio", icon: Sparkles, badge: "AI 2.0" },
