@@ -142,7 +142,10 @@ export const ExamsScreen: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-exams'] });
       alert(data.message || '🎉 Successfully verified and provisioned 15 Official Full Mocks for this exam!');
     },
-    onError: (err: any) => alert(err?.response?.data?.error || 'Failed to provision 15 mocks'),
+    onError: (err: any) => {
+      const msg = err?.response?.data?.error || err?.response?.data?.message || (err?.response?.status === 503 ? 'Server is waking up from sleep. Please wait 10 seconds and try again.' : err.message) || 'Failed to provision 15 mocks';
+      alert(msg);
+    },
   });
 
   const updateMutation = useMutation({

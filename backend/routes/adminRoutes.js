@@ -1391,6 +1391,11 @@ router.post('/exams/:id/provision-15-mocks', async (req, res) => {
       negativeMarks: exam.negativeMarks || 0.50
     }));
 
+    // Safe Category IDs
+    const safeCategoryIds = exam.categoryIds 
+      ? exam.categoryIds.map(c => c?._id || c).filter(Boolean) 
+      : [];
+
     const createdTests = [];
     for (let i = 1; i <= 15; i++) {
       const mockNum = i < 10 ? `0${i}` : `${i}`;
@@ -1403,17 +1408,24 @@ router.post('/exams/:id/provision-15-mocks', async (req, res) => {
           title: testTitle,
           description: `Official 100-Question CBT Simulation Paper according to ${exam.name} latest exam rules. Sectional timer & national ranking enabled.`,
           examId: exam._id,
-          categoryIds: exam.categoryIds ? exam.categoryIds.map(c => c._id) : [],
+          categoryIds: safeCategoryIds,
           type: 'full_mock',
           difficulty: i <= 5 ? 'easy' : (i <= 10 ? 'medium' : 'hard'),
           duration: exam.duration || 60,
           totalMarks: exam.totalMarks || (questionIds.length * (exam.positiveMarks || 2)),
           positiveMarks: exam.positiveMarks || 2,
           negativeMarks: exam.negativeMarks || 0.50,
+          sections: [{
+            id: 'sec_1',
+            name: 'General Section',
+            questionIds: questionIds,
+            positiveMarks: exam.positiveMarks || 2,
+            negativeMarks: exam.negativeMarks || 0.50
+          }],
           questionIds,
           questionSnapshots,
           status: 'live',
-          createdBy: req.user?._id
+          createdBy: req.user?._id || null
         });
         createdTests.push(newTest);
       } else {
@@ -1430,6 +1442,7 @@ router.post('/exams/:id/provision-15-mocks', async (req, res) => {
       tests: createdTests
     });
   } catch (err) {
+    console.error('💥 [provision-15-mocks Error]:', err);
     res.status(400).json({ success: false, error: err.message });
   }
 });
