@@ -899,11 +899,11 @@ export const HomeScreen: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-indigo-100">
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{activeExamContext?.duration || 60} Mins</span>
+                    <span>{activeExamContext?.duration || 60} Mins CBT</span>
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>{activeExamContext?.totalMarks || 200} Total Marks</span>
+                    <span>{activeExamContext?.totalMarks || 200} Marks Total</span>
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
@@ -911,23 +911,23 @@ export const HomeScreen: React.FC = () => {
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <Brain className="w-3.5 h-3.5 text-purple-300" />
-                    <span>{activeExamContext?.stats?.questionsCount || 478}+ Questions Bank</span>
+                    <span>{(activeExamContext?.stats?.questionsCount || (goalMockTests.length > 0 ? goalMockTests.reduce((acc: number, t: any) => acc + (t.totalQuestions || 100), 0) : 100))}+ Questions</span>
                   </span>
                 </div>
 
                 {/* Goal Metric Benchmark Cards */}
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Estimated Window</span>
-                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">{activePreset?.daysLeft || 45} Days Left</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Exam Format</span>
+                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">{activeExamContext?.duration ? `${activeExamContext.duration} Mins CBT` : 'Online CBT'}</span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Target Cut-Off</span>
-                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activePreset?.targetCutoff || 78}/100</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Curriculum</span>
+                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activeExamContext?.subjects?.length || serverSubjects.length} Core Subjects</span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
-                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Mocks</span>
+                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Mock Tests</span>
                   </div>
                 </div>
               </div>

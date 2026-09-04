@@ -59,7 +59,12 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
       filter.targetAudience = { $ne: 'coaching_teachers_only' };
     }
     if (examId) filter.examId = examId;
-    if (type && type !== 'all') filter.type = type;
+    if (type && type !== 'all') {
+      filter.type = type;
+    } else if (req.query.includeDailyQuiz !== 'true') {
+      // Isolate daily quizzes exclusively to their dedicated Current Affairs & Daily Quiz section
+      filter.type = { $nin: ['daily_quiz', 'quiz'] };
+    }
     if (subjectId && subjectId !== 'all') filter.subjectId = subjectId;
     if (topic && topic !== 'all') filter.topic = new RegExp(topic, 'i');
 

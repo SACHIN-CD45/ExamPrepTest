@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FolderTree,
@@ -19,7 +20,10 @@ import {
   ShieldCheck,
   Award,
   Sparkles,
-  CheckCircle2
+  CheckCircle2,
+  Maximize2,
+  Minimize2,
+  ExternalLink
 } from 'lucide-react';
 import { categoriesApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
@@ -28,7 +32,7 @@ interface CategoryItem {
   _id: string;
   name: string;
   slug: string;
-  parentId: string | null;
+  parentId: string | null | { _id: string; name?: string };
   type: 'central' | 'state' | 'schooling' | 'college' | 'banking' | 'police' | 'teaching' | 'custom';
   level: number;
   sortOrder: number;
@@ -41,12 +45,14 @@ interface CategoryItem {
 }
 
 export const CategoriesScreen: React.FC = () => {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategoryItem | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({});
 
   // Form State
   const [name, setName] = useState('');
@@ -70,6 +76,7 @@ export const CategoriesScreen: React.FC = () => {
     mutationFn: (catData: any) => categoriesApi.create(catData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
       setIsModalOpen(false);
       resetForm();
     },
@@ -82,6 +89,7 @@ export const CategoriesScreen: React.FC = () => {
     mutationFn: ({ id, catData }: { id: string; catData: any }) => categoriesApi.update(id, catData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
       setIsModalOpen(false);
       resetForm();
     },
@@ -94,6 +102,7 @@ export const CategoriesScreen: React.FC = () => {
     mutationFn: (id: string) => categoriesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
       setDeleteError(null);
     },
     onError: (err: any) => {
@@ -118,7 +127,7 @@ export const CategoriesScreen: React.FC = () => {
     resetForm();
     if (parentCatId) {
       setParentId(parentCatId);
-      const parent = categories.find(c => c._id === parentCatId);
+      const parent = categories.find(c => String(c._id) === String(parentCatId));
       if (parent) {
         setType(parent.type);
         if (parent.board) setBoard(parent.board);
@@ -128,11 +137,19 @@ export const CategoriesScreen: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const getCatParentId = (cat: CategoryItem): string | null => {
+    if (!cat.parentId) return null;
+    if (typeof cat.parentId === 'object' && (cat.parentId as any)._id) {
+      return String((cat.parentId as any)._id);
+    }
+    return String(cat.parentId);
+  };
+
   const handleOpenEdit = (cat: CategoryItem) => {
     setEditingCategory(cat);
     setName(cat.name);
     setSlug(cat.slug);
-    setParentId(cat.parentId || '');
+    setParentId(getCatParentId(cat) || '');
     setType(cat.type);
     setSortOrder(cat.sortOrder || 1);
     setDescription(cat.description || '');
@@ -146,17 +163,17 @@ export const CategoriesScreen: React.FC = () => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const parentCat = categories.find(c => c._id === parentId);
+    const parentCat = categories.find(c => String(c._id) === String(parentId));
     const calculatedLevel = parentCat ? (parentCat.level || 1) + 1 : 1;
 
     const payload = {
-      name,
-      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      parentId: parentId || null,
+      name: name.trim(),
+      slug: slug.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      parentId: (parentId && parentId !== 'null') ? parentId : null,
       type,
       level: calculatedLevel,
       sortOrder: Number(sortOrder) || 1,
-      description,
+      description: description.trim(),
       board: board || undefined,
       classStandard: classStandard || undefined,
       stream: stream || undefined
@@ -169,66 +186,127 @@ export const CategoriesScreen: React.FC = () => {
     }
   };
 
-  const filteredCategories = categories.filter(c => {
-    const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          c.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          (c.board && c.board.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesType = selectedType === 'all' || c.type === selectedType;
-    return matchesSearch && matchesType;
-  });
+  // Safe category filtering
+  const filteredCategories = useMemo(() => {
+    return categories.filter(c => {
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch = !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        (c.board && c.board.toLowerCase().includes(q)) ||
+        (c.classStandard && c.classStandard.toLowerCase().includes(q));
+      const matchesType = selectedType === 'all' || c.type === selectedType;
+      return matchesSearch && matchesType;
+    });
+  }, [categories, searchQuery, selectedType]);
 
-  // Hierarchy Tree Builder
-  const rootCategories = filteredCategories.filter(c => !c.parentId);
-  const getChildren = (pId: string) => filteredCategories.filter(c => c.parentId === pId);
+  const filteredCategoryIds = useMemo(() => {
+    return new Set(filteredCategories.map(c => String(c._id)));
+  }, [filteredCategories]);
+
+  // Robust root categories: show if no parent OR if parent is not in the filtered set
+  const rootCategories = useMemo(() => {
+    return filteredCategories.filter(c => {
+      const pId = getCatParentId(c);
+      return !pId || !filteredCategoryIds.has(pId);
+    });
+  }, [filteredCategories, filteredCategoryIds]);
+
+  const getChildren = (pId: string) => {
+    return filteredCategories.filter(c => getCatParentId(c) === String(pId));
+  };
+
+  const toggleExpand = (catId: string) => {
+    setExpandedNodes(prev => ({
+      ...prev,
+      [catId]: prev[catId] === undefined ? false : !prev[catId]
+    }));
+  };
+
+  const expandAll = () => {
+    const all: Record<string, boolean> = {};
+    categories.forEach(c => { all[c._id] = true; });
+    setExpandedNodes(all);
+  };
+
+  const collapseAll = () => {
+    const none: Record<string, boolean> = {};
+    categories.forEach(c => { none[c._id] = false; });
+    setExpandedNodes(none);
+  };
 
   const getDomainIcon = (t: string) => {
     switch(t) {
-      case 'schooling': return <School className="w-3.5 h-3.5 text-purple-400" />;
-      case 'college': return <GraduationCap className="w-3.5 h-3.5 text-emerald-400" />;
-      case 'central': return <Building2 className="w-3.5 h-3.5 text-blue-400" />;
-      case 'banking': return <Landmark className="w-3.5 h-3.5 text-amber-400" />;
-      case 'police': return <ShieldCheck className="w-3.5 h-3.5 text-rose-400" />;
-      case 'teaching': return <Award className="w-3.5 h-3.5 text-teal-400" />;
-      default: return <Folder className="w-3.5 h-3.5 text-indigo-400" />;
+      case 'schooling': return <School className="w-4 h-4 text-purple-600 dark:text-purple-400" />;
+      case 'college': return <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
+      case 'central': return <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />;
+      case 'banking': return <Landmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
+      case 'police': return <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
+      case 'teaching': return <Award className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
+      default: return <Folder className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
     }
   };
 
   const renderCategoryNode = (cat: CategoryItem, depth: number = 0) => {
     const children = getChildren(cat._id);
+    const hasChildren = children.length > 0;
+    const isExpanded = expandedNodes[cat._id] !== false; // default expanded
 
     return (
       <div key={cat._id} className="space-y-2">
         <div 
-          className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+          className={`flex items-center justify-between p-3 sm:p-3.5 rounded-2xl border transition-all ${
             depth === 0
-              ? 'bg-slate-900/90 border-slate-800 hover:border-slate-700 shadow-xs'
+              ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xs hover:border-indigo-400 dark:hover:border-slate-700'
               : depth === 1
-                ? 'bg-slate-950/80 border-slate-850 ml-6 hover:border-slate-700'
-                : 'bg-slate-950/50 border-slate-900 ml-12'
+                ? 'bg-slate-50/80 dark:bg-slate-950/80 border-slate-200/90 dark:border-slate-850 ml-3 sm:ml-6 hover:border-indigo-300 dark:hover:border-slate-750'
+                : 'bg-slate-50/50 dark:bg-slate-950/50 border-slate-200/70 dark:border-slate-900 ml-6 sm:ml-12'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            {depth > 0 && <MoveRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />}
+          <div className="flex items-center gap-2.5 min-w-0">
+            {depth > 0 && <MoveRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-600 shrink-0" />}
             
-            <div className="p-2 rounded-xl bg-slate-800/80 border border-slate-700/60 shrink-0">
+            {hasChildren ? (
+              <button
+                type="button"
+                onClick={() => toggleExpand(cat._id)}
+                className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer"
+                title={isExpanded ? "Collapse subcategories" : "Expand subcategories"}
+              >
+                {isExpanded ? (
+                  <ChevronDown className="w-4 h-4 text-indigo-500" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                )}
+              </button>
+            ) : (
+              <span className="w-6 shrink-0" />
+            )}
+
+            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700/60 shrink-0">
               {getDomainIcon(cat.type)}
             </div>
 
             <div className="min-w-0 space-y-0.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs sm:text-sm font-bold text-white tracking-tight truncate">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white tracking-tight truncate">
                   {cat.name}
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
                   /{cat.slug}
                 </span>
+                {hasChildren && (
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    {children.length} sub-branches
+                  </span>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                <span className="uppercase font-extrabold text-indigo-400">{cat.type}</span>
-                {cat.board && <span className="text-purple-400">• Board: {cat.board}</span>}
-                {cat.classStandard && <span className="text-emerald-400">• {cat.classStandard}</span>}
-                {cat.stream && <span className="text-amber-400">• Stream: {cat.stream}</span>}
+              <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="uppercase font-extrabold text-indigo-600 dark:text-indigo-400">{cat.type}</span>
+                {cat.board && <span className="text-purple-600 dark:text-purple-400">• Board: {cat.board}</span>}
+                {cat.classStandard && <span className="text-emerald-600 dark:text-emerald-400">• {cat.classStandard}</span>}
+                {cat.stream && <span className="text-amber-600 dark:text-amber-400">• Stream: {cat.stream}</span>}
                 <span>• Order: {cat.sortOrder}</span>
               </div>
             </div>
@@ -236,8 +314,19 @@ export const CategoriesScreen: React.FC = () => {
 
           <div className="flex items-center gap-1.5 shrink-0 ml-3">
             <button
+              type="button"
+              onClick={() => navigate(`/universal-studio?categoryId=${cat._id}`)}
+              className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              title="Open in Universal Studio to publish questions/tests"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden md:inline">Studio</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleOpenCreate(cat._id)}
-              className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs font-bold flex items-center gap-1"
+              className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               title="Add Child Subcategory"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -245,20 +334,22 @@ export const CategoriesScreen: React.FC = () => {
             </button>
 
             <button
+              type="button"
               onClick={() => handleOpenEdit(cat)}
-              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
               title="Edit Category"
             >
               <Edit2 className="w-3.5 h-3.5" />
             </button>
 
             <button
+              type="button"
               onClick={() => {
                 if (confirm(`Are you sure you want to delete "${cat.name}"?`)) {
                   deleteMutation.mutate(cat._id);
                 }
               }}
-              className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors"
+              className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
               title="Delete Category"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -267,7 +358,7 @@ export const CategoriesScreen: React.FC = () => {
         </div>
 
         {/* Render nested children */}
-        {children.length > 0 && (
+        {hasChildren && isExpanded && (
           <div className="space-y-2">
             {children.map(child => renderCategoryNode(child, depth + 1))}
           </div>
@@ -290,14 +381,14 @@ export const CategoriesScreen: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800/80">
         <div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <FolderTree className="w-5 h-5 text-indigo-400" />
+          <h1 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+            <FolderTree className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             Ecosystem Categories & School Boards Manager
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Senior EdTech Category Pipeline (PW / Testbook Style): Add, nest & organize categories, classes (9th-12th), boards (CBSE/State), and streams.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Senior EdTech Category Pipeline: Add, nest & organize categories, classes (9th-12th), boards (CBSE/State), and streams.
           </p>
         </div>
 
@@ -310,7 +401,7 @@ export const CategoriesScreen: React.FC = () => {
               }
             }}
             isLoading={seedSchoolMutation.isPending}
-            leftIcon={<Sparkles className="w-4 h-4 text-amber-400" />}
+            leftIcon={<Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400" />}
           >
             ⚡ 1-Click Setup School (9th-12th & Boards)
           </Button>
@@ -322,82 +413,119 @@ export const CategoriesScreen: React.FC = () => {
       </div>
 
       {/* Visual Hierarchy Architecture Banner */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-950/60 via-purple-950/40 to-slate-900 border border-indigo-500/20 text-xs space-y-2">
-        <div className="flex items-center gap-2 font-black text-indigo-300 uppercase tracking-wider">
-          <GraduationCap className="w-4 h-4 text-amber-400" />
-          <span>Category & Class Hierarchy (Jaise Testbook / PW me hota hai):</span>
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-purple-50/50 to-slate-100 dark:from-indigo-950/60 dark:via-purple-950/40 dark:to-slate-900 border border-indigo-200 dark:border-indigo-500/20 text-xs space-y-2">
+        <div className="flex items-center gap-2 font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+          <GraduationCap className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+          <span>Category & Class Hierarchy (Testbook / PW Architecture):</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-300">
-          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <strong className="text-white block mb-0.5">1. Level 1: Root Domain</strong>
-            <span className="text-slate-400">e.g. <strong>School Education</strong>, <strong>State Police</strong>, <strong>Central Govt</strong>.</span>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px] text-slate-700 dark:text-slate-300">
+          <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+            <strong className="text-slate-900 dark:text-white block mb-0.5">1. Level 1: Root Domain</strong>
+            <span className="text-slate-500 dark:text-slate-400">e.g. <strong>School Education</strong>, <strong>State Police</strong>, <strong>Central Govt</strong>.</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <strong className="text-white block mb-0.5">2. Level 2: Class / Branch</strong>
-            <span className="text-slate-400">Under School: <strong>Class 9th</strong>, <strong>Class 10th (Matric)</strong>, <strong>Class 11th</strong>, <strong>Class 12th</strong>.</span>
+          <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+            <strong className="text-slate-900 dark:text-white block mb-0.5">2. Level 2: Class / Branch</strong>
+            <span className="text-slate-500 dark:text-slate-400">Under School: <strong>Class 9th</strong>, <strong>Class 10th (Matric)</strong>, <strong>Class 11th</strong>, <strong>Class 12th</strong>.</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-            <strong className="text-white block mb-0.5">3. Level 3: Board / Stream</strong>
-            <span className="text-slate-400">Under Class 10: <strong>Bihar Board (BSEB)</strong>, <strong>CBSE</strong>. Under Class 12: <strong>Science PCM</strong>, <strong>Commerce</strong>.</span>
+          <div className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+            <strong className="text-slate-900 dark:text-white block mb-0.5">3. Level 3: Board / Stream</strong>
+            <span className="text-slate-500 dark:text-slate-400">Under Class 10: <strong>Bihar Board (BSEB)</strong>, <strong>CBSE</strong>. Under Class 12: <strong>Science PCM</strong>, <strong>Commerce</strong>.</span>
           </div>
         </div>
       </div>
 
       {deleteError && (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl flex items-start gap-3 text-xs text-rose-300">
-          <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
+        <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-2xl flex items-start gap-3 text-xs text-rose-700 dark:text-rose-300">
+          <AlertTriangle className="w-5 h-5 text-rose-500 dark:text-rose-400 shrink-0" />
           <div className="space-y-1">
-            <div className="font-bold text-rose-200">Dependency Check Error</div>
+            <div className="font-bold text-rose-800 dark:text-rose-200">Dependency Check Error</div>
             <div>{deleteError}</div>
           </div>
         </div>
       )}
 
       {/* Filter & Search Bar */}
-      <Card className="p-4 flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Search categories, boards, classes..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+      <Card className="p-4 flex flex-col md:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+          <div className="relative w-full sm:w-80">
+            <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search categories, boards, classes..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+            {[
+              { id: 'all', label: 'All Domains' },
+              { id: 'schooling', label: '🏫 School (9-12)' },
+              { id: 'college', label: '🎓 College & Ent' },
+              { id: 'central', label: '🏛️ Central Govt' },
+              { id: 'banking', label: '🏦 Banking' },
+              { id: 'police', label: '🛡️ Police & Def' },
+              { id: 'teaching', label: '📜 State PSC & TET' }
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSelectedType(t.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  selectedType === t.id
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
-          {[
-            { id: 'all', label: 'All Domains' },
-            { id: 'schooling', label: '🏫 School (9-12)' },
-            { id: 'college', label: '🎓 College & Ent' },
-            { id: 'central', label: '🏛️ Central Govt' },
-            { id: 'banking', label: '🏦 Banking' },
-            { id: 'police', label: '🛡️ Police & Def' },
-            { id: 'teaching', label: '📜 State PSC & TET' }
-          ].map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setSelectedType(t.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                selectedType === t.id
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+        {/* Tree expand / collapse actions & stats */}
+        <div className="flex items-center gap-2 shrink-0 self-end md:self-auto">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            {filteredCategories.length} Categories ({rootCategories.length} Root)
+          </span>
+          <button
+            type="button"
+            onClick={expandAll}
+            className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
+            title="Expand all branches"
+          >
+            <Maximize2 className="w-3 h-3" />
+            <span>Expand</span>
+          </button>
+          <button
+            type="button"
+            onClick={collapseAll}
+            className="px-2.5 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors flex items-center gap-1 cursor-pointer"
+            title="Collapse all branches"
+          >
+            <Minimize2 className="w-3 h-3" />
+            <span>Collapse</span>
+          </button>
         </div>
       </Card>
 
       {/* Tree Content */}
       <div className="space-y-3">
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-slate-500">Loading ecosystem categories...</div>
+          <div className="p-12 text-center text-xs text-slate-500">Loading ecosystem categories from MongoDB...</div>
         ) : rootCategories.length === 0 ? (
           <EmptyState
-            icon={<Folder className="w-10 h-10 text-slate-600" />}
+            icon={<Folder className="w-10 h-10 text-slate-400 dark:text-slate-600" />}
             title="No Categories Found"
             description="Create your first academic or exam domain category using the button above."
           />

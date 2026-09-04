@@ -324,13 +324,14 @@ export const UserLayout: React.FC = () => {
   ];
 
   // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS ──
+  // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS ──
   const goalNavGroups = [
     {
       group: `${(targetGoal.examName || 'TARGET GOAL').slice(0, 20).toUpperCase()} WORKSPACE`,
       items: [
         { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4" /> },
-        { label: 'Subject & Topic Practice', path: '/user/tests', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Practice', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-        { label: 'Mock Test Series', path: '/user/tests', icon: <FileText className="h-4 w-4 text-blue-500" />, badge: 'CBT', badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
+        { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Practice', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+        { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-blue-500" />, badge: 'CBT', badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
         { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-indigo-500" />, badge: 'Blueprint', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
         { label: 'Formulas & Short Notes', path: '/user/notes', icon: <BookOpen className="h-4 w-4 text-purple-500" />, badge: 'PDF', badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
         { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' },
@@ -352,7 +353,7 @@ export const UserLayout: React.FC = () => {
       group: 'MAIN ARENA',
       items: [
         { label: 'Dashboard', path: '/user/home', icon: <Home className="h-4 w-4" /> },
-        { label: 'Explore Exams', path: '/user/explore', icon: <Compass className="h-4 w-4 text-brand-500" />, badge: 'All Govt', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
+        { label: 'All Recruitment Exams', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-500" />, badge: 'All Govt', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
         { label: 'Examlyn Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: '₹49', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
         { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' },
       ]
@@ -360,9 +361,9 @@ export const UserLayout: React.FC = () => {
     {
       group: 'PRACTICE & TESTS',
       items: [
-        { label: 'Mock Test Series', path: '/user/tests', icon: <FileText className="h-4 w-4 text-blue-500" /> },
+        { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-blue-500" /> },
+        { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Drills', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
         { label: 'Coaching OMR Arena', path: '/user/omr-portal', icon: <Camera className="h-4 w-4 text-indigo-500" />, badge: 'AI & Print', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-        { label: 'Exams & Syllabus', path: '/user/exams', icon: <Layers className="h-4 w-4 text-indigo-500" /> },
         { label: 'Daily Affairs & Quiz', path: '/user/current-affairs', icon: <Globe2 className="h-4 w-4 text-cyan-500" />, badge: 'Daily', badgeColor: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20' },
         { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
         { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
@@ -371,6 +372,7 @@ export const UserLayout: React.FC = () => {
     {
       group: 'PERFORMANCE & STUDY',
       items: [
+        { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-indigo-500" /> },
         { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" /> },
         { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
         { label: 'Smart Flashcards', path: '/user/flashcards', icon: <Brain className="h-4 w-4 text-fuchsia-500" />, badge: 'Active Recall', badgeColor: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20' },
@@ -504,7 +506,22 @@ export const UserLayout: React.FC = () => {
               )}
               <div className="space-y-0.5">
                 {group.items.map((item) => {
-                  const isActive = location.pathname === item.path || (item.path !== '/user/home' && location.pathname.startsWith(item.path));
+                  const itemPath = item.path.split('?')[0];
+                  const itemQuery = item.path.includes('?') ? item.path.split('?')[1] : '';
+                  let isActive = false;
+                  if (itemQuery) {
+                    const itemParams = new URLSearchParams(itemQuery);
+                    const currentParams = new URLSearchParams(location.search);
+                    let match = location.pathname === itemPath;
+                    itemParams.forEach((val, key) => {
+                      if (currentParams.get(key) !== val) match = false;
+                    });
+                    isActive = match;
+                  } else {
+                    const hasTypeParam = new URLSearchParams(location.search).has('type');
+                    isActive = (location.pathname === item.path && !hasTypeParam) || 
+                               (item.path !== '/user/home' && location.pathname.startsWith(item.path) && !hasTypeParam && !location.search);
+                  }
                   return (
                     <NavLink
                       key={item.path + item.label}

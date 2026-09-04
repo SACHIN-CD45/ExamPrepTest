@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Award,
@@ -397,6 +398,14 @@ export const ExamsScreen: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-800/80">
+                <Link
+                  to={`/universal-studio?examId=${eItem._id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10 font-bold text-xs transition-colors"
+                  title="Open in Universal Studio"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  Studio
+                </Link>
                 <Button
                   variant="outline"
                   size="sm"
@@ -488,11 +497,11 @@ export const ExamsScreen: React.FC = () => {
           {/* Preparation Group & Hierarchy */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
-              label="Preparation Group (Target Hierarchy) *"
+              label="Preparation Group (Target Hierarchy - Optional)"
               value={selectedGroupId}
               onChange={(e) => setSelectedGroupId(e.target.value)}
             >
-              <option value="">Select Target Group (e.g. Banking, SSC, CBSE Class 10)</option>
+              <option value="">Direct Category / No Specific Group</option>
               {groups.map((grp: any) => (
                 <option key={grp._id} value={grp._id}>
                   {grp.name} ({grp.categoryId?.name || 'Group'})

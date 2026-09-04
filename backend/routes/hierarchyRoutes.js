@@ -23,23 +23,33 @@ router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, re
     const [categories, groups, exams] = await Promise.all([
       Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
       PreparationGroup.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
-      Exam.find({ status: 'published' })
-        .select('name slug conductingBody logo categoryIds groupId enabledModules duration totalMarks')
+      Exam.find({ status: { $ne: 'archived' } })
+        .select('name slug conductingBody logo categoryIds groupId enabledModules duration totalMarks subjectIds status')
         .sort({ name: 1 })
         .lean()
     ]);
 
-    // Group exams by groupId (and fallback to categoryId)
+    // Group exams by groupId and also by categoryId
     const examMap = new Map(); // groupId -> exams[]
-    const orphanExams = [];
+    const catExamMap = new Map(); // categoryId -> exams[]
 
     exams.forEach(exam => {
       const gId = exam.groupId ? String(exam.groupId) : null;
       if (gId) {
         if (!examMap.has(gId)) examMap.set(gId, []);
         examMap.get(gId).push(exam);
-      } else {
-        orphanExams.push(exam);
+      }
+
+      // Also map under each category it belongs to
+      if (Array.isArray(exam.categoryIds) && exam.categoryIds.length > 0) {
+        exam.categoryIds.forEach(cId => {
+          const cIdStr = String(cId);
+          if (!catExamMap.has(cIdStr)) catExamMap.set(cIdStr, []);
+          // Deduplicate if already present in this category's list
+          if (!catExamMap.get(cIdStr).some(e => String(e._id) === String(exam._id))) {
+            catExamMap.get(cIdStr).push(exam);
+          }
+        });
       }
     });
 
@@ -55,12 +65,16 @@ router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, re
       });
     });
 
-    // Nest under categories
-    const tree = categories.map(cat => ({
-      ...cat,
-      id: String(cat._id),
-      groups: groupMap.get(String(cat._id)) || []
-    }));
+    // Nest under categories with both groups and direct exams
+    const tree = categories.map(cat => {
+      const cIdStr = String(cat._id);
+      return {
+        ...cat,
+        id: cIdStr,
+        groups: groupMap.get(cIdStr) || [],
+        exams: catExamMap.get(cIdStr) || []
+      };
+    });
 
     res.json({ success: true, count: tree.length, tree });
   } catch (err) {

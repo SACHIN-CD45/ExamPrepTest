@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Sparkles,
@@ -85,12 +86,16 @@ const SAMPLE_MOCK_TEST_JSON = JSON.stringify({
 
 export const UniversalContentStudioScreen: React.FC = () => {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const studentPortalUrl = getStudentPortalUrl();
 
+  const urlCatId = searchParams.get('categoryId');
+  const urlExamId = searchParams.get('examId');
+
   // ── Cascading 5-Tier Hierarchy State ──
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(urlCatId || '');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
-  const [selectedExamId, setSelectedExamId] = useState<string>('');
+  const [selectedExamId, setSelectedExamId] = useState<string>(urlExamId || '');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
 
@@ -164,6 +169,11 @@ export const UniversalContentStudioScreen: React.FC = () => {
     queryFn: () => hierarchyApi.getTree(),
   });
 
+  const { data: allExamsData } = useQuery({
+    queryKey: ['admin-exams-all'],
+    queryFn: () => examsApi.getAll(),
+  });
+
   const { data: allSubjectsData } = useQuery({
     queryKey: ['admin-subjects-all'],
     queryFn: () => subjectsApi.getAll(),
@@ -190,9 +200,26 @@ export const UniversalContentStudioScreen: React.FC = () => {
     return availableGroups.find((g: any) => g._id === selectedGroupId || g.id === selectedGroupId);
   }, [availableGroups, selectedGroupId]);
 
+  // Robust available exams: Group exams -> Category direct exams -> MongoDB Master Exams
   const availableExams = useMemo(() => {
-    return activeGroup?.exams || [];
-  }, [activeGroup]);
+    if (activeGroup?.exams && activeGroup.exams.length > 0) {
+      return activeGroup.exams;
+    }
+    if (activeCategory?.exams && activeCategory.exams.length > 0) {
+      return activeCategory.exams;
+    }
+    if (allExamsData?.exams && Array.isArray(allExamsData.exams) && allExamsData.exams.length > 0) {
+      if (selectedCategoryId) {
+        const catExams = allExamsData.exams.filter((e: any) => {
+          const cIds = (e.categoryIds || []).map((c: any) => typeof c === 'object' ? String(c._id) : String(c));
+          return cIds.includes(String(selectedCategoryId));
+        });
+        if (catExams.length > 0) return catExams;
+      }
+      return allExamsData.exams;
+    }
+    return [];
+  }, [activeGroup, activeCategory, allExamsData, selectedCategoryId]);
 
   const activeExam = useMemo(() => {
     return availableExams.find((e: any) => e._id === selectedExamId || e.id === selectedExamId);
@@ -217,12 +244,34 @@ export const UniversalContentStudioScreen: React.FC = () => {
     return availableChapters.find((c: any) => c._id === selectedChapterId || c.id === selectedChapterId);
   }, [availableChapters, selectedChapterId]);
 
-  // Set default category when tree loads
+  // Set default category when tree loads if none selected
   useEffect(() => {
-    if (categories.length > 0 && !selectedCategoryId) {
+    if (urlCatId) {
+      setSelectedCategoryId(urlCatId);
+    } else if (categories.length > 0 && !selectedCategoryId) {
       setSelectedCategoryId(categories[0]._id || categories[0].id);
     }
-  }, [categories, selectedCategoryId]);
+  }, [categories, selectedCategoryId, urlCatId]);
+
+  // Set exam from URL if provided, and auto-sync category/group
+  useEffect(() => {
+    if (urlExamId) {
+      setSelectedExamId(urlExamId);
+      if (allExamsData?.exams) {
+        const found = allExamsData.exams.find((e: any) => String(e._id || e.id) === String(urlExamId));
+        if (found) {
+          if (found.categoryIds && found.categoryIds.length > 0) {
+            const c0 = found.categoryIds[0];
+            const c0Id = typeof c0 === 'object' ? c0._id : c0;
+            if (c0Id && !selectedCategoryId) setSelectedCategoryId(String(c0Id));
+          }
+          if (found.groupId && !selectedGroupId) {
+            setSelectedGroupId(String(found.groupId));
+          }
+        }
+      }
+    }
+  }, [urlExamId, allExamsData, selectedCategoryId, selectedGroupId]);
 
   // Auto-cascade reset when category changes
   const handleCategoryChange = (catId: string) => {
@@ -240,6 +289,10 @@ export const UniversalContentStudioScreen: React.FC = () => {
   // Auto-cascade reset when exam changes
   const handleExamChange = (exId: string) => {
     setSelectedExamId(exId);
+    const chosen = availableExams.find((e: any) => String(e._id || e.id) === String(exId));
+    if (chosen?.groupId && (!selectedGroupId || selectedGroupId !== chosen.groupId)) {
+      setSelectedGroupId(String(chosen.groupId));
+    }
   };
 
   // Change JSON template when contentType changes
@@ -548,7 +601,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 2: Preparation Group */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <FolderTree className="w-3 h-3 text-indigo-500" /> 2. Preparation Group
+              <FolderTree className="w-3 h-3 text-indigo-500" /> 2. Preparation Group (Optional)
             </label>
             <select
               value={selectedGroupId}
@@ -556,7 +609,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
               disabled={!selectedCategoryId || availableGroups.length === 0}
               className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
             >
-              <option value="">{availableGroups.length === 0 ? 'No groups configured' : '-- Select Prep Group --'}</option>
+              <option value="">{availableGroups.length === 0 ? 'Direct Category (No Groups)' : '-- All Groups / Direct Exam --'}</option>
               {availableGroups.map((g: any) => (
                 <option key={g._id || g.id} value={g._id || g.id}>
                   {g.name}
@@ -573,10 +626,10 @@ export const UniversalContentStudioScreen: React.FC = () => {
             <select
               value={selectedExamId}
               onChange={(e) => handleExamChange(e.target.value)}
-              disabled={!selectedGroupId || availableExams.length === 0}
+              disabled={availableExams.length === 0}
               className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
             >
-              <option value="">{availableExams.length === 0 ? 'No exams in group' : '-- Select Exam / Course --'}</option>
+              <option value="">{availableExams.length === 0 ? 'No exams available' : '-- Select Exam / Course --'}</option>
               {availableExams.map((ex: any) => (
                 <option key={ex._id || ex.id} value={ex._id || ex.id}>
                   {ex.name}

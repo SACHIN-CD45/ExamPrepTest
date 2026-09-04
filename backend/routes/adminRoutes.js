@@ -254,11 +254,12 @@ router.post('/categories', async (req, res) => {
   try {
     const { name, slug, parentId, type, level, sortOrder, icon, description, board, classStandard, stream } = req.body;
     const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const sanitizedParentId = (parentId && parentId !== 'null') ? parentId : null;
 
     const category = await Category.create({
       name,
       slug: generatedSlug,
-      parentId: parentId || null,
+      parentId: sanitizedParentId,
       type: type || 'central',
       level: level || 1,
       sortOrder: sortOrder || 1,
@@ -274,6 +275,7 @@ router.post('/categories', async (req, res) => {
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.delPattern('*hierarchy*');
 
     await logAdminAction(req, 'CREATE_CATEGORY', 'CATEGORY', category._id, { name, slug: generatedSlug });
     res.status(201).json({ success: true, category });
@@ -422,12 +424,18 @@ router.post('/categories/seed-school-ecosystem', async (req, res) => {
 
 router.patch('/categories/:id', async (req, res) => {
   try {
-    const category = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updates = { ...req.body };
+    if (updates.parentId === '' || updates.parentId === 'null') {
+      updates.parentId = null;
+    }
+
+    const category = await Category.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (!category) return res.status(404).json({ success: false, error: 'Category not found' });
 
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.delPattern('*hierarchy*');
 
     await logAdminAction(req, 'UPDATE_CATEGORY', 'CATEGORY', category._id, req.body);
     res.json({ success: true, category });
@@ -459,6 +467,7 @@ router.delete('/categories/:id', async (req, res) => {
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.delPattern('*hierarchy*');
 
     await logAdminAction(req, 'DELETE_CATEGORY', 'CATEGORY', categoryId);
     res.json({ success: true, message: 'Category removed successfully' });
@@ -662,7 +671,7 @@ router.get('/exams', async (req, res) => {
 
 router.post('/exams', async (req, res) => {
   try {
-    const { name, conductingBody, categoryIds, stateId, qualificationIds, subjectIds, duration, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility } = req.body;
+    const { name, conductingBody, categoryIds, groupId, stateId, qualificationIds, subjectIds, duration, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility, enabledModules, levelDistributions } = req.body;
     const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     // Duplicate prevention check
@@ -685,7 +694,8 @@ router.post('/exams', async (req, res) => {
       slug,
       conductingBody,
       categoryIds: categoryIds || [],
-      stateId: stateId || null,
+      groupId: (groupId && groupId !== 'null') ? groupId : null,
+      stateId: (stateId && stateId !== 'null') ? stateId : null,
       qualificationIds: qualificationIds || [],
       subjectIds: subjectIds || [],
       description: description || '',
@@ -695,8 +705,14 @@ router.post('/exams', async (req, res) => {
       positiveMarks: positiveMarks || 2,
       negativeMarks: negativeMarks || 0.50,
       sections: sections || [],
+      enabledModules: enabledModules || undefined,
+      levelDistributions: levelDistributions || undefined,
       status: 'published'
     });
+
+    cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exam*');
+    cacheEngine.delPattern('*test*');
 
     await logAdminAction(req, 'CREATE_EXAM', 'EXAM', exam._id, { name, conductingBody });
     res.status(201).json({ success: true, exam });
@@ -707,7 +723,17 @@ router.post('/exams', async (req, res) => {
 
 router.patch('/exams/:id', async (req, res) => {
   try {
-    const exam = await Exam.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updates = { ...req.body };
+    if (updates.groupId === '' || updates.groupId === 'null') updates.groupId = null;
+    if (updates.stateId === '' || updates.stateId === 'null') updates.stateId = null;
+
+    const exam = await Exam.findByIdAndUpdate(req.params.id, updates, { new: true });
+    if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
+
+    cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exam*');
+    cacheEngine.delPattern('*test*');
+
     await logAdminAction(req, 'UPDATE_EXAM', 'EXAM', exam._id, req.body);
     res.json({ success: true, exam });
   } catch (err) {
@@ -725,6 +751,9 @@ router.delete('/exams/:id', async (req, res) => {
       });
     }
     await Exam.findByIdAndDelete(req.params.id);
+    cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exam*');
+    cacheEngine.delPattern('*test*');
     await logAdminAction(req, 'DELETE_EXAM', 'EXAM', req.params.id);
     res.json({ success: true, message: 'Exam deleted successfully' });
   } catch (err) {
@@ -2279,6 +2308,8 @@ router.post('/banners', async (req, res) => {
     });
 
     await logAdminAction(req, 'CREATE_BANNER', 'BANNER', banner._id, { title });
+    cacheEngine.del('banners');
+    cacheEngine.delPattern('banner*');
     res.status(201).json({ success: true, banner });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -2290,6 +2321,8 @@ router.patch('/banners/:id', async (req, res) => {
     const updated = await Banner.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!updated) return res.status(404).json({ success: false, error: 'Banner not found' });
 
+    cacheEngine.del('banners');
+    cacheEngine.delPattern('banner*');
     await logAdminAction(req, 'UPDATE_BANNER', 'BANNER', updated._id, req.body);
     res.json({ success: true, banner: updated });
   } catch (err) {
@@ -2302,6 +2335,8 @@ router.delete('/banners/:id', async (req, res) => {
     const banner = await Banner.findByIdAndDelete(req.params.id);
     if (!banner) return res.status(404).json({ success: false, error: 'Banner not found' });
 
+    cacheEngine.del('banners');
+    cacheEngine.delPattern('banner*');
     await logAdminAction(req, 'DELETE_BANNER', 'BANNER', banner._id, { title: banner.title });
     res.json({ success: true, message: 'Banner deleted successfully' });
   } catch (err) {

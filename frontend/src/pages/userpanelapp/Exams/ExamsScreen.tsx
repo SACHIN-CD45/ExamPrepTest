@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
   Layers, 
@@ -31,17 +31,13 @@ import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 
 export const ExamsScreen: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { requireAuth, targetGoal } = useStore();
 
-  const [filterByGoal, setFilterByGoal] = useState<boolean>(targetGoal?.examId !== 'all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const goalOnlyFromUrl = searchParams.get('goalOnly') === 'true';
+  const [filterByGoal, setFilterByGoal] = useState<boolean>(goalOnlyFromUrl);
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
   const [selectedExam, setSelectedExam] = useState<any | null>(null);
-
-  React.useEffect(() => {
-    if (targetGoal && targetGoal.examId !== 'all') {
-      setFilterByGoal(true);
-    }
-  }, [targetGoal?.examId, targetGoal?.examName]);
 
   // Live queries from MongoDB
   const { data: serverExams = [], isLoading } = useQuery({
@@ -144,16 +140,20 @@ export const ExamsScreen: React.FC = () => {
       {/* ── ACTIVE GOAL PERSONALIZATION BANNER ── */}
       {targetGoal && targetGoal.examId !== 'all' && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-xs shadow-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Target className="w-4 h-4 text-brand-500 shrink-0" />
             <div>
               <span className="text-slate-700 dark:text-slate-300">
                 Aspirant Target Goal: <strong className="text-brand-700 dark:text-brand-300">{targetGoal.examName}</strong> ({targetGoal.state})
               </span>
             </div>
-            {filterByGoal && (
+            {filterByGoal ? (
               <span className="px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-400 font-bold text-[10px] border border-brand-500/20">
-                Goal Filter Active
+                Filtering for {targetGoal.examName}
+              </span>
+            ) : (
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-[10px] border border-emerald-500/20">
+                Showing All {filteredExams.length} Boards
               </span>
             )}
           </div>
@@ -162,9 +162,9 @@ export const ExamsScreen: React.FC = () => {
               triggerHaptic('light');
               setFilterByGoal(!filterByGoal);
             }}
-            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer shadow-2xs text-[11px]"
+            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 transition-all cursor-pointer shadow-2xs text-[11px] shrink-0"
           >
-            {filterByGoal ? 'Show All Exams 🌐' : `Filter for ${targetGoal.examName.split(' ')[0]} Only 🎯`}
+            {filterByGoal ? 'Show All Exams Directory 🌐' : `Filter for ${targetGoal.examName.split(' ')[0]} Only 🎯`}
           </button>
         </div>
       )}

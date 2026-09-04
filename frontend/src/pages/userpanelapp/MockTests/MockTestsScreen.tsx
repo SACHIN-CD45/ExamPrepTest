@@ -203,7 +203,7 @@ export const MockTestsScreen: React.FC = () => {
     positiveMarks: t.positiveMarks || 2,
     negativeMarks: t.negativeMarks || 0.50,
     attemptsCount: t.attemptsCount || 0,
-    isFree: t.isFree === true || t.accessType === 'free' || t.type === 'daily_quiz',
+    isFree: t.isFree === true || t.accessType === 'free',
     requiresPass: t.isFree === true || t.accessType === 'free' ? false : true,
   })) : [];
 
@@ -228,6 +228,11 @@ export const MockTestsScreen: React.FC = () => {
 
   // ── FILTERING PIPELINE ──
   const filteredTests = tests.filter((test: any) => {
+    // 1. Daily Quiz strictly isolated to Current Affairs & Daily Habit section
+    if (test.type === 'daily_quiz' || test.type === 'quiz' || test.isDailyQuiz) {
+      return false;
+    }
+
     // Goal Filter
     if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
       if (!isGoalMatch(targetGoal, test)) return false;
