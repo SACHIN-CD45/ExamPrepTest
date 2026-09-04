@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileSpreadsheet,
   UploadCloud,
@@ -13,17 +13,22 @@ import {
   FileCheck,
   Sparkles,
   FileCode,
-  FileJson
+  FileJson,
+  Layers,
+  GraduationCap
 } from 'lucide-react';
-import { questionsApi } from '../../lib/api';
+import { questionsApi, examsApi, subjectsApi } from '../../lib/api';
 import { Button, Card, BentoCard, Badge } from '../../components/ui';
 
 interface ParsedRow {
   questionText: string;
-  options: Array<{ id: string; text: string }>;
+  questionTextHi?: string;
+  options: Array<{ id: string; text: string; textHi?: string }>;
   correctAnswer: string;
   explanation: string;
+  explanationHi?: string;
   subjectName?: string;
+  topic?: string;
   difficulty: 'easy' | 'medium' | 'hard';
   isValid: boolean;
   error?: string;
@@ -38,8 +43,26 @@ export const BulkImportScreen: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [importSuccess, setImportSuccess] = useState<any | null>(null);
 
+  // ── TARGET EXAM & TOPIC SCOPE (AUTOMATIC TAGGING) ──
+  const [selectedExamId, setSelectedExamId] = useState<string>('');
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
+  const [targetTopic, setTargetTopic] = useState<string>('');
+
+  const { data: examsData } = useQuery({
+    queryKey: ['admin-exams-list'],
+    queryFn: () => examsApi.getAll(),
+  });
+  const examsList = Array.isArray(examsData) ? examsData : (examsData?.exams || []);
+
+  const { data: subjectsData } = useQuery({
+    queryKey: ['admin-subjects-list'],
+    queryFn: () => subjectsApi.getAll(),
+  });
+  const subjectsList = Array.isArray(subjectsData) ? subjectsData : (subjectsData?.subjects || []);
+
   const importMutation = useMutation({
-    mutationFn: (data: { questions: any[]; fileName?: string }) => questionsApi.importBulk(data),
+    mutationFn: (data: { questions: any[]; fileName?: string; examId?: string; subjectId?: string; topic?: string }) => 
+      questionsApi.importBulk(data),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] });
@@ -47,7 +70,7 @@ export const BulkImportScreen: React.FC = () => {
       setIsProcessing(false);
     },
     onError: (err: any) => {
-      alert(err?.response?.data?.error || 'Failed to import questions');
+      alert(err?.response?.data?.error || err?.response?.data?.message || 'Failed to import questions');
       setIsProcessing(false);
     }
   });
@@ -109,10 +132,13 @@ export const BulkImportScreen: React.FC = () => {
 
         rows.push({
           questionText,
+          questionTextHi: item.questionTextHi || '',
           options,
           correctAnswer: rawCorrect,
           explanation,
+          explanationHi: item.explanationHi || '',
           subjectName,
+          topic: item.topic || targetTopic || '',
           difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
           isValid,
           error
@@ -181,6 +207,7 @@ export const BulkImportScreen: React.FC = () => {
         correctAnswer: rawCorrect,
         explanation,
         subjectName,
+        topic: targetTopic || '',
         difficulty: ['easy', 'medium', 'hard'].includes(difficulty) ? difficulty : 'medium',
         isValid,
         error
@@ -281,7 +308,10 @@ export const BulkImportScreen: React.FC = () => {
 
     importMutation.mutate({
       questions: validQuestions,
-      fileName: fileName || 'bulk_import.json'
+      fileName: fileName || 'bulk_import.json',
+      examId: selectedExamId || undefined,
+      subjectId: selectedSubjectId || undefined,
+      topic: targetTopic || undefined
     });
   };
 
@@ -331,6 +361,69 @@ export const BulkImportScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* ── TARGET EXAM, SUBJECT & TOPIC AUTO-TAGGING BAR ── */}
+      <Card className="p-5 border border-slate-800 bg-slate-900/60 rounded-3xl space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+              <Database className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-white">Target Scope & Auto-Tagging (Automated Hierarchy Linking)</h3>
+              <p className="text-[11px] text-slate-400">
+                Select your Target Board/Exam, Subject, and Chapter/Topic (e.g. Bihar Board ➔ Math ➔ Algebra). All uploaded questions will be automatically tagged!
+              </p>
+            </div>
+          </div>
+          {(selectedExamId || selectedSubjectId || targetTopic) && (
+            <Badge variant="success" className="text-[10px] shrink-0 font-mono">
+              Scope: {targetTopic || 'General Topic'}
+            </Badge>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">Target Exam / Board</label>
+            <select
+              value={selectedExamId}
+              onChange={(e) => setSelectedExamId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">-- All Exams / Universal Scope --</option>
+              {examsList.map((e: any) => (
+                <option key={e._id} value={e._id}>{e.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">Target Subject</label>
+            <select
+              value={selectedSubjectId}
+              onChange={(e) => setSelectedSubjectId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">-- Auto-detect from JSON / General --</option>
+              {subjectsList.map((s: any) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">Target Chapter / Topic (e.g. Algebra)</label>
+            <input
+              type="text"
+              value={targetTopic}
+              onChange={(e) => setTargetTopic(e.target.value)}
+              placeholder="e.g. Algebra, Trigonometry, Percentage"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:ring-1 focus:ring-brand-500"
+            />
+          </div>
+        </div>
+      </Card>
+
       {/* ── DRAG & DROP UPLOAD ZONE ── */}
       <Card className="p-8 border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 bg-slate-950/40 rounded-3xl text-center space-y-4 transition-all">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
@@ -369,28 +462,38 @@ export const BulkImportScreen: React.FC = () => {
 
       {/* ── IMPORT SUCCESS BANNER ── */}
       {importSuccess && (
-        <Card className="p-5 bg-emerald-950/30 border border-emerald-500/30 rounded-2xl flex items-center justify-between">
+        <Card className="p-5 bg-emerald-950/30 border border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+            <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
               <h4 className="text-sm font-bold text-emerald-300">
-                Successfully Imported {importSuccess.count || validCount} Questions!
+                🎉 Successfully Imported {importSuccess.summary?.validRows || validCount} Questions!
               </h4>
               <p className="text-xs text-emerald-400/80">
-                All questions are now indexed in the MongoDB Question Bank and available for mock test creation.
+                All questions are now indexed in MongoDB Atlas and auto-tagged to {targetTopic || 'General Topic'}.
               </p>
             </div>
           </div>
 
-          <Button
-            size="sm"
-            onClick={() => navigate('/question-bank')}
-            rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-          >
-            View Question Bank
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => navigate('/mock-tests')}
+              leftIcon={<Sparkles className="w-3.5 h-3.5 text-amber-400" />}
+            >
+              Create Mock Test ➔
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => navigate('/questions')}
+              rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+            >
+              View Question Bank
+            </Button>
+          </div>
         </Card>
       )}
 
@@ -436,6 +539,7 @@ export const BulkImportScreen: React.FC = () => {
                   <th className="p-3">Options</th>
                   <th className="p-3">Correct</th>
                   <th className="p-3">Subject</th>
+                  <th className="p-3">Topic / Chapter</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
@@ -463,7 +567,10 @@ export const BulkImportScreen: React.FC = () => {
                       {row.correctAnswer}
                     </td>
                     <td className="p-3 text-indigo-300">
-                      {row.subjectName}
+                      {row.subjectName || 'General'}
+                    </td>
+                    <td className="p-3 text-emerald-300 font-mono text-[11px]">
+                      {row.topic || targetTopic || 'General Topic'}
                     </td>
                   </tr>
                 ))}

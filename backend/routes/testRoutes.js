@@ -171,6 +171,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
       return {
         ...t,
         id: String(t._id),
+        examName,
         durationMinutes: t.duration || 60,
         totalQuestions: qCount,
         sections,

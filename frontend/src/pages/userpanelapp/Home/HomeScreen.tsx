@@ -1393,53 +1393,67 @@ export const HomeScreen: React.FC = () => {
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {goalMockTests.slice(0, 3).map((test: any) => {
-                        const isFree = test.isFree === true || test.accessType === 'free';
-                        return (
-                          <Card
-                            key={test._id || test.id}
-                            hoverEffect
-                            className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-3 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer"
-                            onClick={() => {
-                              triggerHaptic('light');
-                              requireAuth(() => {
-                                navigate(`/user/tests/${test._id || test.id}/instructions`);
-                              });
-                            }}
-                          >
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between">
-                                <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
-                                  isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
-                                }`}>
-                                  {isFree ? 'FREE MOCK' : 'PRO CBT'}
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-mono">
-                                  {test.duration || 60} Mins
-                                </span>
+                    {goalMockTests.length === 0 ? (
+                      <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center space-y-2">
+                        <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto">
+                          <FileText className="w-5 h-5" />
+                        </div>
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+                          Official Mock Tests for {activeTargetGoal} are being updated
+                        </h4>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                          Newly published tests and topic drills will appear here instantly.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {goalMockTests.slice(0, 3).map((test: any) => {
+                          const isFree = test.isFree === true || test.accessType === 'free';
+                          return (
+                            <Card
+                              key={test._id || test.id}
+                              hoverEffect
+                              className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-3 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer"
+                              onClick={() => {
+                                triggerHaptic('light');
+                                requireAuth(() => {
+                                  navigate(`/user/tests/${test._id || test.id}/instructions`);
+                                });
+                              }}
+                            >
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                                    isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                                  }`}>
+                                    {isFree ? 'FREE MOCK' : 'PRO CBT'}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    {test.duration || 60} Mins
+                                  </span>
+                                </div>
+
+                                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                                  {test.title}
+                                </h4>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                  {test.description || 'Full syllabus simulation with bilingual step-by-step solutions.'}
+                                </p>
                               </div>
 
-                              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                                {test.title}
-                              </h4>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
-                                {test.description || 'Full syllabus simulation with bilingual step-by-step solutions.'}
-                              </p>
-                            </div>
-
-                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
-                              <span className="text-slate-400 text-[11px]">
-                                {test.totalQuestions || 100} Qs • {test.totalMarks || 200} Marks
-                              </span>
-                              <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5">
-                                Attempt Mock ➔
-                              </span>
-                            </div>
-                          </Card>
-                        );
-                      })}
-                    </div>
+                              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                                <span className="text-slate-400 text-[11px]">
+                                  {test.totalQuestions || 100} Qs • {test.totalMarks || 200} Marks
+                                </span>
+                                <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5">
+                                  Attempt Mock ➔
+                                </span>
+                              </div>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* High Yield Revision Capsules (Notes) */}

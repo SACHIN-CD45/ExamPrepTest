@@ -821,7 +821,7 @@ router.delete('/questions/:id', async (req, res) => {
    ========================================================================== */
 router.post('/questions/import', async (req, res) => {
   try {
-    const { questions, fileName, defaultSubjectId } = req.body;
+    const { questions, fileName, defaultSubjectId, examId, subjectId: topSubjectId, topic: topTopic } = req.body;
 
     if (!Array.isArray(questions) || questions.length === 0) {
       return res.status(400).json({ success: false, error: 'Valid questions array is required' });
@@ -830,8 +830,8 @@ router.post('/questions/import', async (req, res) => {
     const validQuestions = [];
     const errorReport = [];
 
-    const defaultSubject = defaultSubjectId 
-      ? await Subject.findById(defaultSubjectId) 
+    const defaultSubject = (topSubjectId || defaultSubjectId) 
+      ? await Subject.findById(topSubjectId || defaultSubjectId) 
       : await Subject.findOne() || await Subject.create({ name: 'General Awareness', slug: 'general-awareness' });
 
     for (let i = 0; i < questions.length; i++) {
@@ -859,24 +859,41 @@ router.post('/questions/import', async (req, res) => {
         continue;
       }
 
-      let subjectId = defaultSubject._id;
+      let rowSubjectId = defaultSubject ? defaultSubject._id : null;
       if (row.subjectId) {
-        subjectId = row.subjectId;
+        rowSubjectId = row.subjectId;
+      } else if (topSubjectId) {
+        rowSubjectId = topSubjectId;
       } else if (row.subjectName) {
         const foundSub = await Subject.findOne({ name: { $regex: new RegExp(`^${row.subjectName}$`, 'i') } });
-        if (foundSub) subjectId = foundSub._id;
+        if (foundSub) rowSubjectId = foundSub._id;
+      }
+
+      const finalTopic = (row.topic || topTopic || '').trim();
+      const finalExamIds = [];
+      if (row.examId) finalExamIds.push(row.examId);
+      if (Array.isArray(row.examIds)) finalExamIds.push(...row.examIds);
+      if (examId && !finalExamIds.some(id => String(id) === String(examId))) {
+        finalExamIds.push(examId);
       }
 
       validQuestions.push({
         questionText: row.questionText,
+        questionTextHi: row.questionTextHi || '',
         options: row.options.map((opt, oIdx) => ({
           id: opt.id || ['A', 'B', 'C', 'D'][oIdx],
-          text: opt.text || String(opt)
+          text: opt.text || String(opt),
+          textHi: opt.textHi || ''
         })),
         correctAnswer: row.correctAnswer.toUpperCase(),
         explanation: row.explanation || 'Step-by-step solution provided.',
-        subjectId,
+        explanationHi: row.explanationHi || '',
+        subjectId: rowSubjectId,
+        topic: finalTopic,
+        examIds: finalExamIds,
         difficulty: row.difficulty || 'medium',
+        marks: Number(row.marks) || 2,
+        negativeMarks: Number(row.negativeMarks) || 0.50,
         status: 'published',
         createdBy: req.user._id
       });
@@ -1459,21 +1476,38 @@ router.post('/tests/provision-topic-practice', async (req, res) => {
 
     const title = `${subject?.name || 'General'}: ${topic} Chapter Drill`;
     
-    // Look for matching questions or general pool
-    let questions = await Question.find({
-      $or: [
-        { subjectId: subject?._id },
-        { status: 'published' }
-      ]
-    }).limit(Number(questionCount)).populate('subjectId', 'name');
+    // 1. Look for matching questions strictly for this topic first
+    let query = { status: 'published' };
+    if (topic && topic !== 'all') {
+      query.topic = new RegExp(topic, 'i');
+    }
+    if (subject?._id) {
+      query.subjectId = subject._id;
+    }
+
+    let questions = await Question.find(query).limit(Number(questionCount)).populate('subjectId', 'name');
+    
+    // 2. If no strict topic match, search subject questions
+    if (questions.length === 0 && subject?._id) {
+      questions = await Question.find({ subjectId: subject._id, status: 'published' }).limit(Number(questionCount)).populate('subjectId', 'name');
+    }
+
+    if (questions.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: `No questions found for topic "${topic}". Please upload or add questions for this topic in Question Bank first.`
+      });
+    }
 
     const questionIds = questions.map(q => q._id);
     const questionSnapshots = questions.map(q => ({
       questionId: q._id,
       questionText: q.questionText,
+      questionTextHi: q.questionTextHi || '',
       options: q.options,
       correctAnswer: q.correctAnswer,
       explanation: q.explanation,
+      explanationHi: q.explanationHi || '',
       subjectName: subject?.name || 'General',
       difficulty: q.difficulty || 'medium',
       positiveMarks: 2,
@@ -1482,19 +1516,26 @@ router.post('/tests/provision-topic-practice', async (req, res) => {
 
     const test = await Test.create({
       title,
-      description: `High-yield ${questionCount}-question chapter speed drill on ${topic}. Focus on accuracy and speed.`,
+      description: `High-yield ${questions.length}-question chapter speed drill on ${topic}. Focus on accuracy and speed.`,
       examId: exam?._id,
       subjectId: subject?._id,
       topic,
       type: 'topic_wise',
-      duration: Math.ceil(questionCount * 1.2),
-      totalMarks: questionCount * 2,
+      duration: Math.ceil(questions.length * 1.2),
+      totalMarks: questions.length * 2,
       positiveMarks: 2,
       negativeMarks: 0.50,
+      sections: [{
+        id: 'sec_1',
+        name: topic || subject?.name || 'Chapter Drill',
+        questionIds,
+        positiveMarks: 2,
+        negativeMarks: 0.50
+      }],
       questionIds,
       questionSnapshots,
       status: 'live',
-      createdBy: req.user?._id
+      createdBy: req.user?._id || null
     });
 
     await logAdminAction(req, 'PROVISION_TOPIC_PRACTICE', 'TEST', test._id, { topic, subject: subject?.name });

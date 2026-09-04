@@ -185,7 +185,7 @@ export const questionsApi = {
     api.patch(`/admin/questions/${id}`, data).then(r => r.data),
   delete: (id: string) => 
     api.delete(`/admin/questions/${id}`).then(r => r.data),
-  importBulk: (data: { questions: any[]; fileName?: string }) => 
+  importBulk: (data: { questions: any[]; fileName?: string; examId?: string; subjectId?: string; topic?: string }) => 
     api.post('/admin/questions/import', data).then(r => r.data),
 };
 
