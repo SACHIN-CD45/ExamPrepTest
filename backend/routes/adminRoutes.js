@@ -838,22 +838,62 @@ router.post('/questions/import', async (req, res) => {
       const row = questions[i];
       const rowNum = i + 1;
 
-      if (!row.questionText || !row.correctAnswer || !row.options || row.options.length < 2) {
+      // Extract raw question text & attach passage/puzzle context if present
+      let rawQText = String(row.questionText || row.question || row.title || row.prompt || '').trim();
+      if (row.passage && !rawQText.includes(String(row.passage).substring(0, 30))) {
+        rawQText = `[Reading Comprehension / Passage]\n${String(row.passage).trim()}\n\n${rawQText}`;
+      } else if (row.puzzle_info && !rawQText.includes(String(row.puzzle_info).substring(0, 30))) {
+        rawQText = `[Information / Puzzle]\n${String(row.puzzle_info).trim()}\n\n${rawQText}`;
+      }
+
+      // Normalize options: support object { A: '...', B: '...' }, array of strings, array of objects
+      let rawOptions = [];
+      if (row.options && typeof row.options === 'object' && !Array.isArray(row.options)) {
+        rawOptions = Object.entries(row.options).map(([k, val]) => ({
+          id: String(k).toUpperCase().trim(),
+          text: String(val || '').trim()
+        })).sort((a, b) => a.id.localeCompare(b.id));
+      } else if (Array.isArray(row.options)) {
+        rawOptions = row.options.map((opt, oIdx) => {
+          const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
+          if (typeof opt === 'object' && opt !== null) {
+            return {
+              id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
+              text: String(opt.text || opt.value || opt.optionText || '').trim(),
+              textHi: String(opt.textHi || '').trim()
+            };
+          }
+          return {
+            id: fallbackLetter,
+            text: String(opt || '').trim(),
+            textHi: ''
+          };
+        });
+      }
+
+      // Normalize correct answer alias
+      const rawCorrect = String(
+        row.correctAnswer || row.correct_option || row.correctOption || 
+        row.correct_answer || row.answer || row.ans || row.correct || ''
+      ).toUpperCase().trim();
+
+      if (!rawQText || !rawCorrect || rawOptions.length < 2) {
         errorReport.push({
           rowNumber: rowNum,
           field: 'required_fields',
-          message: 'Missing question text, correct answer, or options',
+          message: 'Missing question text, correct answer, or at least 2 options',
           rowData: row
         });
         continue;
       }
 
-      const validOptions = ['A', 'B', 'C', 'D'];
-      if (!validOptions.includes(row.correctAnswer.toUpperCase())) {
+      const validOptions = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const hasMatchingOption = validOptions.includes(rawCorrect) || rawOptions.some(o => o.id === rawCorrect);
+      if (!hasMatchingOption) {
         errorReport.push({
           rowNumber: rowNum,
           field: 'correctAnswer',
-          message: `Correct option '${row.correctAnswer}' is invalid. Must be A, B, C, or D.`,
+          message: `Correct option '${rawCorrect}' is invalid. Must match an option id (A, B, C, D, E).`,
           rowData: row
         });
         continue;
@@ -877,23 +917,22 @@ router.post('/questions/import', async (req, res) => {
         finalExamIds.push(examId);
       }
 
+      const normMarks = Number(row.marks) || 2;
+      const normNegativeMarks = Math.abs(Number(row.negativeMarks !== undefined ? row.negativeMarks : 0.50));
+
       validQuestions.push({
-        questionText: row.questionText,
+        questionText: rawQText,
         questionTextHi: row.questionTextHi || '',
-        options: row.options.map((opt, oIdx) => ({
-          id: opt.id || ['A', 'B', 'C', 'D'][oIdx],
-          text: opt.text || String(opt),
-          textHi: opt.textHi || ''
-        })),
-        correctAnswer: row.correctAnswer.toUpperCase(),
-        explanation: row.explanation || 'Step-by-step solution provided.',
+        options: rawOptions,
+        correctAnswer: rawCorrect,
+        explanation: row.explanation || row.solution || 'Step-by-step solution provided.',
         explanationHi: row.explanationHi || '',
         subjectId: rowSubjectId,
         topic: finalTopic,
         examIds: finalExamIds,
         difficulty: row.difficulty || 'medium',
-        marks: Number(row.marks) || 2,
-        negativeMarks: Number(row.negativeMarks) || 0.50,
+        marks: normMarks,
+        negativeMarks: normNegativeMarks,
         status: 'published',
         createdBy: req.user._id
       });
@@ -996,8 +1035,8 @@ router.post('/tests/with-questions', async (req, res) => {
     // Process each section and its questions
     if (Array.isArray(sections)) {
       for (const sec of sections) {
-        const secPos = sec.positiveMarks || positiveMarks || 2;
-        const secNeg = sec.negativeMarks || negativeMarks || 0.50;
+        const secPos = Number(sec.positiveMarks || positiveMarks || 2);
+        const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (negativeMarks !== undefined ? negativeMarks : 0.50)));
         let secQuestionIds = [];
 
         // If raw questions were passed for this section, bulk insert them
@@ -1005,30 +1044,58 @@ router.post('/tests/with-questions', async (req, res) => {
           const resolvedSubId = sec.subjectId || exam.subjectIds?.[0] || defaultSubject._id;
 
           const formattedQuestions = sec.questions.map((q, qIdx) => {
-            const rawOpts = Array.isArray(q.options) ? q.options : [];
-            const safeOpts = rawOpts.length >= 2 
-              ? rawOpts.map((opt, oIdx) => ({
-                  id: typeof opt === 'object' && opt.id ? String(opt.id) : ['A','B','C','D','E'][oIdx] || 'A',
-                  text: typeof opt === 'object' && opt.text ? String(opt.text) : String(opt || ''),
-                  textHi: typeof opt === 'object' && opt.textHi ? String(opt.textHi) : ''
-                }))
-              : [
-                  { id: 'A', text: 'Option A' },
-                  { id: 'B', text: 'Option B' },
-                  { id: 'C', text: 'Option C' },
-                  { id: 'D', text: 'Option D' }
-                ];
+            let safeOpts = [];
+            if (q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
+              safeOpts = Object.entries(q.options).map(([key, val]) => ({
+                id: String(key).toUpperCase().trim(),
+                text: String(val || '').trim()
+              })).sort((a, b) => a.id.localeCompare(b.id));
+            } else if (Array.isArray(q.options) && q.options.length >= 2) {
+              safeOpts = q.options.map((opt, oIdx) => {
+                const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
+                if (typeof opt === 'object' && opt !== null) {
+                  return {
+                    id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
+                    text: String(opt.text || opt.value || opt.optionText || '').trim(),
+                    textHi: String(opt.textHi || '').trim()
+                  };
+                }
+                return {
+                  id: fallbackLetter,
+                  text: String(opt || '').trim()
+                };
+              });
+            } else {
+              safeOpts = [
+                { id: 'A', text: 'Option A' },
+                { id: 'B', text: 'Option B' },
+                { id: 'C', text: 'Option C' },
+                { id: 'D', text: 'Option D' }
+              ];
+            }
+
+            let fullPrompt = String(q.questionText || q.question || q.prompt || `Question ${qIdx + 1}`).trim();
+            if (q.passage && !fullPrompt.includes(String(q.passage).substring(0, 30))) {
+              fullPrompt = `[Reading Comprehension / Passage]\n${String(q.passage).trim()}\n\n${fullPrompt}`;
+            } else if (q.puzzle_info && !fullPrompt.includes(String(q.puzzle_info).substring(0, 30))) {
+              fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
+            }
+
+            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
+            const normAns = String(rawAns).toUpperCase().trim();
 
             return {
-              questionText: q.questionText || q.question || `Question ${qIdx + 1}`,
+              questionText: fullPrompt,
               questionTextHi: q.questionTextHi || '',
               options: safeOpts,
-              correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase().trim(),
+              correctAnswer: normAns,
               explanation: q.explanation || q.solution || 'Official verified step-by-step solution logic.',
               explanationHi: q.explanationHi || '',
               subjectId: resolvedSubId,
               topic: q.topic || topic || '',
               difficulty: q.difficulty || difficulty || 'medium',
+              marks: Number(q.marks) || secPos,
+              negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
               status: 'published',
               createdBy: req.user?._id || null
             };

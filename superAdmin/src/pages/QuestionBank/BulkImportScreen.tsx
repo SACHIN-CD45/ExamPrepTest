@@ -96,23 +96,39 @@ export const BulkImportScreen: React.FC = () => {
       }
 
       const rows: ParsedRow[] = [];
-      const validKeys = ['A', 'B', 'C', 'D'];
+      const validKeys = ['A', 'B', 'C', 'D', 'E', 'F'];
 
       rawList.forEach((item, idx) => {
-        const questionText = item.questionText || item.question || item.title || '';
+        let questionText = String(item.questionText || item.question || item.title || item.prompt || '').trim();
+        if (item.passage && !questionText.includes(String(item.passage).substring(0, 30))) {
+          questionText = `[Reading Comprehension / Passage]\n${String(item.passage).trim()}\n\n${questionText}`;
+        } else if (item.puzzle_info && !questionText.includes(String(item.puzzle_info).substring(0, 30))) {
+          questionText = `[Information / Puzzle]\n${String(item.puzzle_info).trim()}\n\n${questionText}`;
+        }
+
         let options: Array<{ id: string; text: string }> = [];
 
-        if (Array.isArray(item.options)) {
+        if (item.options && typeof item.options === 'object' && !Array.isArray(item.options)) {
+          options = Object.entries(item.options).map(([k, val]) => ({
+            id: String(k).toUpperCase().trim(),
+            text: String(val || '').trim()
+          })).sort((a, b) => a.id.localeCompare(b.id));
+        } else if (Array.isArray(item.options)) {
           options = item.options.map((opt: any, optIdx: number) => {
+            const fallbackId = validKeys[optIdx] || String(optIdx + 1);
             if (typeof opt === 'string') {
-              return { id: validKeys[optIdx] || String(optIdx + 1), text: opt };
+              return { id: fallbackId, text: opt.trim() };
             }
-            return { id: opt.id || validKeys[optIdx] || String(optIdx + 1), text: opt.text || '' };
+            return { id: String(opt.id || opt.option || opt.key || fallbackId).toUpperCase().trim(), text: String(opt.text || opt.value || opt.optionText || '').trim() };
           });
         }
 
-        const rawCorrect = String(item.correctAnswer || item.answer || item.correct || 'A').trim().toUpperCase();
-        const explanation = item.explanation || item.solution || 'Official detailed solution logic';
+        const rawCorrect = String(
+          item.correctAnswer || item.correct_option || item.correctOption || 
+          item.correct_answer || item.answer || item.ans || item.correct || 'A'
+        ).trim().toUpperCase();
+
+        const explanation = item.explanation || item.solution || item.exp || 'Official detailed solution logic';
         const subjectName = item.subjectName || item.subject || 'General';
         const difficulty = (item.difficulty || 'medium').toLowerCase() as any;
 
@@ -166,7 +182,7 @@ export const BulkImportScreen: React.FC = () => {
     }
 
     const rows: ParsedRow[] = [];
-    const validKeys = ['A', 'B', 'C', 'D'];
+    const validKeys = ['A', 'B', 'C', 'D', 'E', 'F'];
 
     // Process rows starting from line 1 (skipping header)
     for (let i = 1; i < lines.length; i++) {
@@ -177,10 +193,11 @@ export const BulkImportScreen: React.FC = () => {
       const optB = cols[2] || '';
       const optC = cols[3] || '';
       const optD = cols[4] || '';
-      const rawCorrect = (cols[5] || '').toUpperCase();
-      const explanation = cols[6] || 'Solution logic';
-      const subjectName = cols[7] || 'General';
-      const difficulty = (cols[8] || 'medium').toLowerCase() as any;
+      const optE = cols[5] && !['A','B','C','D','E'].includes(cols[5].toUpperCase()) && cols.length > 7 ? cols[5] : '';
+      const rawCorrect = ((optE ? cols[6] : cols[5]) || '').toUpperCase().trim();
+      const explanation = (optE ? cols[7] : cols[6]) || 'Solution logic';
+      const subjectName = (optE ? cols[8] : cols[7]) || 'General';
+      const difficulty = ((optE ? cols[9] : cols[8]) || 'medium').toLowerCase() as any;
 
       let isValid = true;
       let error = '';
@@ -193,17 +210,20 @@ export const BulkImportScreen: React.FC = () => {
         error = 'Options A and B are mandatory';
       } else if (!validKeys.includes(rawCorrect)) {
         isValid = false;
-        error = `Invalid correct option '${rawCorrect}'. Must be A, B, C, or D`;
+        error = `Invalid correct option '${rawCorrect}'. Must be A, B, C, D, or E`;
       }
+
+      const opts = [
+        { id: 'A', text: optA },
+        { id: 'B', text: optB },
+        { id: 'C', text: optC },
+        { id: 'D', text: optD }
+      ];
+      if (optE) opts.push({ id: 'E', text: optE });
 
       rows.push({
         questionText,
-        options: [
-          { id: 'A', text: optA },
-          { id: 'B', text: optB },
-          { id: 'C', text: optC },
-          { id: 'D', text: optD }
-        ].filter(o => o.text.length > 0),
+        options: opts.filter(o => o.text.length > 0),
         correctAnswer: rawCorrect,
         explanation,
         subjectName,

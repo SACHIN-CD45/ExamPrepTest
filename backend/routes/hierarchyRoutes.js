@@ -609,28 +609,45 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
 
       const questionsToInsert = rawQuestions.map((q, idx) => {
         let formattedOptions = [];
-        if (Array.isArray(q.options)) {
+        if (q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
+          formattedOptions = Object.entries(q.options).map(([key, val]) => ({
+            id: String(key).toUpperCase().trim(),
+            text: String(val || '').trim(),
+            textHi: '',
+            image: ''
+          })).sort((a, b) => a.id.localeCompare(b.id));
+        } else if (Array.isArray(q.options)) {
           formattedOptions = q.options.map((opt, oIdx) => {
+            const fallbackId = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
             if (typeof opt === 'string') {
-              const optId = String.fromCharCode(65 + oIdx);
-              return { id: optId, text: opt, textHi: '' };
+              return { id: fallbackId, text: opt.trim(), textHi: '', image: '' };
             }
             return {
-              id: opt.id || String.fromCharCode(65 + oIdx),
-              text: opt.text || '',
-              textHi: opt.textHi || '',
+              id: String(opt.id || opt.option || opt.key || fallbackId).toUpperCase().trim(),
+              text: String(opt.text || opt.value || opt.optionText || '').trim(),
+              textHi: String(opt.textHi || '').trim(),
               image: opt.image || ''
             };
           });
         }
 
+        let fullPrompt = String(q.questionText || q.text || q.question || q.prompt || `Question ${idx + 1}`).trim();
+        if (q.passage && !fullPrompt.includes(String(q.passage).substring(0, 30))) {
+          fullPrompt = `[Reading Comprehension / Passage]\n${String(q.passage).trim()}\n\n${fullPrompt}`;
+        } else if (q.puzzle_info && !fullPrompt.includes(String(q.puzzle_info).substring(0, 30))) {
+          fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
+        }
+
+        const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
+        const normAns = String(rawAns).toUpperCase().trim();
+
         return {
-          questionText: q.questionText || q.text || `Question ${idx + 1}`,
+          questionText: fullPrompt,
           questionTextHi: q.questionTextHi || '',
           questionType: q.questionType || 'single_choice',
           options: formattedOptions,
-          correctAnswer: q.correctAnswer || 'A',
-          explanation: q.explanation || 'Detailed concept explanation.',
+          correctAnswer: normAns,
+          explanation: q.explanation || q.solution || 'Detailed concept explanation.',
           explanationHi: q.explanationHi || '',
           image: q.image || '',
           subjectId: subjectId || q.subjectId,
@@ -642,7 +659,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
           categoryIds: categoryId ? [categoryId] : (q.categoryIds || []),
           difficulty: q.difficulty || 'medium',
           marks: Number(q.marks) || 2,
-          negativeMarks: Number(q.negativeMarks) !== undefined ? Number(q.negativeMarks) : 0.50,
+          negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : 0.50)),
           tags: q.tags || (examName ? [examName] : []),
           source: q.source || 'SuperAdmin Studio',
           status: 'published',
@@ -688,27 +705,45 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         } else {
           const questionsToInsert = questions.map((q, idx) => {
             let formattedOptions = [];
-            if (Array.isArray(q.options)) {
+            if (q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
+              formattedOptions = Object.entries(q.options).map(([key, val]) => ({
+                id: String(key).toUpperCase().trim(),
+                text: String(val || '').trim(),
+                textHi: '',
+                image: ''
+              })).sort((a, b) => a.id.localeCompare(b.id));
+            } else if (Array.isArray(q.options)) {
               formattedOptions = q.options.map((opt, oIdx) => {
+                const fallbackId = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
                 if (typeof opt === 'string') {
-                  return { id: String.fromCharCode(65 + oIdx), text: opt, textHi: '' };
+                  return { id: fallbackId, text: opt.trim(), textHi: '', image: '' };
                 }
                 return {
-                  id: opt.id || String.fromCharCode(65 + oIdx),
-                  text: opt.text || '',
-                  textHi: opt.textHi || '',
+                  id: String(opt.id || opt.option || opt.key || fallbackId).toUpperCase().trim(),
+                  text: String(opt.text || opt.value || opt.optionText || '').trim(),
+                  textHi: String(opt.textHi || '').trim(),
                   image: opt.image || ''
                 };
               });
             }
 
+            let fullPrompt = String(q.questionText || q.text || q.question || q.prompt || `Question ${idx + 1}`).trim();
+            if (q.passage && !fullPrompt.includes(String(q.passage).substring(0, 30))) {
+              fullPrompt = `[Reading Comprehension / Passage]\n${String(q.passage).trim()}\n\n${fullPrompt}`;
+            } else if (q.puzzle_info && !fullPrompt.includes(String(q.puzzle_info).substring(0, 30))) {
+              fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
+            }
+
+            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
+            const normAns = String(rawAns).toUpperCase().trim();
+
             return {
-              questionText: q.questionText || q.text || `Question ${idx + 1}`,
+              questionText: fullPrompt,
               questionTextHi: q.questionTextHi || '',
               questionType: q.questionType || 'single_choice',
               options: formattedOptions,
-              correctAnswer: q.correctAnswer || 'A',
-              explanation: q.explanation || 'Detailed explanation.',
+              correctAnswer: normAns,
+              explanation: q.explanation || q.solution || 'Detailed explanation.',
               explanationHi: q.explanationHi || '',
               subjectId: subjectId || q.subjectId,
               chapterId: chapterId || q.chapterId || null,
@@ -717,7 +752,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
               categoryIds: categoryId ? [categoryId] : [],
               difficulty: q.difficulty || difficulty,
               marks: Number(q.marks) || positiveMarks,
-              negativeMarks: Number(q.negativeMarks) !== undefined ? Number(q.negativeMarks) : negativeMarks,
+              negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : negativeMarks)),
               status: 'published',
               createdBy: req.user?._id || null
             };
