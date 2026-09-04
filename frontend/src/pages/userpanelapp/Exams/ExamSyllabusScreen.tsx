@@ -123,26 +123,21 @@ export const ExamSyllabusScreen: React.FC = () => {
 
   const exam = serverExam || goalMatchedExam || {
     id: id || 'exam_default',
-    name: 'Government Recruitment Examination',
-    title: 'Government Recruitment Examination',
-    conductingBody: 'National Recruitment Board',
+    name: 'Official Examination',
+    title: 'Official Examination',
+    conductingBody: 'Official Board',
     duration: 60,
     totalMarks: 200,
     positiveMarks: 2,
     negativeMarks: 0.50,
-    qualification: getExamEligibility({ name: targetGoal?.examName || 'Government Exam' }),
+    qualification: getExamEligibility({ name: targetGoal?.examName || 'Official Exam' }),
     description: 'Comprehensive CBT syllabus and chapter-by-chapter weightage breakdown strictly adhering to official notification standards.',
-    subjectIds: [
-      { name: 'Quantitative Aptitude' },
-      { name: 'General Intelligence & Reasoning' },
-      { name: 'General Awareness' },
-      { name: 'Language Comprehension' }
-    ]
+    subjectIds: []
   };
 
   const subjectNames = (exam.subjectIds && exam.subjectIds.length > 0)
     ? exam.subjectIds.map((s: any) => typeof s === 'object' && s?.name ? s.name : String(s)).filter(Boolean)
-    : ['Quantitative Aptitude', 'General Intelligence & Reasoning', 'General Awareness', 'Language Comprehension'];
+    : [];
 
   const handleStart15Mocks = () => {
     triggerHaptic('heavy');
@@ -153,20 +148,20 @@ export const ExamSyllabusScreen: React.FC = () => {
 
   const handleDownloadSyllabusPDF = () => {
     triggerHaptic('medium');
-    const chaptersData = Object.keys(SUBJECT_CHAPTER_BANK).map(key => {
-      const bank = SUBJECT_CHAPTER_BANK[key];
-      const title = key === 'quantitative aptitude' ? 'Quantitative Aptitude (Mathematics)' :
-                    key === 'general intelligence & reasoning' ? 'General Intelligence & Reasoning' :
-                    key === 'general awareness' ? 'General Awareness & Current Affairs' : 'Language & Comprehension';
+    const chaptersData = subjectNames.map((sName: string) => {
+      const sKey = sName.toLowerCase();
+      const bank = SUBJECT_CHAPTER_BANK[sKey];
       return {
-        subjectName: title,
-        topics: bank.chapters
+        subjectName: sName,
+        topics: bank?.chapters || [
+          { name: `${sName} Core Curriculum`, weightage: 'Comprehensive', description: 'Official subject syllabus topics' }
+        ]
       };
     });
 
     downloadSyllabusPDF({
       examName: exam.name || exam.title,
-      conductingBody: exam.conductingBody || 'National Recruitment Board',
+      conductingBody: exam.conductingBody || 'Official Board',
       durationMinutes: exam.duration || 60,
       totalMarks: exam.totalMarks || 200,
       positiveMarks: exam.positiveMarks || 2,
@@ -175,12 +170,11 @@ export const ExamSyllabusScreen: React.FC = () => {
         name: s.name,
         questionsCount: s.questionsCount || 25,
         marks: s.marks || 50
-      })) : [
-        { name: 'General Intelligence & Reasoning', questionsCount: 25, marks: 50 },
-        { name: 'General Awareness & Current Affairs', questionsCount: 25, marks: 50 },
-        { name: 'Quantitative Aptitude', questionsCount: 25, marks: 50 },
-        { name: 'Language Comprehension', questionsCount: 25, marks: 50 }
-      ],
+      })) : (exam.subjectIds && exam.subjectIds.length > 0) ? exam.subjectIds.map((s: any) => ({
+        name: typeof s === 'object' && s?.name ? s.name : String(s),
+        questionsCount: Math.round((exam.totalMarks || 100) / (exam.subjectIds.length || 1)),
+        marks: Math.round((exam.totalMarks || 100) / (exam.subjectIds.length || 1))
+      })) : [],
       chapters: chaptersData
     });
   };
@@ -271,135 +265,165 @@ export const ExamSyllabusScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* ── SUBJECT SELECTOR TABS ── */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-brand-600" />
-            Subject-Wise Official Syllabus & Chapter Breakdown
-          </h3>
-          <Badge variant="brand">{subjectNames.length} Sections</Badge>
-        </div>
+      {/* ── SUBJECT BLUEPRINT SECTION ── */}
+      {subjectNames.length === 0 ? (
+        <Card className="p-10 sm:p-14 text-center space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl shadow-sm">
+          <div className="h-16 w-16 rounded-3xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto shadow-inner">
+            <BookOpen className="h-8 w-8" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+              Official Syllabus Under Board Notification
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+              Subject curriculum and chapter weightage blueprints for <span className="font-bold text-slate-700 dark:text-slate-300">{exam.name || exam.title}</span> are dynamically synchronized with official exam conducting bodies. Mapped subjects will appear here automatically once released.
+            </p>
+          </div>
+          <div className="pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/user/exams')}
+              className="text-xs font-bold"
+              leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+            >
+              Browse All Examinations
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <>
+          {/* ── SUBJECT SELECTOR TABS ── */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-brand-600" />
+                Subject-Wise Official Syllabus & Chapter Breakdown
+              </h3>
+              <Badge variant="brand">{subjectNames.length} Sections</Badge>
+            </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button
-            onClick={() => {
-              triggerHaptic('light');
-              setActiveSubjectTab('all');
-            }}
-            className={`px-4 py-2 rounded-2xl text-xs font-black shrink-0 transition-all border ${
-              activeSubjectTab === 'all'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm border-transparent'
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
-            }`}
-          >
-            All Sections Combined
-          </button>
-
-          {subjectNames.map((sName: string) => {
-            const isSelected = activeSubjectTab.toLowerCase() === sName.toLowerCase();
-            return (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
               <button
-                key={sName}
                 onClick={() => {
                   triggerHaptic('light');
-                  setActiveSubjectTab(sName.toLowerCase());
+                  setActiveSubjectTab('all');
                 }}
-                className={`px-4 py-2 rounded-2xl text-xs font-bold shrink-0 transition-all border ${
-                  isSelected
-                    ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20 font-black'
+                className={`px-4 py-2 rounded-2xl text-xs font-black shrink-0 transition-all border ${
+                  activeSubjectTab === 'all'
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm border-transparent'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
                 }`}
               >
-                {sName}
+                All Sections Combined
               </button>
-            );
-          })}
-        </div>
-      </div>
 
-      {/* ── CHAPTER CARDS & HIGH YIELD TOPICS ── */}
-      <div className="space-y-6">
-        {subjectNames.map((sName: string) => {
-          const sKey = sName.toLowerCase();
-          if (activeSubjectTab !== 'all' && activeSubjectTab !== sKey) return null;
+              {subjectNames.map((sName: string) => {
+                const isSelected = activeSubjectTab.toLowerCase() === sName.toLowerCase();
+                return (
+                  <button
+                    key={sName}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setActiveSubjectTab(sName.toLowerCase());
+                    }}
+                    className={`px-4 py-2 rounded-2xl text-xs font-bold shrink-0 transition-all border ${
+                      isSelected
+                        ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-brand-500/20 font-black'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                    }`}
+                  >
+                    {sName}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          const data = SUBJECT_CHAPTER_BANK[sKey] || {
-            highYieldTopics: ['Fundamental Principles', 'Previous Year Questions (PYQs)', 'Core Applications'],
-            chapters: [
-              { name: 'Core Concepts & Fundamentals', weightage: '8-10 Qs', description: 'Essential definitions, formulas, and primary question varieties.' },
-              { name: 'Advanced Application & Problem Solving', weightage: '10-12 Qs', description: 'Multi-concept problems, caselets, and speed tests.' },
-              { name: 'Previous Year Question Patterns', weightage: '5-8 Qs', description: 'Exam trends from the last 5 years of CBT examinations.' }
-            ]
-          };
+          {/* ── CHAPTER CARDS & HIGH YIELD TOPICS ── */}
+          <div className="space-y-6">
+            {subjectNames.map((sName: string) => {
+              const sKey = sName.toLowerCase();
+              if (activeSubjectTab !== 'all' && activeSubjectTab !== sKey) return null;
 
-          return (
-            <Card key={sName} className="p-6 space-y-5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-              
-              {/* Subject Title & High Yield Tag */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-2xl bg-brand-500/10 text-brand-600 font-black flex items-center justify-center text-sm">
-                    {sName.charAt(0)}
-                  </div>
-                  <div>
-                    <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{sName}</h4>
-                    <p className="text-xs text-slate-500 font-medium">Standard Sectional Weightage: ~25-35 MCQs</p>
-                  </div>
-                </div>
+              const data = SUBJECT_CHAPTER_BANK[sKey] || {
+                highYieldTopics: [`${sName} Core Concepts`, 'Board & CBT Patterns', 'Formulae & Applications'],
+                chapters: [
+                  { name: `${sName} Foundation & Theory`, weightage: 'Core Section', description: 'Fundamental definitions, rules, theorems, and syllabus structure.' },
+                  { name: `${sName} Applied Exercises & Numericals`, weightage: 'High Weightage', description: 'Problem solving sets, situational questions, and pattern analysis.' },
+                  { name: `${sName} PYQ Trends & Review`, weightage: 'Revision', description: 'Curated previous year examination question sets and high-yield problems.' }
+                ]
+              };
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleStart15Mocks}
-                  className="text-xs font-bold self-start sm:self-auto"
-                  leftIcon={<Play className="h-3.5 w-3.5 fill-current" />}
-                >
-                  Practice Section
-                </Button>
-              </div>
-
-              {/* High Yield Topics Banner */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/5 to-transparent border border-amber-500/20 space-y-2">
-                <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs font-black">
-                  <Flame className="h-4 w-4 fill-current text-amber-500" />
-                  Most Repeated & High-Yield CBT Topics
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {data.highYieldTopics.map((topic, i) => (
-                    <span key={i} className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-500/30 text-slate-800 dark:text-slate-200">
-                      ★ {topic}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Chapters Grid */}
-              <div className="space-y-3">
-                <h5 className="text-xs font-black uppercase tracking-wider text-slate-400">Detailed Chapter Blueprint</h5>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {data.chapters.map((ch, idx) => (
-                    <div key={idx} className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1.5 hover:border-brand-500/40 transition-colors">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-black text-xs text-slate-900 dark:text-white leading-snug">
-                          {idx + 1}. {ch.name}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-black font-mono shrink-0">
-                          {ch.weightage}
-                        </span>
+              return (
+                <Card key={sName} className="p-6 space-y-5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
+                  
+                  {/* Subject Title & High Yield Tag */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-2xl bg-brand-500/10 text-brand-600 font-black flex items-center justify-center text-sm">
+                        {sName.charAt(0)}
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                        {ch.description}
-                      </p>
+                      <div>
+                        <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{sName}</h4>
+                        <p className="text-xs text-slate-500 font-medium">Standard Sectional Weightage: ~25-35 MCQs</p>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
 
-            </Card>
-          );
-        })}
-      </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleStart15Mocks}
+                      className="text-xs font-bold self-start sm:self-auto"
+                      leftIcon={<Play className="h-3.5 w-3.5 fill-current" />}
+                    >
+                      Practice Section
+                    </Button>
+                  </div>
+
+                  {/* High Yield Topics Banner */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/5 to-transparent border border-amber-500/20 space-y-2">
+                    <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 text-xs font-black">
+                      <Flame className="h-4 w-4 fill-current text-amber-500" />
+                      Most Repeated & High-Yield CBT Topics
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {data.highYieldTopics.map((topic, i) => (
+                        <span key={i} className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-500/30 text-slate-800 dark:text-slate-200">
+                          ★ {topic}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Chapters Grid */}
+                  <div className="space-y-3">
+                    <h5 className="text-xs font-black uppercase tracking-wider text-slate-400">Detailed Chapter Blueprint</h5>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {data.chapters.map((ch, idx) => (
+                        <div key={idx} className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1.5 hover:border-brand-500/40 transition-colors">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-black text-xs text-slate-900 dark:text-white leading-snug">
+                              {idx + 1}. {ch.name}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-black font-mono shrink-0">
+                              {ch.weightage}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            {ch.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {/* ── BOTTOM CTA BAR ── */}
       <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">

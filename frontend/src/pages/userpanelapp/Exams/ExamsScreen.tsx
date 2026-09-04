@@ -62,11 +62,11 @@ export const ExamsScreen: React.FC = () => {
     if (Array.isArray(e.subjectIds) && e.subjectIds.length > 0) {
       syllabusArr = e.subjectIds.map((s: any) => typeof s === 'object' && s?.name ? s.name : String(s)).filter(Boolean);
     }
+    if (syllabusArr.length === 0 && Array.isArray(e.sections) && e.sections.length > 0) {
+      syllabusArr = e.sections.map((s: any) => s?.name).filter(Boolean);
+    }
     if (syllabusArr.length === 0 && Array.isArray(e.syllabus) && e.syllabus.length > 0) {
       syllabusArr = e.syllabus.map((s: any) => typeof s === 'object' && s?.name ? s.name : String(s)).filter(Boolean);
-    }
-    if (syllabusArr.length === 0) {
-      syllabusArr = ['General Intelligence & Reasoning', 'Quantitative Aptitude', 'General Awareness', 'Language Comprehension'];
     }
 
     const examId = e._id || e.id;
@@ -224,27 +224,29 @@ export const ExamsScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Syllabus Subjects List */}
-                  <div className="space-y-1.5 pt-1">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Syllabus Sections:
+                  {/* Syllabus Subjects List - Only show when defined in DB */}
+                  {exam.syllabus && exam.syllabus.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Syllabus Sections:
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {exam.syllabus.slice(0, 3).map((sub: string, i: number) => (
+                          <span
+                            key={i}
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          >
+                            {sub}
+                          </span>
+                        ))}
+                        {exam.syllabus.length > 3 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                            +{exam.syllabus.length - 3} more
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(exam.syllabus || []).slice(0, 3).map((sub: string, i: number) => (
-                        <span
-                          key={i}
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                        >
-                          {sub}
-                        </span>
-                      ))}
-                      {(exam.syllabus || []).length > 3 && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">
-                          +{exam.syllabus.length - 3} more
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Actions */}

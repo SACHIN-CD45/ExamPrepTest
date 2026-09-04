@@ -404,32 +404,11 @@ export const ExamDetailScreen: React.FC = () => {
                       </tr>
                     ))
                   ) : (
-                    <>
-                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">General Intelligence & Reasoning</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
-                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
-                        <td className="py-3 px-4 text-slate-500">Composite</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">General Awareness</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
-                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
-                        <td className="py-3 px-4 text-slate-500">Composite</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">Quantitative Aptitude</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
-                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
-                        <td className="py-3 px-4 text-slate-500">Composite</td>
-                      </tr>
-                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-850/50">
-                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">English / Hindi Comprehension</td>
-                        <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">25 Qs</td>
-                        <td className="py-3 px-4 font-mono font-bold text-brand-600 dark:text-brand-400">50 Marks</td>
-                        <td className="py-3 px-4 text-slate-500">Composite</td>
-                      </tr>
-                    </>
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-xs text-slate-400">
+                        Official sectional pattern and marking breakdown will be published as per notification.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -479,19 +458,20 @@ export const ExamDetailScreen: React.FC = () => {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              {(exam.subjectIds && exam.subjectIds.length > 0 ? exam.subjectIds : [
-                { name: 'Quantitative Aptitude', desc: 'Arithmetic, Algebra, Geometry, DI' },
-                { name: 'Reasoning Ability', desc: 'Puzzles, Coding-Decoding, Syllogisms' },
-                { name: 'General Awareness', desc: 'Current Affairs, Polity, History, Science' },
-                { name: 'English / Hindi', desc: 'Grammar, Reading Comprehension, Vocab' }
-              ]).map((sub: any, idx: number) => (
-                <div key={idx} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1">
-                  <h4 className="text-xs font-black text-slate-900 dark:text-white">{sub.name || sub}</h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">High-yield chapters with authentic standard MCQs</p>
-                </div>
-              ))}
-            </div>
+            {exam.subjectIds && exam.subjectIds.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {exam.subjectIds.map((sub: any, idx: number) => (
+                  <div key={idx} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                    <h4 className="text-xs font-black text-slate-900 dark:text-white">{sub.name || sub}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Core syllabus subject verified from examination standards.</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                No subjects mapped to this exam yet in Admin Panel.
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -510,36 +490,13 @@ export const ExamDetailScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
-                <p className="text-[10px] font-black uppercase text-slate-400">UR / General</p>
-                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">150.5</p>
-                <span className="text-[9px] text-emerald-600 font-bold">Safe: 160+</span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
-                <p className="text-[10px] font-black uppercase text-slate-400">OBC</p>
-                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">145.2</p>
-                <span className="text-[9px] text-emerald-600 font-bold">Safe: 152+</span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
-                <p className="text-[10px] font-black uppercase text-slate-400">EWS</p>
-                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">143.0</p>
-                <span className="text-[9px] text-emerald-600 font-bold">Safe: 150+</span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center">
-                <p className="text-[10px] font-black uppercase text-slate-400">SC</p>
-                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">126.8</p>
-                <span className="text-[9px] text-emerald-600 font-bold">Safe: 135+</span>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 text-center col-span-2 sm:col-span-1">
-                <p className="text-[10px] font-black uppercase text-slate-400">ST</p>
-                <p className="text-lg font-black text-slate-900 dark:text-white mt-1">118.4</p>
-                <span className="text-[9px] text-emerald-600 font-bold">Safe: 125+</span>
-              </div>
+            <div className="py-12 text-center space-y-2 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                Official Cutoff Benchmarks will be updated dynamically based on live candidate attempts.
+              </p>
+              <p className="text-[11px] text-slate-400">
+                Historical cutoff percentiles are calibrated against actual test score distributions.
+              </p>
             </div>
           </div>
         </div>

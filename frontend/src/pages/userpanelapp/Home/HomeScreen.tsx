@@ -455,7 +455,7 @@ export const HomeScreen: React.FC = () => {
     const chaptersData = effectiveSubjects.map((sub: any) => {
       const mongoChapters = sub.chapters || [];
       const cleanSubName = (sub.name || '').toLowerCase();
-      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName];
       
       const topicsList = mongoChapters.length > 0 
         ? mongoChapters.map((c: any) => ({
@@ -463,7 +463,9 @@ export const HomeScreen: React.FC = () => {
             weightage: '2-4 Qs',
             description: (c.topics || []).map((t: any) => t.name).join(', ') || 'Core examination concepts'
           }))
-        : (bankData?.chapters || []);
+        : (bankData?.chapters || [
+            { name: `${sub.name} Core Syllabus`, weightage: 'Comprehensive', description: 'Official subject curriculum topics' }
+          ]);
 
       return {
         subjectName: sub.name,
@@ -1620,7 +1622,7 @@ export const HomeScreen: React.FC = () => {
                       
                       // Default curriculum fallback if no MongoDB chapters added yet
                       const cleanSubName = (sub.name || '').toLowerCase();
-                      const fallbackBank = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+                      const fallbackBank = SUBJECT_CHAPTER_BANK[cleanSubName];
                       const displayChapters = mongoChapters.length > 0 
                         ? mongoChapters 
                         : (fallbackBank?.chapters || []).map((ch: any, cIdx: number) => ({
@@ -1695,53 +1697,59 @@ export const HomeScreen: React.FC = () => {
                               </div>
 
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {displayChapters.map((ch: any, chIdx: number) => {
-                                  const topicsList = ch.topics || [];
-                                  return (
-                                    <div
-                                      key={ch._id || chIdx}
-                                      className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
-                                          <span className="text-indigo-600 dark:text-indigo-400 font-mono">
-                                            {chIdx + 1}.
-                                          </span>
-                                          {ch.name}
-                                        </h5>
-                                        <button
-                                          onClick={() => navigate(`/user/tests?subject=${subId}&chapter=${ch._id || ch.name}`)}
-                                          className="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline shrink-0"
-                                        >
-                                          Chapter Test ➔
-                                        </button>
-                                      </div>
+                                {displayChapters.length === 0 ? (
+                                  <div className="col-span-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                                    Curriculum chapters and topic drills for {sub.name} will be updated soon.
+                                  </div>
+                                ) : (
+                                  displayChapters.map((ch: any, chIdx: number) => {
+                                    const topicsList = ch.topics || [];
+                                    return (
+                                      <div
+                                        key={ch._id || chIdx}
+                                        className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
+                                      >
+                                        <div className="flex items-center justify-between">
+                                          <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                            <span className="text-indigo-600 dark:text-indigo-400 font-mono">
+                                              {chIdx + 1}.
+                                            </span>
+                                            {ch.name}
+                                          </h5>
+                                          <button
+                                            onClick={() => navigate(`/user/tests?subject=${subId}&chapter=${ch._id || ch.name}`)}
+                                            className="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline shrink-0"
+                                          >
+                                            Chapter Test ➔
+                                          </button>
+                                        </div>
 
-                                      {/* Sub-Topics Pills */}
-                                      <div className="flex flex-wrap gap-1.5 pt-1">
-                                        {topicsList.length > 0 ? (
-                                          topicsList.map((tp: any, tpIdx: number) => {
-                                            const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
-                                            return (
-                                              <button
-                                                key={tp._id || tpIdx}
-                                                onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
-                                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
-                                              >
-                                                <span>{topicTitle}</span>
-                                                <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
-                                              </button>
-                                            );
-                                          })
-                                        ) : (
-                                          <span className="text-[11px] text-slate-400 italic">
-                                            General concept drill & mock questions available
-                                          </span>
-                                        )}
+                                        {/* Sub-Topics Pills */}
+                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                          {topicsList.length > 0 ? (
+                                            topicsList.map((tp: any, tpIdx: number) => {
+                                              const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
+                                              return (
+                                                <button
+                                                  key={tp._id || tpIdx}
+                                                  onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
+                                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
+                                                >
+                                                  <span>{topicTitle}</span>
+                                                  <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
+                                                </button>
+                                              );
+                                            })
+                                          ) : (
+                                            <span className="text-[11px] text-slate-400 italic">
+                                              General concept drill & mock questions available
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
-                                    </div>
-                                  );
-                                })}
+                                    );
+                                  })
+                                )}
                               </div>
                             </div>
                           )}
@@ -1962,7 +1970,7 @@ export const HomeScreen: React.FC = () => {
                   <div className="space-y-3">
                     {effectiveSubjects.map((sub: any) => {
                       const cleanSubName = (sub.name || '').toLowerCase();
-                      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+                      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName];
                       const mongoChapters = sub.chapters || [];
                       const displayChapters = mongoChapters.length > 0 
                         ? mongoChapters 
@@ -2002,34 +2010,40 @@ export const HomeScreen: React.FC = () => {
 
                           {/* Chapter & Topics List */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {displayChapters.map((ch: any, idx: number) => {
-                              const topics = ch.topics || [];
-                              const topicsStr = topics.length > 0
-                                ? topics.map((t: any) => typeof t === 'string' ? t : t.name).join(' • ')
-                                : ch.description || 'Core examination concepts and derivation shortcuts';
-                              
-                              return (
-                                <div
-                                  key={ch._id || idx}
-                                  className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex items-start justify-between gap-2"
-                                >
-                                  <div className="space-y-0.5 min-w-0">
-                                    <div className="flex items-center gap-1.5">
-                                      <Check className="w-3 h-3 text-emerald-500 shrink-0" />
-                                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate block">
-                                        {ch.name}
-                                      </span>
+                            {displayChapters.length === 0 ? (
+                              <div className="col-span-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
+                                Curriculum syllabus blueprint for {sub.name} will be updated soon.
+                              </div>
+                            ) : (
+                              displayChapters.map((ch: any, idx: number) => {
+                                const topics = ch.topics || [];
+                                const topicsStr = topics.length > 0
+                                  ? topics.map((t: any) => typeof t === 'string' ? t : t.name).join(' • ')
+                                  : ch.description || 'Core examination concepts and derivation shortcuts';
+                                
+                                return (
+                                  <div
+                                    key={ch._id || idx}
+                                    className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex items-start justify-between gap-2"
+                                  >
+                                    <div className="space-y-0.5 min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate block">
+                                          {ch.name}
+                                        </span>
+                                      </div>
+                                      <p className="text-[10px] text-slate-400 line-clamp-2 pl-4.5">
+                                        {topicsStr}
+                                      </p>
                                     </div>
-                                    <p className="text-[10px] text-slate-400 line-clamp-2 pl-4.5">
-                                      {topicsStr}
-                                    </p>
+                                    <span className="text-[9px] font-mono font-bold text-brand-600 dark:text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded shrink-0">
+                                      {ch.weightage || `${topics.length || 2} Qs`}
+                                    </span>
                                   </div>
-                                  <span className="text-[9px] font-mono font-bold text-brand-600 dark:text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded shrink-0">
-                                    {ch.weightage || `${topics.length || 2} Qs`}
-                                  </span>
-                                </div>
-                              );
-                            })}
+                                );
+                              })
+                            )}
                           </div>
                         </div>
                       );
