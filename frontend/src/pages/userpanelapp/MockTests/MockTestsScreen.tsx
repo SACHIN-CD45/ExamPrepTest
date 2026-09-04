@@ -41,7 +41,7 @@ export const MockTestsScreen: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlExamFilter = searchParams.get('exam');
 
-  const { user, requireAuth, targetGoal } = useStore();
+  const { user, requireAuth, targetGoal, startTest } = useStore();
   const hasActivePass = user?.subscription?.status === 'pro' || user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [selectedExamId, setSelectedExamId] = useState<string>(urlExamFilter || 'all');
@@ -53,14 +53,38 @@ export const MockTestsScreen: React.FC = () => {
   const [paywallModalTest, setPaywallModalTest] = useState<any>(null);
   const [showTeacherKitModal, setShowTeacherKitModal] = useState(false);
   const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
+  const [isGeneratingDrill, setIsGeneratingDrill] = useState(false);
+
+  // Auto-activate URL search parameters on mount or change
+  useEffect(() => {
+    const urlSubject = searchParams.get('subject');
+    const urlTopic = searchParams.get('topic');
+    const urlChapter = searchParams.get('chapter');
+    const urlType = searchParams.get('type');
+    const urlExam = searchParams.get('exam');
+    const urlSearch = searchParams.get('search') || searchParams.get('q');
+
+    if (urlSearch) {
+      setSearchQuery(decodeURIComponent(urlSearch));
+      setFilterByGoal(false);
+    }
+    if (urlExam) {
+      setSelectedExamId(urlExam);
+      setFilterByGoal(false);
+    }
+    if (urlSubject) setSelectedSubjectId(urlSubject);
+    if (urlTopic) setSelectedTopic(decodeURIComponent(urlTopic));
+    else if (urlChapter) setSelectedTopic(decodeURIComponent(urlChapter));
+    if (urlType) setActiveTypeTab(urlType);
+  }, [searchParams]);
 
   // Auto-activate goal filtering when active target goal changes
   useEffect(() => {
-    if (targetGoal && targetGoal.examId !== 'all') {
+    if (targetGoal && targetGoal.examId !== 'all' && !searchParams.get('exam')) {
       setFilterByGoal(true);
       setSelectedExamId('all');
     }
-  }, [targetGoal?.examId, targetGoal?.examName]);
+  }, [targetGoal?.examId, targetGoal?.examName, searchParams]);
 
   // ── LIVE MONGODB QUERIES ──
   const { data: serverTests = [], isLoading: isTestsLoading } = useQuery({
@@ -80,6 +104,86 @@ export const MockTestsScreen: React.FC = () => {
     queryFn: () => studentApi.getExams(),
     staleTime: 1000 * 60 * 5,
   });
+
+  // Query live 3-tier hierarchy to get real chapters and topics for active subject
+  const { data: dynamicSubjectsWithTopics = [] } = useQuery({
+    queryKey: ['dynamic-subjects-topics-mocks', selectedExamId],
+    queryFn: () => studentApi.getSubjectsWithTopics(selectedExamId !== 'all' ? selectedExamId : (targetGoal?.examId !== 'all' ? targetGoal.examId : 'all')),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const activeSubjectObj = dynamicSubjectsWithTopics.find(
+    (s: any) => s._id === selectedSubjectId || s.id === selectedSubjectId || s.name === selectedSubjectId
+  );
+  
+  const subjectTopics: string[] = [];
+  if (activeSubjectObj) {
+    (activeSubjectObj.chapters || []).forEach((ch: any) => {
+      (ch.topics || []).forEach((tp: any) => {
+        const name = typeof tp === 'string' ? tp : tp.name;
+        if (name && !subjectTopics.includes(name)) subjectTopics.push(name);
+      });
+    });
+    (activeSubjectObj.directTopics || []).forEach((tp: any) => {
+      const name = typeof tp === 'string' ? tp : tp.name;
+      if (name && !subjectTopics.includes(name)) subjectTopics.push(name);
+    });
+  }
+
+  // Instant 10-Question Topic Practice Drill Launcher
+  const handleStartTopicDrill = async (topicName: string, subjectIdToUse?: string) => {
+    triggerHaptic('heavy');
+    requireAuth(async () => {
+      try {
+        setIsGeneratingDrill(true);
+        const examIdToUse = selectedExamId !== 'all' ? selectedExamId : (targetGoal?.examId !== 'all' ? targetGoal.examId : undefined);
+        const subIdToUse = subjectIdToUse && subjectIdToUse !== 'all' ? subjectIdToUse : (selectedSubjectId !== 'all' ? selectedSubjectId : undefined);
+        
+        const res = await studentApi.generatePracticeSession({
+          examId: examIdToUse,
+          subjectId: subIdToUse,
+          topicId: topicName !== 'all' ? topicName : undefined,
+          level: 2,
+          questionCount: 10
+        });
+
+        const questionsList = res?.questions || [];
+        if (questionsList.length === 0) {
+          alert(`Preparing high-yield questions for "${topicName}"... You can also practice chapter drills from the Home tab.`);
+          return;
+        }
+
+        const drillTest: any = {
+          id: `drill_${Date.now()}`,
+          title: `${topicName} - Targeted Practice Drill`,
+          subtitle: `Instant 10-question practice test with step solutions for ${topicName}.`,
+          examName: targetGoal?.examName || 'Competitive Examination',
+          durationMinutes: 15,
+          totalQuestions: questionsList.length,
+          totalMarks: questionsList.length * 2,
+          positiveMarks: 2,
+          negativeMarks: 0.5,
+          sections: [
+            {
+              id: 'sec_topic_drill',
+              name: topicName,
+              questionIds: questionsList.map((q: any, i: number) => q.id || q._id || `q_${i}`),
+              positiveMarks: 2,
+              negativeMarks: 0.5
+            }
+          ]
+        };
+
+        startTest(drillTest, questionsList);
+        navigate(`/user/tests/${drillTest.id}/engine`);
+      } catch (err: any) {
+        console.error('Error starting topic drill:', err);
+        alert('Could not start practice session. Please try again.');
+      } finally {
+        setIsGeneratingDrill(false);
+      }
+    });
+  };
 
   // Map server tests to UI format & DEDUPLICATE BY UNIQUE ID (Preserves all mocks across exams)
   const rawMappedTests = serverTests.length > 0 ? serverTests.map((t: any) => ({
@@ -149,7 +253,15 @@ export const MockTestsScreen: React.FC = () => {
     if (activeTypeTab === 'full_mock' && test.type !== 'full_mock') return false;
     if (activeTypeTab === 'sectional' && test.type !== 'sectional') return false;
     if (activeTypeTab === 'topic_wise' && test.type !== 'topic_wise') return false;
-    if (activeTypeTab === 'pyq' && test.type !== 'pyq') return false;
+    if (activeTypeTab === 'pyq') {
+      const isPyqMatch = test.type === 'pyq' || test.type === 'previous_year' || test.isPyq || test.isPYQ ||
+        test.title?.toLowerCase().includes('pyq') ||
+        test.title?.toLowerCase().includes('previous') ||
+        test.title?.toLowerCase().includes('shift') ||
+        test.title?.toLowerCase().includes('solved paper') ||
+        test.title?.toLowerCase().includes('official paper');
+      if (!isPyqMatch) return false;
+    }
 
     // Subject Filter
     if (selectedSubjectId !== 'all') {
@@ -160,7 +272,10 @@ export const MockTestsScreen: React.FC = () => {
 
     // Topic Filter
     if (selectedTopic !== 'all') {
-      if (test.topic !== selectedTopic) {
+      const sTopic = selectedTopic.toLowerCase();
+      const tTopic = (test.topic || '').toLowerCase();
+      const tTitle = (test.title || '').toLowerCase();
+      if (!tTopic.includes(sTopic) && !tTitle.includes(sTopic)) {
         return false;
       }
     }
@@ -426,35 +541,157 @@ export const MockTestsScreen: React.FC = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
+          4B. DYNAMIC TOPIC PILLS FOR ACTIVE SUBJECT (Atlas Live Sync)
+      ───────────────────────────────────────────────────────────── */}
+      {selectedSubjectId !== 'all' && subjectTopics.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-1 bg-slate-50/70 dark:bg-slate-900/70 p-2 rounded-2xl border border-slate-200/60 dark:border-slate-800/60">
+          <span className="text-[10px] font-black uppercase text-indigo-500 shrink-0 flex items-center gap-1 pl-1">
+            <Target className="w-3 h-3" /> Topics:
+          </span>
+          <button
+            onClick={() => {
+              triggerHaptic('light');
+              setSelectedTopic('all');
+            }}
+            className={cn(
+              "px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer",
+              selectedTopic === 'all'
+                ? "bg-indigo-600 text-white font-black shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
+            )}
+          >
+            All Topics ({subjectTopics.length})
+          </button>
+          {subjectTopics.map((tpName: string) => (
+            <button
+              key={tpName}
+              onClick={() => {
+                triggerHaptic('light');
+                setSelectedTopic(tpName);
+              }}
+              className={cn(
+                "px-3 py-1 rounded-xl text-xs font-semibold shrink-0 transition-all border cursor-pointer",
+                selectedTopic === tpName
+                  ? "bg-indigo-600 text-white border-indigo-600 font-bold shadow-xs"
+                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400"
+              )}
+            >
+              {tpName}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          4C. ACTIVE TOPIC PRACTICE DRILL CARD (ZERO DEAD ENDS)
+      ───────────────────────────────────────────────────────────── */}
+      {selectedTopic !== 'all' && (
+        <Card className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-950 to-slate-900 text-white border border-brand-500/30 shadow-xl space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
+                  ⚡ INSTANT TOPIC MASTERY DRILL
+                </span>
+                {activeSubjectObj && (
+                  <span className="text-xs text-indigo-300 font-semibold">
+                    Subject: {activeSubjectObj.name}
+                  </span>
+                )}
+              </div>
+              <h3 className="text-base sm:text-lg font-black text-white">
+                {selectedTopic} • Rapid 10-Question Drill
+              </h3>
+              <p className="text-xs text-indigo-200/80 max-w-xl">
+                Practice 10 targeted multiple-choice questions mapped to official examination patterns with step-by-step verified explanations.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => handleStartTopicDrill(selectedTopic, selectedSubjectId)}
+                disabled={isGeneratingDrill}
+                className="px-5 py-3 rounded-2xl bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg shadow-brand-500/30 flex items-center gap-2 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+              >
+                <Zap className="w-4 h-4 fill-current" />
+                <span>{isGeneratingDrill ? 'Generating Drill...' : 'Start 10Q Topic Drill ➔'}</span>
+              </button>
+              <button
+                onClick={() => setSelectedTopic('all')}
+                className="p-3 rounded-2xl border border-white/20 hover:bg-white/10 text-white/70 hover:text-white transition-all cursor-pointer text-xs"
+                title="Clear Topic Filter"
+              >
+                ✕ Clear
+              </button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
           5. MOCK TESTS GRID (PURE DATABASE DRIVEN)
       ───────────────────────────────────────────────────────────── */}
       {isTestsLoading && tests.length === 0 ? (
         <TestGridSkeleton count={6} />
       ) : filteredTests.length === 0 ? (
-        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-4">
-          <div className="h-12 w-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
-            <FileText className="h-6 w-6" />
+        selectedTopic !== 'all' ? (
+          <div className="py-12 text-center bg-white dark:bg-slate-900 border border-brand-500/30 rounded-3xl p-8 max-w-lg mx-auto space-y-4 shadow-sm">
+            <div className="h-12 w-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
+              <Zap className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                Interactive Drill Available for "{selectedTopic}"
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Full-length test papers for this individual sub-topic are being aggregated. You can immediately launch an active 10-Question MCQ Drill right now!
+              </p>
+            </div>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Button
+                variant="primary"
+                size="md"
+                isLoading={isGeneratingDrill}
+                onClick={() => handleStartTopicDrill(selectedTopic, selectedSubjectId)}
+                leftIcon={<Zap className="w-4 h-4" />}
+              >
+                Start 10Q Topic Drill Now ➔
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => setSelectedTopic('all')}
+              >
+                View All Tests
+              </Button>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Found</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Try changing your search query or selecting a different exam category.
-            </p>
+        ) : (
+          <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-4">
+            <div className="h-12 w-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
+              <FileText className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Found</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Try changing your search query or selecting a different exam category.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedExamId('all');
+                setSelectedSubjectId('all');
+                setSelectedTopic('all');
+                setSearchQuery('');
+                setActiveTypeTab('all');
+              }}
+            >
+              Show All Tests
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setSelectedExamId('all');
-              setSelectedSubjectId('all');
-              setSelectedTopic('all');
-              setSearchQuery('');
-              setActiveTypeTab('all');
-            }}
-          >
-            Show All Tests
-          </Button>
-        </div>
+        )
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredTests.map((test: any, idx: number) => {

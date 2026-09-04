@@ -43,6 +43,7 @@ import { formatTime, triggerHaptic, cn } from '../../../lib/utils';
 import { QuestionAttemptStatus } from '../../../types';
 import { studentApi, getApiBaseUrl } from '../../../lib/api';
 import { ProctoringEngine, ProctoringState, SecurityEventType } from '../../../lib/proctoringEngine';
+import { io, Socket } from 'socket.io-client';
 
 export const TestEngineScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -74,6 +75,8 @@ export const TestEngineScreen: React.FC = () => {
   const [activeLang, setActiveLang] = useState<'en' | 'hi'>(initialLang);
   const [dynHiTranslations, setDynHiTranslations] = useState<Record<string, string>>({});
   const [pipMinimized, setPipMinimized] = useState(false);
+  const [liveAnnouncement, setLiveAnnouncement] = useState<{ message: string; timestamp?: string } | null>(null);
+  const [timeExtensionNotice, setTimeExtensionNotice] = useState<string | null>(null);
 
   // ── DRAGGABLE PIP BOX POSITION ──
   const [pipPos, setPipPos] = useState<{ x: number; y: number }>(() => ({
@@ -297,6 +300,79 @@ export const TestEngineScreen: React.FC = () => {
       engine.destroy();
     };
   }, [activeTest.test, activeTest.testId, id, isLiveExam, submitTest, navigate]);
+
+  // ── REAL-TIME SOCKET.IO ENGINE (Live Tests, Time Extensions, Broadcast Alerts) ──
+  useEffect(() => {
+    if (!activeTest.test || !id) return;
+
+    let socket: Socket | null = null;
+    try {
+      const apiBase = getApiBaseUrl();
+      const socketUrl = apiBase.replace(/\/api$/, '');
+      
+      socket = io(socketUrl, {
+        transports: ['websocket', 'polling'],
+        reconnectionAttempts: 5,
+        reconnectionDelay: 2000,
+      });
+
+      socket.on('connect', () => {
+        socket?.emit('join_live_test', {
+          testId: id,
+          userId: user?.id || (user as any)?._id || 'candidate_anonymous'
+        });
+      });
+
+      // 1. Time Extension Listener
+      socket.on('live_test_time_extended', (data: { testId: string; additionalMinutes: number; announcement?: string }) => {
+        if (String(data.testId) === String(id)) {
+          triggerHaptic('heavy');
+          const extraSecs = (data.additionalMinutes || 5) * 60;
+          useStore.setState((state) => ({
+            activeTest: {
+              ...state.activeTest,
+              timeRemainingSeconds: state.activeTest.timeRemainingSeconds + extraSecs
+            }
+          }));
+          setTimeExtensionNotice(data.announcement || `⏱️ +${data.additionalMinutes} Minutes Added by Exam Controller!`);
+          setTimeout(() => setTimeExtensionNotice(null), 8000);
+        }
+      });
+
+      // 2. Live Broadcast Announcement Listener
+      const handleAnnouncement = (data: { testId?: string; message: string; timestamp?: string }) => {
+        if (!data.testId || String(data.testId) === String(id)) {
+          triggerHaptic('heavy');
+          setLiveAnnouncement({
+            message: data.message,
+            timestamp: data.timestamp || new Date().toISOString()
+          });
+        }
+      };
+      socket.on('live_test_announcement', handleAnnouncement);
+      socket.on('live_announcement', handleAnnouncement);
+
+      // 3. Status Changed (Remote test end / pause)
+      socket.on('live_test_status_changed', (data: { testId: string; status: string }) => {
+        if (String(data.testId) === String(id)) {
+          if (data.status === 'completed' && !isSubmittingRef.current) {
+            isSubmittingRef.current = true;
+            alert('Exam has been concluded by the Exam Controller. Auto-submitting your attempt now...');
+            const result = submitTest();
+            if (result) navigate(`/user/results/${result.id}`);
+          }
+        }
+      });
+    } catch (e) {
+      console.warn('Socket connection fallback:', e);
+    }
+
+    return () => {
+      if (socket) {
+        socket.disconnect();
+      }
+    };
+  }, [activeTest.test, id, user, submitTest, navigate]);
 
   // Auto-transition when section timer expires (Official CBT standard)
   const handleSectionTimeExpiry = useCallback(() => {
@@ -575,6 +651,16 @@ export const TestEngineScreen: React.FC = () => {
           </Button>
         </div>
       </header>
+
+      {/* ─────────────────────────────────────────────────────────────
+          LIVE CONTROLLER NOTIFICATION (Time Extensions)
+      ───────────────────────────────────────────────────────────── */}
+      {timeExtensionNotice && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-bounce bg-emerald-600 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-emerald-400 font-black text-xs ring-4 ring-emerald-500/20">
+          <Clock className="h-4 w-4 shrink-0 text-white animate-spin" style={{ animationDuration: '4s' }} />
+          <span>{timeExtensionNotice}</span>
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           2. SECTION NAVIGATION TABS (WITH SECTION LOCK ENFORCEMENT)
@@ -1402,6 +1488,43 @@ export const TestEngineScreen: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          13. LIVE EXAM FLASH BROADCAST ANNOUNCEMENT MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <Modal
+        isOpen={Boolean(liveAnnouncement)}
+        onClose={() => setLiveAnnouncement(null)}
+        title="Official Exam Controller Announcement"
+      >
+        <div className="space-y-4 text-left">
+          <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-2">
+            <div className="flex items-center gap-2 font-black text-sm text-amber-300">
+              <Radio className="h-4 w-4 animate-pulse text-amber-400" />
+              <span>Broadcast from Exam Control Room</span>
+            </div>
+            <p className="text-sm font-semibold text-white leading-relaxed whitespace-pre-wrap">
+              {liveAnnouncement?.message}
+            </p>
+            {liveAnnouncement?.timestamp && (
+              <p className="text-[10px] text-slate-400 font-mono pt-1 border-t border-slate-700/50">
+                Received at: {new Date(liveAnnouncement.timestamp).toLocaleTimeString()}
+              </p>
+            )}
+          </div>
+          <Button
+            variant="primary"
+            fullWidth
+            onClick={() => {
+              triggerHaptic('light');
+              setLiveAnnouncement(null);
+            }}
+            className="py-3 rounded-xl font-black text-xs"
+          >
+            Acknowledge & Continue Exam
+          </Button>
+        </div>
+      </Modal>
 
     </div>
   );

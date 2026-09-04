@@ -38,6 +38,7 @@ const GuideScreen = React.lazy(() => import('./pages/Guide/GuideScreen').then(m 
 const BlogsScreen = React.lazy(() => import('./pages/Blogs/BlogsScreen').then(m => ({ default: m.BlogsScreen })));
 const FeedbacksScreen = React.lazy(() => import('./pages/Feedbacks/FeedbacksScreen').then(m => ({ default: m.FeedbacksScreen })));
 const LandingSettingsScreen = React.lazy(() => import('./pages/Landing/LandingSettingsScreen').then(m => ({ default: m.LandingSettingsScreen })));
+const UniversalContentStudioScreen = React.lazy(() => import('./pages/UniversalStudio/UniversalContentStudioScreen').then(m => ({ default: m.UniversalContentStudioScreen })));
 
 const AdminLoader: React.FC = () => (
   <div className="min-h-[50vh] flex items-center justify-center p-8">
@@ -102,6 +103,7 @@ export const App: React.FC = () => {
                 <Route path="qualifications" element={<QualificationsScreen />} />
                 <Route path="subjects" element={<SubjectsScreen />} />
                 <Route path="exams" element={<ExamsScreen />} />
+                <Route path="universal-studio" element={<UniversalContentStudioScreen />} />
                 <Route path="questions" element={<QuestionBankScreen />} />
                 <Route path="questions/import" element={<BulkImportScreen />} />
                 <Route path="mock-tests" element={<MockTestsScreen />} />

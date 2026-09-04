@@ -806,9 +806,11 @@ router.patch('/questions/:id', async (req, res) => {
 
 router.delete('/questions/:id', async (req, res) => {
   try {
-    await Question.findByIdAndUpdate(req.params.id, { status: 'archived' });
-    await logAdminAction(req, 'ARCHIVE_QUESTION', 'QUESTION', req.params.id);
-    res.json({ success: true, message: 'Question archived' });
+    await Question.findByIdAndDelete(req.params.id);
+    cacheEngine.invalidateByTag('questions');
+    cacheEngine.delPattern('hierarchy*');
+    await logAdminAction(req, 'DELETE_QUESTION_PERMANENT', 'QUESTION', req.params.id);
+    res.json({ success: true, message: 'Question permanently deleted from MongoDB database' });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -1679,10 +1681,11 @@ router.patch('/tests/:id/toggle-access', async (req, res) => {
 
 router.delete('/tests/:id', async (req, res) => {
   try {
-    await Test.findByIdAndUpdate(req.params.id, { status: 'archived' });
+    const deletedTest = await Test.findByIdAndDelete(req.params.id);
     cacheEngine.invalidateByTag('tests');
-    await logAdminAction(req, 'ARCHIVE_TEST', 'TEST', req.params.id);
-    res.json({ success: true, message: 'Test archived' });
+    cacheEngine.delPattern('hierarchy*');
+    await logAdminAction(req, 'DELETE_TEST_PERMANENT', 'TEST', req.params.id);
+    res.json({ success: true, message: 'Test permanently removed from MongoDB database' });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -1718,7 +1721,7 @@ router.patch('/tests/bulk-access', async (req, res) => {
   }
 });
 
-// Bulk Archive / Delete Tests
+// Bulk Hard Delete Tests from Database
 router.post('/tests/bulk-delete', async (req, res) => {
   try {
     const { testIds } = req.body;
@@ -1726,16 +1729,14 @@ router.post('/tests/bulk-delete', async (req, res) => {
       return res.status(400).json({ success: false, error: 'No test IDs provided' });
     }
 
-    await Test.updateMany(
-      { _id: { $in: testIds } },
-      { $set: { status: 'archived' } }
-    );
+    const result = await Test.deleteMany({ _id: { $in: testIds } });
 
     cacheEngine.invalidateByTag('tests');
-    await logAdminAction(req, 'BULK_ARCHIVE_TESTS', 'TEST', null, { count: testIds.length });
+    cacheEngine.delPattern('hierarchy*');
+    await logAdminAction(req, 'BULK_DELETE_TESTS_PERMANENT', 'TEST', null, { count: result.deletedCount });
     res.json({
       success: true,
-      message: `Archived ${testIds.length} tests successfully`
+      message: `Permanently deleted ${result.deletedCount} tests from MongoDB database`
     });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -1997,6 +1998,27 @@ router.patch('/users/:id/role', requireRole('SUPER_ADMIN'), async (req, res) => 
     const { role } = req.body;
     const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select('-passwordHash');
     await logAdminAction(req, 'CHANGE_USER_ROLE', 'USER', user._id, { role });
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/users/:id/teacher-assignments', requireRole('SUPER_ADMIN'), async (req, res) => {
+  try {
+    const { assignedCategories, assignedExams, assignedSubjects, instituteName } = req.body;
+    const updatePayload = {};
+    if (assignedCategories !== undefined) updatePayload.assignedCategories = assignedCategories;
+    if (assignedExams !== undefined) updatePayload.assignedExams = assignedExams;
+    if (assignedSubjects !== undefined) updatePayload.assignedSubjects = assignedSubjects;
+    if (instituteName !== undefined) updatePayload.instituteName = instituteName;
+
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      updatePayload,
+      { new: true }
+    ).select('-passwordHash');
+    await logAdminAction(req, 'UPDATE_TEACHER_ASSIGNMENTS', 'USER', user._id, updatePayload);
     res.json({ success: true, user });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });

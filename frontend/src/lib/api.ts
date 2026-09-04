@@ -11,6 +11,9 @@ export const getApiBaseUrl = (): string => {
   if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
     return envUrl.trim().replace(/\/+$/, '');
   }
+  if (import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) {
+    return 'http://localhost:5001/api';
+  }
   return 'https://api.examlyn.in/api';
 };
 
@@ -59,6 +62,15 @@ export const studentApi = {
   // Exams
   getExams: (params?: any) => api.get('/exams', { params }).then((r: any) => r.data.exams || []),
   getExamById: (id: string) => api.get(`/exams/${id}`).then((r: any) => r.data.exam),
+
+  // Universal Hierarchy & Context Handshake
+  getHierarchyTree: () => api.get('/hierarchy/tree').then((r: any) => r.data.tree || []),
+  getExamContext: (examId: string) => api.get(`/hierarchy/context/${examId}`).then((r: any) => r.data.exam),
+  saveUserActiveContext: (data: any) => api.put('/hierarchy/user-active-context', data).then((r: any) => r.data),
+  getPracticeTree: (examId?: string, subjectId?: string) => api.get('/hierarchy/practice/tree', { params: { examId, subjectId } }).then((r: any) => r.data.curriculum || []),
+  generatePracticeSession: (data: any) => api.post('/hierarchy/practice/generate-session', data).then((r: any) => r.data),
+  getSubjectsWithTopics: (examId?: string) => api.get(`/hierarchy/subjects-with-topics/${examId || 'all'}`).then((r: any) => r.data.subjects || []),
+  getTeacherClassroomPapers: () => api.get('/hierarchy/teacher/classroom-papers').then((r: any) => r.data.tests || []),
 
   // Mock Tests & Live Mocks
   getTests: (params?: any) => api.get('/tests', { params }).then((r: any) => r.data.tests || []),

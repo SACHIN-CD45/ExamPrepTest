@@ -19,6 +19,7 @@ import {
 import { studentApi } from '../../../lib/api';
 import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
+import { downloadNotePDF } from '../../../lib/pdfExport';
 
 export const NoteDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -62,14 +63,27 @@ export const NoteDetailScreen: React.FC = () => {
   }
 
   const handlePrint = () => {
-    window.print();
+    triggerHaptic('medium');
+    if (note) {
+      downloadNotePDF(note);
+    } else {
+      window.print();
+    }
   };
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-20 select-none">
+    <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-20 select-none relative">
 
-      {/* ── TOP NAV BAR ── */}
-      <div className="flex items-center justify-between">
+      {/* ── PRINTABLE BRAND WATERMARK (Renders cleanly in native print mode) ── */}
+      <div className="printable-watermark hidden" aria-hidden="true">
+        <img src="/weblogoexamlyn.webp" alt="Examlyn" className="w-96 filter grayscale contrast-150" />
+        <div className="text-xs font-black uppercase tracking-[4px] text-black mt-3">
+          EXAMLYN OFFICIAL STUDY CAPSULE
+        </div>
+      </div>
+
+      {/* ── TOP NAV BAR (HIDDEN IN PRINT) ── */}
+      <div className="flex items-center justify-between no-print">
         <button
           onClick={() => navigate('/user/notes')}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition-colors"
@@ -91,8 +105,8 @@ export const NoteDetailScreen: React.FC = () => {
 
           <button
             onClick={handlePrint}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-brand-600 transition-colors"
-            title="Print Capsule"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-brand-600 transition-colors cursor-pointer"
+            title="Print Clean PDF"
           >
             <Printer className="h-4 w-4" />
           </button>
@@ -160,27 +174,24 @@ This chapter introduces the core conceptual framework tested across central and 
           `}
         </div>
 
-        {note.pdfUrl && (
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-black text-slate-900 dark:text-white">Download Official PDF Handout</p>
-              <p className="text-[11px] text-slate-500">Offline printable format with handwritten annotations</p>
-            </div>
-            <a
-              href={note.pdfUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="py-2 px-4 rounded-xl bg-brand-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Download PDF</span>
-            </a>
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
+          <div>
+            <p className="text-xs font-black text-slate-900 dark:text-white">Official Printable Study Capsule</p>
+            <p className="text-[11px] text-slate-500">In-app formatted reader • Clean PDF export with authentic brand watermark</p>
           </div>
-        )}
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="py-2.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-brand-600/20 active:scale-95 transition-all cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Print / Save as PDF</span>
+          </button>
+        </div>
       </Card>
 
-      {/* ── CONVERT READING TO ACTIVE RECALL PRACTICE ── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
+      {/* ── CONVERT READING TO ACTIVE RECALL PRACTICE (HIDDEN IN PRINT) ── */}
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg no-print">
         <div className="space-y-1 text-center sm:text-left">
           <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
             Active Recall Drill
@@ -202,3 +213,4 @@ This chapter introduces the core conceptual framework tested across central and 
     </div>
   );
 };
+

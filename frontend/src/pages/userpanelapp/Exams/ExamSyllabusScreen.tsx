@@ -32,7 +32,7 @@ import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { Download } from 'lucide-react';
 
 // Comprehensive subject chapter bank for deep CBT blueprint
-const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters: { name: string; weightage: string; description: string }[] }> = {
+export const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters: { name: string; weightage: string; description: string }[] }> = {
   'quantitative aptitude': {
     highYieldTopics: ['Arithmetic (Profit & Loss, SI/CI)', 'Data Interpretation (DI)', 'Time & Work', 'Mensuration 2D/3D'],
     chapters: [

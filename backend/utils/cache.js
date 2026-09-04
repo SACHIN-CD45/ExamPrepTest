@@ -63,6 +63,19 @@ class MemoryCache {
   }
 
   /**
+   * Invalidate all keys matching a regex or prefix pattern
+   * @param {string} pattern 
+   */
+  delPattern(pattern) {
+    const clean = pattern.replace(/\*/g, '');
+    for (const [key] of this.cache.entries()) {
+      if (key.includes(clean) || key.startsWith(clean)) {
+        this.cache.delete(key);
+      }
+    }
+  }
+
+  /**
    * Clear all cached keys
    */
   flush() {

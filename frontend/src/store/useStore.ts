@@ -47,13 +47,29 @@ interface AppStore {
   setUser: (user: Partial<User>) => void;
   setUserRole: (role: User['role']) => void;
 
-  // Hyper-Personalized Goal Engine (CTO Architecture)
+  // Universal Configuration-Driven Preparation Context
   targetGoal: {
     examId: string;
     examName: string;
     state: string;
+    categoryId?: string;
+    categoryName?: string;
+    groupId?: string;
+    groupName?: string;
+    conductingBody?: string;
   };
-  setTargetGoal: (examId: string, examName: string, state?: string) => void;
+  setTargetGoal: (
+    examId: string, 
+    examName: string, 
+    state?: string, 
+    extra?: { 
+      categoryId?: string; 
+      categoryName?: string; 
+      groupId?: string; 
+      groupName?: string;
+      conductingBody?: string;
+    }
+  ) => void;
   goalModalOpen: boolean;
   openGoalModal: () => void;
   closeGoalModal: () => void;
@@ -267,9 +283,18 @@ export const useStore = create<AppStore>()(
         set({ language: lang });
       },
 
-      setTargetGoal: (examId, examName, state = 'All India') => {
+      setTargetGoal: (examId, examName, state = 'All India', extra) => {
         set((prev) => ({
-          targetGoal: { examId, examName, state },
+          targetGoal: {
+            examId,
+            examName,
+            state,
+            categoryId: extra?.categoryId || prev.targetGoal.categoryId,
+            categoryName: extra?.categoryName || prev.targetGoal.categoryName,
+            groupId: extra?.groupId || prev.targetGoal.groupId,
+            groupName: extra?.groupName || prev.targetGoal.groupName,
+            conductingBody: extra?.conductingBody || prev.targetGoal.conductingBody,
+          },
           user: {
             ...prev.user,
             targetExams: examId === 'all' ? [] : [examName],

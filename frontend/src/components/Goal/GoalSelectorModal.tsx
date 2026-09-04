@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Target, 
   Search, 
@@ -344,6 +345,18 @@ export const GOAL_PRESETS: GoalPreset[] = [
     state: 'Uttar Pradesh',
     totalMocks: '15 Mocks',
     targetCutoff: 78,
+  },
+
+  // ── 8. TEACHER & COACHING INSTITUTES ──
+  {
+    id: 'teacher_coaching_hub',
+    name: 'Coaching Institute & Teacher Arena',
+    category: 'Teacher & Coaching',
+    categoryTag: 'Coaching / Teacher',
+    state: 'All India',
+    popular: true,
+    totalMocks: 'Unlimited Papers',
+    targetCutoff: 100,
   }
 ];
 
@@ -351,6 +364,13 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
   const { targetGoal, setTargetGoal, user, setUser } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('All');
+
+  // Fetch Live Universal Hierarchy Tree from MongoDB
+  const { data: treeData = [] } = useQuery({
+    queryKey: ['hierarchy-tree'],
+    queryFn: () => studentApi.getHierarchyTree(),
+    staleTime: 5 * 60 * 1000,
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -362,42 +382,124 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     }
   }, [isOpen]);
 
+  // Extract all exams across Category -> PreparationGroup -> Exam
+  const dynamicGoals = useMemo(() => {
+    if (!treeData || treeData.length === 0) return GOAL_PRESETS;
+
+    const list: any[] = [];
+    treeData.forEach((rootCat: any) => {
+      if (rootCat.groups && rootCat.groups.length > 0) {
+        rootCat.groups.forEach((group: any) => {
+          if (group.exams && group.exams.length > 0) {
+            group.exams.forEach((exam: any) => {
+              list.push({
+                id: exam._id || exam.slug,
+                slug: exam.slug,
+                name: exam.name,
+                category: rootCat.name,
+                categoryTag: group.name,
+                state: exam.stateId?.name || 'All India',
+                popular: exam.status === 'published',
+                totalMocks: `${exam.mocksCount || 15} Mocks`,
+                targetCutoff: 75,
+                conductingBody: exam.conductingBody || 'National Body',
+                categoryId: rootCat._id,
+                groupId: group._id
+              });
+            });
+          }
+        });
+      }
+      if (rootCat.exams && rootCat.exams.length > 0) {
+        rootCat.exams.forEach((exam: any) => {
+          if (!list.some(g => g.id === (exam._id || exam.slug))) {
+            list.push({
+              id: exam._id || exam.slug,
+              slug: exam.slug,
+              name: exam.name,
+              category: rootCat.name,
+              categoryTag: rootCat.name.split(' ')[0],
+              state: exam.stateId?.name || 'All India',
+              popular: true,
+              totalMocks: `${exam.mocksCount || 15} Mocks`,
+              targetCutoff: 75,
+              conductingBody: exam.conductingBody || 'National Body',
+              categoryId: rootCat._id
+            });
+          }
+        });
+      }
+    });
+
+    const teacherHubGoal = {
+      id: 'teacher_coaching_hub',
+      slug: 'teacher_coaching_hub',
+      name: 'Coaching Institute & Teacher Arena',
+      category: 'Teacher & Coaching',
+      categoryTag: 'Coaching / Teacher',
+      state: 'All India',
+      popular: true,
+      totalMocks: 'Unlimited Papers',
+      targetCutoff: 100,
+      conductingBody: 'Examlyn Educator & Coaching Network',
+    };
+
+    if (!list.some(g => g.id === 'teacher_coaching_hub')) {
+      list.unshift(teacherHubGoal);
+    }
+
+    return list.length > 0 ? list : GOAL_PRESETS;
+  }, [treeData]);
+
+  const categories = useMemo(() => {
+    const cats = new Set<string>();
+    cats.add('All');
+    dynamicGoals.forEach((g: any) => {
+      if (g.category) cats.add(g.category);
+    });
+    return Array.from(cats);
+  }, [dynamicGoals]);
+
   if (!isOpen) return null;
 
-  const categories = [
-    'All',
-    'State Police',
-    'Staff Selection (SSC)',
-    'Railways RRB',
-    'Banking & Insurance',
-    'State PSC',
-    'College Degrees',
-    'School Boards'
-  ];
-
-  const filteredGoals = GOAL_PRESETS.filter((goal) => {
+  const filteredGoals = dynamicGoals.filter((goal: any) => {
     const matchesSearch = 
       goal.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       goal.state.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      goal.category.toLowerCase().includes(searchQuery.toLowerCase());
+      goal.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (goal.categoryTag && goal.categoryTag.toLowerCase().includes(searchQuery.toLowerCase()));
     
     const matchesCategory = activeCategory === 'All' || goal.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
 
-  const handleSelectGoal = (goal: GoalPreset | null) => {
+  const handleSelectGoal = (goal: any | null) => {
     triggerHaptic('medium');
     if (!goal) {
       // Universal mode
       setTargetGoal('all', 'All Govt & Academic Exams', 'All India');
       setUser({ targetExams: [] });
-      studentApi.updateProfile({ targetExams: [] }).catch(err => console.warn('Goal sync skipped:', err));
+      studentApi.saveUserActiveContext({
+        examId: 'all',
+        examName: 'All Govt & Academic Exams',
+      }).catch(err => console.warn('Goal sync skipped:', err));
     } else {
-      setTargetGoal(goal.id, goal.name, goal.state);
+      setTargetGoal(goal.slug || goal.id, goal.name, goal.state, {
+        categoryId: goal.categoryId,
+        categoryName: goal.category,
+        groupId: goal.groupId,
+        groupName: goal.categoryTag,
+        conductingBody: goal.conductingBody
+      });
       setUser({ selectedState: goal.state, targetExams: [goal.name] });
-      studentApi.updateProfile({ 
-        targetExams: [goal.name], 
-        selectedState: goal.state 
+      studentApi.saveUserActiveContext({
+        examId: goal.id,
+        examSlug: goal.slug,
+        examName: goal.name,
+        categoryId: goal.categoryId,
+        categoryName: goal.category,
+        groupId: goal.groupId,
+        groupName: goal.categoryTag
       }).catch(err => console.warn('Goal sync skipped:', err));
     }
     onClose();

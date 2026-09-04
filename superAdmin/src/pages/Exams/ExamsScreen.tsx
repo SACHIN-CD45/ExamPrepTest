@@ -13,9 +13,11 @@ import {
   Eye,
   Layers,
   AlertCircle,
-  Zap
+  Zap,
+  Sparkles,
+  Sliders
 } from 'lucide-react';
-import { examsApi, categoriesApi, statesApi, qualificationsApi, subjectsApi } from '../../lib/api';
+import { examsApi, categoriesApi, statesApi, qualificationsApi, subjectsApi, hierarchyApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
 
 interface ExamItem {
@@ -24,6 +26,7 @@ interface ExamItem {
   slug: string;
   conductingBody: string;
   categoryIds: any[];
+  groupId?: any;
   stateId: any;
   qualificationIds: any[];
   subjectIds: any[];
@@ -33,6 +36,8 @@ interface ExamItem {
   totalMarks: number;
   positiveMarks: number;
   negativeMarks: number;
+  enabledModules?: any;
+  levelDistributions?: any;
   status: 'draft' | 'published' | 'archived';
   sections: Array<{
     name: string;
@@ -55,6 +60,7 @@ export const ExamsScreen: React.FC = () => {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [conductingBody, setConductingBody] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [selectedStateId, setSelectedStateId] = useState<string>('');
   const [selectedQualificationIds, setSelectedQualificationIds] = useState<string[]>([]);
@@ -65,10 +71,37 @@ export const ExamsScreen: React.FC = () => {
   const [eligibility, setEligibility] = useState('');
   const [description, setDescription] = useState('');
 
+  // Universal Configuration-Driven Modules
+  const [modulesConfig, setModulesConfig] = useState({
+    practice: true,
+    topicPractice: true,
+    chapterTests: false,
+    subjectTests: true,
+    mockTests: true,
+    testSeries: true,
+    notes: true,
+    syllabus: true,
+    pyq: true,
+    liveTests: false,
+    analytics: true
+  });
+
+  // Configurable Level Difficulty Distribution
+  const [levelDistributions, setLevelDistributions] = useState({
+    level1: { easy: 70, medium: 30, hard: 0 },
+    level2: { easy: 30, medium: 50, hard: 20 },
+    level3: { easy: 0, medium: 50, hard: 50 }
+  });
+
   // Fetch Master Data for dropdowns
   const { data: examsData, isLoading } = useQuery({
     queryKey: ['admin-exams'],
     queryFn: () => examsApi.getAll(),
+  });
+
+  const { data: groupsData } = useQuery({
+    queryKey: ['admin-groups'],
+    queryFn: () => hierarchyApi.getGroups(),
   });
 
   const { data: categoriesData } = useQuery({
@@ -87,6 +120,7 @@ export const ExamsScreen: React.FC = () => {
   });
 
   const exams: ExamItem[] = examsData?.exams || [];
+  const groups = groupsData?.groups || [];
   const categories = categoriesData?.categories || [];
   const states = statesData?.states || [];
   const qualifications = qualificationsData?.qualifications || [];
@@ -132,6 +166,7 @@ export const ExamsScreen: React.FC = () => {
     setName('');
     setSlug('');
     setConductingBody('');
+    setSelectedGroupId('');
     setSelectedCategoryIds([]);
     setSelectedStateId('');
     setSelectedQualificationIds([]);
@@ -141,6 +176,24 @@ export const ExamsScreen: React.FC = () => {
     setNegativeMarks(0.50);
     setEligibility('');
     setDescription('');
+    setModulesConfig({
+      practice: true,
+      topicPractice: true,
+      chapterTests: false,
+      subjectTests: true,
+      mockTests: true,
+      testSeries: true,
+      notes: true,
+      syllabus: true,
+      pyq: true,
+      liveTests: false,
+      analytics: true
+    });
+    setLevelDistributions({
+      level1: { easy: 70, medium: 30, hard: 0 },
+      level2: { easy: 30, medium: 50, hard: 20 },
+      level3: { easy: 0, medium: 50, hard: 50 }
+    });
   };
 
   const handleOpenEdit = (eItem: ExamItem) => {
@@ -148,6 +201,7 @@ export const ExamsScreen: React.FC = () => {
     setName(eItem.name);
     setSlug(eItem.slug);
     setConductingBody(eItem.conductingBody);
+    setSelectedGroupId(eItem.groupId?._id || eItem.groupId || '');
     setSelectedCategoryIds(eItem.categoryIds?.map(c => typeof c === 'object' ? c._id : c) || []);
     setSelectedStateId(eItem.stateId?._id || eItem.stateId || '');
     setSelectedQualificationIds(eItem.qualificationIds?.map(q => typeof q === 'object' ? q._id : q) || []);
@@ -157,6 +211,31 @@ export const ExamsScreen: React.FC = () => {
     setNegativeMarks(eItem.negativeMarks || 0.50);
     setEligibility(eItem.eligibility || '');
     setDescription(eItem.description || '');
+
+    if (eItem.enabledModules) {
+      setModulesConfig({
+        practice: eItem.enabledModules.practice?.enabled ?? true,
+        topicPractice: eItem.enabledModules.topicPractice?.enabled ?? true,
+        chapterTests: eItem.enabledModules.chapterTests?.enabled ?? false,
+        subjectTests: eItem.enabledModules.subjectTests?.enabled ?? true,
+        mockTests: eItem.enabledModules.mockTests?.enabled ?? true,
+        testSeries: eItem.enabledModules.testSeries?.enabled ?? true,
+        notes: eItem.enabledModules.notes?.enabled ?? true,
+        syllabus: eItem.enabledModules.syllabus?.enabled ?? true,
+        pyq: eItem.enabledModules.pyq?.enabled ?? true,
+        liveTests: eItem.enabledModules.liveTests?.enabled ?? false,
+        analytics: eItem.enabledModules.analytics?.enabled ?? true
+      });
+    }
+
+    if (eItem.levelDistributions) {
+      setLevelDistributions({
+        level1: eItem.levelDistributions.level1 || { easy: 70, medium: 30, hard: 0 },
+        level2: eItem.levelDistributions.level2 || { easy: 30, medium: 50, hard: 20 },
+        level3: eItem.levelDistributions.level3 || { easy: 0, medium: 50, hard: 50 }
+      });
+    }
+
     setIsModalOpen(true);
   };
 
@@ -168,6 +247,7 @@ export const ExamsScreen: React.FC = () => {
       name,
       slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
       conductingBody,
+      groupId: selectedGroupId || null,
       categoryIds: selectedCategoryIds,
       stateId: selectedStateId || null,
       qualificationIds: selectedQualificationIds,
@@ -177,6 +257,20 @@ export const ExamsScreen: React.FC = () => {
       negativeMarks: Number(negativeMarks) || 0.50,
       eligibility,
       description,
+      enabledModules: {
+        practice: { enabled: modulesConfig.practice },
+        topicPractice: { enabled: modulesConfig.topicPractice },
+        chapterTests: { enabled: modulesConfig.chapterTests },
+        subjectTests: { enabled: modulesConfig.subjectTests },
+        mockTests: { enabled: modulesConfig.mockTests },
+        testSeries: { enabled: modulesConfig.testSeries },
+        notes: { enabled: modulesConfig.notes },
+        syllabus: { enabled: modulesConfig.syllabus },
+        pyq: { enabled: modulesConfig.pyq },
+        liveTests: { enabled: modulesConfig.liveTests },
+        analytics: { enabled: modulesConfig.analytics }
+      },
+      levelDistributions,
       status: 'published'
     };
 
@@ -388,40 +482,215 @@ export const ExamsScreen: React.FC = () => {
             </Select>
           </div>
 
-          {/* Categories Selector */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              Assign Categories
-            </label>
-            <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-              {categories.map((c: any) => {
-                const isSelected = selectedCategoryIds.includes(c._id);
+          {/* Preparation Group & Hierarchy */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select
+              label="Preparation Group (Target Hierarchy) *"
+              value={selectedGroupId}
+              onChange={(e) => setSelectedGroupId(e.target.value)}
+            >
+              <option value="">Select Target Group (e.g. Banking, SSC, CBSE Class 10)</option>
+              {groups.map((grp: any) => (
+                <option key={grp._id} value={grp._id}>
+                  {grp.name} ({grp.categoryId?.name || 'Group'})
+                </option>
+              ))}
+            </Select>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Assign Categories
+              </label>
+              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
+                {categories.map((c: any) => {
+                  const isSelected = selectedCategoryIds.includes(c._id);
+                  return (
+                    <button
+                      key={c._id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedCategoryIds(selectedCategoryIds.filter(id => id !== c._id));
+                        } else {
+                          setSelectedCategoryIds([...selectedCategoryIds, c._id]);
+                        }
+                      }}
+                      className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white border-indigo-500'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* ── UNIVERSAL CONFIGURATION-DRIVEN MODULES ── */}
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                  Enabled Modules for this Exam / Course
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  The student frontend dynamically renders only the modules enabled here.
+                </p>
+              </div>
+              <Badge variant="primary" size="sm">Config-Driven</Badge>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              {[
+                { key: 'practice', label: 'Practice Engine', desc: 'Subject/Chapter practice' },
+                { key: 'topicPractice', label: 'Topic Practice', desc: 'Granular topic drill' },
+                { key: 'chapterTests', label: 'Chapter Tests', desc: 'School & Board testing' },
+                { key: 'subjectTests', label: 'Subject Tests', desc: 'Sectional tests' },
+                { key: 'mockTests', label: 'Mock Tests', desc: 'Full length exam mocks' },
+                { key: 'testSeries', label: 'Test Series', desc: 'Curated test packages' },
+                { key: 'notes', label: 'Notes & Capsules', desc: 'PDFs & formula sheets' },
+                { key: 'syllabus', label: 'Syllabus Desk', desc: 'Official curriculum' },
+                { key: 'pyq', label: 'PYQ Papers', desc: 'Previous year papers' },
+                { key: 'liveTests', label: 'Live Speed Tests', desc: 'Scheduled contests' },
+                { key: 'analytics', label: 'AI Analytics', desc: 'Rank & speed insights' },
+              ].map((mod) => {
+                const isChecked = (modulesConfig as any)[mod.key];
                 return (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedCategoryIds(selectedCategoryIds.filter(id => id !== c._id));
-                      } else {
-                        setSelectedCategoryIds([...selectedCategoryIds, c._id]);
-                      }
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-                      isSelected
-                        ? 'bg-indigo-600 text-white border-indigo-500'
-                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                  <label
+                    key={mod.key}
+                    className={`flex items-start gap-2 p-2 rounded-xl border cursor-pointer transition-all ${
+                      isChecked
+                        ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30 text-indigo-950 dark:text-indigo-200'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    {c.name}
-                  </button>
+                    <input
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={(e) => setModulesConfig({ ...modulesConfig, [mod.key]: e.target.checked })}
+                      className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                    <div className="leading-tight">
+                      <div className="font-bold text-[11px]">{mod.label}</div>
+                      <div className="text-[9px] text-slate-400 dark:text-slate-500">{mod.desc}</div>
+                    </div>
+                  </label>
                 );
               })}
             </div>
           </div>
 
+          {/* ── LEVEL SYSTEM DIFFICULTY DISTRIBUTION ENGINE (%) ── */}
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div>
+              <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                Level Difficulty Distribution Engine (%)
+              </h4>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                User-facing levels are dynamically generated using these difficulty ratios (No duplicate questions!).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {/* Level 1 */}
+              <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                  Level 1 (Foundations)
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Input
+                    label="% Easy"
+                    type="number"
+                    value={levelDistributions.level1.easy}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level1: { ...levelDistributions.level1, easy: Number(e.target.value) }
+                    })}
+                  />
+                  <Input
+                    label="% Med"
+                    type="number"
+                    value={levelDistributions.level1.medium}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level1: { ...levelDistributions.level1, medium: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+              </div>
+
+              {/* Level 2 */}
+              <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-black text-amber-600 dark:text-amber-400">
+                  Level 2 (Standard Exam)
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  <Input
+                    label="% Easy"
+                    type="number"
+                    value={levelDistributions.level2.easy}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level2: { ...levelDistributions.level2, easy: Number(e.target.value) }
+                    })}
+                  />
+                  <Input
+                    label="% Med"
+                    type="number"
+                    value={levelDistributions.level2.medium}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level2: { ...levelDistributions.level2, medium: Number(e.target.value) }
+                    })}
+                  />
+                  <Input
+                    label="% Hard"
+                    type="number"
+                    value={levelDistributions.level2.hard}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level2: { ...levelDistributions.level2, hard: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+              </div>
+
+              {/* Level 3 */}
+              <div className="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 shadow-2xs">
+                <div className="text-[11px] font-black text-rose-600 dark:text-rose-400">
+                  Level 3 (Pro Master)
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Input
+                    label="% Med"
+                    type="number"
+                    value={levelDistributions.level3.medium}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level3: { ...levelDistributions.level3, medium: Number(e.target.value) }
+                    })}
+                  />
+                  <Input
+                    label="% Hard"
+                    type="number"
+                    value={levelDistributions.level3.hard}
+                    onChange={(e) => setLevelDistributions({
+                      ...levelDistributions,
+                      level3: { ...levelDistributions.level3, hard: Number(e.target.value) }
+                    })}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Scheme of Examination */}
-          <div className="grid grid-cols-4 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+          <div className="grid grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
             <Input
               label="Duration (Mins)"
               type="number"

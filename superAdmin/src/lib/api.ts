@@ -11,6 +11,9 @@ export const getApiBaseUrl = (): string => {
   if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
     return envUrl.trim().replace(/\/+$/, '');
   }
+  if (import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) {
+    return 'http://localhost:5001/api';
+  }
   return 'https://api.examlyn.in/api';
 };
 
@@ -22,6 +25,9 @@ export const getStudentPortalUrl = (): string => {
   const portalUrl = import.meta.env.VITE_STUDENT_PORTAL_URL;
   if (portalUrl && typeof portalUrl === 'string' && portalUrl.trim() !== '') {
     return portalUrl.trim().replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return 'http://localhost:5173';
   }
   return 'https://www.examlyn.in';
 };
@@ -136,6 +142,40 @@ export const examsApi = {
     api.delete(`/admin/exams/${id}`).then(r => r.data),
 };
 
+export const hierarchyApi = {
+  getTree: () => 
+    api.get('/hierarchy/tree').then(r => r.data),
+  getContext: (examId: string) => 
+    api.get(`/hierarchy/context/${examId}`).then(r => r.data),
+  getGroups: (categoryId?: string) => 
+    api.get('/hierarchy/groups', { params: { categoryId } }).then(r => r.data),
+  createGroup: (data: any) => 
+    api.post('/hierarchy/groups', data).then(r => r.data),
+  updateGroup: (id: string, data: any) => 
+    api.put(`/hierarchy/groups/${id}`, data).then(r => r.data),
+  deleteGroup: (id: string) => 
+    api.delete(`/hierarchy/groups/${id}`).then(r => r.data),
+  getChapters: (subjectId?: string) => 
+    api.get('/hierarchy/chapters', { params: { subjectId } }).then(r => r.data),
+  createChapter: (data: any) => 
+    api.post('/hierarchy/chapters', data).then(r => r.data),
+  getTopics: (chapterId?: string, subjectId?: string) => 
+    api.get('/hierarchy/topics', { params: { chapterId, subjectId } }).then(r => r.data),
+  createTopic: (data: any) => 
+    api.post('/hierarchy/topics', data).then(r => r.data),
+  generateBlueprintTest: (data: any) => 
+    api.post('/hierarchy/tests/generate-from-blueprint', data).then(r => r.data),
+  publishContent: (data: {
+    contentType: 'questions' | 'mock_test' | 'notes' | 'chapter' | 'syllabus';
+    categoryId?: string;
+    groupId?: string;
+    examId?: string;
+    subjectId?: string;
+    chapterId?: string;
+    payload: any;
+  }) => api.post('/hierarchy/publish-content', data).then(r => r.data),
+};
+
 export const questionsApi = {
   getPaginated: (params?: any) => 
     api.get('/admin/questions', { params }).then(r => r.data),
@@ -241,6 +281,8 @@ export const usersApi = {
     api.patch(`/admin/users/${id}/status`, { status }).then(r => r.data),
   updateRole: (id: string, role: string) => 
     api.patch(`/admin/users/${id}/role`, { role }).then(r => r.data),
+  updateTeacherAssignments: (id: string, data: { assignedCategories?: string[]; assignedExams?: string[]; assignedSubjects?: string[]; instituteName?: string }) =>
+    api.patch(`/admin/users/${id}/teacher-assignments`, data).then(r => r.data),
 };
 
 export const resultsApi = {

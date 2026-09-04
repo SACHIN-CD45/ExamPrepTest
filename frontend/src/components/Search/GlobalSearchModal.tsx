@@ -94,10 +94,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
     navigate(`/user/tests?exam=${encodeURIComponent(exam.name || exam._id)}`);
   };
 
-  const handleSelectNote = () => {
+  const handleSelectNote = (note?: any) => {
     triggerHaptic('light');
     onClose();
-    navigate('/user/notes');
+    if (note && (note._id || note.id)) {
+      navigate(`/user/notes/${note._id || note.id}`);
+    } else {
+      navigate('/user/notes');
+    }
   };
 
   return (
@@ -117,7 +121,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search mock tests, exams, syllabus, notes, topics..."
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && query.trim()) {
+                triggerHaptic('medium');
+                onClose();
+                navigate(`/user/tests?search=${encodeURIComponent(query.trim())}`);
+              }
+            }}
+            placeholder="Search mock tests, exams, syllabus, notes, topics (Press Enter to view all)..."
             className="w-full bg-transparent text-sm sm:text-base font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none"
           />
           {query && (
@@ -239,6 +250,16 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                               <span className="text-[10px] font-extrabold uppercase text-brand-600 dark:text-brand-400">
                                 {test.examId?.name || test.examName || 'Exam'}
                               </span>
+                              {(test.type === 'pyq' || test.isPyq || test.title?.toLowerCase().includes('pyq') || test.title?.toLowerCase().includes('previous')) && (
+                                <span className="px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[9px] font-black">
+                                  📜 PYQ
+                                </span>
+                              )}
+                              {(test.isLive || test.type === 'live') && (
+                                <span className="px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[9px] font-black animate-pulse">
+                                  🔴 LIVE
+                                </span>
+                              )}
                               {test.isFree || test.accessType === 'free' ? (
                                 <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-black">
                                   🟢 FREE
@@ -305,7 +326,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                     {filteredNotes.map((note: any) => (
                       <div
                         key={note._id || note.id}
-                        onClick={() => handleSelectNote()}
+                        onClick={() => handleSelectNote(note)}
                         className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between cursor-pointer transition-all group"
                       >
                         <div>

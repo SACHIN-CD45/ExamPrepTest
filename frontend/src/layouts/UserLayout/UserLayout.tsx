@@ -34,7 +34,9 @@ import {
   LifeBuoy,
   Brain,
   Target,
-  Camera
+  Camera,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
@@ -73,6 +75,37 @@ export const UserLayout: React.FC = () => {
   const [showOnboardingFlow, setShowOnboardingFlow] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  // Desktop sidebar collapse/minimize state with localStorage persistence
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('examlyn_user_sidebar_collapsed') === 'true';
+    }
+    return false;
+  });
+
+  const toggleSidebarCollapsed = () => {
+    triggerHaptic('light');
+    setIsSidebarCollapsed(prev => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('examlyn_user_sidebar_collapsed', String(next));
+      }
+      return next;
+    });
+  };
+
+  // Keyboard shortcut: Ctrl+B or Cmd+B to toggle sidebar minimize
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebarCollapsed();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Auto-collapse header rows 2 & 3 on scroll to save mobile screen real estate
   React.useEffect(() => {
@@ -131,12 +164,39 @@ export const UserLayout: React.FC = () => {
 
   const unreadNotifsCount = serverNotifs.length > 0 ? serverNotifs.length : notifications.filter(n => !n.isRead).length;
 
-  // ── MOBILE BOTTOM NAVBAR (Home, Exams, Tests, Live Arena, More) ──
+  const isCustomGoalActive = targetGoal && targetGoal.examId !== 'all';
+
+  // ── MOBILE BOTTOM NAVBAR (Exact 5 Distinct Tabs: Home, Tests, Notes, Live Arena, More) ──
   const mobileNavItems = [
-    { label: t('nav_home', language), path: '/user/home', icon: <Home className="h-5 w-5" /> },
-    { label: t('explore', language), path: '/user/explore', icon: <Compass className="h-5 w-5" /> },
-    { label: t('nav_tests', language), path: '/user/tests', icon: <FileText className="h-5 w-5" /> },
-    { label: t('nav_live_tests', language), path: '/user/live-tests', icon: <Radio className="h-5 w-5 text-rose-500" />, isLive: true },
+    {
+      id: 'home',
+      label: t('nav_home', language),
+      path: '/user/home',
+      icon: <Home className="h-5 w-5" />,
+      exact: true
+    },
+    {
+      id: 'tests',
+      label: isCustomGoalActive ? (language === 'hi' ? 'मॉक टेस्ट' : 'Mock Tests') : t('nav_tests', language),
+      path: '/user/tests',
+      icon: <FileText className="h-5 w-5 text-blue-500" />,
+      exact: false
+    },
+    {
+      id: 'notes',
+      label: language === 'hi' ? 'नोट्स' : language === 'mr' ? 'नोट्स' : 'Notes',
+      path: '/user/notes',
+      icon: <BookOpen className="h-5 w-5 text-purple-500" />,
+      exact: false
+    },
+    {
+      id: 'live',
+      label: t('nav_live_tests', language),
+      path: '/user/live-tests',
+      icon: <Radio className="h-5 w-5 text-rose-500" />,
+      isLive: true,
+      exact: false
+    },
   ];
 
   // ── MORE BOTTOM SHEET QUICK NAVIGATION OPTIONS ──
@@ -188,6 +248,14 @@ export const UserLayout: React.FC = () => {
       icon: <BookOpen className="h-5 w-5 text-purple-500" />,
       badge: 'Free Notes',
       badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20'
+    },
+    {
+      label: '📋 Official Syllabus Checklist',
+      subtitle: 'Official exam pattern, chapter weightage & status',
+      path: '/user/syllabus',
+      icon: <Layers className="h-5 w-5 text-indigo-500" />,
+      badge: 'Syllabus',
+      badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
     },
     {
       label: '🧠 Smart Flashcards',
@@ -256,6 +324,29 @@ export const UserLayout: React.FC = () => {
   ];
 
   // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS ──
+  const goalNavGroups = [
+    {
+      group: `${(targetGoal.examName || 'TARGET GOAL').slice(0, 20).toUpperCase()} WORKSPACE`,
+      items: [
+        { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4" /> },
+        { label: 'Subject & Topic Practice', path: '/user/tests', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Practice', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+        { label: 'Mock Test Series', path: '/user/tests', icon: <FileText className="h-4 w-4 text-blue-500" />, badge: 'CBT', badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
+        { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-indigo-500" />, badge: 'Blueprint', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+        { label: 'Formulas & Short Notes', path: '/user/notes', icon: <BookOpen className="h-4 w-4 text-purple-500" />, badge: 'PDF', badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
+        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' },
+      ]
+    },
+    {
+      group: 'PERFORMANCE & ANALYTICS',
+      items: [
+        { label: 'AI Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+        { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" />, badge: 'AIR', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+        { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
+        { label: 'Examlyn Test Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: '₹49', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+      ]
+    }
+  ];
+
   const desktopNavGroups = [
     {
       group: 'MAIN ARENA',
@@ -290,6 +381,8 @@ export const UserLayout: React.FC = () => {
     }
   ];
 
+  const activeSidebarNavGroups = isCustomGoalActive ? goalNavGroups : desktopNavGroups;
+
   const handleOpenMoreItem = (path: string) => {
     triggerHaptic('light');
     setMoreSheetOpen(false);
@@ -307,62 +400,120 @@ export const UserLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex font-sans antialiased text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0b0f19] flex font-sans antialiased text-slate-900 dark:text-slate-100">
       
       {/* ─────────────────────────────────────────────────────────────
-          ENTERPRISE DESKTOP SIDEBAR (>= 1024px)
+          ENTERPRISE DESKTOP SIDEBAR (>= 1024px) (COLLAPSIBLE)
       ───────────────────────────────────────────────────────────── */}
-      <aside className="hidden lg:flex flex-col w-68 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl sticky top-0 h-screen z-30 shrink-0 shadow-xs">
+      <aside className={cn(
+        "hidden lg:flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl sticky top-0 h-screen z-30 shrink-0 shadow-xs transition-all duration-300 ease-in-out",
+        isSidebarCollapsed ? "w-20" : "w-68"
+      )}>
         
-        {/* Brand Header */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-start cursor-pointer hover:opacity-95 transition-opacity" onClick={() => navigate('/user/home')}>
-          <img 
-            src="/weblogoexamlyn.webp" 
-            alt="Examlyn CBT PRO" 
-            className="h-12 sm:h-13 w-auto max-w-[210px] object-contain drop-shadow-2xs" 
-          />
-        </div>
+        {/* Brand Header & Minimize Toggle */}
+        {isSidebarCollapsed ? (
+          <div className="py-3 px-2 flex flex-col items-center justify-center border-b border-slate-100 dark:border-slate-800/80 gap-2">
+            <img 
+              src="/mobileappexamlyn.webp" 
+              alt="Examlyn" 
+              className="h-8 w-8 object-contain cursor-pointer hover:scale-105 transition-transform" 
+              onClick={() => navigate('/user/home')}
+              title="Examlyn PRO"
+            />
+            <button
+              onClick={toggleSidebarCollapsed}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Expand sidebar (Ctrl+B)"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+            <div className="cursor-pointer hover:opacity-95 transition-opacity" onClick={() => navigate('/user/home')}>
+              <img 
+                src="/weblogoexamlyn.webp" 
+                alt="Examlyn CBT PRO" 
+                className="h-11 w-auto max-w-[190px] object-contain drop-shadow-2xs" 
+              />
+            </div>
+            <button
+              onClick={toggleSidebarCollapsed}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Minimize sidebar to icon rail (Ctrl+B)"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         {/* Target Goal Selector Card */}
-        <div className="px-3.5 pt-3 pb-1">
-          <div className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between group">
-            <div className="min-w-0 pr-2">
-              <div className="flex items-center gap-1.5 text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                <span>Active Target Exam</span>
-              </div>
-              <p className="text-xs font-black text-brand-600 dark:text-brand-400 truncate mt-0.5">
-                {targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Competitive Exams')}
-              </p>
-            </div>
+        {isSidebarCollapsed ? (
+          <div className="px-2 pt-2.5 pb-1 flex justify-center">
             <button 
               onClick={() => {
                 triggerHaptic('medium');
                 openGoalModal();
               }}
-              className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-all shrink-0 cursor-pointer"
+              title={`Active Target Goal: ${targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Competitive Exams')} (Click to switch)`}
+              className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-all cursor-pointer relative group shadow-2xs"
             >
-              Switch
+              <Target className="h-4 w-4" />
+              <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+              <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 flex items-center gap-2 border border-slate-700">
+                <span>Goal: {targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Exams')}</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-brand-500 text-white rounded">Switch</span>
+              </div>
             </button>
           </div>
-        </div>
+        ) : (
+          <div className="px-3.5 pt-3 pb-1">
+            <div className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between group">
+              <div className="min-w-0 pr-2">
+                <div className="flex items-center gap-1.5 text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                  <span>Active Target Exam</span>
+                </div>
+                <p className="text-xs font-black text-brand-600 dark:text-brand-400 truncate mt-0.5">
+                  {targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Competitive Exams')}
+                </p>
+              </div>
+              <button 
+                onClick={() => {
+                  triggerHaptic('medium');
+                  openGoalModal();
+                }}
+                className="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-all shrink-0 cursor-pointer"
+              >
+                Switch
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Navigation Groups */}
-        <div className="flex-1 px-3 py-2 space-y-4 overflow-y-auto custom-scrollbar">
-          {desktopNavGroups.map((group) => (
+        <div className="flex-1 px-2 py-2 space-y-4 overflow-y-auto custom-scrollbar">
+          {activeSidebarNavGroups.map((group) => (
             <div key={group.group} className="space-y-1">
-              <p className="px-2.5 text-[9px] font-black uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80">
-                {group.group}
-              </p>
+              {!isSidebarCollapsed ? (
+                <p className="px-2.5 text-[9px] font-black uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80">
+                  {group.group}
+                </p>
+              ) : (
+                <div className="w-8 mx-auto border-t border-slate-200/60 dark:border-slate-800/60 my-2" />
+              )}
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const isActive = location.pathname === item.path || (item.path !== '/user/home' && location.pathname.startsWith(item.path));
                   return (
                     <NavLink
-                      key={item.path}
+                      key={item.path + item.label}
                       to={item.path}
                       className={cn(
-                        "flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 group relative",
+                        "flex items-center rounded-xl text-xs font-bold transition-all duration-150 group relative my-0.5",
+                        isSidebarCollapsed 
+                          ? "justify-center p-2.5" 
+                          : "justify-between px-3 py-2",
                         isActive
                           ? "bg-brand-500/10 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 shadow-2xs font-extrabold"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
@@ -371,19 +522,31 @@ export const UserLayout: React.FC = () => {
                       {isActive && (
                         <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-brand-600 dark:bg-brand-400" />
                       )}
-                      <div className="flex items-center gap-2.5">
+                      <div className={cn("flex items-center", isSidebarCollapsed ? "justify-center" : "gap-2.5")}>
                         <span className={cn(
                           "transition-transform duration-150 group-hover:scale-110", 
                           isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300"
                         )}>
                           {item.icon}
                         </span>
-                        <span>{item.label}</span>
+                        {!isSidebarCollapsed && <span>{item.label}</span>}
                       </div>
-                      {item.badge && (
+                      {!isSidebarCollapsed && item.badge && (
                         <span className={cn("text-[10px] font-black px-1.5 py-0.5 rounded-md border", item.badgeColor || 'bg-brand-500/10 text-brand-600 border-brand-500/20')}>
                           {item.badge}
                         </span>
+                      )}
+
+                      {/* Sleek Flyout Tooltip when sidebar is collapsed */}
+                      {isSidebarCollapsed && (
+                        <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 flex items-center gap-2 border border-slate-700/80 backdrop-blur-md">
+                          <span>{item.label}</span>
+                          {item.badge && (
+                            <span className={cn("text-[9px] font-black px-1.5 py-0.5 rounded border", item.badgeColor)}>
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </NavLink>
                   );
@@ -391,49 +554,114 @@ export const UserLayout: React.FC = () => {
               </div>
             </div>
           ))}
-        </div>
 
-        {/* Student Profile & Session Footer */}
-        <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 space-y-2">
-          {isAuthenticated ? (
-            <div className="flex items-center justify-between">
-              <button
-                onClick={() => navigate('/user/profile')}
-                className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 pr-2 text-left cursor-pointer"
-              >
-                <UserAvatar avatarId={user.avatar} name={user.name} size="xs" />
-                <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-900 dark:text-white truncate">{user.name}</p>
-                  <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Candidate Online</span>
-                  </p>
-                </div>
-              </button>
-              <div className="flex items-center gap-1 shrink-0">
+          {/* Escape Hatch Button: Switch Back to All Streams */}
+          {isCustomGoalActive && (
+            <div className="pt-2 px-1">
+              {isSidebarCollapsed ? (
                 <button
-                  onClick={handleLogout}
-                  className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  title="Sign Out"
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    setTargetGoal('all', 'All Competitive Exams', 'All India');
+                    navigate('/user/explore');
+                  }}
+                  className="w-full flex items-center justify-center p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-all cursor-pointer group relative"
+                  title="Browse All Streams"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <Globe2 className="h-4 w-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
+                  <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
+                    Browse All Streams
+                  </div>
                 </button>
-                <ThemeToggle />
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                onClick={() => openAuthModal()}
-                className="grow py-2 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>Sign In / Register</span>
-              </button>
-              <ThemeToggle />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    setTargetGoal('all', 'All Competitive Exams', 'All India');
+                    navigate('/user/explore');
+                  }}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 hover:bg-brand-50/50 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-all text-xs font-bold cursor-pointer group"
+                >
+                  <span className="flex items-center gap-2">
+                    <Globe2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-brand-500 transition-colors" />
+                    <span>Browse All Streams</span>
+                  </span>
+                  <ChevronRight className="h-3 w-3 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        {/* Student Profile & Session Footer */}
+        {isSidebarCollapsed ? (
+          <div className="p-2.5 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 flex flex-col items-center gap-2">
+            {isAuthenticated ? (
+              <button
+                onClick={() => navigate('/user/profile')}
+                className="p-1 rounded-full hover:ring-2 hover:ring-brand-500 transition-all cursor-pointer relative group"
+                title={`Candidate: ${user.name}`}
+              >
+                <UserAvatar avatarId={user.avatar} name={user.name} size="xs" />
+                <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 border border-slate-700">
+                  {user.name} (Profile)
+                </div>
+              </button>
+            ) : (
+              <button
+                onClick={() => openAuthModal()}
+                className="p-2 rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition-colors cursor-pointer"
+                title="Sign In / Register"
+              >
+                <LogIn className="h-4 w-4" />
+              </button>
+            )}
+            <ThemeToggle />
+          </div>
+        ) : (
+          <div className="p-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 space-y-2">
+            {isAuthenticated ? (
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => navigate('/user/profile')}
+                  className="flex items-center gap-2.5 hover:opacity-80 transition-opacity min-w-0 pr-2 text-left cursor-pointer"
+                >
+                  <UserAvatar avatarId={user.avatar} name={user.name} size="xs" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 dark:text-white truncate">{user.name}</p>
+                    <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      <span>Candidate Online</span>
+                    </p>
+                  </div>
+                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={handleLogout}
+                    className="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    title="Sign Out"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                  <ThemeToggle />
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  onClick={() => openAuthModal()}
+                  className="grow py-2 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Sign In / Register</span>
+                </button>
+                <ThemeToggle />
+              </div>
+            )}
+          </div>
+        )}
       </aside>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -601,16 +829,25 @@ export const UserLayout: React.FC = () => {
         </header>
 
         {/* ── DESKTOP TOP COMMAND BAR (>= 1024px) ── */}
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
+        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-[#f8fafc]/90 dark:bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
           {location.pathname === '/user/home' && (
             <HomeHeaderAbstractBackground className="opacity-70" />
           )}
 
           <div className="flex items-center gap-3 relative z-10">
+            {/* Desktop Sidebar Quick Collapse/Expand Toggle */}
+            <button
+              onClick={toggleSidebarCollapsed}
+              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 transition-all cursor-pointer shadow-2xs"
+              title={isSidebarCollapsed ? "Expand sidebar (Ctrl+B)" : "Minimize sidebar (Ctrl+B)"}
+            >
+              {isSidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+
             <div className="w-80">
               <button
                 onClick={() => setSearchModalOpen(true)}
-                className="flex items-center justify-between w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 text-xs text-slate-400 hover:border-brand-500 hover:text-slate-600 dark:hover:text-slate-200 transition-all text-left group cursor-pointer shadow-2xs"
+                className="flex items-center justify-between w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-950/60 text-xs text-slate-400 hover:border-brand-500 hover:text-slate-600 dark:hover:text-slate-200 transition-all text-left group cursor-pointer shadow-2xs"
               >
                 <div className="flex items-center gap-2.5">
                   <Search className="h-4 w-4 text-slate-400 group-hover:text-brand-500 transition-colors" />
@@ -693,39 +930,45 @@ export const UserLayout: React.FC = () => {
 
         {/* ─────────────────────────────────────────────────────────────
             MOBILE NATIVE APP BOTTOM NAVIGATION BAR (< 1024px)
-            (Home, Exams, Tests, Live Arena, More)
+            (Clean 5-Column Grid: Home, Tests, Notes, Live Arena, More)
         ───────────────────────────────────────────────────────────── */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800/90 shadow-mobile-bar pb-safe">
-          <div className="flex items-center justify-around px-2 py-1.5">
-            {/* 1. Home, 2. Exams, 3. Tests, 4. Live Arena */}
+          <div className="grid grid-cols-5 h-16 max-w-lg mx-auto items-center px-1">
+            {/* 1. Home, 2. Tests, 3. Notes, 4. Live Arena */}
             {mobileNavItems.map((item) => {
-              const isActive = location.pathname === item.path || (item.path !== '/user/home' && location.pathname.startsWith(item.path));
+              const isActive = item.exact
+                ? location.pathname === item.path
+                : (location.pathname === item.path || location.pathname.startsWith(item.path + '/'));
               return (
                 <NavLink
-                  key={item.path}
+                  key={item.id}
                   to={item.path}
+                  id={`mobile-nav-${item.id}`}
                   onClick={() => triggerHaptic('light')}
                   className={cn(
-                    "flex flex-col items-center justify-center touch-target py-1 px-3 rounded-2xl transition-all duration-150 relative",
+                    "flex flex-col items-center justify-center touch-target py-1 px-1 rounded-2xl transition-all duration-150 relative h-full",
                     isActive
-                      ? "text-brand-600 dark:text-brand-400 scale-105"
+                      ? "text-brand-600 dark:text-brand-400 font-extrabold"
                       : "text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                   )}
                 >
                   <div className={cn(
-                    "p-1 rounded-xl transition-colors relative",
-                    isActive && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400"
+                    "p-1.5 rounded-xl transition-transform relative flex items-center justify-center",
+                    isActive && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 scale-110 shadow-xs"
                   )}>
                     {item.icon}
                     {item.isLive && (
-                      <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-rose-500 animate-ping" />
+                      <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-rose-500 animate-ping" />
                     )}
                   </div>
-                  <span className={cn("text-[10px] font-bold mt-0.5 tracking-tight", isActive ? "text-brand-600 dark:text-brand-400 font-extrabold" : "")}>
+                  <span className={cn(
+                    "text-[10px] font-bold mt-0.5 tracking-tight line-clamp-1 text-center truncate max-w-full px-0.5",
+                    isActive ? "text-brand-600 dark:text-brand-400 font-extrabold" : ""
+                  )}>
                     {item.label}
                   </span>
                   {isActive && (
-                    <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-brand-600 dark:bg-brand-400"></span>
+                    <span className="absolute bottom-1 h-1 w-5 rounded-full bg-brand-600 dark:bg-brand-400"></span>
                   )}
                 </NavLink>
               );
@@ -733,28 +976,32 @@ export const UserLayout: React.FC = () => {
 
             {/* 5. More Action Trigger (Opens Mobile Action Drawer) */}
             <button
+              id="mobile-nav-more"
               onClick={() => {
                 triggerHaptic('medium');
                 setMoreSheetOpen(true);
               }}
               className={cn(
-                "flex flex-col items-center justify-center touch-target py-1 px-3 rounded-2xl transition-all duration-150 relative",
+                "flex flex-col items-center justify-center touch-target py-1 px-1 rounded-2xl transition-all duration-150 relative h-full cursor-pointer",
                 moreSheetOpen
-                  ? "text-brand-600 dark:text-brand-400 scale-105 font-extrabold"
+                  ? "text-brand-600 dark:text-brand-400 font-extrabold"
                   : "text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
               )}
             >
               <div className={cn(
-                "p-1 rounded-xl transition-colors",
-                moreSheetOpen && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400"
+                "p-1.5 rounded-xl transition-transform relative flex items-center justify-center",
+                moreSheetOpen && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 scale-110 shadow-xs"
               )}>
                 <Menu className="h-5 w-5" />
               </div>
-              <span className="text-[10px] font-bold mt-0.5 tracking-tight">
+              <span className={cn(
+                "text-[10px] font-bold mt-0.5 tracking-tight line-clamp-1 text-center truncate max-w-full px-0.5",
+                moreSheetOpen ? "text-brand-600 dark:text-brand-400 font-extrabold" : ""
+              )}>
                 {language === 'hi' ? 'अधिक' : language === 'mr' ? 'अधिक' : language === 'gu' ? 'વધુ' : language === 'te' ? 'మరిన్ని' : language === 'bn' ? 'আরও' : 'More'}
               </span>
               {moreSheetOpen && (
-                <span className="absolute bottom-0.5 h-1 w-4 rounded-full bg-brand-600 dark:bg-brand-400"></span>
+                <span className="absolute bottom-1 h-1 w-5 rounded-full bg-brand-600 dark:bg-brand-400"></span>
               )}
             </button>
           </div>

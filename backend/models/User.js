@@ -21,6 +21,9 @@ const userSchema = new mongoose.Schema({
     enum: ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR', 'STUDENT', 'TEACHER'], 
     default: 'STUDENT' 
   },
+  assignedCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
+  assignedExams: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Exam' }],
+  assignedSubjects: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Subject' }],
   instituteName: { type: String, default: '' },
   coachingWatermark: { type: String, default: '' },
   isEducatorVerified: { type: Boolean, default: false },
@@ -32,6 +35,15 @@ const userSchema = new mongoose.Schema({
     default: 'UR' 
   },
   targetExams: [{ type: String }],
+  activeContext: {
+    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
+    categoryName: { type: String, default: '' },
+    groupId: { type: mongoose.Schema.Types.ObjectId, ref: 'PreparationGroup', default: null },
+    groupName: { type: String, default: '' },
+    examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', default: null },
+    examName: { type: String, default: '' },
+    examSlug: { type: String, default: '' }
+  },
   testsAttempted: { type: Number, default: 0 },
   avgScore: { type: Number, default: 0 },
   accuracy: { type: Number, default: 0 },

@@ -355,14 +355,15 @@ export const downloadScorecardPDF = (data: ScorecardExportData) => {
 /**
  * Export Question Paper with Detailed Solutions
  */
-export const downloadQuestionPaperPDF = (testTitle: string, examName: string, questions: QuestionExportItem[]) => {
+export const downloadQuestionPaperPDF = (testTitle: string, examName: string, questions: QuestionExportItem[], coachingName?: string) => {
   const html = `
     <div class="header">
       <div style="display: flex; align-items: center; gap: 12px;">
         <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
         <div>
+          ${coachingName ? `<div style="font-size: 13px; font-weight: 900; color: #2563eb; text-transform: uppercase;">${coachingName}</div>` : ''}
           <h1 class="header-title">${testTitle}</h1>
-          <div class="header-subtitle">${examName} • Official Question Paper with Step Solutions</div>
+          <div class="header-subtitle">${examName} • Official Question Paper with Step Solutions & Master Key</div>
         </div>
       </div>
       <div>
@@ -786,4 +787,151 @@ export const downloadOMRKitPDF = (
   const cleanName = (options.coachingName || examName).replace(/\s+/g, '_');
   printDocument(omrPage + bookletPage, `${cleanName}_Complete_Teacher_Pack.pdf`);
 };
+
+// ── 4. PRINT OFFICIAL STUDY CAPSULE / NOTES WITH BRAND WATERMARK ──
+export const downloadNotePDF = (note: {
+  title: string;
+  category?: string;
+  subjectId?: { name?: string };
+  subjectName?: string;
+  readTimeMinutes?: number;
+  content?: string;
+  contentMarkdown?: string;
+  description?: string;
+  updatedAt?: string;
+}) => {
+  const subject = note.subjectId?.name || note.subjectName || note.category || 'High-Yield Revision Capsule';
+  const readTime = note.readTimeMinutes || 5;
+  const rawContent = note.contentMarkdown || note.content || '';
+
+  // Clean, fast markdown-to-HTML parser
+  const renderMarkdown = (text: string) => {
+    const lines = text.split('\n');
+    let html = '';
+    let inList = false;
+
+    lines.forEach(line => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        if (inList) {
+          html += '</ul>';
+          inList = false;
+        }
+        return;
+      }
+
+      if (trimmed.startsWith('### ')) {
+        if (inList) { html += '</ul>'; inList = false; }
+        const heading = trimmed.replace('### ', '');
+        html += `<h3 style="font-size: 14px; font-weight: 800; color: #1e3a8a; margin-top: 16px; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1.5px solid #e2e8f0; display: flex; align-items: center; gap: 6px;"><span style="color: #2563eb;">§</span> ${heading}</h3>`;
+      } else if (trimmed.startsWith('## ')) {
+        if (inList) { html += '</ul>'; inList = false; }
+        const heading = trimmed.replace('## ', '');
+        html += `<h2 style="font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 20px; margin-bottom: 10px; border-left: 4px solid #2563eb; padding-left: 8px;">${heading}</h2>`;
+      } else if (trimmed.startsWith('# ')) {
+        if (inList) { html += '</ul>'; inList = false; }
+        const heading = trimmed.replace('# ', '');
+        html += `<h1 style="font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 22px; margin-bottom: 12px;">${heading}</h1>`;
+      } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+        if (!inList) { html += '<ul style="margin: 6px 0; padding-left: 20px;">'; inList = true; }
+        let item = trimmed.replace(/^[-*]\s+/, '');
+        item = item.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html += `<li style="margin-bottom: 5px; color: #334155; font-size: 12px; line-height: 1.6;">${item}</li>`;
+      } else if (/^\d+\.\s+/.test(trimmed)) {
+        if (inList) { html += '</ul>'; inList = false; }
+        let item = trimmed.replace(/^\d+\.\s+/, '');
+        const num = trimmed.match(/^(\d+)\./)?.[1] || '•';
+        item = item.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html += `<div style="display: flex; gap: 8px; margin-bottom: 6px; font-size: 12px; line-height: 1.6;"><strong style="color: #2563eb; min-width: 18px;">${num}.</strong><div style="color: #334155;">${item}</div></div>`;
+      } else if (trimmed.startsWith('✓') || trimmed.startsWith('✔')) {
+        if (inList) { html += '</ul>'; inList = false; }
+        let item = trimmed.replace(/^[✓✔]\s*/, '');
+        item = item.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        html += `<div style="display: flex; gap: 8px; margin-bottom: 6px; font-size: 12px; line-height: 1.6; color: #047857; font-weight: 600;"><span style="color: #10b981;">✓</span><div>${item}</div></div>`;
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        let p = trimmed.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        p = p.replace(/\*(.*?)\*/g, '<em>$1</em>');
+        html += `<p style="margin: 8px 0; font-size: 12px; color: #334155; line-height: 1.65;">${p}</p>`;
+      }
+    });
+
+    if (inList) { html += '</ul>'; }
+    return html;
+  };
+
+  const parsedBody = renderMarkdown(rawContent);
+
+  const html = `
+    <!-- Top Header Strip -->
+    <div class="header">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
+        <div>
+          <div style="font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #2563eb; text-transform: uppercase;">
+            EXAMLYN PRO STUDY CAPSULE
+          </div>
+          <div style="font-size: 11px; color: #64748b; font-weight: 600;">
+            Official Curriculum Mapped Revision Material • Clean Print Edition
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align: right;">
+        <span class="badge" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">
+          ✓ Verified Study Capsule
+        </span>
+        <div style="font-size: 10px; color: #94a3b8; margin-top: 3px;">
+          Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+        </div>
+      </div>
+    </div>
+
+    <!-- Title & Subject Metadata Card -->
+    <div style="background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span style="font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; background: rgba(255,255,255,0.15); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);">
+          ${subject}
+        </span>
+        <span style="font-size: 11px; opacity: 0.9;">⏱ ${readTime} Min High-Yield Read</span>
+      </div>
+      <h1 style="font-size: 20px; font-weight: 900; margin: 0 0 6px 0; line-height: 1.3; color: #ffffff;">
+        ${note.title}
+      </h1>
+      <p style="font-size: 12px; opacity: 0.85; margin: 0; line-height: 1.5;">
+        ${note.description || 'Master key formulas, concepts, definitions, and high-frequency examination shortcuts.'}
+      </p>
+    </div>
+
+    <!-- Key Exam Takeaways Callout Box -->
+    <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 8px; margin-bottom: 18px;">
+      <div style="font-size: 11px; font-weight: 900; color: #b45309; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+        ⚡ Key Exam Takeaways & Revision Protocol
+      </div>
+      <div style="font-size: 11.5px; color: #78350f; line-height: 1.5;">
+        • High-frequency questions from this section appear consistently in SSC, State Police, Railway & State PCS exams.<br/>
+        • Memorize the core definitions and formulas below before attempting topic practice drill.
+      </div>
+    </div>
+
+    <!-- Article Content Body -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; line-height: 1.6;">
+      ${parsedBody}
+    </div>
+
+    <!-- Official Study Footnote -->
+    <div style="border-top: 1.5px dashed #cbd5e1; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #64748b;">
+      <div>
+        <strong>Examlyn Verified Study Material</strong> • Copyright © ${new Date().getFullYear()} Examlyn
+      </div>
+      <div style="font-weight: 700; color: #2563eb;">
+        examlyn.in • National Online Examination Arena
+      </div>
+    </div>
+  `;
+
+  const cleanTitle = (note.title || 'Examlyn_Study_Capsule').replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, '_').substring(0, 50);
+  printDocument(html, `${cleanTitle}_StudyCapsule.pdf`);
+};
+
 

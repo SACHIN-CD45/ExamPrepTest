@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
   BookOpen, 
@@ -21,6 +21,7 @@ import { isGoalMatch } from '../../../lib/goalEngine';
 
 export const NotesScreen: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { notes: storeNotes, toggleBookmarkNote } = useStore();
 
   const { targetGoal } = useStore();
@@ -28,6 +29,19 @@ export const NotesScreen: React.FC = () => {
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
   const [activeReadingNote, setActiveReadingNote] = useState<any | null>(null);
+
+  // Auto-activate URL search & subject parameters
+  useEffect(() => {
+    const q = searchParams.get('search') || searchParams.get('q');
+    const sub = searchParams.get('subject');
+    if (q) {
+      setSearchQuery(decodeURIComponent(q));
+      setFilterByGoal(false);
+    }
+    if (sub) {
+      setSelectedSubject(decodeURIComponent(sub));
+    }
+  }, [searchParams]);
 
   // Fetch real notes from MongoDB
   const { data: serverNotes = [], isLoading } = useQuery({
@@ -206,16 +220,17 @@ export const NotesScreen: React.FC = () => {
                 >
                   Read Full Capsule ➔
                 </Button>
-                {note.pdfUrl && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open(note.pdfUrl, '_blank')}
-                    title="Open PDF"
-                  >
-                    <ExternalLink className="h-4 w-4 text-slate-400" />
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setActiveReadingNote(note);
+                  }}
+                  title="Quick Preview"
+                >
+                  <BookOpen className="h-4 w-4 text-slate-400" />
+                </Button>
               </div>
             </Card>
           ))}
@@ -231,16 +246,17 @@ export const NotesScreen: React.FC = () => {
           description={`Subject: ${activeReadingNote.subject}`}
           footer={
             <div className="flex items-center justify-between w-full">
-              {activeReadingNote.pdfUrl ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => window.open(activeReadingNote.pdfUrl, '_blank')}
-                  leftIcon={<Download className="h-4 w-4" />}
-                >
-                  Download PDF Attachment
-                </Button>
-              ) : <div />}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  navigate(`/user/notes/${activeReadingNote.id || activeReadingNote._id}`);
+                }}
+                leftIcon={<FileText className="h-4 w-4" />}
+              >
+                Open Full Study Page ➔
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setActiveReadingNote(null)}>
                 Close Reader
               </Button>

@@ -579,7 +579,7 @@ export const NotesScreen: React.FC = () => {
             label="Downloadable PDF Cloud / Drive Link (Optional)"
             value={pdfUrl}
             onChange={(e) => setPdfUrl(e.target.value)}
-            placeholder="e.g. https://storage.examlyn.in/notes/bihar_police_gk.pdf"
+            placeholder="e.g. https://examlyn.in/notes/bihar_police_gk.pdf"
           />
 
           <div>

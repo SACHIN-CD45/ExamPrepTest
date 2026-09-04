@@ -1,0 +1,1037 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import { Category } from '../models/Category.js';
+import { PreparationGroup } from '../models/PreparationGroup.js';
+import { Exam } from '../models/Exam.js';
+import { Subject } from '../models/Subject.js';
+import { Chapter } from '../models/Chapter.js';
+import { Topic } from '../models/Topic.js';
+import { Question } from '../models/Question.js';
+import { Test } from '../models/Test.js';
+import { Note } from '../models/Note.js';
+import { User } from '../models/User.js';
+import { protectAdmin, protectStudent } from '../middleware/authMiddleware.js';
+import { cacheEngine } from '../utils/cache.js';
+
+const router = express.Router();
+
+// ──────────────────────────────────────────────────────────────────
+// 1. GET /api/hierarchy/tree — Full 3-Tier Hierarchy (Category -> Group -> Exam)
+// ──────────────────────────────────────────────────────────────────
+router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, res) => {
+  try {
+    const [categories, groups, exams] = await Promise.all([
+      Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      PreparationGroup.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Exam.find({ status: 'published' })
+        .select('name slug conductingBody logo categoryIds groupId enabledModules duration totalMarks')
+        .sort({ name: 1 })
+        .lean()
+    ]);
+
+    // Group exams by groupId (and fallback to categoryId)
+    const examMap = new Map(); // groupId -> exams[]
+    const orphanExams = [];
+
+    exams.forEach(exam => {
+      const gId = exam.groupId ? String(exam.groupId) : null;
+      if (gId) {
+        if (!examMap.has(gId)) examMap.set(gId, []);
+        examMap.get(gId).push(exam);
+      } else {
+        orphanExams.push(exam);
+      }
+    });
+
+    // Group preparation groups by categoryId
+    const groupMap = new Map(); // categoryId -> groups[]
+    groups.forEach(group => {
+      const cId = String(group.categoryId);
+      if (!groupMap.has(cId)) groupMap.set(cId, []);
+      groupMap.get(cId).push({
+        ...group,
+        id: String(group._id),
+        exams: examMap.get(String(group._id)) || []
+      });
+    });
+
+    // Nest under categories
+    const tree = categories.map(cat => ({
+      ...cat,
+      id: String(cat._id),
+      groups: groupMap.get(String(cat._id)) || []
+    }));
+
+    res.json({ success: true, count: tree.length, tree });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 2. GET /api/hierarchy/context/:examId — UNIVERSAL CONTEXT HANDSHAKE
+// Returns active exam, enabledModules, subjects with chapters, and distributions
+// ──────────────────────────────────────────────────────────────────
+router.get('/context/:examId', async (req, res) => {
+  try {
+    const { examId } = req.params;
+    let exam;
+
+    if (examId.match(/^[0-9a-fA-F]{24}$/)) {
+      exam = await Exam.findById(examId)
+        .populate('categoryIds', 'name slug icon')
+        .populate('groupId', 'name slug icon')
+        .populate('subjectIds', 'name slug icon')
+        .lean();
+    } else {
+      exam = await Exam.findOne({ slug: examId.toLowerCase() })
+        .populate('categoryIds', 'name slug icon')
+        .populate('groupId', 'name slug icon')
+        .populate('subjectIds', 'name slug icon')
+        .lean();
+    }
+
+    if (!exam) {
+      // Fallback: pick first published exam
+      exam = await Exam.findOne({ status: 'published' })
+        .populate('categoryIds', 'name slug icon')
+        .populate('groupId', 'name slug icon')
+        .populate('subjectIds', 'name slug icon')
+        .lean();
+    }
+
+    if (!exam) {
+      return res.status(404).json({ success: false, message: 'No exam found' });
+    }
+
+    // Standardize enabled modules with safety defaults
+    const enabledModules = {
+      practice: exam.enabledModules?.practice?.enabled ?? true,
+      topicPractice: exam.enabledModules?.topicPractice?.enabled ?? true,
+      chapterTests: exam.enabledModules?.chapterTests?.enabled ?? false,
+      subjectTests: exam.enabledModules?.subjectTests?.enabled ?? true,
+      mockTests: exam.enabledModules?.mockTests?.enabled ?? true,
+      testSeries: exam.enabledModules?.testSeries?.enabled ?? true,
+      notes: exam.enabledModules?.notes?.enabled ?? true,
+      syllabus: exam.enabledModules?.syllabus?.enabled ?? true,
+      pyq: exam.enabledModules?.pyq?.enabled ?? true,
+      liveTests: exam.enabledModules?.liveTests?.enabled ?? false,
+      analytics: exam.enabledModules?.analytics?.enabled ?? true
+    };
+
+    // Standardize level distributions
+    const levelDistributions = exam.levelDistributions || {
+      level1: { easy: 70, medium: 30, hard: 0 },
+      level2: { easy: 30, medium: 50, hard: 20 },
+      level3: { easy: 0, medium: 50, hard: 50 }
+    };
+
+    // Fetch Subject Hierarchy (Chapters count, Topics count, Questions count)
+    const subjectIds = (exam.subjectIds || []).map(s => s._id || s);
+    const [chapters, questionsCount, testsCount, notesCount] = await Promise.all([
+      Chapter.find({ subjectId: { $in: subjectIds }, isActive: true }).lean(),
+      Question.countDocuments({ 
+        $or: [{ examIds: exam._id }, { subjectId: { $in: subjectIds } }], 
+        status: 'published' 
+      }),
+      Test.countDocuments({ examId: exam._id, status: { $ne: 'archived' } }),
+      Note.countDocuments({ 
+        $or: [{ examIds: exam._id }, { categoryIds: { $in: exam.categoryIds || [] } }], 
+        status: 'published' 
+      })
+    ]);
+
+    const chapterMap = new Map();
+    chapters.forEach(c => {
+      const sId = String(c.subjectId);
+      chapterMap.set(sId, (chapterMap.get(sId) || 0) + 1);
+    });
+
+    const enrichedSubjects = (exam.subjectIds || []).map(sub => ({
+      id: String(sub._id),
+      name: sub.name,
+      slug: sub.slug,
+      icon: sub.icon || 'BookOpen',
+      chaptersCount: chapterMap.get(String(sub._id)) || 0
+    }));
+
+    res.json({
+      success: true,
+      exam: {
+        id: String(exam._id),
+        name: exam.name,
+        slug: exam.slug,
+        conductingBody: exam.conductingBody || 'Staff Selection Commission',
+        logo: exam.logo || '',
+        banner: exam.banner || '',
+        description: exam.description || '',
+        duration: exam.duration || 60,
+        totalMarks: exam.totalMarks || 200,
+        positiveMarks: exam.positiveMarks || 2,
+        negativeMarks: exam.negativeMarks || 0.50,
+        category: exam.categoryIds?.[0] || null,
+        categories: exam.categoryIds || [],
+        group: exam.groupId || null,
+        enabledModules,
+        levelDistributions,
+        subjects: enrichedSubjects,
+        stats: {
+          questionsCount,
+          testsCount,
+          notesCount
+        }
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 3. PUT /api/hierarchy/user-active-context — SAVE USER PREP CONTEXT
+// ──────────────────────────────────────────────────────────────────
+router.put('/user-active-context', protectStudent, async (req, res) => {
+  try {
+    const { categoryId, categoryName, groupId, groupName, examId, examName, examSlug } = req.body;
+    const userId = req.user.id || req.user._id;
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    user.activeContext = {
+      categoryId: categoryId || null,
+      categoryName: categoryName || '',
+      groupId: groupId || null,
+      groupName: groupName || '',
+      examId: examId || null,
+      examName: examName || '',
+      examSlug: examSlug || ''
+    };
+
+    if (examName && !user.targetExams.includes(examName)) {
+      user.targetExams.push(examName);
+    }
+
+    await user.save();
+    res.json({ success: true, activeContext: user.activeContext });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 4. GET /api/hierarchy/practice/tree — CURRICULUM TREE FOR PRACTICE
+// Returns subjects -> chapters -> topics with question counts
+// ──────────────────────────────────────────────────────────────────
+router.get('/practice/tree', async (req, res) => {
+  try {
+    const { examId, subjectId } = req.query;
+    let subjects = [];
+
+    if (subjectId) {
+      subjects = await Subject.find({ _id: subjectId, isActive: true }).lean();
+    } else if (examId) {
+      const exam = await Exam.findById(examId).populate('subjectIds').lean();
+      subjects = exam?.subjectIds || [];
+    } else {
+      subjects = await Subject.find({ isActive: true }).sort({ sortOrder: 1 }).lean();
+    }
+
+    const subjectIds = subjects.map(s => s._id);
+    const [chapters, topics] = await Promise.all([
+      Chapter.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1 }).lean(),
+      Topic.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1 }).lean()
+    ]);
+
+    const topicMap = new Map();
+    topics.forEach(t => {
+      const cId = String(t.chapterId);
+      if (!topicMap.has(cId)) topicMap.set(cId, []);
+      topicMap.get(cId).push(t);
+    });
+
+    const chapterMap = new Map();
+    chapters.forEach(c => {
+      const sId = String(c.subjectId);
+      if (!chapterMap.has(sId)) chapterMap.set(sId, []);
+      chapterMap.get(sId).push({
+        ...c,
+        id: String(c._id),
+        topics: topicMap.get(String(c._id)) || []
+      });
+    });
+
+    const curriculum = subjects.map(sub => ({
+      ...sub,
+      id: String(sub._id),
+      chapters: chapterMap.get(String(sub._id)) || []
+    }));
+
+    res.json({ success: true, curriculum });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 5. POST /api/hierarchy/practice/generate-session — DYNAMIC LEVEL ENGINE
+// No question duplication! Dynamically samples questions by difficulty distribution
+// ──────────────────────────────────────────────────────────────────
+router.post('/practice/generate-session', async (req, res) => {
+  try {
+    const { examId, subjectId, chapterId, topicId, level = 1, questionCount = 10 } = req.body;
+    let exam;
+
+    if (examId) {
+      exam = await Exam.findById(examId).lean();
+    }
+
+    const levelConfig = exam?.levelDistributions?.[`level${level}`] || {
+      1: { easy: 70, medium: 30, hard: 0 },
+      2: { easy: 30, medium: 50, hard: 20 },
+      3: { easy: 0, medium: 50, hard: 50 }
+    }[level] || { easy: 70, medium: 30, hard: 0 };
+
+    // Calculate question distribution based on percentages
+    const easyCount = Math.round((levelConfig.easy / 100) * questionCount);
+    const medCount = Math.round((levelConfig.medium / 100) * questionCount);
+    const hardCount = questionCount - (easyCount + medCount);
+
+    const baseFilter = { status: 'published' };
+    if (subjectId) baseFilter.subjectId = subjectId;
+    if (chapterId) baseFilter.chapterId = chapterId;
+    if (topicId) baseFilter.topicId = topicId;
+
+    // Fetch questions for each difficulty tier in parallel
+    const [easyQuestions, medQuestions, hardQuestions] = await Promise.all([
+      Question.find({ ...baseFilter, difficulty: 'easy' }).limit(easyCount > 0 ? easyCount * 2 : 1).lean(),
+      Question.find({ ...baseFilter, difficulty: 'medium' }).limit(medCount > 0 ? medCount * 2 : 1).lean(),
+      Question.find({ ...baseFilter, difficulty: 'hard' }).limit(hardCount > 0 ? hardCount * 2 : 1).lean()
+    ]);
+
+    // Shuffle and pick required amounts
+    const shuffle = (arr) => arr.sort(() => Math.random() - 0.5);
+    const selected = [
+      ...shuffle(easyQuestions).slice(0, easyCount),
+      ...shuffle(medQuestions).slice(0, medCount),
+      ...shuffle(hardQuestions).slice(0, Math.max(0, hardCount))
+    ];
+
+    // Fallback if not enough questions in specific difficulty
+    if (selected.length < questionCount) {
+      const remainingNeeded = questionCount - selected.length;
+      const existingIds = selected.map(q => q._id);
+      const fallback = await Question.find({ ...baseFilter, _id: { $nin: existingIds } })
+        .limit(remainingNeeded)
+        .lean();
+      selected.push(...fallback);
+    }
+
+    res.json({
+      success: true,
+      level,
+      distributionUsed: levelConfig,
+      count: selected.length,
+      questions: shuffle(selected)
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 6. POST /api/hierarchy/tests/generate-from-blueprint — AUTO TEST BLUEPRINT GENERATOR
+// ──────────────────────────────────────────────────────────────────
+router.post('/tests/generate-from-blueprint', protectAdmin, async (req, res) => {
+  try {
+    const { examId, title, duration = 60, totalMarks = 200, positiveMarks = 2, negativeMarks = 0.50, blueprint = [] } = req.body;
+
+    if (!examId || !title || blueprint.length === 0) {
+      return res.status(400).json({ success: false, message: 'examId, title, and blueprint array are required' });
+    }
+
+    const exam = await Exam.findById(examId);
+    if (!exam) return res.status(404).json({ success: false, message: 'Exam not found' });
+
+    const testSections = [];
+    const testQuestionSnapshots = [];
+    const allQuestionIds = [];
+
+    for (let idx = 0; idx < blueprint.length; idx++) {
+      const rule = blueprint[idx];
+      const subject = await Subject.findById(rule.subjectId);
+      const sectionName = rule.sectionName || subject?.name || `Section ${idx + 1}`;
+
+      const qFilter = { status: 'published', subjectId: rule.subjectId };
+      if (rule.chapterId) qFilter.chapterId = rule.chapterId;
+      if (rule.difficulty && rule.difficulty !== 'mixed') {
+        qFilter.difficulty = rule.difficulty;
+      }
+
+      const eligibleQuestions = await Question.find(qFilter).limit((rule.count || 25) * 3).lean();
+      const shuffled = eligibleQuestions.sort(() => Math.random() - 0.5).slice(0, rule.count || 25);
+
+      const sectionQuestionIds = [];
+      shuffled.forEach(q => {
+        sectionQuestionIds.push(q._id);
+        allQuestionIds.push(q._id);
+        testQuestionSnapshots.push({
+          questionId: q._id,
+          questionText: q.questionText,
+          questionTextHi: q.questionTextHi || '',
+          options: q.options || [],
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          explanationHi: q.explanationHi || '',
+          subjectName: subject?.name || 'General',
+          difficulty: q.difficulty || 'medium',
+          marks: q.marks || positiveMarks,
+          negativeMarks: q.negativeMarks || negativeMarks
+        });
+      });
+
+      testSections.push({
+        id: `sec-${idx + 1}`,
+        name: sectionName,
+        subjectId: rule.subjectId,
+        questionIds: sectionQuestionIds,
+        positiveMarks: rule.positiveMarks || positiveMarks,
+        negativeMarks: rule.negativeMarks || negativeMarks
+      });
+    }
+
+    // Create the test
+    const newTest = await Test.create({
+      title,
+      description: `Generated automatically via Blueprint Studio for ${exam.name}`,
+      examId,
+      categoryIds: exam.categoryIds || [],
+      type: 'full_mock',
+      duration,
+      totalMarks,
+      positiveMarks,
+      negativeMarks,
+      sections: testSections,
+      questionIds: allQuestionIds,
+      questionSnapshots: testQuestionSnapshots,
+      status: 'published'
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `🎉 Mock test generated successfully with ${allQuestionIds.length} questions across ${testSections.length} sections!`,
+      test: newTest
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 7. PREPARATION GROUPS CRUD (Admin)
+// ──────────────────────────────────────────────────────────────────
+router.get('/groups', async (req, res) => {
+  try {
+    const { categoryId } = req.query;
+    const filter = { isActive: true };
+    if (categoryId) filter.categoryId = categoryId;
+    const groups = await PreparationGroup.find(filter).populate('categoryId', 'name slug').sort({ sortOrder: 1, name: 1 }).lean();
+    res.json({ success: true, count: groups.length, groups });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/groups', protectAdmin, async (req, res) => {
+  try {
+    const { categoryId, name, icon, banner, description, sortOrder } = req.body;
+    if (!categoryId || !name) {
+      return res.status(400).json({ success: false, message: 'categoryId and name are required' });
+    }
+    const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const group = await PreparationGroup.create({
+      categoryId,
+      name,
+      slug,
+      icon: icon || 'Folder',
+      banner: banner || '',
+      description: description || '',
+      sortOrder: sortOrder || 1,
+      isActive: true
+    });
+    cacheEngine.delPattern('hierarchy*');
+    res.status(201).json({ success: true, group });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/groups/:id', protectAdmin, async (req, res) => {
+  try {
+    const group = await PreparationGroup.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    cacheEngine.delPattern('hierarchy*');
+    res.json({ success: true, group });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/groups/:id', protectAdmin, async (req, res) => {
+  try {
+    const examCount = await Exam.countDocuments({ groupId: req.params.id });
+    if (examCount > 0) {
+      return res.status(400).json({ success: false, error: `Cannot delete group. It has ${examCount} active exams linked.` });
+    }
+    await PreparationGroup.findByIdAndDelete(req.params.id);
+    cacheEngine.delPattern('hierarchy*');
+    res.json({ success: true, message: 'Group deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 8. CHAPTERS & TOPICS CRUD (Admin)
+// ──────────────────────────────────────────────────────────────────
+router.get('/chapters', async (req, res) => {
+  try {
+    const { subjectId } = req.query;
+    const filter = { isActive: true };
+    if (subjectId) filter.subjectId = subjectId;
+    const chapters = await Chapter.find(filter).populate('subjectId', 'name slug').sort({ sortOrder: 1, name: 1 }).lean();
+    res.json({ success: true, count: chapters.length, chapters });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/chapters', protectAdmin, async (req, res) => {
+  try {
+    const { subjectId, name, sortOrder, description } = req.body;
+    if (!subjectId || !name) return res.status(400).json({ success: false, message: 'subjectId and name required' });
+    const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const chapter = await Chapter.create({ subjectId, name, slug, sortOrder: sortOrder || 1, description: description || '' });
+    res.status(201).json({ success: true, chapter });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/chapters/:id', protectAdmin, async (req, res) => {
+  try {
+    await Chapter.findByIdAndDelete(req.params.id);
+    cacheEngine.delPattern('hierarchy*');
+    res.json({ success: true, message: 'Chapter permanently deleted from MongoDB database' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/topics', async (req, res) => {
+  try {
+    const { chapterId, subjectId } = req.query;
+    const filter = { isActive: true };
+    if (chapterId) filter.chapterId = chapterId;
+    if (subjectId) filter.subjectId = subjectId;
+    const topics = await Topic.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
+    res.json({ success: true, count: topics.length, topics });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/topics', protectAdmin, async (req, res) => {
+  try {
+    const { chapterId, subjectId, name, sortOrder } = req.body;
+    if (!chapterId || !subjectId || !name) {
+      return res.status(400).json({ success: false, message: 'chapterId, subjectId, and name required' });
+    }
+    const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const topic = await Topic.create({ chapterId, subjectId, name, slug, sortOrder: sortOrder || 1 });
+    res.status(201).json({ success: true, topic });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 9. CHAPTERS BY SUBJECT LOOKUP
+// GET /api/hierarchy/chapters-by-subject/:subjectId
+// ──────────────────────────────────────────────────────────────────
+router.get('/chapters-by-subject/:subjectId', async (req, res) => {
+  try {
+    const { subjectId } = req.params;
+    const chapters = await Chapter.find({ subjectId, isActive: true })
+      .sort({ sortOrder: 1, name: 1 })
+      .lean();
+    res.json({ success: true, count: chapters.length, chapters });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 10. UNIVERSAL CONTENT INGESTION ENGINE (Admin)
+// POST /api/hierarchy/publish-content
+// Ingests Practice Questions, Mock Tests, Notes/Formulas, Chapters, Syllabus
+// ──────────────────────────────────────────────────────────────────
+router.post('/publish-content', protectAdmin, async (req, res) => {
+  try {
+    const { contentType, categoryId, groupId, examId, subjectId, chapterId, payload } = req.body;
+
+    if (!contentType) {
+      return res.status(400).json({ success: false, message: 'contentType is required (questions | mock_test | notes | chapter | syllabus)' });
+    }
+
+    // Resolve Context names if needed
+    let examName = '';
+    let subjectName = '';
+    let categoryName = '';
+
+    if (examId) {
+      const ex = await Exam.findById(examId).select('name categoryIds groupId').lean();
+      if (ex) examName = ex.name;
+    }
+    if (subjectId) {
+      const sb = await Subject.findById(subjectId).select('name').lean();
+      if (sb) subjectName = sb.name;
+    }
+    if (categoryId) {
+      const ct = await Category.findById(categoryId).select('name').lean();
+      if (ct) categoryName = ct.name;
+    }
+
+    if (contentType === 'questions') {
+      const rawQuestions = Array.isArray(payload) ? payload : (payload.questions || [payload]);
+      if (!rawQuestions.length) {
+        return res.status(400).json({ success: false, message: 'No questions provided in payload' });
+      }
+
+      const questionsToInsert = rawQuestions.map((q, idx) => {
+        let formattedOptions = [];
+        if (Array.isArray(q.options)) {
+          formattedOptions = q.options.map((opt, oIdx) => {
+            if (typeof opt === 'string') {
+              const optId = String.fromCharCode(65 + oIdx);
+              return { id: optId, text: opt, textHi: '' };
+            }
+            return {
+              id: opt.id || String.fromCharCode(65 + oIdx),
+              text: opt.text || '',
+              textHi: opt.textHi || '',
+              image: opt.image || ''
+            };
+          });
+        }
+
+        return {
+          questionText: q.questionText || q.text || `Question ${idx + 1}`,
+          questionTextHi: q.questionTextHi || '',
+          questionType: q.questionType || 'single_choice',
+          options: formattedOptions,
+          correctAnswer: q.correctAnswer || 'A',
+          explanation: q.explanation || 'Detailed concept explanation.',
+          explanationHi: q.explanationHi || '',
+          image: q.image || '',
+          subjectId: subjectId || q.subjectId,
+          chapterId: chapterId || q.chapterId || null,
+          topicId: q.topicId || null,
+          topic: q.topic || '',
+          groupId: groupId || null,
+          examIds: examId ? [examId] : (q.examIds || []),
+          categoryIds: categoryId ? [categoryId] : (q.categoryIds || []),
+          difficulty: q.difficulty || 'medium',
+          marks: Number(q.marks) || 2,
+          negativeMarks: Number(q.negativeMarks) !== undefined ? Number(q.negativeMarks) : 0.50,
+          tags: q.tags || (examName ? [examName] : []),
+          source: q.source || 'SuperAdmin Studio',
+          status: 'published',
+          createdBy: req.user?._id || null
+        };
+      });
+
+      const inserted = await Question.insertMany(questionsToInsert);
+      cacheEngine.delPattern('hierarchy*');
+
+      return res.status(201).json({
+        success: true,
+        message: `Successfully published ${inserted.length} question(s)`,
+        count: inserted.length,
+        questions: inserted
+      });
+    }
+
+    if (contentType === 'mock_test') {
+      const {
+        title,
+        description,
+        type = 'full_mock',
+        duration = 60,
+        totalMarks = 200,
+        positiveMarks = 2,
+        negativeMarks = 0.50,
+        difficulty = 'medium',
+        isMegaMock = false,
+        questions = []
+      } = payload;
+
+      if (!title || !examId) {
+        return res.status(400).json({ success: false, message: 'Test title and examId are required' });
+      }
+
+      let linkedQuestionIds = [];
+      let questionSnapshots = [];
+
+      if (Array.isArray(questions) && questions.length > 0) {
+        if (typeof questions[0] === 'string' || questions[0] instanceof mongoose.Types.ObjectId) {
+          linkedQuestionIds = questions;
+        } else {
+          const questionsToInsert = questions.map((q, idx) => {
+            let formattedOptions = [];
+            if (Array.isArray(q.options)) {
+              formattedOptions = q.options.map((opt, oIdx) => {
+                if (typeof opt === 'string') {
+                  return { id: String.fromCharCode(65 + oIdx), text: opt, textHi: '' };
+                }
+                return {
+                  id: opt.id || String.fromCharCode(65 + oIdx),
+                  text: opt.text || '',
+                  textHi: opt.textHi || '',
+                  image: opt.image || ''
+                };
+              });
+            }
+
+            return {
+              questionText: q.questionText || q.text || `Question ${idx + 1}`,
+              questionTextHi: q.questionTextHi || '',
+              questionType: q.questionType || 'single_choice',
+              options: formattedOptions,
+              correctAnswer: q.correctAnswer || 'A',
+              explanation: q.explanation || 'Detailed explanation.',
+              explanationHi: q.explanationHi || '',
+              subjectId: subjectId || q.subjectId,
+              chapterId: chapterId || q.chapterId || null,
+              groupId: groupId || null,
+              examIds: [examId],
+              categoryIds: categoryId ? [categoryId] : [],
+              difficulty: q.difficulty || difficulty,
+              marks: Number(q.marks) || positiveMarks,
+              negativeMarks: Number(q.negativeMarks) !== undefined ? Number(q.negativeMarks) : negativeMarks,
+              status: 'published',
+              createdBy: req.user?._id || null
+            };
+          });
+
+          const insertedQuestions = await Question.insertMany(questionsToInsert);
+          linkedQuestionIds = insertedQuestions.map(q => q._id);
+          questionSnapshots = insertedQuestions.map(q => ({
+            questionId: q._id,
+            questionText: q.questionText,
+            questionTextHi: q.questionTextHi,
+            options: q.options,
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation,
+            explanationHi: q.explanationHi,
+            subjectName: subjectName || 'General',
+            difficulty: q.difficulty,
+            positiveMarks: q.marks,
+            negativeMarks: q.negativeMarks
+          }));
+        }
+      }
+
+      const isLiveTest = type === 'live' || payload.type === 'live' || payload.isLive;
+      const startAtDate = payload.startAt || payload.liveStartDate ? new Date(payload.startAt || payload.liveStartDate) : null;
+      const endAtDate = payload.endAt || payload.liveEndDate ? new Date(payload.endAt || payload.liveEndDate) : null;
+
+      const test = await Test.create({
+        title,
+        description: description || `Mock test for ${examName}`,
+        examId,
+        subjectId: subjectId || null,
+        chapterId: chapterId || null,
+        topic: payload.topic || '',
+        categoryIds: categoryId ? [categoryId] : [],
+        type,
+        difficulty,
+        isMegaMock,
+        duration: Number(duration) || 60,
+        totalMarks: Number(totalMarks) || (linkedQuestionIds.length * positiveMarks) || 200,
+        positiveMarks: Number(positiveMarks) || 2,
+        negativeMarks: Number(negativeMarks) || 0.50,
+        questionIds: linkedQuestionIds,
+        questionSnapshots,
+        startAt: startAtDate,
+        endAt: endAtDate,
+        liveStartDate: startAtDate,
+        liveEndDate: endAtDate,
+        isLive: isLiveTest,
+        status: isLiveTest ? 'scheduled' : 'published',
+        isFree: payload.isFree !== undefined ? payload.isFree : true,
+        createdBy: req.user?._id || null
+      });
+
+      cacheEngine.delPattern('hierarchy*');
+      return res.status(201).json({
+        success: true,
+        message: `Successfully created test "${test.title}" with ${linkedQuestionIds.length} question(s)`,
+        test
+      });
+    }
+
+    if (contentType === 'notes') {
+      const {
+        title,
+        materialType = 'revision_notes',
+        content = '',
+        contentMarkdown = '',
+        readTimeMinutes = 5,
+        isFree = true,
+        requiresPass = false,
+        coverImage = ''
+      } = payload;
+
+      if (!title) {
+        return res.status(400).json({ success: false, message: 'Note title is required' });
+      }
+
+      const note = await Note.create({
+        title,
+        slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        categoryId: categoryId || null,
+        categoryIds: categoryId ? [categoryId] : [],
+        categoryName,
+        subjectId: subjectId || null,
+        subject: subjectName || 'General Studies',
+        examIds: examId ? [examId] : [],
+        examName,
+        materialType,
+        readTimeMinutes: Number(readTimeMinutes) || 5,
+        content: content || contentMarkdown,
+        contentMarkdown: contentMarkdown || content,
+        pdfUrl: '',
+        coverImage,
+        isFree,
+        requiresPass,
+        status: 'published',
+        isPublished: true,
+        createdBy: req.user?._id || null
+      });
+
+      cacheEngine.delPattern('hierarchy*');
+      return res.status(201).json({
+        success: true,
+        message: `Successfully published note "${note.title}"`,
+        note
+      });
+    }
+
+    if (contentType === 'chapter') {
+      const { name, sortOrder = 1, description = '' } = payload;
+      if (!subjectId || !name) {
+        return res.status(400).json({ success: false, message: 'subjectId and chapter name are required' });
+      }
+
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const chapter = await Chapter.create({
+        subjectId,
+        name,
+        slug,
+        sortOrder: Number(sortOrder) || 1,
+        description,
+        isActive: true
+      });
+
+      cacheEngine.delPattern('hierarchy*');
+      return res.status(201).json({
+        success: true,
+        message: `Successfully created chapter "${chapter.name}"`,
+        chapter
+      });
+    }
+
+    if (contentType === 'topic') {
+      const { name, sortOrder = 1, description = '' } = payload;
+      if (!name || (!chapterId && !subjectId)) {
+        return res.status(400).json({ success: false, message: 'Topic name and chapterId or subjectId are required' });
+      }
+
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const topic = await Topic.create({
+        chapterId: chapterId || null,
+        subjectId: subjectId || null,
+        name,
+        slug,
+        sortOrder: Number(sortOrder) || 1,
+        description,
+        isActive: true
+      });
+
+      cacheEngine.delPattern('hierarchy*');
+      return res.status(201).json({
+        success: true,
+        message: `Successfully created topic "${topic.name}"`,
+        topic
+      });
+    }
+
+    if (contentType === 'syllabus') {
+      if (!examId) {
+        return res.status(400).json({ success: false, message: 'examId is required for syllabus' });
+      }
+
+      const syllabusText = typeof payload === 'string' ? payload : (payload.syllabus || payload.content || '');
+      const exam = await Exam.findByIdAndUpdate(
+        examId,
+        { 
+          syllabus: syllabusText,
+          ...(payload.examPattern ? { examPattern: payload.examPattern } : {}),
+          ...(payload.eligibility ? { eligibility: payload.eligibility } : {})
+        },
+        { new: true }
+      );
+
+      cacheEngine.delPattern('hierarchy*');
+      return res.status(200).json({
+        success: true,
+        message: `Successfully updated syllabus for ${exam?.name || 'exam'}`,
+        exam
+      });
+    }
+
+    return res.status(400).json({ success: false, message: `Unsupported contentType: ${contentType}` });
+  } catch (err) {
+    console.error('Publish content error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 11. HARD DELETES FOR TOPICS & SUBJECTS (Physical Purge from MongoDB)
+// ──────────────────────────────────────────────────────────────────
+router.delete('/topics/:id', protectAdmin, async (req, res) => {
+  try {
+    await Topic.findByIdAndDelete(req.params.id);
+    cacheEngine.delPattern('hierarchy*');
+    res.json({ success: true, message: 'Topic permanently deleted from MongoDB Atlas' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.delete('/subjects/:id', protectAdmin, async (req, res) => {
+  try {
+    await Subject.findByIdAndDelete(req.params.id);
+    cacheEngine.delPattern('hierarchy*');
+    res.json({ success: true, message: 'Subject permanently deleted from MongoDB Atlas' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 12. GET /api/hierarchy/subjects-with-topics/:examId (or 'all')
+// Returns all subjects with nested chapters & topics, question counts & test counts
+// ──────────────────────────────────────────────────────────────────
+router.get('/subjects-with-topics/:examId', async (req, res) => {
+  try {
+    const { examId } = req.params;
+    let subjects = [];
+
+    if (examId && examId !== 'all') {
+      let exam;
+      if (examId.match(/^[0-9a-fA-F]{24}$/)) {
+        exam = await Exam.findById(examId).populate('subjectIds', 'name slug icon description').lean();
+      } else {
+        exam = await Exam.findOne({ slug: examId.toLowerCase() }).populate('subjectIds', 'name slug icon description').lean();
+      }
+      if (exam && exam.subjectIds?.length) {
+        subjects = exam.subjectIds;
+      }
+    }
+
+    if (!subjects.length) {
+      subjects = await Subject.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+    }
+
+    const subjectIds = subjects.map(s => s._id);
+
+    // Fetch chapters, topics, and question counts in parallel
+    const [chapters, topics, questionsGrouped, testsGrouped, notesGrouped] = await Promise.all([
+      Chapter.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Topic.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Question.aggregate([
+        { $match: { subjectId: { $in: subjectIds }, status: 'published' } },
+        { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ]),
+      Test.aggregate([
+        { $match: { subjectId: { $in: subjectIds }, status: { $ne: 'archived' } } },
+        { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ]),
+      Note.aggregate([
+        { $match: { subjectId: { $in: subjectIds }, status: 'published' } },
+        { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ])
+    ]);
+
+    const qMap = new Map(questionsGrouped.map(g => [String(g._id), g.count]));
+    const tMap = new Map(testsGrouped.map(g => [String(g._id), g.count]));
+    const nMap = new Map(notesGrouped.map(g => [String(g._id), g.count]));
+
+    const topicMap = new Map(); // chapterId or subjectId -> topics[]
+    topics.forEach(top => {
+      const key = top.chapterId ? String(top.chapterId) : String(top.subjectId);
+      if (!topicMap.has(key)) topicMap.set(key, []);
+      topicMap.get(key).push(top);
+    });
+
+    const chapterMap = new Map(); // subjectId -> chapters[]
+    chapters.forEach(ch => {
+      const sKey = String(ch.subjectId);
+      if (!chapterMap.has(sKey)) chapterMap.set(sKey, []);
+      chapterMap.get(sKey).push({
+        ...ch,
+        topics: topicMap.get(String(ch._id)) || []
+      });
+    });
+
+    const enrichedTree = subjects.map(sub => {
+      const sId = String(sub._id);
+      return {
+        ...sub,
+        id: sId,
+        questionsCount: qMap.get(sId) || 0,
+        testsCount: tMap.get(sId) || 0,
+        notesCount: nMap.get(sId) || 0,
+        chapters: chapterMap.get(sId) || [],
+        directTopics: topicMap.get(sId) || []
+      };
+    });
+
+    res.json({ success: true, count: enrichedTree.length, subjects: enrichedTree });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ──────────────────────────────────────────────────────────────────
+// 13. GET /api/hierarchy/teacher/classroom-papers
+// Returns printable classroom test papers with question snapshots for teachers & coaching
+// ──────────────────────────────────────────────────────────────────
+router.get('/teacher/classroom-papers', async (req, res) => {
+  try {
+    const tests = await Test.find({ status: 'published' })
+      .populate('examId', 'name categoryIds conductingBody totalMarks duration')
+      .populate('questionIds', 'questionText questionTextHi options correctAnswer explanation explanationHi marks difficulty')
+      .sort({ createdAt: -1 })
+      .limit(30)
+      .lean();
+
+    res.json({ success: true, count: tests.length, tests });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+export default router;

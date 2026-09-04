@@ -226,3 +226,78 @@ font[style*="vertical-align: inherit;"] {
   vertical-align: inherit !important;
 }
 
+/* ─────────────────────────────────────────────────────────────
+   EXAMLYN OFFICIAL PRINT STYLES
+   Hides navigation, app chrome, bottom bar, overlays, and embeds watermark
+───────────────────────────────────────────────────────────── */
+@media print {
+  /* 1. Hide all navigation bars, bottom sheets, header greeting bars, buttons, and app chrome */
+  nav,
+  header,
+  aside,
+  footer,
+  .no-print,
+  button,
+  .touch-target,
+  #portal-root,
+  .fixed,
+  [role="dialog"],
+  .shadow-mobile-bar,
+  .skiptranslate {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  /* 2. Reset body & html to pristine white paper layout */
+  body, html {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* 3. Ensure card backgrounds, borders, and colors render accurately */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* 4. Page margins for A4 */
+  @page {
+    size: A4;
+    margin: 12mm 12mm 12mm 12mm;
+  }
+
+  /* 5. Brand Watermark in native page print */
+  .printable-watermark {
+    display: flex !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 0 !important;
+    pointer-events: none !important;
+    opacity: 0.055 !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: rotate(-20deg) !important;
+  }
+}
+
+

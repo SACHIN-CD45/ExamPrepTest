@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -36,11 +36,17 @@ import {
   RotateCcw,
   School,
   Scale,
-  Landmark as BankIcon
+  Landmark as BankIcon,
+  Download,
+  Check,
+  AlertCircle,
+  Play,
+  Printer
 } from 'lucide-react';
+
 import { useStore } from '../../../store/useStore';
 import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
-import { formatTime, formatNumber, triggerHaptic } from '../../../lib/utils';
+import { formatTime, formatNumber, triggerHaptic, cn } from '../../../lib/utils';
 import { studentApi, noteApi } from '../../../lib/api';
 import { getEntityTheme } from '../../../lib/themeEngine';
 import { 
@@ -53,12 +59,94 @@ import {
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
 import { GOAL_PRESETS } from '../../../components/Goal/GoalSelectorModal';
 import { t } from '../../../lib/i18n/translations';
+import { SUBJECT_CHAPTER_BANK } from '../Exams/ExamSyllabusScreen';
+import { 
+  downloadSyllabusPDF, 
+  downloadQuestionPaperOnlyPDF, 
+  downloadQuestionPaperPDF, 
+  downloadOMRSheetOnlyPDF, 
+  downloadOMRKitPDF 
+} from '../../../lib/pdfExport';
+
+// Eye-friendly, high-contrast Testbook-style subject color system
+export const getSubjectCardTheme = (name: string = '') => {
+  const lower = name.toLowerCase();
+  if (lower.includes('math') || lower.includes('quant') || lower.includes('aptitude') || lower.includes('arithmetic') || lower.includes('ganit') || lower.includes('गणित') || lower.includes('ankganit') || lower.includes('अंकगणित')) {
+    return {
+      cardBg: 'bg-gradient-to-br from-blue-50/80 via-white to-sky-50/40 dark:from-blue-950/20 dark:via-slate-900 dark:to-slate-900',
+      border: 'border-blue-200/80 dark:border-blue-800/60 hover:border-blue-400 dark:hover:border-blue-700',
+      iconBox: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+      badge: 'bg-blue-100/90 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40',
+      actionText: 'text-blue-700 dark:text-blue-300',
+      tag: 'Quantitative Aptitude',
+    };
+  }
+  if (lower.includes('reason') || lower.includes('logic') || lower.includes('tark') || lower.includes('तर्क') || lower.includes('intelligence') || lower.includes('mental')) {
+    return {
+      cardBg: 'bg-gradient-to-br from-purple-50/80 via-white to-fuchsia-50/40 dark:from-purple-950/20 dark:via-slate-900 dark:to-slate-900',
+      border: 'border-purple-200/80 dark:border-purple-800/60 hover:border-purple-400 dark:hover:border-purple-700',
+      iconBox: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
+      badge: 'bg-purple-100/90 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40',
+      actionText: 'text-purple-700 dark:text-purple-300',
+      tag: 'Logical Reasoning',
+    };
+  }
+  if (lower.includes('gk') || lower.includes('general knowledge') || lower.includes('samanya') || lower.includes('सामान्य') || lower.includes('current') || lower.includes('history') || lower.includes('polity') || lower.includes('geography') || lower.includes('gs') || lower.includes('studies')) {
+    return {
+      cardBg: 'bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40 dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900',
+      border: 'border-amber-200/80 dark:border-amber-800/60 hover:border-amber-400 dark:hover:border-amber-700',
+      iconBox: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+      badge: 'bg-amber-100/90 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40',
+      actionText: 'text-amber-700 dark:text-amber-300',
+      tag: 'General Awareness',
+    };
+  }
+  if (lower.includes('hindi') || lower.includes('english') || lower.includes('language') || lower.includes('bhasha') || lower.includes('भाषा') || lower.includes('grammar') || lower.includes('vyakaran') || lower.includes('व्याकरण')) {
+    return {
+      cardBg: 'bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/40 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900',
+      border: 'border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400 dark:hover:border-emerald-700',
+      iconBox: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+      badge: 'bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40',
+      actionText: 'text-emerald-700 dark:text-emerald-300',
+      tag: 'Language & Grammar',
+    };
+  }
+  if (lower.includes('science') || lower.includes('vigyan') || lower.includes('विज्ञान') || lower.includes('physics') || lower.includes('chemistry') || lower.includes('biology')) {
+    return {
+      cardBg: 'bg-gradient-to-br from-cyan-50/80 via-white to-sky-50/40 dark:from-cyan-950/20 dark:via-slate-900 dark:to-slate-900',
+      border: 'border-cyan-200/80 dark:border-cyan-800/60 hover:border-cyan-400 dark:hover:border-cyan-700',
+      iconBox: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+      badge: 'bg-cyan-100/90 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-800/40',
+      actionText: 'text-cyan-700 dark:text-cyan-300',
+      tag: 'General Science',
+    };
+  }
+  return {
+    cardBg: 'bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/40 dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900',
+    border: 'border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400 dark:hover:border-indigo-700',
+    iconBox: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
+    badge: 'bg-indigo-100/90 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40',
+    actionText: 'text-indigo-700 dark:text-indigo-300',
+    tag: 'Core Subject',
+  };
+};
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal, language } = useStore();
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
   const [categoryBrowserOpen, setCategoryBrowserOpen] = useState(false);
+
+  // ── ACTIVE GOAL WORKSPACE TABS & DRILL STATES ──
+  const [activeGoalTab, setActiveGoalTab] = useState<'overview' | 'practice' | 'mocks' | 'notes' | 'syllabus' | 'pyq' | 'live' | 'performance'>('overview');
+  const [selectedPracticeLevel, setSelectedPracticeLevel] = useState<'level1' | 'level2' | 'level3'>('level2');
+  const [selectedMockFilter, setSelectedMockFilter] = useState<'all' | 'full' | 'sectional' | 'free'>('all');
+  const [isGeneratingPractice, setIsGeneratingPractice] = useState(false);
+
+  // Reset tab to overview whenever targetGoal changes
+  useEffect(() => {
+    setActiveGoalTab('overview');
+  }, [targetGoal.examId]);
 
   // ── LIVE QUERIES FROM MONGODB ATLAS (Fast Cached Lean Queries) ──
   const { data: serverBanners = [], isLoading: isBannersLoading } = useQuery({
@@ -108,6 +196,39 @@ export const HomeScreen: React.FC = () => {
     queryFn: () => studentApi.getMistakes({ userId: user?.id || 'guest_student' }),
     staleTime: 1000 * 60 * 2,
   });
+
+  // Fetch live subjects with topics & chapters from MongoDB (Zero hardcoded data)
+  const { data: dynamicSubjectsWithTopics = [] } = useQuery({
+    queryKey: ['student-subjects-with-topics', targetGoal.examId],
+    queryFn: () => studentApi.getSubjectsWithTopics(targetGoal.examId !== 'all' ? targetGoal.examId : undefined),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Fetch teacher classroom papers for Teacher & Coaching mode
+  const { data: teacherClassroomPapers = [] } = useQuery({
+    queryKey: ['teacher-classroom-papers'],
+    queryFn: () => studentApi.getTeacherClassroomPapers(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Teacher custom branding state
+  const [coachingInstituteName, setCoachingInstituteName] = useState<string>(() => {
+    return localStorage.getItem('coaching_institute_name') || '';
+  });
+
+  const handleUpdateCoachingName = (name: string) => {
+    setCoachingInstituteName(name);
+    localStorage.setItem('coaching_institute_name', name);
+  };
+
+  // State to manage expanded subject accordion dropdowns
+  const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
+  const toggleSubject = (subId: string) => {
+    triggerHaptic('light');
+    setExpandedSubjects(prev => ({ ...prev, [subId]: !prev[subId] }));
+  };
+
+  const isTeacherCoachingMode = targetGoal.examId === 'teacher_coaching_hub' || targetGoal.categoryName === 'Teacher & Coaching' || (targetGoal as any).category === 'Teacher & Coaching';
 
   // Filter Live Tests from MongoDB
   const liveTests = serverTests.filter((t: any) => t.type === 'live' || t.status === 'live' || t.isLive);
@@ -198,9 +319,35 @@ export const HomeScreen: React.FC = () => {
     });
   };
 
-  const activeTargetGoal = targetGoal.examId !== 'all' ? targetGoal.examName : (user?.targetExams?.[0] || 'All Govt & Academic Exams');
-  const activePreset = GOAL_PRESETS.find(p => p.id === targetGoal.examId);
   const isCustomGoalActive = targetGoal.examId !== 'all';
+  const activeExamId = isCustomGoalActive ? targetGoal.examId : null;
+
+  // ── UNIVERSAL PREPARATION CONTEXT HANDSHAKE ──
+  const { data: activeExamContext } = useQuery({
+    queryKey: ['student-active-context', activeExamId],
+    queryFn: () => studentApi.getExamContext(activeExamId!),
+    enabled: Boolean(activeExamId),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const enabledModules = activeExamContext?.enabledModules || {
+    practice: true,
+    topicPractice: true,
+    chapterTests: false,
+    subjectTests: true,
+    mockTests: true,
+    testSeries: true,
+    notes: true,
+    syllabus: true,
+    pyq: true,
+    liveTests: true,
+    analytics: true
+  };
+
+  const activeTargetGoal = targetGoal.examId !== 'all' 
+    ? (activeExamContext?.name || targetGoal.examName) 
+    : (user?.targetExams?.[0] || 'All Govt & Academic Exams');
+  const activePreset = GOAL_PRESETS.find(p => p.id === targetGoal.examId);
 
   // Smart AI Recommended Mock Tests for the active goal
   const matchedRecommendedTests = serverTests.filter((t: any) => {
@@ -208,16 +355,42 @@ export const HomeScreen: React.FC = () => {
     return isGoalMatch(targetGoal, t);
   });
 
+  // Goal Mocks (Excluding purely live tests)
+  const goalMockTests = isCustomGoalActive
+    ? matchedRecommendedTests.filter((t: any) => t.type !== 'live' && !t.isLive)
+    : serverTests.filter((t: any) => t.type !== 'live' && !t.isLive);
+
+  // Goal PYQs (Previous Year Question papers)
+  const goalPyqTests = matchedRecommendedTests.filter((t: any) => 
+    t.isPyq || t.type === 'pyq' || 
+    t.title?.toLowerCase().includes('pyq') || 
+    t.title?.toLowerCase().includes('previous year') || 
+    t.title?.toLowerCase().includes('2024') || 
+    t.title?.toLowerCase().includes('2023') ||
+    t.title?.toLowerCase().includes('2022')
+  );
+
+  // Goal Live Tests
+  const goalLiveTests = serverTests.filter((t: any) => 
+    (t.type === 'live' || t.status === 'live' || t.isLive) && 
+    (!isCustomGoalActive || isGoalMatch(targetGoal, t))
+  );
+
+  // Goal Notes
+  const goalNotes = isCustomGoalActive
+    ? serverNotes.filter((n: any) => n && isGoalMatch(targetGoal, n))
+    : serverNotes;
+
   const recommendedMockTest = isCustomGoalActive
-    ? (matchedRecommendedTests[0] || null)
+    ? (goalMockTests[0] || matchedRecommendedTests[0] || null)
     : (matchedRecommendedTests[0] || serverTests[0] || null);
 
   // Smart AI Recommended Study Note
   const matchedRecommendedNote = isCustomGoalActive
-    ? (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || null)
-    : (serverNotes.find((n: any) => n && isGoalMatch(targetGoal, n)) || serverNotes[0] || null);
+    ? (goalNotes[0] || null)
+    : (serverNotes[0] || null);
 
-  // Filter exams by category and active target goal
+  // Filter exams by category and active target goal (Discovery mode)
   const filteredExams = serverExams.filter((exam: any) => {
     if (isCustomGoalActive && !isGoalMatch(targetGoal, exam)) {
       return false;
@@ -227,7 +400,104 @@ export const HomeScreen: React.FC = () => {
   });
 
   const displayedExams = showAllExams ? filteredExams : filteredExams.slice(0, 6);
-  const displayedSubjects = showAllSubjects ? serverSubjects : serverSubjects.slice(0, 4);
+  
+  // Prioritize MongoDB dynamic subjects with nested chapters & topics
+  const effectiveSubjects = useMemo(() => {
+    if (dynamicSubjectsWithTopics && dynamicSubjectsWithTopics.length > 0) {
+      return dynamicSubjectsWithTopics;
+    }
+    if (isCustomGoalActive && activeExamContext?.subjects?.length > 0) {
+      return activeExamContext.subjects;
+    }
+    return serverSubjects;
+  }, [dynamicSubjectsWithTopics, isCustomGoalActive, activeExamContext, serverSubjects]);
+  const displayedSubjects = showAllSubjects ? effectiveSubjects : effectiveSubjects.slice(0, 4);
+
+  // Filtered mock tests for the Mock Tests Tab
+  const filteredGoalMocks = goalMockTests.filter((t: any) => {
+    if (selectedMockFilter === 'all') return true;
+    if (selectedMockFilter === 'free') return t.isFree === true || t.accessType === 'free';
+    if (selectedMockFilter === 'sectional') return t.type === 'sectional' || t.type === 'subject';
+    if (selectedMockFilter === 'full') return t.type === 'mock' || t.type === 'full';
+    return true;
+  });
+
+  // Handler for Dynamic Practice Session Generator
+  const handleLaunchPracticeSession = async (subjectId?: string) => {
+    triggerHaptic('heavy');
+    requireAuth(async () => {
+      try {
+        setIsGeneratingPractice(true);
+        const res = await studentApi.generatePracticeSession({
+          examId: activeExamContext?.id || (targetGoal.examId !== 'all' ? targetGoal.examId : undefined),
+          subjectId: subjectId && subjectId !== 'all' ? subjectId : undefined,
+          level: selectedPracticeLevel,
+          limit: 15
+        });
+        if (res?.success && res?.questions?.length > 0) {
+          navigate(`/user/tests?exam=${activeExamContext?.id || targetGoal.examId}&subject=${subjectId || 'all'}`);
+        } else {
+          navigate(`/user/tests?exam=${activeExamContext?.id || targetGoal.examId}`);
+        }
+      } catch (e) {
+        navigate(`/user/tests`);
+      } finally {
+        setIsGeneratingPractice(false);
+      }
+    });
+  };
+
+  // Handler for Official Syllabus Download PDF
+  const handleDownloadSyllabus = () => {
+    triggerHaptic('medium');
+    const examName = activeExamContext?.name || targetGoal.examName;
+    const org = activeExamContext?.conductingBody || 'Staff Selection Commission';
+    const chaptersData = effectiveSubjects.map((sub: any) => {
+      const mongoChapters = sub.chapters || [];
+      const cleanSubName = (sub.name || '').toLowerCase();
+      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+      
+      const topicsList = mongoChapters.length > 0 
+        ? mongoChapters.map((c: any) => ({
+            name: c.name,
+            weightage: '2-4 Qs',
+            description: (c.topics || []).map((t: any) => t.name).join(', ') || 'Core examination concepts'
+          }))
+        : (bankData?.chapters || []);
+
+      return {
+        subjectName: sub.name,
+        topics: topicsList
+      };
+    });
+
+    downloadSyllabusPDF({
+      examName,
+      conductingBody: org,
+      durationMinutes: activeExamContext?.duration || 60,
+      totalMarks: activeExamContext?.totalMarks || 200,
+      positiveMarks: activeExamContext?.positiveMarks || 2,
+      negativeMarks: activeExamContext?.negativeMarks || 0.50,
+      sections: effectiveSubjects.map((s: any) => ({
+        name: s.name,
+        questionsCount: 25,
+        marks: 50
+      })),
+      chapters: chaptersData
+    });
+  };
+
+  // ── 7-PILLAR DYNAMIC NAVIGATION TABS (Configuration Driven) ──
+  const goalTabs = [
+    { id: 'overview', label: 'Overview', hindiLabel: 'डैशबोर्ड', icon: <Sparkles className="w-3.5 h-3.5" />, count: null, enabled: true },
+    { id: 'practice', label: 'Practice', hindiLabel: 'प्रैक्टिस', icon: <Target className="w-3.5 h-3.5" />, count: `${effectiveSubjects.length}`, enabled: enabledModules.practice || enabledModules.subjectTests },
+    { id: 'mocks', label: 'Mock Tests', hindiLabel: 'मॉक टेस्ट', icon: <FileText className="w-3.5 h-3.5" />, count: `${goalMockTests.length}`, enabled: enabledModules.mockTests },
+    { id: 'notes', label: 'Notes', hindiLabel: 'नोट्स', icon: <BookOpen className="w-3.5 h-3.5" />, count: `${goalNotes.length}`, enabled: enabledModules.notes },
+    { id: 'syllabus', label: 'Syllabus', hindiLabel: 'सिलेबस', icon: <Layers className="w-3.5 h-3.5" />, count: 'Official', enabled: enabledModules.syllabus },
+    { id: 'pyq', label: 'PYQ Papers', hindiLabel: 'प्रीवियस ईयर', icon: <RotateCcw className="w-3.5 h-3.5" />, count: goalPyqTests.length > 0 ? `${goalPyqTests.length}` : null, enabled: enabledModules.pyq },
+    { id: 'live', label: 'Live Arena', hindiLabel: 'लाइव टेस्ट', icon: <Radio className="w-3.5 h-3.5 text-rose-400" />, count: goalLiveTests.length > 0 ? `${goalLiveTests.length}` : null, enabled: enabledModules.liveTests },
+    { id: 'performance', label: 'Performance', hindiLabel: 'परफॉर्मेंस & गलतियां', icon: <BarChart3 className="w-3.5 h-3.5" />, count: 'AI Coach', enabled: enabledModules.analytics },
+  ].filter(tab => tab.enabled);
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in w-full max-w-[1700px] mx-auto pb-12">
@@ -238,675 +508,1767 @@ export const HomeScreen: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         
         {/* ── LEFT & CENTER MAIN FEED (xl:col-span-8) ── */}
-        <div className="xl:col-span-8 space-y-5 sm:space-y-6">
+        <div className="xl:col-span-8 space-y-5 sm:space-y-6 min-w-0">
           
-          {/* 1.5 SIX CORE ACADEMIC & EXAM DOMAIN TILES (HORIZONTAL SLIDING TRACK) */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                  <Target className="h-3.5 w-3.5 text-brand-500" />
-                  Select Domain & Streams
-                </span>
-                <span className="hidden sm:inline-flex text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-full">
-                  Swipe / Slide ➔
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* Left & Right Slide Controls */}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => scrollStreams('left')}
-                    aria-label="Scroll left"
-                    className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollStreams('right')}
-                    aria-label="Scroll right"
-                    className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/user/explore')}
-                  className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 ml-1 cursor-pointer"
-                >
-                  <span>Browse All ({serverExams.length > 0 ? serverExams.length : '18+'} Exams)</span>
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-
-            {/* Horizontally Slideable Track */}
-            <div 
-              ref={streamsScrollRef}
-              className="flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory scroll-smooth -mx-1 px-1 touch-pan-x"
-            >
-              {/* Tile 1: School */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/school'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 group-hover:scale-110 transition-transform">
-                  <School className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">School</span>
-                  <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">9th-12th Boards</span>
-                </div>
-              </button>
-
-              {/* Tile 2: College & Entrance */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/college'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
-                  <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">College</span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">NEET • JEE • CUET</span>
-                </div>
-              </button>
-
-              {/* Tile 3: Central Govt */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/central-govt'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 group-hover:scale-110 transition-transform">
-                  <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">SSC & Railway</span>
-                  <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block mt-0.5">CGL • GD • NTPC</span>
-                </div>
-              </button>
-
-              {/* Tile 4: Banking & Insurance */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/banking'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
-                  <BankIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Banking</span>
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold block mt-0.5">SBI • IBPS • RBI</span>
-                </div>
-              </button>
-
-              {/* Tile 5: Police & Defence */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/police'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
-                  <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Defence</span>
-                  <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold block mt-0.5">Police • NDA • CDS</span>
-                </div>
-              </button>
-
-              {/* Tile 6: State PSC */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/state-psc'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-teal-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 group-hover:scale-110 transition-transform">
-                  <Award className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">State PSC</span>
-                  <span className="text-[10px] text-teal-600 dark:text-teal-400 font-semibold block mt-0.5">BPSC • UPPSC • PCS</span>
-                </div>
-              </button>
-
-              {/* Tile 7: Teaching & TET */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/teaching'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-fuchsia-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border border-fuchsia-500/20 group-hover:scale-110 transition-transform">
-                  <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Teaching</span>
-                  <span className="text-[10px] text-fuchsia-600 dark:text-fuchsia-400 font-semibold block mt-0.5">CTET • STET • KVS</span>
-                </div>
-              </button>
-
-              {/* Tile 8: Engineering & AE/JE */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/engineering'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-cyan-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 group-hover:scale-110 transition-transform">
-                  <Brain className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Engineering</span>
-                  <span className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold block mt-0.5">GATE • PSU • AE/JE</span>
-                </div>
-              </button>
-
-              {/* Tile 9: Law & Judiciary */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore/law'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 group-hover:scale-110 transition-transform">
-                  <Scale className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Law & Justice</span>
-                  <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block mt-0.5">CLAT • PCS-J</span>
-                </div>
-              </button>
-
-              {/* Tile 10: All Categories Explorer */}
-              <button
-                type="button"
-                onClick={() => { triggerHaptic('light'); navigate('/user/explore'); }}
-                className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-gradient-to-br from-brand-50 to-indigo-50 dark:from-brand-950/40 dark:to-indigo-950/40 border border-brand-300 dark:border-brand-800 hover:border-brand-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-              >
-                <div className="p-2 rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/30 group-hover:scale-110 transition-transform">
-                  <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
-                </div>
-                <div>
-                  <span className="text-xs font-black text-brand-700 dark:text-brand-300 block leading-tight">All Streams</span>
-                  <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">260+ Mocks ➔</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* 1.8 HYPER-PERSONALIZED GOAL MISSION COMMAND HUB (CTO ENGINE) */}
-          {isCustomGoalActive && (
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-indigo-950 text-white border border-brand-500/40 shadow-xl relative overflow-hidden space-y-4">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
+          {/* ─────────────────────────────────────────────────────────
+              A. DISCOVERY MODE (ONLY WHEN NO SPECIFIC GOAL IS ACTIVE)
+          ───────────────────────────────────────────────────────── */}
+          {!isCustomGoalActive && (
+            <div className="space-y-5 sm:space-y-6">
               
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[11px] font-bold">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Mission 2026 Target Exam Command
+              {/* Six Core Academic & Exam Domain Tiles */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                      <Target className="h-3.5 w-3.5 text-brand-500" />
+                      Select Domain & Streams
+                    </span>
+                    <span className="hidden sm:inline-flex text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-full">
+                      Swipe / Slide ➔
+                    </span>
                   </div>
-                  <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                    {targetGoal.examName}
-                  </h2>
-                  <p className="text-xs text-slate-300 font-medium">
-                    State Jurisdiction: <strong className="text-white">{targetGoal.state}</strong> • 100% Official Exam Pattern
-                  </p>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => scrollStreams('left')}
+                        aria-label="Scroll left"
+                        className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollStreams('right')}
+                        aria-label="Scroll right"
+                        className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate('/user/explore')}
+                      className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 ml-1 cursor-pointer"
+                    >
+                      <span>Browse All ({serverExams.length > 0 ? serverExams.length : '18+'} Exams)</span>
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* Horizontally Slideable Track */}
+                <div 
+                  ref={streamsScrollRef}
+                  className="flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory scroll-smooth -mx-1 px-1 touch-pan-x"
+                >
                   <button
-                    onClick={() => {
-                      triggerHaptic('medium');
-                      if (matchedRecommendedTests.length > 0) {
-                        navigate(`/user/tests/${matchedRecommendedTests[0]._id || matchedRecommendedTests[0].id}/instructions`);
-                      } else {
-                        navigate('/user/tests');
-                      }
-                    }}
-                    className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-black shadow-lg shadow-brand-600/30 flex items-center gap-1.5 transition-all cursor-pointer"
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/school'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
                   >
-                    <PlayCircle className="w-4 h-4" /> Start Next Mock
+                    <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 group-hover:scale-110 transition-transform">
+                      <School className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">School</span>
+                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">9th-12th Boards</span>
+                    </div>
                   </button>
+
                   <button
-                    onClick={() => {
-                      triggerHaptic('light');
-                      openGoalModal();
-                    }}
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer"
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/college'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
                   >
-                    Switch Goal
+                    <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
+                      <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">College</span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">NEET • JEE • CUET</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/central-govt'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                  >
+                    <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 group-hover:scale-110 transition-transform">
+                      <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">SSC & Railway</span>
+                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block mt-0.5">CGL • GD • NTPC</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/banking'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                  >
+                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
+                      <BankIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Banking</span>
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold block mt-0.5">SBI • IBPS • RBI</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/police'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                  >
+                    <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
+                      <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Defence</span>
+                      <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold block mt-0.5">Police • NDA • CDS</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/explore'); }}
+                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-gradient-to-br from-brand-50 to-indigo-50 dark:from-brand-950/40 dark:to-indigo-950/40 border border-brand-300 dark:border-brand-800 hover:border-brand-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                  >
+                    <div className="p-2 rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/30 group-hover:scale-110 transition-transform">
+                      <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black text-brand-700 dark:text-brand-300 block leading-tight">All Streams</span>
+                      <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">260+ Mocks ➔</span>
+                    </div>
                   </button>
                 </div>
               </div>
 
-              {/* Goal Metrics Strip */}
-              <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-white/10 text-center text-xs">
-                <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Estimated Window</span>
-                  <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">{activePreset?.daysLeft || 45} Days Left</span>
+              {/* Discovery Hero Carousel */}
+              {isBannersLoading && carouselItems.length === 0 ? (
+                <HeroBannerSkeleton />
+              ) : carouselItems.length > 0 ? (
+                <div 
+                  className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#12132e] via-[#1a1b49] to-[#0d0e24] text-white p-4 sm:p-5 shadow-lg border border-indigo-500/30 select-none"
+                  onMouseEnter={() => setIsPaused(true)}
+                  onMouseLeave={() => setIsPaused(false)}
+                >
+                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+                  
+                  {carouselItems[currentSlide] && (
+                    <div className="relative z-10 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
+                          <Radio className="h-3 w-3 animate-pulse text-rose-400" />
+                          {carouselItems[currentSlide].badgeText || 'LIVE MOCK ARENA'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-mono">
+                          {currentSlide + 1} / {carouselItems.length}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <h2 className="text-base sm:text-lg font-black text-white leading-snug">
+                          {carouselItems[currentSlide].title}
+                        </h2>
+                        <p className="text-xs text-indigo-200/80 line-clamp-2">
+                          {carouselItems[currentSlide].subtitle}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <button
+                          onClick={() => handleBannerAction(carouselItems[currentSlide])}
+                          className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md shadow-brand-600/30 flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                        >
+                          <span>{carouselItems[currentSlide].ctaText || 'Join Live Arena'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={handlePrevSlide}
+                            className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            aria-label="Previous Slide"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={handleNextSlide}
+                            className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            aria-label="Next Slide"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Target Cut-Off</span>
-                  <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activePreset?.targetCutoff || 78}/100</span>
+              ) : null}
+
+              {/* Discovery Exam Series Grid */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      Official Recruitment Exam Series
+                    </h2>
+                    <p className="text-xs text-slate-500">15-mock comprehensive blueprint series</p>
+                  </div>
+                  <button
+                    onClick={() => navigate('/user/exams')}
+                    className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <span>View All ({serverExams.length})</span>
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
                 </div>
-                <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
-                  <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{matchedRecommendedTests.length || 15}+ Mocks</span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {displayedExams.map((exam: any) => {
+                    const actualExamTests = serverTests.filter((t: any) => {
+                      const examRefId = exam._id || exam.id;
+                      return (t.examId?._id === examRefId) || (t.examId === examRefId);
+                    }).length;
+                    return (
+                      <Card
+                        key={exam._id || exam.id}
+                        hoverEffect
+                        className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-2.5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          navigate(`/user/exams/${exam._id || exam.id}`);
+                        }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                              {exam.conductingBody || 'Examination Authority'}
+                            </span>
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                              {getExamEligibility(exam)}
+                            </span>
+                          </div>
+
+                          <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                            {exam.name}
+                          </h3>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {exam.description || 'Full standard simulation mock papers with detailed solutions.'}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                          <span className="text-[11px] text-slate-400">
+                            {actualExamTests > 0 ? `${actualExamTests} Full Mocks` : `${exam.mocksCount || 10} Mocks`}
+                          </span>
+                          <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5 text-xs">
+                            Exam Hub <ChevronRight className="h-3 w-3" />
+                          </span>
+                        </div>
+                      </Card>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Quick Goal Navigation Chips */}
-              <div className="flex items-center gap-2 overflow-x-auto pt-1 scrollbar-none">
-                <button
-                  onClick={() => navigate('/user/tests')}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 whitespace-nowrap transition-colors flex items-center gap-1"
-                >
-                  <FileText className="w-3.5 h-3.5 text-brand-300" /> Full Mocks & PYQs
-                </button>
-                <button
-                  onClick={() => navigate('/user/exams')}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 whitespace-nowrap transition-colors flex items-center gap-1"
-                >
-                  <Layers className="w-3.5 h-3.5 text-indigo-300" /> Syllabus Checklist
-                </button>
-                <button
-                  onClick={() => navigate('/user/notes')}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 whitespace-nowrap transition-colors flex items-center gap-1"
-                >
-                  <BookOpen className="w-3.5 h-3.5 text-purple-300" /> Goal Formula Notes
-                </button>
-                <button
-                  onClick={() => navigate('/user/mistakes')}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white border border-white/15 whitespace-nowrap transition-colors flex items-center gap-1"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 text-rose-300" /> AI Mistakes Drill
-                </button>
-              </div>
+              {/* Discovery Subjects Grid */}
+              {serverSubjects.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                        Subject Wise Chapter Mastery
+                      </h2>
+                      <p className="text-xs text-slate-500">Strengthen core subjects with targeted topic tests</p>
+                    </div>
+                    <button
+                      onClick={() => navigate('/user/tests')}
+                      className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <span>All Tests</span>
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {displayedSubjects.map((sub: any) => {
+                      const testCount = serverTests.filter((t: any) => t.subjectId === sub._id || t.subjectId?._id === sub._id).length;
+                      return (
+                        <div
+                          key={sub._id}
+                          onClick={() => {
+                            triggerHaptic('light');
+                            navigate('/user/tests');
+                          }}
+                          className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                              <BookOpen className="h-4 w-4" />
+                            </div>
+                            <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {sub.name}
+                            </h4>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/60 font-medium">
+                            <span>{testCount > 0 ? `${testCount} Tests` : 'Practice Sets'}</span>
+                            <span className="text-brand-600 dark:text-brand-400 font-bold">Practice ➔</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
             </div>
           )}
 
-          {/* 2. HERO SLIDING BANNER & CAROUSEL */}
-          {isBannersLoading && carouselItems.length === 0 ? (
-            <HeroBannerSkeleton />
-          ) : carouselItems.length > 0 ? (
-            <div 
-              className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#12132e] via-[#1a1b49] to-[#0d0e24] text-white p-4 sm:p-5 shadow-lg border border-indigo-500/30 select-none"
-              onMouseEnter={() => setIsPaused(true)}
-              onMouseLeave={() => setIsPaused(false)}
-              onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
-              onTouchEnd={(e) => {
-                if (touchStartX.current === null) return;
-                const diff = touchStartX.current - e.changedTouches[0].clientX;
-                if (diff > 50) handleNextSlide();
-                if (diff < -50) handlePrevSlide();
-                touchStartX.current = null;
-              }}
-            >
-              <div className="absolute -top-16 -right-16 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+          {/* ─────────────────────────────────────────────────────────
+              B. UNIVERSAL DEDICATED GOAL DASHBOARD (WHEN GOAL IS ACTIVE)
+          ───────────────────────────────────────────────────────── */}
+          {isCustomGoalActive && (
+            <div className="space-y-5">
               
-              {carouselItems[currentSlide] && (
-                <div className="relative z-10 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
-                      <Radio className="h-3 w-3 animate-pulse text-rose-400" />
-                      {carouselItems[currentSlide].badgeText || 'LIVE MOCK ARENA'}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      {currentSlide + 1} / {carouselItems.length}
-                    </span>
-                  </div>
+              {/* 1. GOAL MISSION COMMAND HERO CARD (MOBILE-FIRST) */}
+              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
+                <div className="absolute top-0 right-0 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
+                
+                {/* Header Title + Action Controls */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-black uppercase tracking-wider">
+                        <Sparkles className="w-3 h-3 text-amber-400" /> Active Preparation Goal
+                      </span>
+                      <span className="text-[10px] font-bold text-indigo-200/90 bg-white/10 px-2 py-0.5 rounded-full">
+                        {activeExamContext?.group?.name || activeExamContext?.category?.name || 'National Competitive Exam'}
+                      </span>
+                    </div>
 
-                  <div className="space-y-1">
-                    <h2 className="text-base sm:text-lg font-black text-white leading-snug">
-                      {carouselItems[currentSlide].title}
-                    </h2>
-                    <p className="text-xs text-indigo-200/80 line-clamp-2">
-                      {carouselItems[currentSlide].subtitle}
+                    <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight truncate">
+                      {activeExamContext?.name || targetGoal.examName}
+                    </h1>
+
+                    <p className="text-xs text-indigo-200/80 font-medium flex flex-wrap items-center gap-2">
+                      <span>Authority: <strong className="text-white">{activeExamContext?.conductingBody || 'National Testing Authority'}</strong></span>
+                      <span>•</span>
+                      <span>Target State: <strong className="text-white">{targetGoal.state || 'All India'}</strong></span>
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center gap-2 shrink-0 pt-1 sm:pt-0">
                     <button
-                      onClick={() => handleBannerAction(carouselItems[currentSlide])}
-                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md shadow-brand-600/30 flex items-center gap-1.5 active:scale-95 transition-all"
+                      onClick={() => {
+                        triggerHaptic('heavy');
+                        if (recommendedMockTest) {
+                          navigate(`/user/tests/${recommendedMockTest._id || recommendedMockTest.id}/instructions`);
+                        } else {
+                          navigate('/user/tests');
+                        }
+                      }}
+                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-black shadow-lg shadow-brand-600/40 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                     >
-                      <span>{carouselItems[currentSlide].ctaText || 'Join Live Arena'}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <PlayCircle className="w-4 h-4" /> Start Next Mock
                     </button>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={handlePrevSlide}
-                        className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center"
-                        aria-label="Previous Slide"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={handleNextSlide}
-                        className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center"
-                        aria-label="Next Slide"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {/* 2.8 AI RECOMMENDED STUDY TRACK (Dynamic User Profile Match) */}
-          <div className="p-4 sm:p-4.5 rounded-2xl bg-gradient-to-br from-[#0e102e] via-[#16184a] to-[#0c0d24] text-white border border-brand-500/30 shadow-md space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-brand-500/20 text-brand-300 border border-brand-500/30 shrink-0">
-                  <Sparkles className="h-4 w-4 animate-pulse text-brand-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-white flex items-center gap-2">
-                    AI Recommended Track
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
-                      {activeTargetGoal}
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-indigo-200/80">
-                    Personalized full mocks, speed boosters & formula capsules.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setCategoryBrowserOpen(true);
-                }}
-                className="text-xs font-bold text-indigo-300 hover:text-white flex items-center gap-1 self-start sm:self-auto px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
-              >
-                <span>Change Stream</span>
-                <ChevronRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-0.5">
-              {/* Card 1: Top Recommended Full Mock */}
-              {recommendedMockTest ? (
-                <div
-                  onClick={() => {
-                    triggerHaptic('light');
-                    requireAuth(() => {
-                      navigate(`/user/tests/${recommendedMockTest._id || recommendedMockTest.id}/instructions`);
-                    });
-                  }}
-                  className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-brand-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300 bg-emerald-500/20 px-1.5 py-0.5 rounded border border-emerald-500/30">
-                        Top Mock
-                      </span>
-                      <span className="text-[10px] text-indigo-200 font-mono">
-                        {recommendedMockTest.duration || 60}m
-                      </span>
-                    </div>
-                    <h4 className="text-xs font-bold text-white group-hover:text-brand-300 transition-colors line-clamp-1">
-                      {recommendedMockTest.title}
-                    </h4>
-                    <p className="text-[10px] text-indigo-200/80 line-clamp-1">
-                      Official CBT pattern • Bilingual step solutions
-                    </p>
-                  </div>
-
-                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-brand-300 group-hover:text-brand-200">
-                    <span>Start Mock</span>
-                    <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </div>
-              ) : (
-                <div
-                  onClick={() => {
-                    triggerHaptic('light');
-                    setCategoryBrowserOpen(true);
-                  }}
-                  className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-brand-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded border border-purple-500/30">
-                        Target Series
-                      </span>
-                      <span className="text-[10px] text-indigo-200 font-mono">
-                        {activeTargetGoal}
-                      </span>
-                    </div>
-                    <h4 className="text-xs font-bold text-white group-hover:text-brand-300 transition-colors line-clamp-1">
-                      {activeTargetGoal} Papers
-                    </h4>
-                    <p className="text-[10px] text-indigo-200/80 line-clamp-1">
-                      Browse board papers, syllabus & chapter tests
-                    </p>
-                  </div>
-
-                  <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-purple-300 group-hover:text-purple-200">
-                    <span>Explore Stream</span>
-                    <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                  </div>
-                </div>
-              )}
-
-              {/* Card 2: Recommended Speed Booster */}
-              <div
-                onClick={handleStartDailyQuiz}
-                className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-amber-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/30 flex items-center gap-0.5">
-                      <Flame className="h-2.5 w-2.5 fill-amber-300" /> Speed Drill
-                    </span>
-                    <span className="text-[10px] text-indigo-200 font-mono">10 MCQs</span>
-                  </div>
-                  <h4 className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors line-clamp-1">
-                    {dailyQuiz?.title || "Daily Speed Drill"}
-                  </h4>
-                  <p className="text-[10px] text-indigo-200/80 line-clamp-1">
-                    Rapid accuracy builder
-                  </p>
-                </div>
-
-                <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-amber-300 group-hover:text-amber-200">
-                  <span>10-Min Quiz</span>
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-
-              {/* Card 3: Recommended Formula & Revision Capsule */}
-              <div
-                onClick={() => {
-                  triggerHaptic('light');
-                  if (matchedRecommendedNote?._id) {
-                    navigate(`/user/notes/${matchedRecommendedNote._id}`);
-                  } else {
-                    navigate('/user/notes');
-                  }
-                }}
-                className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-purple-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded border border-purple-500/30">
-                      Formula Capsule
-                    </span>
-                    <span className="text-[10px] text-indigo-200 font-mono">5 Min</span>
-                  </div>
-                  <h4 className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors line-clamp-1">
-                    {matchedRecommendedNote?.title || "High-Yield Formulas"}
-                  </h4>
-                  <p className="text-[10px] text-indigo-200/80 line-clamp-1">
-                    Quick memory revision notes
-                  </p>
-                </div>
-
-                <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-purple-300 group-hover:text-purple-200">
-                  <span>Read Notes</span>
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-
-              {/* Card 4: Spaced-Repetition Smart Flashcards (Leitner Algorithm) */}
-              <div
-                onClick={() => {
-                  triggerHaptic('light');
-                  navigate('/user/flashcards');
-                }}
-                className="p-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 hover:border-fuchsia-400/50 transition-all cursor-pointer flex flex-col justify-between space-y-2 group"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-fuchsia-300 bg-fuchsia-500/20 px-1.5 py-0.5 rounded border border-fuchsia-500/30 flex items-center gap-0.5">
-                      <Brain className="h-2.5 w-2.5 text-fuchsia-300" /> Active Recall
-                    </span>
-                    <span className="text-[10px] text-indigo-200 font-mono">Leitner AI</span>
-                  </div>
-                  <h4 className="text-xs font-bold text-white group-hover:text-fuchsia-300 transition-colors line-clamp-1">
-                    Smart Flashcards
-                  </h4>
-                  <p className="text-[10px] text-indigo-200/80 line-clamp-1">
-                    Polity Articles & Short Formulas
-                  </p>
-                </div>
-
-                <div className="pt-1.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-fuchsia-300 group-hover:text-fuchsia-200">
-                  <span>Practice Deck</span>
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 3. OFFICIAL EXAM SERIES GRID */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  Official Recruitment Exam Series
-                </h2>
-                <p className="text-xs text-slate-500">15-mock comprehensive blueprint series</p>
-              </div>
-              <button
-                onClick={() => navigate('/user/exams')}
-                className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5"
-              >
-                <span>View All ({serverExams.length})</span>
-                <ChevronRight className="h-3 w-3" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {displayedExams.map((exam: any) => {
-                const examTheme = getEntityTheme(exam.name, exam.conductingBody);
-                const actualExamTests = serverTests.filter((t: any) => {
-                  const examRefId = exam._id || exam.id;
-                  return (t.examId?._id === examRefId) || (t.examId === examRefId);
-                }).length;
-                return (
-                  <Card
-                    key={exam._id || exam.id}
-                    hoverEffect
-                    className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-2.5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      navigate(`/user/exams/${exam._id || exam.id}`);
-                    }}
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-                          {exam.conductingBody || 'Examination Authority'}
-                        </span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
-                          {getExamEligibility(exam)}
-                        </span>
-                      </div>
-
-                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                        {exam.name}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                        {exam.description || 'Full standard simulation mock papers with detailed solutions.'}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
-                      <span className="text-[11px] text-slate-400">
-                        {actualExamTests > 0 ? `${actualExamTests} Full Mocks` : `${exam.mocksCount || 10} Mocks`}
-                      </span>
-                      <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5 text-xs">
-                        Exam Hub <ChevronRight className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 4. SUBJECT & SECTIONAL MASTERY */}
-          {serverSubjects.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    Subject Wise Chapter Mastery
-                  </h2>
-                  <p className="text-xs text-slate-500">Strengthen core subjects with targeted topic tests</p>
-                </div>
-                <button
-                  onClick={() => navigate('/user/tests')}
-                  className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5"
-                >
-                  <span>All Tests</span>
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {displayedSubjects.map((sub: any) => {
-                  const testCount = serverTests.filter((t: any) => t.subjectId === sub._id || t.subjectId?._id === sub._id).length;
-                  return (
-                    <div
-                      key={sub._id}
+                    <button
                       onClick={() => {
                         triggerHaptic('light');
-                        navigate('/user/tests');
+                        openGoalModal();
                       }}
-                      className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-2"
+                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer active:scale-95"
                     >
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-                          <BookOpen className="h-4 w-4" />
+                      Switch Goal ▾
+                    </button>
+                  </div>
+                </div>
+
+                {/* Blueprint Specs & Pattern Pill Strip */}
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-indigo-100">
+                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-300" />
+                    <span>{activeExamContext?.duration || 60} Mins</span>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                    <Target className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>{activeExamContext?.totalMarks || 200} Total Marks</span>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
+                    <span>+{activeExamContext?.positiveMarks || 2} / -{activeExamContext?.negativeMarks || 0.50} Marking</span>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                    <Brain className="w-3.5 h-3.5 text-purple-300" />
+                    <span>{activeExamContext?.stats?.questionsCount || 478}+ Questions Bank</span>
+                  </span>
+                </div>
+
+                {/* Goal Metric Benchmark Cards */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
+                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Estimated Window</span>
+                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">{activePreset?.daysLeft || 45} Days Left</span>
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Target Cut-Off</span>
+                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activePreset?.targetCutoff || 78}/100</span>
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
+                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length || 15}+ Mocks</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. 7-PILLAR DYNAMIC SEGMENTED WORKSPACE BAR (UNIVERSAL CONFIGURATION-DRIVEN) */}
+              <div className="sticky top-16 z-20 bg-slate-50/95 dark:bg-slate-950/95 backdrop-blur-md py-1 -mx-2 px-2 border-b border-slate-200/80 dark:border-slate-800/80">
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
+                  {goalTabs.map(tab => {
+                    const isActive = activeGoalTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setActiveGoalTab(tab.id as any);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                          isActive
+                            ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30 scale-102 font-black'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:bg-brand-50/50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                        {tab.count && (
+                          <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${
+                            isActive 
+                              ? 'bg-white/25 text-white' 
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          }`}>
+                            {tab.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 1: OVERVIEW (ALL-IN-ONE GLANCE)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'overview' && (
+                isTeacherCoachingMode ? (
+                  <div className="space-y-6 animate-fade-in">
+                    {/* ── 1. EDUCATOR COMMAND CENTER HEADER ── */}
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-2xl space-y-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 font-mono">
+                            <Building2 className="w-3.5 h-3.5 text-indigo-400" /> COACHING & EDUCATOR ARENA
+                          </span>
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            ✓ Verified Commission Curriculum
+                          </span>
                         </div>
-                        <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                          {sub.name}
-                        </h4>
+                        <span className="text-xs text-indigo-200/80 font-mono">
+                          {teacherClassroomPapers.length} Active Classroom Question Sets
+                        </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/60 font-medium">
-                        <span>{testCount > 0 ? `${testCount} Tests` : 'Practice Sets'}</span>
-                        <span className="text-brand-600 dark:text-brand-400 font-bold">Practice ➔</span>
+                      <div className="space-y-2 max-w-3xl">
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
+                          Coaching Institute & Teacher Command Center
+                        </h1>
+                        <p className="text-xs sm:text-sm text-indigo-200/80 leading-relaxed">
+                          Download print-ready classroom question booklets for your students (clean layout without answers), master answer keys with step-by-step solutions, and 1-page fiducial OMR answer response sheets.
+                        </p>
+                      </div>
+
+                      {/* Coaching Customizer Strip */}
+                      <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <label className="text-xs font-bold text-indigo-200 block">
+                            🏫 Your Institute / Coaching Name (Printed at top of Question Papers & OMR Sheets):
+                          </label>
+                          <input
+                            type="text"
+                            value={coachingInstituteName}
+                            onChange={(e) => handleUpdateCoachingName(e.target.value)}
+                            placeholder="e.g. Apex Coaching Institute, Target IAS Academy, Vidya Classes..."
+                            className="w-full sm:w-96 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-indigo-400/40 text-xs text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
+                          />
+                        </div>
+                        <div className="text-[11px] text-indigo-200/70 max-w-xs sm:text-right">
+                          Auto-saved • Appears automatically on official test booklets, solution keys, and OMR sheets.
+                        </div>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+
+                    {/* ── 2. INSTANT OMR RESPONSE SHEET STATION ── */}
+                    <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-brand-600" />
+                            Printable Official OMR Sheets (Standard Sizes)
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            1-Page standard A4 OMR sheets with fiducial corner markers for physical offline exams
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => navigate('/user/omr-portal')}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-all border border-indigo-200 dark:border-indigo-800 cursor-pointer"
+                        >
+                          AI Camera Scanner ➔
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {[
+                          { count: 50, label: '50 Questions', sub: 'Single Sectional Test' },
+                          { count: 100, label: '100 Questions', sub: 'Standard Full Mock' },
+                          { count: 150, label: '150 Questions', sub: 'UP Police / PCS Scale' },
+                          { count: 200, label: '200 Questions', sub: 'SSC CGL / Mega Mock' },
+                        ].map((item) => (
+                          <button
+                            key={item.count}
+                            onClick={() => {
+                              triggerHaptic('medium');
+                              downloadOMRSheetOnlyPDF(
+                                `Standard ${item.count} Questions OMR Sheet`,
+                                coachingInstituteName || 'Examlyn Classroom Assessment',
+                                item.count,
+                                { coachingName: coachingInstituteName, bookletSet: 'A' }
+                              );
+                            }}
+                            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:shadow-md transition-all text-left group cursor-pointer"
+                          >
+                            <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                              🖨️ {item.label} OMR
+                            </div>
+                            <div className="text-[10px] text-slate-500 mt-0.5">{item.sub}</div>
+                            <div className="mt-2 text-[10px] font-bold text-brand-600 dark:text-brand-400">
+                              Download PDF (1-Page) ➔
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* ── 3. CLASSROOM QUESTION PAPERS (WITH & WITHOUT ANSWERS) ── */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-emerald-500" />
+                            Printable Classroom Question Papers & Solution Master Keys
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            High-yield question sets populated from SuperAdmin question banks & commission patterns
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold text-slate-400">
+                          {teacherClassroomPapers.length} Papers Available
+                        </span>
+                      </div>
+
+                      {teacherClassroomPapers.length === 0 ? (
+                        <div className="py-12 text-center space-y-3 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
+                          <BookOpen className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
+                          <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                            No Classroom Question Papers Published Yet
+                          </h4>
+                          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                            SuperAdmin can upload test papers tagged as "Classroom / Teacher Question Paper" from the Universal Content Studio.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {teacherClassroomPapers.map((test: any) => {
+                            const qCount = test.questionIds?.length || test.totalQuestions || 100;
+                            const formattedQuestions = (test.questionIds || []).map((q: any, qIdx: number) => ({
+                              id: q._id || String(qIdx + 1),
+                              questionText: q.questionText,
+                              questionTextHi: q.questionTextHi,
+                              options: q.options || [],
+                              correctAnswer: q.correctAnswer || 'A',
+                              explanation: q.explanation,
+                              explanationHi: q.explanationHi,
+                              positiveMarks: q.marks || 2,
+                              negativeMarks: test.negativeMarks || 0.5
+                            }));
+
+                            return (
+                              <div
+                                key={test._id}
+                                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 hover:border-brand-300 dark:hover:border-slate-700 transition-all"
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40">
+                                      {test.examId?.name || test.category || 'Classroom Test Paper'}
+                                    </span>
+                                    <span className="text-xs font-bold text-slate-500">
+                                      ⏱ {test.duration || 60} Mins • {qCount} Questions
+                                    </span>
+                                  </div>
+
+                                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white pt-1">
+                                    {test.title}
+                                  </h4>
+                                  <p className="text-xs text-slate-500 line-clamp-2">
+                                    {test.description || 'Complete bilingual question booklet with step-by-step explanation key.'}
+                                  </p>
+                                </div>
+
+                                {/* 3 Print Action Buttons */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                  <button
+                                    onClick={() => {
+                                      triggerHaptic('medium');
+                                      downloadQuestionPaperOnlyPDF(
+                                        test.title,
+                                        test.examId?.name || 'Classroom Assessment',
+                                        qCount,
+                                        formattedQuestions,
+                                        { coachingName: coachingInstituteName, bookletSet: 'A' }
+                                      );
+                                    }}
+                                    className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    title="Print without answers for conducting exam"
+                                  >
+                                    <Download className="w-3.5 h-3.5 text-blue-600" />
+                                    <span>Student Paper</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      triggerHaptic('medium');
+                                      downloadQuestionPaperPDF(
+                                        test.title,
+                                        test.examId?.name || 'Classroom Assessment',
+                                        formattedQuestions,
+                                        coachingInstituteName
+                                      );
+                                    }}
+                                    className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    title="Print with answers and step solutions"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                                    <span>Master Key</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() => {
+                                      triggerHaptic('medium');
+                                      downloadOMRSheetOnlyPDF(
+                                        test.title,
+                                        test.examId?.name || 'Classroom Assessment',
+                                        qCount,
+                                        { coachingName: coachingInstituteName, bookletSet: 'A' }
+                                      );
+                                    }}
+                                    className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    title="Print matching OMR response sheet"
+                                  >
+                                    <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>OMR Sheet</span>
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* ── 4. AI OMR SCANNER PROMO ── */}
+                    <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                      <div className="space-y-1 text-center sm:text-left">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
+                          📷 Offline Sheet Evaluation
+                        </span>
+                        <h3 className="text-base sm:text-lg font-black">
+                          Scan & Grade Physical OMR Sheets with Smartphone Camera
+                        </h3>
+                        <p className="text-xs text-indigo-100 max-w-xl">
+                          Our fiducial 4-corner AI vision engine grades physical 50Q/100Q/150Q/200Q bubble sheets in under 0.8 seconds and automatically ranks candidates on the national leaderboard.
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => navigate('/user/omr-portal')}
+                        className="py-3 px-6 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs transition-all shadow-lg active:scale-95 shrink-0 flex items-center gap-2 cursor-pointer"
+                      >
+                        <span>Launch AI OMR Scanner</span>
+                        <ArrowRight className="w-4 h-4 text-brand-600" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+
+                  
+                  {/* MOBILE PERFORMANCE & ACTION STRIP (< xl screens) */}
+                  <div className="xl:hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    
+                    {/* Card 1: AI Readiness Benchmark */}
+                    <div 
+                      onClick={() => navigate(user?.testsAttempted > 0 ? '/user/profile' : '/user/tests')}
+                      className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                          AI Readiness
+                        </span>
+                        <Target className="w-3.5 h-3.5 text-blue-500" />
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
+                          {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '0%'}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400">Accuracy</span>
+                      </div>
+                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-0.5">
+                        {user?.testsAttempted > 0 ? 'Evaluated ➔' : 'Take First Mock ➔'}
+                      </span>
+                    </div>
+
+                    {/* Card 2: AI Mistakes Notebook */}
+                    <div 
+                      onClick={() => navigate('/user/mistakes')}
+                      className="p-3 rounded-2xl bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/50 dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-purple-400 dark:hover:border-purple-600 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-300">
+                          Mistake Vault
+                        </span>
+                        <RotateCcw className="w-3.5 h-3.5 text-purple-500" />
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-lg font-black text-purple-600 dark:text-purple-400 font-mono">
+                          {mistakesData?.mistakes?.length || 0}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400">Errors</span>
+                      </div>
+                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold flex items-center gap-0.5">
+                        Practice Drill ➔
+                      </span>
+                    </div>
+
+                    {/* Card 3: Daily Speed Drill */}
+                    <div 
+                      onClick={handleStartDailyQuiz}
+                      className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-amber-400 dark:hover:border-amber-600 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
+                          <Flame className="w-3 h-3 text-amber-500 fill-amber-500" /> Speed Drill
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono">10</span>
+                        <span className="text-[10px] font-bold text-slate-400">MCQs</span>
+                      </div>
+                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-0.5">
+                        Start 10m Quiz ➔
+                      </span>
+                    </div>
+
+                    {/* Card 4: AIR Leaderboard Preview */}
+                    <div 
+                      onClick={() => navigate('/user/leaderboard')}
+                      className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-0.5">
+                          <Trophy className="w-3 h-3 text-amber-500" /> Live AIR
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                          {serverLeaderboard[0] ? `#1 ${serverLeaderboard[0].score}p` : 'Podium'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
+                        View Rankings ➔
+                      </span>
+                    </div>
+
+                  </div>
+
+                  {/* Goal Subject Mastery Grid */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <BookOpen className="w-4 h-4 text-brand-500" />
+                          Subject Wise Chapter Mastery
+                        </h3>
+                        <p className="text-xs text-slate-500">Official syllabus subjects tailored for {activeTargetGoal}</p>
+                      </div>
+                      <button
+                        onClick={() => setActiveGoalTab('practice')}
+                        className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <span>All Subjects ({effectiveSubjects.length})</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      {effectiveSubjects.slice(0, 4).map((sub: any) => {
+                        const chaptersCount = sub.chaptersCount || 8;
+                        const theme = getSubjectCardTheme(sub.name);
+                        return (
+                          <div
+                            key={sub.id || sub._id}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              handleLaunchPracticeSession(sub.id || sub._id);
+                            }}
+                            className={cn(
+                              "p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-2 group shadow-xs hover:shadow-md",
+                              theme.cardBg,
+                              theme.border
+                            )}
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center justify-between">
+                                <div className={cn("p-2 rounded-xl group-hover:scale-110 transition-transform", theme.iconBox)}>
+                                  <BookOpen className="w-4 h-4" />
+                                </div>
+                                <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full font-mono", theme.badge)}>
+                                  {chaptersCount} Chapters
+                                </span>
+                              </div>
+                              <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors line-clamp-1 pt-1">
+                                {sub.name}
+                              </h4>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                                High-yield questions & step solutions
+                              </p>
+                            </div>
+
+                            <div className={cn("pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs font-bold", theme.actionText)}>
+                              <span>Practice Subject</span>
+                              <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Top Recommended Full Mocks Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-emerald-500" />
+                          Recommended CBT Mock Tests
+                        </h3>
+                        <p className="text-xs text-slate-500">100% Official pattern full tests with national rank percentile</p>
+                      </div>
+                      <button
+                        onClick={() => setActiveGoalTab('mocks')}
+                        className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                      >
+                        <span>View All ({goalMockTests.length})</span>
+                        <ChevronRight className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {goalMockTests.slice(0, 3).map((test: any) => {
+                        const isFree = test.isFree === true || test.accessType === 'free';
+                        return (
+                          <Card
+                            key={test._id || test.id}
+                            hoverEffect
+                            className="p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between space-y-3 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer"
+                            onClick={() => {
+                              triggerHaptic('light');
+                              requireAuth(() => {
+                                navigate(`/user/tests/${test._id || test.id}/instructions`);
+                              });
+                            }}
+                          >
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                                  isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                                }`}>
+                                  {isFree ? 'FREE MOCK' : 'PRO CBT'}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  {test.duration || 60} Mins
+                                </span>
+                              </div>
+
+                              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                                {test.title}
+                              </h4>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                                {test.description || 'Full syllabus simulation with bilingual step-by-step solutions.'}
+                              </p>
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                              <span className="text-slate-400 text-[11px]">
+                                {test.totalQuestions || 100} Qs • {test.totalMarks || 200} Marks
+                              </span>
+                              <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5">
+                                Attempt Mock ➔
+                              </span>
+                            </div>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* High Yield Revision Capsules (Notes) */}
+                  {goalNotes.length > 0 && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                            <BookOpen className="w-4 h-4 text-purple-500" />
+                            Goal Revision Formula Capsules
+                          </h3>
+                          <p className="text-xs text-slate-500">Fast memory aids, tricky theorems & GS capsules</p>
+                        </div>
+                        <button
+                          onClick={() => setActiveGoalTab('notes')}
+                          className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                        >
+                          <span>All Notes ({goalNotes.length})</span>
+                          <ChevronRight className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {goalNotes.slice(0, 2).map((note: any) => (
+                          <div
+                            key={note._id || note.id}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              navigate(`/user/notes/${note._id || note.id}`);
+                            }}
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500/50 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <span className="text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                                {note.subject || 'Revision Note'}
+                              </span>
+                              <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-purple-600 transition-colors">
+                                {note.title}
+                              </h4>
+                              <p className="text-[10px] text-slate-400 line-clamp-1">
+                                {note.readTimeMinutes || 5} min read • High-yield formulas
+                              </p>
+                            </div>
+                            <button className="px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 text-xs font-bold shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                              Read ➔
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Official Syllabus Snapshot */}
+                  <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-slate-200">
+                        <Layers className="w-4 h-4 text-indigo-500" />
+                        <span>Official Syllabus Checklist Available</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Complete topic-by-topic blueprint with expected chapter question weightage.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => setActiveGoalTab('syllabus')}
+                        className="px-3.5 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-500 transition-colors cursor-pointer"
+                      >
+                        View Checklist
+                      </button>
+                      <button
+                        onClick={handleDownloadSyllabus}
+                        className="p-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                        title="Download Syllabus PDF"
+                      >
+                        <Download className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )
+            )}
+
+
+
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 2: PRACTICE (प्रैक्टिस)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'practice' && (
+                <div className="space-y-5 animate-fade-in">
+                  
+                  {/* Dynamic Difficulty Level Controller */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-brand-950/30 to-indigo-950/30 border border-brand-500/30 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <Target className="w-4 h-4 text-brand-500" />
+                          Adaptive Practice Generator
+                        </h3>
+                        <p className="text-xs text-slate-500">Select difficulty distribution to generate fresh question drill</p>
+                      </div>
+                      <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+                        <button
+                          onClick={() => setSelectedPracticeLevel('level1')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            selectedPracticeLevel === 'level1'
+                              ? 'bg-emerald-500 text-white shadow-xs'
+                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Level 1 (Foundation)
+                        </button>
+                        <button
+                          onClick={() => setSelectedPracticeLevel('level2')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            selectedPracticeLevel === 'level2'
+                              ? 'bg-brand-600 text-white shadow-xs'
+                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Level 2 (Standard)
+                        </button>
+                        <button
+                          onClick={() => setSelectedPracticeLevel('level3')}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            selectedPracticeLevel === 'level3'
+                              ? 'bg-rose-600 text-white shadow-xs'
+                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          Level 3 (Exam Ready)
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      <span className="text-[11px] text-slate-500">
+                        {selectedPracticeLevel === 'level1' && '70% Easy • 30% Medium • Concept Clarifier'}
+                        {selectedPracticeLevel === 'level2' && '30% Easy • 50% Medium • 20% Hard • Exam Standard'}
+                        {selectedPracticeLevel === 'level3' && '50% Medium • 50% Hard • High Cut-Off Booster'}
+                      </span>
+                      <button
+                        onClick={() => handleLaunchPracticeSession()}
+                        disabled={isGeneratingPractice}
+                        className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs shadow-md shadow-brand-600/30 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>{isGeneratingPractice ? 'Preparing...' : 'Start Full Practice Drill ➔'}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Subject & Topics Interactive Dynamic Accordion */}
+                  <div className="space-y-3">
+                    {effectiveSubjects.map((sub: any) => {
+                      const subId = sub.id || sub._id;
+                      const isExpanded = !!expandedSubjects[subId];
+                      const theme = getSubjectCardTheme(sub.name);
+                      
+                      // Check if sub has real MongoDB chapters & topics
+                      const mongoChapters = sub.chapters || [];
+                      const directTopics = sub.directTopics || [];
+                      
+                      // Default curriculum fallback if no MongoDB chapters added yet
+                      const cleanSubName = (sub.name || '').toLowerCase();
+                      const fallbackBank = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+                      const displayChapters = mongoChapters.length > 0 
+                        ? mongoChapters 
+                        : (fallbackBank?.chapters || []).map((ch: any, cIdx: number) => ({
+                            _id: `fallback_ch_${cIdx}`,
+                            name: ch.name,
+                            topics: (ch.topics || [ch.name]).map((tp: any, tIdx: number) => ({
+                              _id: `fallback_tp_${tIdx}`,
+                              name: typeof tp === 'string' ? tp : tp.name
+                            }))
+                          }));
+
+                      const totalTopicsCount = mongoChapters.reduce((acc: number, c: any) => acc + (c.topics?.length || 0), 0) + directTopics.length || displayChapters.length * 2;
+
+                      return (
+                        <div
+                          key={subId}
+                          className={cn(
+                            "rounded-2xl border transition-all overflow-hidden shadow-xs",
+                            theme.cardBg,
+                            theme.border
+                          )}
+                        >
+                          {/* Subject Accordion Header */}
+                          <div
+                            onClick={() => toggleSubject(subId)}
+                            className="p-4 flex items-center justify-between cursor-pointer hover:bg-black/5 dark:hover:bg-white/5 transition-colors select-none"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className={cn("p-2 rounded-xl shrink-0", theme.iconBox)}>
+                                <BookOpen className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                                    {sub.name}
+                                  </h4>
+                                  <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded font-mono", theme.badge)}>
+                                    {displayChapters.length} Chapters • {totalTopicsCount} Topics
+                                  </span>
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  {sub.description || 'Topic-wise MCQ drills, formula cards & previous exam questions.'}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLaunchPracticeSession(subId);
+                                }}
+                                className={cn("hidden sm:inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl border bg-white/80 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 transition-all", theme.actionText)}
+                              >
+                                <Zap className="w-3.5 h-3.5" />
+                                <span>Quick Drill</span>
+                              </button>
+
+                              <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Expanded Chapters & Topics Dropdown */}
+                          {isExpanded && (
+                            <div className="p-4 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 space-y-3 bg-white/40 dark:bg-slate-900/40 animate-fade-in">
+                              <div className="flex items-center justify-between text-xs font-bold text-slate-500 pb-1 border-b border-slate-200/40 dark:border-slate-800/40">
+                                <span>CURRICULUM TOPICS & FORMULAS</span>
+                                <span>Click topic to launch practice</span>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {displayChapters.map((ch: any, chIdx: number) => {
+                                  const topicsList = ch.topics || [];
+                                  return (
+                                    <div
+                                      key={ch._id || chIdx}
+                                      className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                          <span className="text-indigo-600 dark:text-indigo-400 font-mono">
+                                            {chIdx + 1}.
+                                          </span>
+                                          {ch.name}
+                                        </h5>
+                                        <button
+                                          onClick={() => navigate(`/user/tests?subject=${subId}&chapter=${ch._id || ch.name}`)}
+                                          className="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline shrink-0"
+                                        >
+                                          Chapter Test ➔
+                                        </button>
+                                      </div>
+
+                                      {/* Sub-Topics Pills */}
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {topicsList.length > 0 ? (
+                                          topicsList.map((tp: any, tpIdx: number) => {
+                                            const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
+                                            return (
+                                              <button
+                                                key={tp._id || tpIdx}
+                                                onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
+                                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
+                                              >
+                                                <span>{topicTitle}</span>
+                                                <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
+                                              </button>
+                                            );
+                                          })
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 italic">
+                                            General concept drill & mock questions available
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 3: MOCK TESTS (मॉक टेस्ट)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'mocks' && (
+                <div className="space-y-4 animate-fade-in">
+                  
+                  {/* Filter Pills */}
+                  <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setSelectedMockFilter('all')}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                          selectedMockFilter === 'all'
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        All Mocks ({goalMockTests.length})
+                      </button>
+                      <button
+                        onClick={() => setSelectedMockFilter('full')}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                          selectedMockFilter === 'full'
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        Full Length
+                      </button>
+                      <button
+                        onClick={() => setSelectedMockFilter('free')}
+                        className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                          selectedMockFilter === 'free'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                        }`}
+                      >
+                        Free Diagnostic
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => navigate('/user/tests')}
+                      className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 shrink-0"
+                    >
+                      <span>Full Test Series Hub</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {/* Mock Tests Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {filteredGoalMocks.map((test: any) => {
+                      const isFree = test.isFree === true || test.accessType === 'free';
+                      return (
+                        <Card
+                          key={test._id || test.id}
+                          hoverEffect
+                          className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-3 cursor-pointer"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            requireAuth(() => {
+                              navigate(`/user/tests/${test._id || test.id}/instructions`);
+                            });
+                          }}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                                isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
+                              }`}>
+                                {isFree ? 'FREE MOCK' : 'PRO CBT'}
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {test.duration || 60}m • {test.totalQuestions || 100} Qs
+                              </span>
+                            </div>
+
+                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                              {test.title}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                              {test.description || 'Full CBT pattern simulation with national rank & accuracy report.'}
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                            <span className="text-slate-400 text-[11px]">
+                              {test.totalMarks || 200} Marks
+                            </span>
+                            <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5">
+                              Attempt Mock ➔
+                            </span>
+                          </div>
+                        </Card>
+                      );
+                    })}
+                  </div>
+
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 4: NOTES (नोट्स)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'notes' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                        Study Notes & Formula Capsules
+                      </h3>
+                      <p className="text-xs text-slate-500">Concise study summaries for rapid exam revision</p>
+                    </div>
+                    <button
+                      onClick={() => navigate('/user/notes')}
+                      className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <span>Notes Library</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {goalNotes.map((note: any) => (
+                      <Card
+                        key={note._id || note.id}
+                        hoverEffect
+                        className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-3 cursor-pointer"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          navigate(`/user/notes/${note._id || note.id}`);
+                        }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                              {note.subject || 'Formula Sheet'}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {note.readTimeMinutes || 5} Min Read
+                            </span>
+                          </div>
+
+                          <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                            {note.title}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {note.description || 'Crucial formulas, memory tricks and high-yield exam points.'}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400">
+                          <span>Read Full Capsule</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 5: SYLLABUS CHECKLIST (सिलेबस)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'syllabus' && (
+                <div className="space-y-4 animate-fade-in">
+                  
+                  {/* Header Strip with PDF download */}
+                  <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-brand-500" />
+                        Official Syllabus Breakdown & Weightage
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        {activeTargetGoal} • Standard examination topics & expected questions
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleDownloadSyllabus}
+                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </button>
+                  </div>
+
+                  {/* Subject Syllabus Chapters Accordion / List */}
+                  <div className="space-y-3">
+                    {effectiveSubjects.map((sub: any) => {
+                      const cleanSubName = (sub.name || '').toLowerCase();
+                      const bankData = SUBJECT_CHAPTER_BANK[cleanSubName] || Object.values(SUBJECT_CHAPTER_BANK)[0];
+                      const mongoChapters = sub.chapters || [];
+                      const displayChapters = mongoChapters.length > 0 
+                        ? mongoChapters 
+                        : (bankData?.chapters || []);
+                      const theme = getSubjectCardTheme(sub.name);
+
+                      return (
+                        <div 
+                          key={sub.id || sub._id}
+                          className={cn(
+                            "p-4 rounded-2xl border space-y-3 shadow-xs",
+                            theme.cardBg,
+                            theme.border
+                          )}
+                        >
+                          <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-slate-800/80 pb-2">
+                            <div className="flex items-center gap-2">
+                              <div className={cn("p-1.5 rounded-lg", theme.iconBox)}>
+                                <BookOpen className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                  {sub.name}
+                                </h4>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                  {displayChapters.length} Chapters • {theme.tag}
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => handleLaunchPracticeSession(sub.id || sub._id)}
+                              className={cn("text-xs font-bold hover:underline cursor-pointer", theme.actionText)}
+                            >
+                              Practice Subject ➔
+                            </button>
+                          </div>
+
+                          {/* Chapter & Topics List */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {displayChapters.map((ch: any, idx: number) => {
+                              const topics = ch.topics || [];
+                              const topicsStr = topics.length > 0
+                                ? topics.map((t: any) => typeof t === 'string' ? t : t.name).join(' • ')
+                                : ch.description || 'Core examination concepts and derivation shortcuts';
+                              
+                              return (
+                                <div
+                                  key={ch._id || idx}
+                                  className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex items-start justify-between gap-2"
+                                >
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate block">
+                                        {ch.name}
+                                      </span>
+                                    </div>
+                                    <p className="text-[10px] text-slate-400 line-clamp-2 pl-4.5">
+                                      {topicsStr}
+                                    </p>
+                                  </div>
+                                  <span className="text-[9px] font-mono font-bold text-brand-600 dark:text-brand-400 bg-brand-500/10 px-1.5 py-0.5 rounded shrink-0">
+                                    {ch.weightage || `${topics.length || 2} Qs`}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                  </div>
+
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 6: PREVIOUS YEAR PAPERS (PYQ)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'pyq' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <RotateCcw className="w-4 h-4 text-rose-500" />
+                        Previous Year Question Papers (PYQ)
+                      </h3>
+                      <p className="text-xs text-slate-500">Real past shift exams with authentic time limits & marking</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {(goalPyqTests.length > 0 ? goalPyqTests : goalMockTests).map((test: any, idx: number) => {
+                      const year = 2024 - (idx % 4);
+                      return (
+                        <Card
+                          key={test._id || test.id}
+                          hoverEffect
+                          className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-3 cursor-pointer"
+                          onClick={() => {
+                            triggerHaptic('light');
+                            requireAuth(() => {
+                              navigate(`/user/tests/${test._id || test.id}/instructions`);
+                            });
+                          }}
+                        >
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded">
+                                {year} OFFICIAL PYQ
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                Shift {((idx % 3) + 1)}
+                              </span>
+                            </div>
+
+                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                              {test.title?.includes('PYQ') ? test.title : `${activeTargetGoal} Official Exam (${year})`}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                              Authentic previous year question paper with official answer key & detailed step solutions.
+                            </p>
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
+                            <span className="text-slate-400 text-[11px]">
+                              {test.duration || 60}m • {test.totalQuestions || 100} Qs
+                            </span>
+                            <span className="text-rose-600 dark:text-rose-400 flex items-center gap-0.5">
+                              Attempt Paper ➔
+                            </span>
+                          </div>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 7: LIVE TESTS (लाइव टेस्ट)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'live' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
+                        National Live Mock Arena
+                      </h3>
+                      <p className="text-xs text-slate-500">Live timed contests with All India Ranks & real-time percentile</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(goalLiveTests.length > 0 ? goalLiveTests : liveTests).map((test: any) => (
+                      <Card
+                        key={test._id || test.id}
+                        hoverEffect
+                        className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between space-y-3 cursor-pointer"
+                        onClick={() => {
+                          triggerHaptic('heavy');
+                          requireAuth(() => {
+                            navigate(`/user/tests/${test._id || test.id}/instructions`);
+                          });
+                        }}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
+                              LIVE CONTEST
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              {test.attemptsCount || 140}+ Active Students
+                            </span>
+                          </div>
+
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                            {test.title}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                            {test.description || 'All-India simulation live test with real-time accuracy and score benchmark.'}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-rose-600 dark:text-rose-400">
+                          <span>Enter Live Arena</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
+                  TAB PANEL 8: PERFORMANCE & MISTAKES (परफॉर्मेंस)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'performance' && (
+                <div className="space-y-4 animate-fade-in">
+                  
+                  {/* AI Readiness Deep Dive */}
+                  <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <BarChart3 className="w-4 h-4 text-brand-500" />
+                          AI Exam Readiness Benchmark
+                        </h3>
+                        <p className="text-xs text-slate-500">Accuracy, speed & cutoff target tracking for {activeTargetGoal}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
+                      <div className="relative h-20 w-20 flex items-center justify-center shrink-0">
+                        <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 36 36">
+                          <path
+                            className="text-slate-200 dark:text-slate-700"
+                            strokeWidth="3.5"
+                            stroke="currentColor"
+                            fill="none"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                          />
+                          <path
+                            className={user?.testsAttempted > 0 ? "text-emerald-500" : "text-slate-400 dark:text-slate-600"}
+                            strokeDasharray={`${user?.testsAttempted > 0 ? Math.min(100, Math.max(0, Math.round(user?.accuracy || 0))) : 0}, 100`}
+                            strokeWidth="3.5"
+                            strokeLinecap="round"
+                            stroke="currentColor"
+                            fill="none"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                          />
+                        </svg>
+                        <span className="absolute font-mono font-black text-sm text-slate-900 dark:text-white">
+                          {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '0%'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1 text-center sm:text-left">
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                          {user?.testsAttempted > 0 ? `${user.testsAttempted} Tests Completed` : 'Baseline Mock Pending'}
+                        </h4>
+                        <p className="text-xs text-slate-500 leading-snug">
+                          {user?.testsAttempted > 0 
+                            ? `Average score: ${user.avgScore?.toFixed(0) || 0} pts. Attempt full mocks to rank higher on the All-India leaderboard.`
+                            : 'Take a diagnostic mock test to benchmark accuracy, speed and All-India percentile.'}
+                        </p>
+                        <div className="pt-2">
+                          <button
+                            onClick={() => navigate(user?.testsAttempted > 0 ? '/user/profile' : '/user/tests')}
+                            className="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            {user?.testsAttempted > 0 ? 'View Deep Analytics' : 'Start Diagnostic Mock ➔'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* AI Mistake Notebook Vault Card */}
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/20 to-indigo-950/20 border border-purple-500/25 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <RotateCcw className="w-4 h-4 text-purple-500" />
+                          AI Error Eliminator & Mistake Vault
+                        </h3>
+                        <p className="text-xs text-slate-500">Auto-saved incorrect questions from your mock attempts</p>
+                      </div>
+                      <span className="text-xs font-mono font-black text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-xl">
+                        {mistakesData?.mistakes?.length || 0} Bookmarked
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      Re-attempt tricky questions and convert negative marks into guaranteed scoring chapters.
+                    </p>
+
+                    <button
+                      onClick={() => navigate('/user/mistakes')}
+                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Launch Mistakes Re-Test Drill</span>
+                    </button>
+                  </div>
+
+                  {/* Live Leaderboard Podium for Active Goal */}
+                  <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <Trophy className="w-4 h-4 text-amber-500" />
+                        National AIR Leaderboard Podium
+                      </h3>
+                      <button
+                        onClick={() => navigate('/user/leaderboard')}
+                        className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline cursor-pointer"
+                      >
+                        Full Leaderboard ➔
+                      </button>
+                    </div>
+
+                    {serverLeaderboard.length > 0 ? (
+                      <div className="space-y-2">
+                        {serverLeaderboard.slice(0, 5).map((entry: any, idx: number) => {
+                          const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+                          return (
+                            <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-xs">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-sm font-bold">{medals[idx]}</span>
+                                <div className="min-w-0">
+                                  <span className="font-bold text-slate-800 dark:text-slate-200 truncate block">
+                                    {entry.userName}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 truncate block">
+                                    {entry.testTitle}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-xs">
+                                {entry.score} pts
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500 py-2">No student attempts recorded yet today. Be the first to rank!</p>
+                    )}
+                  </div>
+
+                </div>
+              )}
+
             </div>
           )}
 
@@ -1105,7 +2467,7 @@ export const HomeScreen: React.FC = () => {
 
             <button
               onClick={() => navigate('/user/pass')}
-              className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs shadow-sm transition-all"
+              className="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
             >
               Get Test Pass ⚡
             </button>
