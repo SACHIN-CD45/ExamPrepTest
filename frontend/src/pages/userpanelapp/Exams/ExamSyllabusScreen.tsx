@@ -215,7 +215,7 @@ export const ExamSyllabusScreen: React.FC = () => {
               {exam.name || exam.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {exam.description || 'Access complete subject-wise syllabus, chapter weightage, high-yield topics, and 15 full-length CBT mock tests for guaranteed exam qualification.'}
+              {exam.description || 'Access complete subject-wise syllabus, chapter weightage, high-yield topics, and full-length CBT mock tests.'}
             </p>
           </div>
 

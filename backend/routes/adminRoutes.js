@@ -1131,6 +1131,12 @@ router.post('/tests/with-questions', async (req, res) => {
       totalQuestions: allCreatedQuestionIds.length
     });
 
+    // Invalidate caches across public student endpoints
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('exams');
+    cacheEngine.invalidateByTag('categories');
+    cacheEngine.delPattern('hierarchy*');
+
     res.status(201).json({ success: true, test });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });

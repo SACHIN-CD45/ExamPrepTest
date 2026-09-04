@@ -235,7 +235,13 @@ export const MockTestsScreen: React.FC = () => {
 
     // Exam Filter
     if (selectedExamId !== 'all') {
-      if (test.examId !== selectedExamId && !test.examName.toLowerCase().includes(selectedExamId.toLowerCase())) {
+      const tExamId = test.examId?._id || test.examId;
+      const isIdMatch = String(tExamId) === String(selectedExamId);
+      const isNameMatch = test.examName && (
+        test.examName.toLowerCase().includes(selectedExamId.toLowerCase()) ||
+        selectedExamId.toLowerCase().includes(test.examName.toLowerCase())
+      );
+      if (!isIdMatch && !isNameMatch) {
         return false;
       }
     }
@@ -431,7 +437,10 @@ export const MockTestsScreen: React.FC = () => {
             ? serverExams.filter((e: any) => isGoalMatch(targetGoal, e))
             : serverExams
           ).map((exam: any) => {
-            const count = tests.filter((t: any) => t.examId === exam._id || t.examName === exam.name).length;
+            const count = tests.filter((t: any) => {
+              const tExamId = t.examId?._id || t.examId;
+              return String(tExamId) === String(exam._id) || (t.examName && t.examName.toLowerCase() === exam.name?.toLowerCase());
+            }).length;
             const isSelected = selectedExamId === exam._id || selectedExamId === exam.name;
             return (
               <button
@@ -452,7 +461,7 @@ export const MockTestsScreen: React.FC = () => {
                   "px-1.5 py-0.5 rounded text-[10px] font-extrabold",
                   isSelected ? "bg-white/20 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-500"
                 )}>
-                  {count > 0 ? count : 15}
+                  {count}
                 </span>
               </button>
             );

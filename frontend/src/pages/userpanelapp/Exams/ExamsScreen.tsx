@@ -296,7 +296,7 @@ export const ExamsScreen: React.FC = () => {
                   <h4 className="text-sm font-black text-brand-900 dark:text-brand-200">{selectedExam.title}</h4>
                   <p className="text-xs text-brand-700 dark:text-brand-400 mt-0.5">{selectedExam.organization}</p>
                 </div>
-                <Badge variant="brand">15 Full Mock Papers</Badge>
+                <Badge variant="brand">{selectedExam.mocksCount > 0 ? `${selectedExam.mocksCount} Mock Papers` : 'Official Series'}</Badge>
               </div>
             </div>
 
@@ -329,7 +329,7 @@ export const ExamsScreen: React.FC = () => {
               onClick={() => handleStartExamTests(selectedExam.id)}
               leftIcon={<Play className="h-4 w-4 fill-current" />}
             >
-              Start 15-Mock Test Series
+              Start Mock Test Series
             </Button>
           </div>
         </Modal>

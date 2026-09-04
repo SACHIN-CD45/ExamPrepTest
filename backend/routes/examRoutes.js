@@ -115,12 +115,20 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
 // Get single exam details
 router.get('/:id', async (req, res) => {
   try {
-    const exam = await Exam.findById(req.params.id)
-      .populate('categoryIds', 'name slug type')
-      .populate('qualificationIds', 'name slug')
-      .populate('subjectIds', 'name');
+    const [rawExam, mocksCount] = await Promise.all([
+      Exam.findById(req.params.id)
+        .populate('categoryIds', 'name slug type')
+        .populate('qualificationIds', 'name slug')
+        .populate('subjectIds', 'name')
+        .lean(),
+      Test.countDocuments({ examId: req.params.id, status: { $ne: 'archived' } })
+    ]);
 
-    if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
+    if (!rawExam) return res.status(404).json({ success: false, error: 'Exam not found' });
+    const exam = {
+      ...rawExam,
+      mocksCount
+    };
     res.json({ success: true, exam });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

@@ -19,7 +19,8 @@ import {
   FileCode,
   ShieldCheck,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  ClipboardList
 } from 'lucide-react';
 import { examsApi, subjectsApi, testsApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Card, BentoCard, Badge, Modal } from '../../components/ui';
@@ -124,8 +125,95 @@ export const PaperUploadStudioScreen: React.FC = () => {
     }
   });
 
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
+  const [pasteModalContent, setPasteModalContent] = useState('');
+
+  // Comprehensive JSON test paper importer supporting both full mock papers and questions arrays
+  const importFullTestFromJSON = (data: any) => {
+    if (data.test_title || data.title) setTitle(data.test_title || data.title);
+    if (data.description) setDescription(data.description);
+    if (data.total_time_minutes || data.duration) setDuration(Number(data.total_time_minutes || data.duration));
+    if (data.marking_scheme?.correct !== undefined) setPositiveMarks(Number(data.marking_scheme.correct));
+    else if (data.positiveMarks !== undefined) setPositiveMarks(Number(data.positiveMarks));
+    if (data.marking_scheme?.incorrect !== undefined) setNegativeMarks(Math.abs(Number(data.marking_scheme.incorrect)));
+    else if (data.negativeMarks !== undefined) setNegativeMarks(Math.abs(Number(data.negativeMarks)));
+    if (data.type) setTestType(data.type);
+    if (data.difficulty) setDifficulty(data.difficulty);
+    if (data.status) setStatus(data.status);
+
+    const examQuery = data.exam || data.examId || data.examName;
+    if (examQuery && exams.length > 0) {
+      const q = String(examQuery).toLowerCase().trim();
+      const match = exams.find((ex: any) => 
+        ex._id === examQuery ||
+        ex.name?.toLowerCase() === q ||
+        ex.name?.toLowerCase().includes(q) ||
+        q.includes(ex.name?.toLowerCase()) ||
+        ex.shortName?.toLowerCase() === q
+      );
+      if (match) setExamId(match._id);
+    }
+
+    if (Array.isArray(data.sections) && data.sections.length > 0) {
+      const mappedSections: SectionDraft[] = data.sections.map((sec: any, sIdx: number) => {
+        const rawQs = Array.isArray(sec.questions) ? sec.questions : [];
+        const parsedQuestions = parseRawExamPaper(JSON.stringify(rawQs), sec.section_name || sec.name || `Section ${sIdx + 1}`);
+        const posM = Number(data.marking_scheme?.correct ?? sec.positiveMarks ?? positiveMarks ?? 1);
+        const negM = Math.abs(Number(data.marking_scheme?.incorrect ?? sec.negativeMarks ?? negativeMarks ?? 0.25));
+
+        return {
+          id: sec.section_id || sec.id || `sec_${sIdx + 1}`,
+          name: sec.section_name || sec.name || `Section ${sIdx + 1}`,
+          subjectId: sec.subjectId || '',
+          positiveMarks: posM,
+          negativeMarks: negM,
+          rawText: JSON.stringify(rawQs, null, 2),
+          parsedQuestions
+        };
+      });
+
+      setSections(mappedSections);
+      setActiveSectionIndex(0);
+      setCurrentStep(2);
+      const totalParsed = mappedSections.reduce((a, s) => a + s.parsedQuestions.filter(q => q.isValid).length, 0);
+      alert(`🎉 Successfully parsed test paper with ${mappedSections.length} sections and ${totalParsed} questions!`);
+      return true;
+    } else if (Array.isArray(data.questions) && data.questions.length > 0) {
+      const parsedQuestions = parseRawExamPaper(JSON.stringify(data.questions), 'General');
+      setSections([
+        {
+          id: 'sec_1',
+          name: 'Section 1',
+          subjectId: '',
+          positiveMarks: positiveMarks || 2,
+          negativeMarks: negativeMarks || 0.5,
+          rawText: JSON.stringify(data.questions, null, 2),
+          parsedQuestions
+        }
+      ]);
+      setActiveSectionIndex(0);
+      setCurrentStep(2);
+      alert(`🎉 Successfully parsed test paper with ${parsedQuestions.length} questions!`);
+      return true;
+    }
+    return false;
+  };
+
   // Handle auto parsing when raw paper text changes for active section
   const handleRawTextChange = (text: string) => {
+    const trimmed = text.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed.sections) && parsed.sections.length > 1) {
+          const success = importFullTestFromJSON(parsed);
+          if (success) return;
+        }
+      } catch {
+        // Continue to single section parsing
+      }
+    }
+
     const activeSec = sections[activeSectionIndex];
     const parsed = parseRawExamPaper(text, activeSec.name);
 
@@ -204,90 +292,9 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       try {
         const content = event.target?.result as string;
         const data = JSON.parse(content);
-
-        if (data.title) setTitle(data.title);
-        if (data.description) setDescription(data.description);
-        if (data.duration) setDuration(Number(data.duration));
-        if (data.positiveMarks) setPositiveMarks(Number(data.positiveMarks));
-        if (data.negativeMarks) setNegativeMarks(Number(data.negativeMarks));
-        if (data.type) setTestType(data.type);
-        if (data.difficulty) setDifficulty(data.difficulty);
-        if (data.status) setStatus(data.status);
-
-        if (data.examId) {
-          const match = exams.find((ex: any) => ex._id === data.examId || ex.shortName?.toLowerCase() === String(data.examId).toLowerCase() || ex.name?.toLowerCase().includes(String(data.examId).toLowerCase()));
-          if (match) setExamId(match._id);
-        }
-
-        if (Array.isArray(data.sections) && data.sections.length > 0) {
-          const mappedSections: SectionDraft[] = data.sections.map((sec: any, sIdx: number) => {
-            const rawQs = Array.isArray(sec.questions) ? sec.questions : [];
-            const parsedQuestions: ParsedQuestion[] = rawQs.map((q: any, qIdx: number) => {
-              const options = Array.isArray(q.options)
-                ? q.options.map((opt: any, oIdx: number) => ({
-                    id: typeof opt === 'object' ? (opt.id || ['A','B','C','D'][oIdx]) : ['A','B','C','D'][oIdx],
-                    text: typeof opt === 'object' ? (opt.text || '') : String(opt)
-                  }))
-                : [];
-              return {
-                id: `q_${sIdx}_${qIdx}`,
-                questionText: q.questionText || q.question || '',
-                options,
-                correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase(),
-                explanation: q.explanation || q.solution || 'Official detailed solution and step-by-step logic',
-                difficulty: q.difficulty || 'medium',
-                subjectName: sec.name || 'General',
-                isValid: Boolean(q.questionText || q.question) && options.length >= 2
-              };
-            });
-
-            return {
-              id: sec.id || `sec_${sIdx + 1}`,
-              name: sec.name || `Section ${sIdx + 1}`,
-              subjectId: sec.subjectId || '',
-              positiveMarks: Number(sec.positiveMarks) || positiveMarks || 2,
-              negativeMarks: Number(sec.negativeMarks) || negativeMarks || 0.5,
-              rawText: JSON.stringify(sec.questions || [], null, 2),
-              parsedQuestions
-            };
-          });
-
-          setSections(mappedSections);
-          setCurrentStep(2);
-          alert(`Successfully parsed JSON test paper with ${mappedSections.length} sections and ${mappedSections.reduce((a, s) => a + s.parsedQuestions.length, 0)} questions!`);
-        } else if (Array.isArray(data.questions) && data.questions.length > 0) {
-          const parsedQuestions: ParsedQuestion[] = data.questions.map((q: any, qIdx: number) => {
-            const options = Array.isArray(q.options)
-              ? q.options.map((opt: any, oIdx: number) => ({
-                  id: typeof opt === 'object' ? (opt.id || ['A','B','C','D'][oIdx]) : ['A','B','C','D'][oIdx],
-                  text: typeof opt === 'object' ? (opt.text || '') : String(opt)
-                }))
-              : [];
-            return {
-              id: `q_0_${qIdx}`,
-              questionText: q.questionText || q.question || '',
-              options,
-              correctAnswer: String(q.correctAnswer || q.answer || 'A').toUpperCase(),
-              explanation: q.explanation || q.solution || 'Official solution',
-              difficulty: q.difficulty || 'medium',
-              subjectName: q.subjectName || 'General',
-              isValid: Boolean(q.questionText || q.question) && options.length >= 2
-            };
-          });
-
-          setSections([
-            {
-              id: 'sec_1',
-              name: 'General Section',
-              subjectId: '',
-              positiveMarks: positiveMarks || 2,
-              negativeMarks: negativeMarks || 0.5,
-              rawText: JSON.stringify(data.questions, null, 2),
-              parsedQuestions
-            }
-          ]);
-          setCurrentStep(2);
-          alert(`Successfully parsed JSON test paper with ${parsedQuestions.length} questions!`);
+        const success = importFullTestFromJSON(data);
+        if (!success) {
+          alert('Could not extract sections or questions from JSON file.');
         }
       } catch (err: any) {
         alert(`Failed to parse JSON file: ${err.message}`);
@@ -449,9 +456,19 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setIsPasteModalOpen(true)}
+            leftIcon={<ClipboardList className="w-3.5 h-3.5" />}
+            className="bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/30 font-bold text-xs"
+          >
+            📋 Paste Full Test JSON
+          </Button>
+
           <label className="cursor-pointer">
-            <span className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition-all flex items-center gap-1.5">
-              <Upload className="w-3.5 h-3.5" /> Upload JSON Test Paper
+            <span className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all flex items-center gap-1.5">
+              <Upload className="w-3.5 h-3.5" /> Upload File
             </span>
             <input
               type="file"
@@ -541,18 +558,27 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
               </div>
               <div>
                 <h4 className="text-xs sm:text-sm font-bold text-white">
-                  Have a Full Test Paper in JSON?
+                  Have a Full Test Paper in JSON? (SBI, SSC, Railway, State Exams)
                 </h4>
                 <p className="text-[11px] text-indigo-300/80">
-                  Upload complete multi-sectional question paper JSON with duration, positive/negative marks, questions & solutions.
+                  Import multi-sectional question paper JSON with duration, negative marks, questions, passages & solutions automatically.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => setIsPasteModalOpen(true)}
+                leftIcon={<ClipboardList className="w-3.5 h-3.5" />}
+                className="bg-indigo-600 hover:bg-indigo-500 font-bold text-xs"
+              >
+                Paste Full JSON
+              </Button>
               <label className="cursor-pointer">
-                <span className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition-all flex items-center gap-1">
-                  <Upload className="w-3 h-3" /> Select JSON File
+                <span className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition-all flex items-center gap-1">
+                  <Upload className="w-3 h-3" /> Upload File
                 </span>
                 <input
                   type="file"
@@ -970,6 +996,65 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           </div>
         </Card>
       )}
+
+      {/* ── PASTE FULL TEST JSON MODAL ── */}
+      {isPasteModalOpen && (
+        <Modal
+          isOpen={isPasteModalOpen}
+          onClose={() => setIsPasteModalOpen(false)}
+          title="Paste Full Test Paper JSON (SBI Clerk, SSC, Railway, State PSC, etc.)"
+        >
+          <div className="space-y-4 p-2">
+            <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
+              Paste your complete multi-section CBT test paper JSON here. It automatically configures title, exam, time duration, positive/negative marking, sections, questions with passages, options (A to E), and solutions.
+            </div>
+            <textarea
+              value={pasteModalContent}
+              onChange={(e) => setPasteModalContent(e.target.value)}
+              placeholder='Paste full test JSON here... (e.g. { "test_title": "SBI Clerk Prelims Mock 01", "exam": "SBI Clerk Prelims", "total_time_minutes": 60, "sections": [...] })'
+              className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono focus:ring-2 focus:ring-indigo-500 custom-scrollbar leading-relaxed"
+            />
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsPasteModalOpen(false);
+                  setPasteModalContent('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-500 font-bold"
+                onClick={() => {
+                  if (!pasteModalContent.trim()) {
+                    alert('Please paste JSON content first.');
+                    return;
+                  }
+                  try {
+                    const parsed = JSON.parse(pasteModalContent.trim());
+                    const success = importFullTestFromJSON(parsed);
+                    if (success) {
+                      setIsPasteModalOpen(false);
+                      setPasteModalContent('');
+                    } else {
+                      alert('Could not parse sections or questions from pasted JSON.');
+                    }
+                  } catch (err: any) {
+                    alert('Invalid JSON: ' + err.message);
+                  }
+                }}
+              >
+                Parse & Import Test Paper ➔
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
     </div>
   );
 };
