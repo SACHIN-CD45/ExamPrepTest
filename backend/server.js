@@ -304,8 +304,9 @@ const connectDB = async () => {
     await ensureSuperAdmin();
     await ensureDefaultBanner();
     await seedPlans();
-    await seedGovtExamSuite2026();
-    initDailyQuizCron();
+    // Auto-seeding disabled to ensure 100% database parity with SuperAdmin
+    // await seedGovtExamSuite2026();
+    // initDailyQuizCron();
     console.log('⚡ All Core Services Ready for High-Concurrency Production Traffic!');
   } catch (err) {
     console.error('❌ MongoDB connection error, retrying in 5s:', err.message);
