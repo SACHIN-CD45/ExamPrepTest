@@ -1,0 +1,71 @@
+import mongoose from 'mongoose';
+
+const stagedSectionSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  name: { type: String, required: true },
+  subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+  positiveMarks: { type: Number, default: 2 },
+  negativeMarks: { type: Number, default: 0.50 },
+  questions: [{ type: mongoose.Schema.Types.Mixed }] // Stores canonical question objects
+}, { _id: false });
+
+const stagedPackageSchema = new mongoose.Schema({
+  batchId: { type: String, required: true, index: true },
+  fileName: { type: String, required: true },
+  contentType: { 
+    type: String, 
+    enum: ['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test'], 
+    default: 'test' 
+  },
+  subType: { 
+    type: String, 
+    enum: ['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'custom'], 
+    default: 'full_mock' 
+  },
+  hierarchy: {
+    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
+    groupId: { type: mongoose.Schema.Types.ObjectId, ref: 'PreparationGroup', default: null },
+    examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true, index: true },
+    subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+    chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null },
+    topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null },
+    topicName: { type: String, default: '' }
+  },
+  testMeta: {
+    title: { type: String, required: true, trim: true },
+    description: { type: String, default: '' },
+    durationMinutes: { type: Number, default: 60 },
+    totalMarks: { type: Number, default: 100 },
+    positiveMarks: { type: Number, default: 2 },
+    negativeMarks: { type: Number, default: 0.50 },
+    difficulty: { type: String, enum: ['easy', 'medium', 'hard', 'all_levels'], default: 'medium' },
+    isFree: { type: Boolean, default: true }
+  },
+  sections: [stagedSectionSchema],
+  status: {
+    type: String,
+    enum: ['UPLOADED', 'PARSED', 'VALIDATED', 'READY_FOR_PREVIEW', 'DRAFT', 'PUBLISHED', 'FAILED'],
+    default: 'PARSED',
+    index: true
+  },
+  validationSummary: {
+    totalQuestions: { type: Number, default: 0 },
+    validQuestions: { type: Number, default: 0 },
+    invalidQuestions: { type: Number, default: 0 },
+    duplicateQuestions: { type: Number, default: 0 },
+    errors: [{ type: String }],
+    warnings: [{ type: String }]
+  },
+  publishedTestId: { type: mongoose.Schema.Types.ObjectId, ref: 'Test', default: null },
+  publishSchedule: {
+    isScheduled: { type: Boolean, default: false },
+    publishAt: { type: Date, default: null }
+  },
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+}, { timestamps: true });
+
+// Compound index for querying staged packages by admin & status
+stagedPackageSchema.index({ batchId: 1, status: 1 });
+stagedPackageSchema.index({ 'hierarchy.examId': 1, status: 1 });
+
+export const StagedPackage = mongoose.model('StagedPackage', stagedPackageSchema);

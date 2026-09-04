@@ -30,6 +30,7 @@ import blogRoutes from './routes/blogRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
 import hierarchyRoutes from './routes/hierarchyRoutes.js';
+import stagingRoutes from './routes/stagingRoutes.js';
 
 dotenv.config();
 
@@ -224,6 +225,7 @@ app.use('/api/feedbacks', feedbackRoutes);
 app.use('/api/settings', settingRoutes);
 app.use('/api/hierarchy', hierarchyRoutes);
 app.use('/api/context', hierarchyRoutes);
+app.use('/api/staging', stagingRoutes);
 
 // Global 404 Route Handler for undefined API requests
 app.use('/api/*', (req, res) => {

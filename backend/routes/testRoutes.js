@@ -54,7 +54,7 @@ async function getAllDescendantCategoryIds(rootCatId) {
 router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
   try {
     const { examId, type, subjectId, topic, categoryId, categorySlug, audience } = req.query;
-    const filter = { status: { $ne: 'archived' } };
+    const filter = { status: { $in: ['published', 'live', 'scheduled', 'completed'] } };
     if (audience !== 'coaching_teachers_only') {
       filter.targetAudience = { $ne: 'coaching_teachers_only' };
     }
