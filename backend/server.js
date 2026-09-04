@@ -108,8 +108,8 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:
 app.use(compression({ level: 6, threshold: 512 }));
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions)); // Handle preflight for all routes
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Enterprise HTTP Security Headers
 app.use((req, res, next) => {

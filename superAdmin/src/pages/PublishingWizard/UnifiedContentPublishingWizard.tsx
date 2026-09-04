@@ -27,7 +27,7 @@ import {
   ExternalLink,
   ShieldCheck
 } from 'lucide-react';
-import { hierarchyApi, stagingApi, getStudentPortalUrl } from '../../lib/api';
+import { hierarchyApi, stagingApi, examsApi, getStudentPortalUrl } from '../../lib/api';
 import { Button, Card, BentoCard, Badge, Modal, Input, Textarea } from '../../components/ui';
 import { 
   normalizeJsonToCanonicalPackage, 
@@ -83,6 +83,11 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     queryFn: () => hierarchyApi.getTree(),
   });
 
+  const { data: dbExamsData } = useQuery({
+    queryKey: ['all-db-exams'],
+    queryFn: () => examsApi.getAll(),
+  });
+
   const categories = useMemo(() => treeData?.tree || [], [treeData]);
 
   const activeCategory = useMemo(() => {
@@ -100,9 +105,58 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     return categories.flatMap((c: any) => c.groups?.flatMap((g: any) => g.exams || []) || []);
   }, [activeCategory, activeGroup, categories]);
 
+  // Comprehensive master exams list across all categories & DB
+  const allExamsList = useMemo(() => {
+    const map = new Map<string, any>();
+    categories.forEach((cat: any) => {
+      const catId = cat._id || cat.id;
+      (cat.exams || []).forEach((ex: any) => {
+        const id = ex._id || ex.id;
+        if (id) {
+          map.set(id, { ...ex, _id: id, categoryId: catId, categoryName: cat.name });
+        }
+      });
+      (cat.groups || []).forEach((grp: any) => {
+        const grpId = grp._id || grp.id;
+        (grp.exams || []).forEach((ex: any) => {
+          const id = ex._id || ex.id;
+          if (id) {
+            map.set(id, { ...ex, _id: id, categoryId: catId, categoryName: cat.name, groupId: grpId, groupName: grp.name });
+          }
+        });
+      });
+    });
+    if (Array.isArray(dbExamsData?.exams)) {
+      dbExamsData.exams.forEach((ex: any) => {
+        const id = ex._id || ex.id;
+        if (id) {
+          const existing = map.get(id) || {};
+          const catId = ex.categoryIds?.[0] || ex.categoryId || existing.categoryId;
+          const catObjId = typeof catId === 'object' ? catId?._id : catId;
+          map.set(id, { ...existing, ...ex, _id: id, categoryId: catObjId || existing.categoryId });
+        }
+      });
+    }
+    return Array.from(map.values()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  }, [categories, dbExamsData]);
+
   const activeExam = useMemo(() => {
-    return availableExams.find((e: any) => e._id === selectedExamId || e.id === selectedExamId);
-  }, [availableExams, selectedExamId]);
+    return allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) ||
+           availableExams.find((e: any) => (e._id || e.id) === selectedExamId);
+  }, [allExamsList, availableExams, selectedExamId]);
+
+  const handleSelectTargetExam = (examId: string) => {
+    setSelectedExamId(examId);
+    if (!examId) return;
+    const foundExam = allExamsList.find((e: any) => (e._id || e.id) === examId);
+    if (foundExam) {
+      const catId = foundExam.categoryId || (foundExam.categoryIds && foundExam.categoryIds[0]) || '';
+      const catObjId = typeof catId === 'object' ? catId?._id : catId;
+      if (catObjId) setSelectedCategoryId(catObjId);
+      if (foundExam.groupId) setSelectedGroupId(foundExam.groupId);
+      if (foundExam.subjectIds?.length) setSelectedSubjectId(foundExam.subjectIds[0]);
+    }
+  };
 
   const availableSubjects = useMemo(() => {
     if (activeExam?.subjectIds && Array.isArray(activeExam.subjectIds)) {
@@ -228,19 +282,24 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     const parsedPackages: any[] = [];
     let filesProcessed = 0;
 
+    const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
+    const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
+
     const manualContext = {
-      categoryId: selectedCategoryId,
-      categoryName: activeCategory?.name,
-      groupId: selectedGroupId,
-      groupName: activeGroup?.name,
-      examId: selectedExamId,
-      examName: activeExam?.name,
+      categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
+      categoryName: targetCategory?.name,
+      groupId: selectedGroupId || targetExam?.groupId || '',
+      groupName: activeGroup?.name || targetExam?.groupName || '',
+      examId: selectedExamId || targetExam?._id || '',
+      examName: targetExam?.name,
       subjectId: selectedSubjectId,
       subjectName: availableSubjects.find((s: any) => s._id === selectedSubjectId)?.name,
       chapterId: selectedChapterId,
       chapterName: availableChapters.find((c: any) => c._id === selectedChapterId)?.name,
       topicId: selectedTopicId,
-      topicName: customTopicName || availableTopics.find((t: any) => t._id === selectedTopicId)?.name
+      topicName: customTopicName || availableTopics.find((t: any) => t._id === selectedTopicId)?.name,
+      contentType,
+      subType
     };
 
     Array.from(files).forEach(file => {
@@ -249,9 +308,17 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         try {
           const content = event.target?.result as string;
           const parsed = JSON.parse(content);
-          const canonical = normalizeJsonToCanonicalPackage(parsed, file.name, manualContext, availableExams);
+          const canonical = normalizeJsonToCanonicalPackage(parsed, file.name, manualContext, allExamsList);
           canonical.contentType = contentType;
           canonical.subType = subType;
+          if (manualContext.examId) {
+            canonical.hierarchy.examId = manualContext.examId;
+            canonical.hierarchyContext.examId = manualContext.examId;
+          }
+          if (manualContext.categoryId) {
+            canonical.hierarchy.categoryId = manualContext.categoryId;
+            canonical.hierarchyContext.categoryId = manualContext.categoryId;
+          }
           parsedPackages.push(canonical);
         } catch (err: any) {
           console.error(`Failed to parse ${file.name}:`, err);
@@ -275,17 +342,30 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     if (!pastedJsonText.trim()) return;
     try {
       const parsed = JSON.parse(pastedJsonText);
+      const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
+      const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
+
       const manualContext = {
-        categoryId: selectedCategoryId,
-        categoryName: activeCategory?.name,
-        examId: selectedExamId,
-        examName: activeExam?.name,
+        categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
+        categoryName: targetCategory?.name,
+        examId: selectedExamId || targetExam?._id || '',
+        examName: targetExam?.name,
         subjectId: selectedSubjectId,
-        topicName: customTopicName
+        topicName: customTopicName,
+        contentType,
+        subType
       };
-      const canonical = normalizeJsonToCanonicalPackage(parsed, 'pasted_test_paper.json', manualContext, availableExams);
+      const canonical = normalizeJsonToCanonicalPackage(parsed, 'pasted_test_paper.json', manualContext, allExamsList);
       canonical.contentType = contentType;
       canonical.subType = subType;
+      if (manualContext.examId) {
+        canonical.hierarchy.examId = manualContext.examId;
+        canonical.hierarchyContext.examId = manualContext.examId;
+      }
+      if (manualContext.categoryId) {
+        canonical.hierarchy.categoryId = manualContext.categoryId;
+        canonical.hierarchyContext.categoryId = manualContext.categoryId;
+      }
       ingestMutation.mutate([canonical]);
       setPasteModalOpen(false);
       setPastedJsonText('');
@@ -340,12 +420,11 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             1. Context & Hierarchy
           </button>
           <button
-            onClick={() => isContextValid && setCurrentStep(2)}
-            disabled={!isContextValid}
+            onClick={() => setCurrentStep(2)}
             className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
               currentStep === 2
                 ? 'bg-brand-600 text-white shadow-md'
-                : !isContextValid ? 'opacity-40 cursor-not-allowed text-slate-500' : 'text-slate-400 hover:text-white'
+                : 'text-slate-400 hover:text-white'
             }`}
           >
             2. Upload & Ingest
@@ -591,11 +670,10 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             {/* Step 1 Action Next Button */}
             <div className="flex items-center justify-between pt-4 border-t border-slate-800">
               <span className="text-xs text-slate-400">
-                {!isContextValid ? '⚠️ Please select mandatory Category and Exam context to proceed.' : '✅ Context configured! Ready to upload files.'}
+                {!isContextValid ? '💡 You can also choose or change Target Exam & Content Type directly on Step 2.' : '✅ Context configured! Ready to upload files.'}
               </span>
 
               <Button
-                disabled={!isContextValid}
                 onClick={() => setCurrentStep(2)}
                 rightIcon={<ArrowRight className="w-4 h-4" />}
                 className="bg-brand-600 hover:bg-brand-500 text-xs font-bold px-6 py-2.5 shadow-lg shadow-brand-600/30"
@@ -620,7 +698,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                   Step 2: Upload Single or Multiple Test JSON Files
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Universal adapter normalizes multi-section mock tests, question bank arrays, or topic tests into staging automatically.
+                  Universal adapter normalizes multi-section mock tests, question bank arrays, or topic tests into staging automatically with no character limits.
                 </p>
               </div>
 
@@ -644,23 +722,77 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               </div>
             </div>
 
-            {/* Scope Summary Pill */}
-            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-slate-400">Target Publishing Scope:</span>
-                <span className="font-bold text-white">{activeCategory?.name || 'Category'}</span>
-                <span className="text-slate-600">➔</span>
-                <span className="font-bold text-brand-400">{activeExam?.name || 'Exam'}</span>
-                {customTopicName && (
-                  <>
-                    <span className="text-slate-600">➔</span>
-                    <span className="font-bold text-emerald-400">{customTopicName}</span>
-                  </>
-                )}
+            {/* Interactive Target Exam & Content Format Controls (Instant 1-Click Access) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-brand-400" />
+                    Target Exam (e.g. Bihar Police, SSC CGL)
+                  </label>
+                  {selectedExamId && (
+                    <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> Linked
+                    </span>
+                  )}
+                </div>
+                <select
+                  value={selectedExamId}
+                  onChange={(e) => handleSelectTargetExam(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-brand-500 font-medium"
+                >
+                  <option value="">-- Auto-detect from JSON or Select Target Exam --</option>
+                  {allExamsList.map((ex: any) => (
+                    <option key={ex._id || ex.id} value={ex._id || ex.id}>
+                      {ex.name} {ex.categoryName ? `• ${ex.categoryName}` : ''}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-400">
+                  {selectedExamId 
+                    ? `Active Exam: ${activeExam?.name || selectedExamId}` 
+                    : 'Choose your exam or let auto-detection match it by filename/JSON title.'}
+                </p>
               </div>
-              <Badge variant="outline" size="sm">
-                Subtype: {subType.toUpperCase()}
-              </Badge>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-200">
+                  Select Content Type (Mock Test vs Practice Test)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setContentType('test'); setSubType('full_mock'); }}
+                    className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex flex-col justify-between ${
+                      contentType === 'test' && subType === 'full_mock'
+                        ? 'bg-brand-600/30 border-brand-500 text-white ring-1 ring-brand-500 shadow'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+                      <span>Full Mock Test</span>
+                    </div>
+                    <span className="text-[10px] font-normal text-slate-400 mt-1">Timed paper, rank & percentiles</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setContentType('practice'); setSubType('practice_test'); }}
+                    className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex flex-col justify-between ${
+                      contentType === 'practice' || subType === 'practice_test'
+                        ? 'bg-emerald-600/30 border-emerald-500 text-white ring-1 ring-emerald-500 shadow'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Practice Drill / Bank</span>
+                    </div>
+                    <span className="text-[10px] font-normal text-slate-400 mt-1">Untimed quiz, instant solutions</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Multi-File Upload Dropzone */}

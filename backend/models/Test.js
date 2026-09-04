@@ -18,7 +18,23 @@ const testSchema = new mongoose.Schema({
   categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   type: { 
     type: String, 
-    enum: ['practice', 'full_mock', 'sectional', 'topic_wise', 'pyq', 'live', 'daily_quiz'], 
+    enum: [
+      'practice', 
+      'practice_test', 
+      'full_mock', 
+      'sectional', 
+      'subject_test', 
+      'topic_wise', 
+      'topic_test', 
+      'chapter_test', 
+      'mini_mock', 
+      'pyq', 
+      'live', 
+      'live_test', 
+      'daily_quiz',
+      'drill',
+      'questions'
+    ], 
     default: 'full_mock' 
   },
   difficulty: {

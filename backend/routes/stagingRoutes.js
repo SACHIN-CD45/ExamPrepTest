@@ -4,6 +4,8 @@ import { StagedPackage } from '../models/StagedPackage.js';
 import { Question } from '../models/Question.js';
 import { Test } from '../models/Test.js';
 import { Subject } from '../models/Subject.js';
+import { Exam } from '../models/Exam.js';
+import { Category } from '../models/Category.js';
 import { protectAdmin } from '../middleware/authMiddleware.js';
 import { checkQuestionDuplicates } from '../utils/questionFingerprint.js';
 import { cacheEngine } from '../utils/cache.js';
@@ -96,19 +98,113 @@ router.post('/packages', protectAdmin, async (req, res) => {
 
       const initialStatus = pkg.status || (validQuestions > 0 ? 'READY_FOR_PREVIEW' : 'FAILED');
 
+      // Resilient Hierarchy Resolution: check hierarchy, hierarchyContext, or raw fields
+      const rawHierarchy = pkg.hierarchy || pkg.hierarchyContext || {};
+      let resolvedExamId = rawHierarchy.examId || pkg.examId || pkg.testMeta?.examId || null;
+      let resolvedCategoryId = rawHierarchy.categoryId || pkg.categoryId || null;
+      let resolvedGroupId = rawHierarchy.groupId || pkg.groupId || null;
+
+      // Clean invalid empty string / "null" / "undefined"
+      if (resolvedExamId === '' || resolvedExamId === 'null' || resolvedExamId === 'undefined') resolvedExamId = null;
+      if (resolvedCategoryId === '' || resolvedCategoryId === 'null' || resolvedCategoryId === 'undefined') resolvedCategoryId = null;
+      if (resolvedGroupId === '' || resolvedGroupId === 'null' || resolvedGroupId === 'undefined') resolvedGroupId = null;
+
+      // 1. If examId is provided (string ID, slug, or name), resolve from DB
+      if (resolvedExamId) {
+        let foundExam = null;
+        if (mongoose.Types.ObjectId.isValid(resolvedExamId)) {
+          foundExam = await Exam.findById(resolvedExamId).select('_id name categoryIds groupId').lean();
+        }
+        if (!foundExam) {
+          foundExam = await Exam.findOne({
+            $or: [
+              { slug: String(resolvedExamId).toLowerCase() },
+              { name: new RegExp(String(resolvedExamId).trim(), 'i') }
+            ]
+          }).select('_id name categoryIds groupId').lean();
+        }
+        if (foundExam) {
+          resolvedExamId = foundExam._id;
+          if (!resolvedCategoryId && foundExam.categoryIds && foundExam.categoryIds.length > 0) {
+            const firstCat = foundExam.categoryIds[0];
+            resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+          }
+          if (!resolvedGroupId && foundExam.groupId) {
+            resolvedGroupId = foundExam.groupId;
+          }
+        }
+      }
+
+      // 2. If examId is missing, attempt to infer from detectedMeta, title, or filename (e.g. "Bihar Police")
+      if (!resolvedExamId) {
+        const queryTerm = pkg.detectedMeta?.rawExamQuery || pkg.title || pkg.fileName || '';
+        if (queryTerm) {
+          const cleanTerm = queryTerm.replace(/\.[^/.]+$/, '').replace(/[-_.]/g, ' ').trim();
+          let matchExam = await Exam.findOne({
+            $or: [
+              { name: new RegExp(cleanTerm, 'i') },
+              { slug: new RegExp(cleanTerm.toLowerCase().replace(/[^a-z0-9]/g, '-'), 'i') }
+            ]
+          }).select('_id name categoryIds groupId').lean();
+
+          if (!matchExam) {
+            const sigWords = cleanTerm.split(/\s+/).filter(w => w.length >= 3 && !['mock', 'test', 'paper', 'exam', 'quiz', 'series', '2024', '2025', '2026'].includes(w.toLowerCase()));
+            if (sigWords.length > 0) {
+              const regex = new RegExp(sigWords.slice(0, 3).join('.*'), 'i');
+              matchExam = await Exam.findOne({ name: regex }).select('_id name categoryIds groupId').lean();
+            }
+          }
+
+          if (matchExam) {
+            resolvedExamId = matchExam._id;
+            if (!resolvedCategoryId && matchExam.categoryIds?.length) {
+              const firstCat = matchExam.categoryIds[0];
+              resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+            }
+            if (!resolvedGroupId && matchExam.groupId) {
+              resolvedGroupId = matchExam.groupId;
+            }
+          }
+        }
+      }
+
+      // 3. Fallback to first active Exam so staging NEVER fails to ingest
+      if (!resolvedExamId) {
+        const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id name categoryIds groupId').lean();
+        if (fallbackExam) {
+          resolvedExamId = fallbackExam._id;
+          if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
+            const firstCat = fallbackExam.categoryIds[0];
+            resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+          }
+          if (!resolvedGroupId && fallbackExam.groupId) {
+            resolvedGroupId = fallbackExam.groupId;
+          }
+          warnings.push(`Assigned to default exam: ${fallbackExam.name}. You can reassign exam context in review.`);
+        }
+      }
+
+      // 4. Fallback categoryId
+      if (!resolvedCategoryId) {
+        const fallbackCat = await Category.findOne({ isActive: true }).select('_id name').lean();
+        if (fallbackCat) {
+          resolvedCategoryId = fallbackCat._id;
+        }
+      }
+
       const stagedDoc = await StagedPackage.create({
         batchId,
         fileName: pkg.fileName || 'imported_paper.json',
         contentType: pkg.contentType || 'test',
         subType: pkg.subType || 'full_mock',
         hierarchy: {
-          categoryId: pkg.hierarchy?.categoryId,
-          groupId: pkg.hierarchy?.groupId || null,
-          examId: pkg.hierarchy?.examId,
-          subjectId: pkg.hierarchy?.subjectId || null,
-          chapterId: pkg.hierarchy?.chapterId || null,
-          topicId: pkg.hierarchy?.topicId || null,
-          topicName: pkg.hierarchy?.topicName || ''
+          categoryId: resolvedCategoryId || null,
+          groupId: resolvedGroupId || null,
+          examId: resolvedExamId || null,
+          subjectId: rawHierarchy.subjectId || null,
+          chapterId: rawHierarchy.chapterId || null,
+          topicId: rawHierarchy.topicId || null,
+          topicName: rawHierarchy.topicName || ''
         },
         testMeta: {
           title: pkg.testMeta?.title || pkg.title || 'Untitled Test',
@@ -322,6 +418,27 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
       });
     }
 
+    // Ensure examId and categoryId are resolved to prevent Mongoose validation failures
+    let resolvedExamId = pkg.hierarchy?.examId || null;
+    let resolvedCategoryId = pkg.hierarchy?.categoryId || null;
+
+    if (!resolvedExamId) {
+      const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id categoryIds').lean();
+      if (fallbackExam) {
+        resolvedExamId = fallbackExam._id;
+        if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
+          const firstCat = fallbackExam.categoryIds[0];
+          resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+        }
+      }
+    }
+    if (!resolvedCategoryId) {
+      const fallbackCat = await Category.findOne({ isActive: true }).select('_id').lean();
+      if (fallbackCat) {
+        resolvedCategoryId = fallbackCat._id;
+      }
+    }
+
     const processedSections = [];
     const allTestQuestionIds = [];
     const questionSnapshots = [];
@@ -353,8 +470,8 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
             chapterId: pkg.hierarchy?.chapterId || null,
             topicId: pkg.hierarchy?.topicId || null,
             topic: q.topic || pkg.hierarchy?.topicName || '',
-            examIds: [pkg.hierarchy.examId],
-            categoryIds: [pkg.hierarchy.categoryId],
+            examIds: resolvedExamId ? [resolvedExamId] : [],
+            categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
             difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
             marks: q.marks || secPos,
             negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
@@ -397,11 +514,11 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
     const test = await Test.create({
       title: pkg.testMeta.title.trim(),
       description: pkg.testMeta.description || '',
-      examId: pkg.hierarchy.examId,
-      categoryIds: [pkg.hierarchy.categoryId],
-      subjectId: pkg.hierarchy.subjectId || null,
-      chapterId: pkg.hierarchy.chapterId || null,
-      topic: pkg.hierarchy.topicName || '',
+      examId: resolvedExamId,
+      categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
+      subjectId: pkg.hierarchy?.subjectId || null,
+      chapterId: pkg.hierarchy?.chapterId || null,
+      topic: pkg.hierarchy?.topicName || '',
       type: pkg.subType || 'full_mock',
       difficulty: pkg.testMeta.difficulty || 'medium',
       duration: pkg.testMeta.durationMinutes || 60,
@@ -454,6 +571,7 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
     if (newlyCreatedIds.length > 0) {
       await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
     }
+    console.error('Publish transaction failed:', err);
     res.status(500).json({ success: false, error: `Publish aborted and rolled back: ${err.message}` });
   }
 });
@@ -489,6 +607,28 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
         }
 
         let defaultSubject = await Subject.findOne() || await Subject.create({ name: 'General Studies', slug: 'general-studies' });
+
+        // Ensure examId and categoryId are resolved
+        let resolvedExamId = pkg.hierarchy?.examId || null;
+        let resolvedCategoryId = pkg.hierarchy?.categoryId || null;
+
+        if (!resolvedExamId) {
+          const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id categoryIds').lean();
+          if (fallbackExam) {
+            resolvedExamId = fallbackExam._id;
+            if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
+              const firstCat = fallbackExam.categoryIds[0];
+              resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+            }
+          }
+        }
+        if (!resolvedCategoryId) {
+          const fallbackCat = await Category.findOne({ isActive: true }).select('_id').lean();
+          if (fallbackCat) {
+            resolvedCategoryId = fallbackCat._id;
+          }
+        }
+
         const processedSections = [];
         const allTestQuestionIds = [];
         const questionSnapshots = [];
@@ -516,8 +656,8 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
                 chapterId: pkg.hierarchy?.chapterId || null,
                 topicId: pkg.hierarchy?.topicId || null,
                 topic: q.topic || pkg.hierarchy?.topicName || '',
-                examIds: [pkg.hierarchy.examId],
-                categoryIds: [pkg.hierarchy.categoryId],
+                examIds: resolvedExamId ? [resolvedExamId] : [],
+                categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
                 difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
                 marks: q.marks || secPos,
                 negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
@@ -557,11 +697,11 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
         const test = await Test.create({
           title: pkg.testMeta.title.trim(),
           description: pkg.testMeta.description || '',
-          examId: pkg.hierarchy.examId,
-          categoryIds: [pkg.hierarchy.categoryId],
-          subjectId: pkg.hierarchy.subjectId || null,
-          chapterId: pkg.hierarchy.chapterId || null,
-          topic: pkg.hierarchy.topicName || '',
+          examId: resolvedExamId,
+          categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
+          subjectId: pkg.hierarchy?.subjectId || null,
+          chapterId: pkg.hierarchy?.chapterId || null,
+          topic: pkg.hierarchy?.topicName || '',
           type: pkg.subType || 'full_mock',
           difficulty: pkg.testMeta.difficulty || 'medium',
           duration: pkg.testMeta.durationMinutes || 60,

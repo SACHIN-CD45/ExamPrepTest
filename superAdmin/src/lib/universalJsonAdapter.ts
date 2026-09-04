@@ -64,8 +64,17 @@ export interface CanonicalTestPackage {
   fileName: string;
   title: string;
   description: string;
-  contentType: 'test' | 'practice' | 'notes' | 'syllabus' | 'pyq' | 'live_test';
-  subType: 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock';
+  contentType: 'test' | 'practice' | 'notes' | 'syllabus' | 'pyq' | 'live_test' | 'questions' | 'mock_test';
+  subType: 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock' | 'custom' | 'questions' | 'drill';
+  hierarchy: {
+    categoryId: string;
+    groupId?: string;
+    examId: string;
+    subjectId?: string;
+    chapterId?: string;
+    topicId?: string;
+    topicName?: string;
+  };
   hierarchyContext: CanonicalHierarchyContext;
   durationMinutes: number;
   totalMarks: number;
@@ -227,6 +236,15 @@ export function normalizeJsonToCanonicalPackage(
   let matchedExamId = '';
   let matchedExamName = '';
   let isMetaDetected = false;
+  let detectedContentType: any = undefined;
+  let detectedSubType: any = undefined;
+  let detectedCategoryId = '';
+  let detectedGroupId = '';
+  let detectedExamId = '';
+  let detectedSubjectId = '';
+  let detectedChapterId = '';
+  let detectedTopicId = '';
+  let detectedTopicName = '';
 
   // 1. Detect Metadata
   if (typeof parsedJson === 'object' && !Array.isArray(parsedJson)) {
@@ -256,6 +274,39 @@ export function normalizeJsonToCanonicalPackage(
     if (parsedJson.exam || parsedJson.examName || parsedJson.examId) {
       detectedExamQuery = String(parsedJson.exam || parsedJson.examName || parsedJson.examId).trim();
       isMetaDetected = true;
+    }
+    if (parsedJson.contentType || parsedJson.type) {
+      const ct = String(parsedJson.contentType || parsedJson.type).toLowerCase();
+      if (['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test', 'questions', 'mock_test'].includes(ct)) {
+        detectedContentType = ct;
+      }
+    }
+    if (parsedJson.subType || parsedJson.subtype || parsedJson.test_type || parsedJson.testType) {
+      const st = String(parsedJson.subType || parsedJson.subtype || parsedJson.test_type || parsedJson.testType).toLowerCase();
+      if (['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'questions', 'drill', 'practice'].includes(st)) {
+        detectedSubType = st === 'practice' ? 'practice_test' : st;
+      }
+    }
+    if (parsedJson.categoryId || parsedJson.category_id) {
+      detectedCategoryId = String(parsedJson.categoryId || parsedJson.category_id).trim();
+    }
+    if (parsedJson.groupId || parsedJson.group_id) {
+      detectedGroupId = String(parsedJson.groupId || parsedJson.group_id).trim();
+    }
+    if (parsedJson.examId || parsedJson.exam_id) {
+      detectedExamId = String(parsedJson.examId || parsedJson.exam_id).trim();
+    }
+    if (parsedJson.subjectId || parsedJson.subject_id) {
+      detectedSubjectId = String(parsedJson.subjectId || parsedJson.subject_id).trim();
+    }
+    if (parsedJson.chapterId || parsedJson.chapter_id) {
+      detectedChapterId = String(parsedJson.chapterId || parsedJson.chapter_id).trim();
+    }
+    if (parsedJson.topicId || parsedJson.topic_id) {
+      detectedTopicId = String(parsedJson.topicId || parsedJson.topic_id).trim();
+    }
+    if (parsedJson.topic || parsedJson.topicName) {
+      detectedTopicName = String(parsedJson.topic || parsedJson.topicName).trim();
     }
   }
 
@@ -338,26 +389,38 @@ export function normalizeJsonToCanonicalPackage(
 
   const fallbackTitle = fileName.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
+  const finalExamId = manualContext?.examId || matchedExamId || (detectedExamId.length === 24 ? detectedExamId : '');
+  const finalCategoryId = manualContext?.categoryId || (detectedCategoryId.length === 24 ? detectedCategoryId : '');
+
   return {
     packageId,
     fileName,
     title: manualContext?.examName ? `${manualContext.examName} Mock Test` : (detectedTitle || fallbackTitle),
     description: detectedDesc || `Comprehensive assessment paper imported from ${fileName}`,
-    contentType: 'test',
-    subType: 'full_mock',
+    contentType: (manualContext as any)?.contentType || detectedContentType || 'test',
+    subType: (manualContext as any)?.subType || detectedSubType || 'full_mock',
+    hierarchy: {
+      categoryId: finalCategoryId,
+      groupId: manualContext?.groupId || (detectedGroupId.length === 24 ? detectedGroupId : ''),
+      examId: finalExamId,
+      subjectId: manualContext?.subjectId || (detectedSubjectId.length === 24 ? detectedSubjectId : ''),
+      chapterId: manualContext?.chapterId || (detectedChapterId.length === 24 ? detectedChapterId : ''),
+      topicId: manualContext?.topicId || (detectedTopicId.length === 24 ? detectedTopicId : ''),
+      topicName: manualContext?.topicName || detectedTopicName || ''
+    },
     hierarchyContext: {
-      categoryId: manualContext?.categoryId || '',
+      categoryId: finalCategoryId,
       categoryName: manualContext?.categoryName || '',
-      groupId: manualContext?.groupId || '',
+      groupId: manualContext?.groupId || detectedGroupId || '',
       groupName: manualContext?.groupName || '',
-      examId: manualContext?.examId || matchedExamId || '',
+      examId: finalExamId,
       examName: manualContext?.examName || matchedExamName || '',
-      subjectId: manualContext?.subjectId || '',
+      subjectId: manualContext?.subjectId || detectedSubjectId || '',
       subjectName: manualContext?.subjectName || '',
-      chapterId: manualContext?.chapterId || '',
+      chapterId: manualContext?.chapterId || detectedChapterId || '',
       chapterName: manualContext?.chapterName || '',
-      topicId: manualContext?.topicId || '',
-      topicName: manualContext?.topicName || ''
+      topicId: manualContext?.topicId || detectedTopicId || '',
+      topicName: manualContext?.topicName || detectedTopicName || ''
     },
     durationMinutes: detectedDuration,
     totalMarks: totalQuestions * detectedPosMarks,

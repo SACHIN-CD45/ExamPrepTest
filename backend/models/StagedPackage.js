@@ -14,18 +14,18 @@ const stagedPackageSchema = new mongoose.Schema({
   fileName: { type: String, required: true },
   contentType: { 
     type: String, 
-    enum: ['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test'], 
+    enum: ['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test', 'questions', 'mock_test'], 
     default: 'test' 
   },
   subType: { 
     type: String, 
-    enum: ['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'custom'], 
+    enum: ['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'custom', 'questions', 'drill'], 
     default: 'full_mock' 
   },
   hierarchy: {
-    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
+    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
     groupId: { type: mongoose.Schema.Types.ObjectId, ref: 'PreparationGroup', default: null },
-    examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true, index: true },
+    examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', default: null, index: true },
     subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
     chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null },
     topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null },
