@@ -67,8 +67,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'bihar-police-constable',
         title: 'Bihar Police Constable (CSBC)',
         conductingBody: 'Central Selection Board of Constable (Patna)',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th (Intermediate) Pass',
         testRoute: '/user/tests?exam=bihar-police-constable',
         syllabusRoute: '/user/exams/exam_bihar_police_constable/syllabus'
@@ -77,8 +77,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'bihar-police-si',
         title: 'Bihar Police Sub-Inspector (BPSSC SI)',
         conductingBody: 'Bihar Police Subordinate Services Commission',
-        mocksCount: 12,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate (Any Discipline)',
         testRoute: '/user/tests?exam=bihar-police-si',
         syllabusRoute: '/user/exams/exam_bihar_police_si/syllabus'
@@ -87,8 +87,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'up-police-constable-si',
         title: 'UP Police Constable 2026',
         conductingBody: 'UPPRPB Lucknow',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th Pass (Intermediate)',
         testRoute: '/user/tests?exam=up-police-constable-si',
         syllabusRoute: '/user/exams/exam_up_police_constable_si/syllabus'
@@ -97,8 +97,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'mp-police-constable',
         title: 'MP Police Constable (ESB)',
         conductingBody: 'Madhya Pradesh Employees Selection Board',
-        mocksCount: 10,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '10th / 12th Pass',
         testRoute: '/user/tests?category=police',
         syllabusRoute: '/user/exams'
@@ -118,8 +118,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'ssc-cgl',
         title: 'SSC CGL 2026 (Tier-I & Tier-II)',
         conductingBody: 'Staff Selection Commission (New Delhi)',
-        mocksCount: 20,
-        freeCount: 3,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate (Any Stream)',
         testRoute: '/user/tests?exam=ssc-cgl',
         syllabusRoute: '/user/exams/exam_ssc_cgl/syllabus'
@@ -128,8 +128,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'ssc-gd-constable',
         title: 'SSC GD Constable (CAPFs, SSF, Assam Rifles)',
         conductingBody: 'Staff Selection Commission',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '10th (Matriculation) Pass',
         testRoute: '/user/tests?exam=ssc-gd-constable',
         syllabusRoute: '/user/exams/exam_ssc_gd_constable/syllabus'
@@ -138,8 +138,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'ssc-chsl',
         title: 'SSC CHSL (10+2 Combined Higher Secondary)',
         conductingBody: 'Staff Selection Commission',
-        mocksCount: 14,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th Pass (Any Stream)',
         testRoute: '/user/tests?category=central',
         syllabusRoute: '/user/exams'
@@ -148,8 +148,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'ssc-mts',
         title: 'SSC MTS & Havaldar Examination',
         conductingBody: 'Staff Selection Commission',
-        mocksCount: 12,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '10th Pass',
         testRoute: '/user/tests?category=central',
         syllabusRoute: '/user/exams'
@@ -169,8 +169,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'rrb-ntpc',
         title: 'Railway RRB NTPC (CBT-1 & CBT-2)',
         conductingBody: 'Railway Recruitment Control Board',
-        mocksCount: 18,
-        freeCount: 3,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th Pass / Graduate',
         testRoute: '/user/tests?exam=rrb-ntpc',
         syllabusRoute: '/user/exams/exam_rrb_ntpc/syllabus'
@@ -179,8 +179,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'rrb-group-d-alp',
         title: 'RRB Group D (Level-1) & ALP',
         conductingBody: 'Railway Recruitment Cells',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '10th Pass / ITI / Diploma',
         testRoute: '/user/tests?exam=rrb-group-d-alp',
         syllabusRoute: '/user/exams/exam_rrb_group_d_alp/syllabus'
@@ -200,8 +200,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'sbi-clerk-ja',
         title: 'SBI Clerk (Junior Associates)',
         conductingBody: 'State Bank of India Central Office',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate (Any Discipline)',
         testRoute: '/user/tests?exam=sbi-clerk-ja',
         syllabusRoute: '/user/exams/exam_sbi_clerk_ja/syllabus'
@@ -210,8 +210,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'sbi-po',
         title: 'SBI Probationary Officer (PO Prelims & Mains)',
         conductingBody: 'State Bank of India',
-        mocksCount: 12,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate',
         testRoute: '/user/tests?exam=sbi-po',
         syllabusRoute: '/user/exams/exam_sbi_po/syllabus'
@@ -220,8 +220,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'ibps-clerk-cwe',
         title: 'IBPS Clerk CWE (Public Sector Banks)',
         conductingBody: 'Institute of Banking Personnel Selection',
-        mocksCount: 14,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate',
         testRoute: '/user/tests?exam=ibps-clerk-cwe',
         syllabusRoute: '/user/exams/exam_ibps_clerk_cwe/syllabus'
@@ -241,8 +241,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'class-9th-cbse-state-board-foundations',
         title: 'CBSE & State Board Class 9th Foundations',
         conductingBody: 'NCERT Curriculum & State Secondary Boards',
-        mocksCount: 10,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Class 9th Enrolled / 8th Pass',
         testRoute: '/user/tests?exam=class-9th-cbse-state-board-foundations',
         syllabusRoute: '/user/exams/exam_class_9th_foundations/syllabus'
@@ -251,8 +251,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'class-10th-matric-board-examination-2026',
         title: 'Class 10th Matric Board Examination (CBSE / BSEB)',
         conductingBody: 'Central Board & Bihar School Examination Board',
-        mocksCount: 15,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Class 10th Appearing / 9th Pass',
         testRoute: '/user/tests?exam=class-10th-matric-board-examination-2026',
         syllabusRoute: '/user/exams/exam_class_10th_matric/syllabus'
@@ -261,8 +261,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'class-12th-board',
         title: 'Class 12th Intermediate Board (Science & Arts)',
         conductingBody: 'CBSE / State Intermediate Education Councils',
-        mocksCount: 12,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th Appearing / 11th Pass',
         testRoute: '/user/explore/schooling',
         syllabusRoute: '/user/exams'
@@ -282,8 +282,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'bpsc-cce',
         title: 'BPSC Integrated CCE (71st / 72nd)',
         conductingBody: 'Bihar Public Service Commission (Patna)',
-        mocksCount: 12,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate (Any Stream)',
         testRoute: '/user/tests?exam=bpsc-cce',
         syllabusRoute: '/user/exams/exam_bpsc_cce/syllabus'
@@ -292,8 +292,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'uppsc-pcs',
         title: 'UPPSC Combined State Services (PCS)',
         conductingBody: 'Uttar Pradesh Public Service Commission (Prayagraj)',
-        mocksCount: 10,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: 'Graduate',
         testRoute: '/user/tests?category=state_psc',
         syllabusRoute: '/user/exams'
@@ -313,8 +313,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'btech-engineering-exam-series',
         title: 'B.Tech Engineering (All Semester Modules)',
         conductingBody: 'University Engineering & Autonomous Curricula',
-        mocksCount: 10,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '10+2 with PCM / Engineering Student',
         testRoute: '/user/tests?exam=btech-engineering-exam-series',
         syllabusRoute: '/user/exams'
@@ -323,8 +323,8 @@ const MEGA_CATEGORIES: MegaCategory[] = [
         id: 'bca-mca-it-exam-series',
         title: 'BCA (Bachelor of Computer Applications)',
         conductingBody: 'State & Central University IT Faculties',
-        mocksCount: 8,
-        freeCount: 2,
+        mocksCount: 0,
+        freeCount: 0,
         eligibility: '12th Pass with Mathematics/IT',
         testRoute: '/user/tests?exam=bca-mca-it-exam-series',
         syllabusRoute: '/user/exams'
@@ -515,7 +515,7 @@ export const PublicHeader: React.FC = () => {
                               <div>
                                 <div className="flex items-center justify-between gap-1.5 mb-1.5">
                                   <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60">
-                                    {exam.mocksCount} Mocks ({exam.freeCount} Free)
+                                    {exam.mocksCount > 0 ? `${exam.mocksCount} Mocks (${exam.freeCount} Free)` : 'Official Blueprint'}
                                   </span>
                                   <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 truncate max-w-[120px]">
                                     {exam.eligibility}
@@ -857,7 +857,7 @@ export const PublicHeader: React.FC = () => {
                           {exam.title}
                         </h4>
                         <p className="text-[10px] text-slate-400">
-                          {exam.conductingBody} • {exam.mocksCount} Mocks
+                          {exam.conductingBody} • {exam.mocksCount > 0 ? `${exam.mocksCount} Mocks` : 'Official Series'}
                         </p>
                       </div>
                       <span className="text-[11px] font-bold text-brand-600 flex items-center gap-0.5">

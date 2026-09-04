@@ -296,7 +296,7 @@ export const MockTestsScreen: React.FC = () => {
 
   const typeTabs = [
     { id: 'all', label: `All Tests (${tests.length})` },
-    { id: 'full_mock', label: `🏆 Full Mocks (15/Exam)` },
+    { id: 'full_mock', label: `🏆 Full Length Mocks` },
     { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts` },
     { id: 'topic_wise', label: `🎯 Topic Drills` },
     { id: 'live', label: `🔴 Live Arena` },
@@ -330,7 +330,7 @@ export const MockTestsScreen: React.FC = () => {
             Exam Test Series & Chapter Mastery
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            15 Full Mocks per exam, topic-wise chapter drills, and All-India Live Arena with instant AIR ranking.
+            Verified CBT mock papers, topic-wise chapter drills, and All-India Live Arena with instant AIR ranking.
           </p>
         </div>
 

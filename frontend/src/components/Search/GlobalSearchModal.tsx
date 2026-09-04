@@ -194,7 +194,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                     <FileText className="w-4 h-4" />
                   </div>
                   <p className="text-xs font-black text-slate-900 dark:text-white">Mock Test Series</p>
-                  <p className="text-[10px] text-slate-500">15 Full Mocks per exam</p>
+                  <p className="text-[10px] text-slate-500">Official Exam Simulation</p>
                 </button>
 
                 <button
@@ -306,7 +306,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                             {exam.name}
                           </h4>
                           <p className="text-[10px] text-slate-500">
-                            {exam.conductingBody || 'Government Exam'} • 15 Mocks
+                            {exam.conductingBody || 'Government Exam'} • {exam.mocksCount || 0} Mocks
                           </p>
                         </div>
                         <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 transition-colors" />

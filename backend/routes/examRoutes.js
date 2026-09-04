@@ -90,7 +90,7 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
 
     const enrichedExams = exams.map((exam) => {
       const examIdStr = String(exam._id);
-      const mocksCount = countMap.get(examIdStr) || exam.totalTests || 15;
+      const mocksCount = countMap.get(examIdStr) || 0;
       const catType = exam.categoryIds?.[0]?.type || (exam.stateId ? 'state' : 'central');
       const qualName = exam.qualificationIds?.[0]?.name || exam.eligibility || 'GRADUATE';
 

@@ -188,7 +188,7 @@ export const ExamDetailScreen: React.FC = () => {
               <FileText className="h-4 w-4 text-violet-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-indigo-300 font-sans">Mock Tests</p>
-                <p className="text-xs font-black text-brand-300">{tests.length || 15} Papers</p>
+                <p className="text-xs font-black text-brand-300">{tests.length} Papers</p>
               </div>
             </div>
           </div>

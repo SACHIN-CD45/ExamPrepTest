@@ -24,11 +24,11 @@ router.get('/public-stats', async (req, res) => {
     res.json({
       success: true,
       stats: {
-        totalExams: totalExams || 23,
-        totalMockTests: totalMockTests || 260,
-        totalQuestions: totalQuestions || 1540,
+        totalExams: totalExams || 0,
+        totalMockTests: totalMockTests || 0,
+        totalQuestions: totalQuestions || 0,
         startingPrice: minPrice,
-        totalCategories: totalCategories || 12,
+        totalCategories: totalCategories || 0,
         plansCount: activePlans.length
       }
     });

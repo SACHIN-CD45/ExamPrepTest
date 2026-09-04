@@ -233,7 +233,7 @@ export const ExamSyllabusScreen: React.FC = () => {
               className="bg-brand-500 hover:bg-brand-400 text-white font-black text-xs sm:text-sm py-3 px-5 shadow-xl shadow-brand-500/30 justify-center"
               leftIcon={<Play className="h-4 w-4 fill-current" />}
             >
-              Start 15 Mocks Series
+              Start Test Series
             </Button>
             <Button
               variant="outline"
@@ -266,7 +266,7 @@ export const ExamSyllabusScreen: React.FC = () => {
 
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
             <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Full Mocks Available</span>
-            <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">15 Papers</span>
+            <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">{exam.mocksCount || 0} Papers</span>
           </div>
         </div>
       </div>
@@ -414,7 +414,7 @@ export const ExamSyllabusScreen: React.FC = () => {
           className="bg-brand-500 hover:bg-brand-400 text-white font-black text-xs sm:text-sm py-3.5 px-6 shadow-lg shadow-brand-500/30 shrink-0 w-full sm:w-auto justify-center"
           leftIcon={<Play className="h-4 w-4 fill-current" />}
         >
-          Start 15 Mocks Series
+          Start Test Series
         </Button>
       </div>
 

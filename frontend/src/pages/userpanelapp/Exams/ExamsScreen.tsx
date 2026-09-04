@@ -77,7 +77,7 @@ export const ExamsScreen: React.FC = () => {
       title: e.name || e.title,
       organization: e.conductingBody || 'Examination Authority',
       category: e.categoryIds?.[0]?.name || 'Central / State Exam',
-      totalTests: actualTestCount > 0 ? actualTestCount : (e.mocksCount || 10),
+      totalTests: actualTestCount,
       durationMinutes: e.duration || 60,
       totalMarks: e.totalMarks || 200,
       positiveMarks: e.positiveMarks || 2,
@@ -118,7 +118,7 @@ export const ExamsScreen: React.FC = () => {
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
               Official Examination Directory
             </span>
-            <span className="text-xs text-slate-500 font-bold">• 15 Mocks Per Exam Series</span>
+            <span className="text-xs text-slate-500 font-bold">• Real-time Live Verified Directory</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
             Government & Central Recruitment Exams
@@ -194,7 +194,7 @@ export const ExamsScreen: React.FC = () => {
                       {exam.organization}
                     </span>
                     <Badge variant="brand" size="sm">
-                      15 Full Mocks
+                      {exam.totalTests > 0 ? `${exam.totalTests} Full Mocks` : 'Official Series'}
                     </Badge>
                   </div>
 

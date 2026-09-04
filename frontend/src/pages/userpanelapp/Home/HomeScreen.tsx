@@ -645,7 +645,7 @@ export const HomeScreen: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-xs font-black text-brand-700 dark:text-brand-300 block leading-tight">All Streams</span>
-                      <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">260+ Mocks ➔</span>
+                      <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">Explore All ➔</span>
                     </div>
                   </button>
                 </div>
@@ -768,7 +768,7 @@ export const HomeScreen: React.FC = () => {
 
                         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
                           <span className="text-[11px] text-slate-400">
-                            {actualExamTests > 0 ? `${actualExamTests} Full Mocks` : `${exam.mocksCount || 10} Mocks`}
+                            {actualExamTests > 0 ? `${actualExamTests} Full Mocks` : `${actualExamTests} Mocks`}
                           </span>
                           <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5 text-xs">
                             Exam Hub <ChevronRight className="h-3 w-3" />
@@ -925,7 +925,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
-                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length || 15}+ Mocks</span>
+                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Mocks</span>
                   </div>
                 </div>
               </div>
@@ -1805,6 +1805,13 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   {/* Mock Tests Grid */}
+                  {filteredGoalMocks.length === 0 ? (
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+                      <FileText className="h-10 w-10 text-slate-400 mx-auto" />
+                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Available</h4>
+                      <p className="text-xs text-slate-500">Official CBT mock papers are currently being scheduled for this exam series.</p>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {filteredGoalMocks.map((test: any) => {
                       const isFree = test.isFree === true || test.accessType === 'free';
@@ -1852,6 +1859,7 @@ export const HomeScreen: React.FC = () => {
                       );
                     })}
                   </div>
+                  )}
 
                 </div>
               )}
@@ -1877,6 +1885,13 @@ export const HomeScreen: React.FC = () => {
                     </button>
                   </div>
 
+                  {goalNotes.length === 0 ? (
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+                      <BookOpen className="h-10 w-10 text-slate-400 mx-auto" />
+                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">No Notes Published Yet</h4>
+                      <p className="text-xs text-slate-500">Revision notes and study capsules for this goal will be updated by faculty.</p>
+                    </div>
+                  ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {goalNotes.map((note: any) => (
                       <Card
@@ -1913,6 +1928,7 @@ export const HomeScreen: React.FC = () => {
                       </Card>
                     ))}
                   </div>
+                  )}
                 </div>
               )}
 

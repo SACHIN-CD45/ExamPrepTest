@@ -67,8 +67,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'police',
     title: 'Bihar Police Constable (CSBC)',
     conductingBody: 'Central Selection Board of Constable (Patna)',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 120,
     eligibility: '12th (Intermediate) Pass',
@@ -81,8 +81,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'police',
     title: 'Bihar Police Sub-Inspector (BPSSC SI)',
     conductingBody: 'Bihar Police Subordinate Services Commission',
-    mocksCount: 12,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 120,
     eligibility: 'Graduate (Any Discipline)',
@@ -95,8 +95,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'police',
     title: 'UP Police Constable 2026',
     conductingBody: 'UPPRPB (Lucknow)',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 150,
     durationMins: 120,
     eligibility: '12th Pass (Intermediate)',
@@ -111,8 +111,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'ssc',
     title: 'SSC CGL 2026 (Tier-I & Tier-II)',
     conductingBody: 'Staff Selection Commission (New Delhi)',
-    mocksCount: 20,
-    freeCount: 3,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 60,
     eligibility: 'Graduate (Any Stream)',
@@ -125,8 +125,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'ssc',
     title: 'SSC GD Constable (CAPFs, SSF, Rifleman)',
     conductingBody: 'Staff Selection Commission',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 80,
     durationMins: 60,
     eligibility: '10th (Matriculation) Pass',
@@ -141,8 +141,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'railways',
     title: 'Railway RRB NTPC (CBT-1 & CBT-2)',
     conductingBody: 'Railway Recruitment Control Board',
-    mocksCount: 18,
-    freeCount: 3,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 90,
     eligibility: '12th Pass / Graduate',
@@ -155,8 +155,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'railways',
     title: 'Railway RRB Group D (Level-1) & ALP',
     conductingBody: 'Railway Recruitment Cells',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 90,
     eligibility: '10th Pass / ITI / Diploma',
@@ -171,8 +171,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'banking',
     title: 'SBI Clerk (Junior Associates)',
     conductingBody: 'State Bank of India',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 60,
     eligibility: 'Graduate (Any Discipline)',
@@ -185,8 +185,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'banking',
     title: 'IBPS Clerk CWE Prelims & Mains',
     conductingBody: 'Institute of Banking Personnel Selection',
-    mocksCount: 14,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 100,
     durationMins: 60,
     eligibility: 'Graduate (Any Discipline)',
@@ -201,8 +201,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'school',
     title: 'CBSE & State Board Class 9th Foundations',
     conductingBody: 'NCERT & Secondary Boards',
-    mocksCount: 10,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 50,
     durationMins: 90,
     eligibility: 'Class 9th Enrolled / 8th Pass',
@@ -215,8 +215,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'school',
     title: 'Class 10th Matric Board Examination 2026',
     conductingBody: 'CBSE & BSEB Bihar School Board',
-    mocksCount: 15,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 80,
     durationMins: 150,
     eligibility: 'Class 10th Appearing / 9th Pass',
@@ -231,8 +231,8 @@ const TABBED_EXAMS: TabbedExam[] = [
     category: 'psc',
     title: 'BPSC Integrated CCE (71st / 72nd)',
     conductingBody: 'Bihar Public Service Commission',
-    mocksCount: 12,
-    freeCount: 2,
+    mocksCount: 0,
+    freeCount: 0,
     questionsCount: 150,
     durationMins: 120,
     eligibility: 'Graduate (Any Stream)',
@@ -390,7 +390,7 @@ export const LandingScreen: React.FC = () => {
                     type="text"
                     value={heroSearch}
                     onChange={(e) => setHeroSearch(e.target.value)}
-                    placeholder="Search from 260+ Mock Tests (e.g. Bihar Police, SSC CGL, Class 10th...)"
+                    placeholder="Search exams & mock tests (e.g. Bihar Police, SSC CGL, Class 10th...)"
                     className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-hidden"
                   />
                   <Button
@@ -796,7 +796,7 @@ export const LandingScreen: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     <div>
                       <span className="text-slate-400 block text-[10px]">Mock Papers</span>
-                      <strong className="text-slate-900 dark:text-white">{exam.mocksCount} Total ({exam.freeCount} Free)</strong>
+                      <strong className="text-slate-900 dark:text-white">{exam.mocksCount > 0 ? `${exam.mocksCount} Total (${exam.freeCount} Free)` : 'Official Series'}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px]">Time & Marks</span>

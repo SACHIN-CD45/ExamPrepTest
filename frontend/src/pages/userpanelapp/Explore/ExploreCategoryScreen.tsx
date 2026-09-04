@@ -460,7 +460,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                       </div>
                       <div>
                         <p className="text-[9px] text-slate-400 font-bold">Mock Series</p>
-                        <p className="text-xs font-black text-brand-600 dark:text-brand-400">{exam.mocksCount || exam.totalTests || 15} Tests</p>
+                        <p className="text-xs font-black text-brand-600 dark:text-brand-400">{exam.mocksCount ?? exam.totalTests ?? 0} Tests</p>
                       </div>
                     </div>
 
