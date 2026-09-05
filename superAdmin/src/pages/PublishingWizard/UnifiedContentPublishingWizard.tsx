@@ -422,6 +422,29 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     onError: (err: any) => alert(`Publish error: ${err?.response?.data?.error || err.message}`)
   });
 
+  // Publish Batch Mutation
+  const publishBatchMutation = useMutation({
+    mutationFn: (pkgIds: string[]) => stagingApi.publishBatch(pkgIds),
+    onSuccess: (res: any) => {
+      refetchStaged();
+      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-notes'] });
+      setPublishedResult(res);
+      setCurrentStep(6);
+    },
+    onError: (err: any) => alert(`Batch publish error: ${err?.response?.data?.error || err.message}`)
+  });
+
+  // Delete Staged Package Mutation
+  const deleteStagedMutation = useMutation({
+    mutationFn: (pkgId: string) => stagingApi.delete(pkgId),
+    onSuccess: () => {
+      refetchStaged();
+    },
+    onError: (err: any) => alert(`Delete error: ${err?.response?.data?.error || err.message}`)
+  });
+
   // Manual Question Helpers
   const handleAddManualQuestion = () => {
     setManualQuestions(prev => [
@@ -553,7 +576,15 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       topicId: selectedTopicId || '',
       topicName: targetTopic?.name || '',
       contentType,
-      subType
+      subType,
+      title: metaTitle,
+      description: metaDescription,
+      durationMinutes: metaDuration,
+      totalMarks: metaTotalMarks,
+      positiveMarks: metaPositiveMarks,
+      negativeMarks: metaNegativeMarks,
+      difficulty: metaDifficulty,
+      isFree: metaIsFree
     };
 
     Array.from(files).forEach(file => {
@@ -590,6 +621,75 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       };
       reader.readAsText(file);
     });
+  };
+
+  // Paste JSON Ingest Handler
+  const handlePasteIngest = () => {
+    if (!pastedJsonText.trim()) {
+      alert('Please paste valid JSON text into the area.');
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(pastedJsonText);
+      const targetExam = activeExam || allExamsList.find((e: any) => e._id === selectedExamId);
+      const targetCategory = activeCategory || categories.find((c: any) => c._id === selectedCategoryId);
+      const targetSubject = availableSubjects.find(s => s._id === selectedSubjectId);
+      const targetChapter = availableChapters.find((c: any) => c._id === selectedChapterId);
+      const targetTopic = availableTopics.find((t: any) => t._id === selectedTopicId);
+
+      const manualContext = {
+        categoryId: selectedCategoryId || targetExam?.categoryId || '',
+        categoryName: targetCategory?.name || '',
+        groupId: selectedGroupId || targetExam?.groupId || '',
+        groupName: activeGroup?.name || '',
+        examId: selectedExamId || targetExam?._id || '',
+        examName: targetExam?.name || '',
+        subjectId: selectedSubjectId || '',
+        subjectName: targetSubject?.name || '',
+        chapterId: selectedChapterId || '',
+        chapterName: targetChapter?.name || '',
+        topicId: selectedTopicId || '',
+        topicName: targetTopic?.name || '',
+        contentType,
+        subType,
+        title: metaTitle,
+        description: metaDescription,
+        durationMinutes: metaDuration,
+        totalMarks: metaTotalMarks,
+        positiveMarks: metaPositiveMarks,
+        negativeMarks: metaNegativeMarks,
+        difficulty: metaDifficulty,
+        isFree: metaIsFree
+      };
+
+      // Support single package or array of packages
+      let rawPackages = Array.isArray(parsed) && parsed.length > 0 && (parsed[0].sections || parsed[0].testMeta)
+        ? parsed
+        : [parsed];
+
+      const canonicalPackages = rawPackages.map((p, idx) => {
+        const canonical = normalizeJsonToCanonicalPackage(p, `pasted_assessment_${idx + 1}.json`, manualContext, allExamsList);
+        canonical.contentType = contentType;
+        canonical.subType = subType;
+        if (manualContext.examId) {
+          canonical.hierarchy.examId = manualContext.examId;
+          canonical.hierarchyContext.examId = manualContext.examId;
+        }
+        if (manualContext.categoryId) {
+          canonical.hierarchy.categoryId = manualContext.categoryId;
+          canonical.hierarchyContext.categoryId = manualContext.categoryId;
+        }
+        return canonical;
+      });
+
+      setIsUploading(true);
+      ingestMutation.mutate(canonicalPackages);
+      setPasteModalOpen(false);
+      setPastedJsonText('');
+    } catch (err: any) {
+      alert(`Invalid JSON format: ${err.message}. Please check your syntax.`);
+    }
   };
 
   return (
@@ -1471,9 +1571,21 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                 Inspect questions and verify student-facing simulation before pushing to production.
               </p>
             </div>
-            <Button variant="secondary" onClick={() => setCurrentStep(4)} className="px-3 py-1.5 text-xs">
-              Back to Ingestion
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setCurrentStep(4)} className="px-3 py-1.5 text-xs">
+                Back to Ingestion
+              </Button>
+              {stagedPackages.length > 1 && (
+                <Button
+                  onClick={() => publishBatchMutation.mutate(stagedPackages.map((p: any) => p._id))}
+                  disabled={publishBatchMutation.isPending}
+                  className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow-lg shadow-emerald-900/30"
+                >
+                  <Rocket className="w-3.5 h-3.5" />
+                  <span>Publish All ({stagedPackages.length} Packages)</span>
+                </Button>
+              )}
+            </div>
           </div>
 
           {stagedPackages.length === 0 ? (
@@ -1483,45 +1595,80 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              {stagedPackages.map((pkg: any) => (
-                <div key={pkg._id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="brand">{pkg.contentType?.toUpperCase()}</Badge>
-                        <h3 className="font-bold text-white text-sm">{pkg.testMeta?.title}</h3>
+              {stagedPackages.map((pkg: any) => {
+                const totalQs = pkg.validationSummary?.totalQuestions || (pkg.sections || []).flatMap((s: any) => s.questions || []).length || 0;
+                const validQs = pkg.validationSummary?.validQuestions || 0;
+                const invalidQs = pkg.validationSummary?.invalidQuestions || 0;
+                const isAllValid = totalQs > 0 && invalidQs === 0;
+
+                return (
+                  <div key={pkg._id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="brand">{pkg.contentType?.toUpperCase()}</Badge>
+                          <h3 className="font-bold text-white text-sm">{pkg.testMeta?.title}</h3>
+                          {isAllValid ? (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30">
+                              ✓ {totalQs} Qs Ready
+                            </span>
+                          ) : invalidQs > 0 ? (
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/30">
+                              ⚠ {invalidQs} Issue(s)
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-bold">
+                              {totalQs} Qs
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          Exam: <strong className="text-slate-300">{pkg.hierarchy?.examName || 'Assigned'}</strong> • 
+                          Subject: <strong className="text-slate-300">{pkg.hierarchy?.subjectName || 'General'}</strong> • 
+                          Duration: {pkg.testMeta?.durationMinutes || 60}m • Marks: {pkg.testMeta?.totalMarks || 100} • 
+                          Scoring: <span className="text-emerald-400">+{pkg.testMeta?.positiveMarks || 2}</span> / <span className="text-rose-400">-{pkg.testMeta?.negativeMarks || 0.50}</span>
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Exam: <strong className="text-slate-300">{pkg.hierarchy?.examName || 'Assigned'}</strong> • 
-                        Subject: <strong className="text-slate-300">{pkg.hierarchy?.subjectName || 'General'}</strong> • 
-                        Duration: {pkg.testMeta?.durationMinutes || 60}m • Marks: {pkg.testMeta?.totalMarks || 100}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          setPreviewPkg(pkg);
-                          setIsPreviewOpen(true);
-                        }}
-                        className="px-3 py-1.5 text-xs flex items-center gap-1"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Student Preview</span>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setPreviewPkg(pkg);
+                            setIsPreviewOpen(true);
+                          }}
+                          className="px-3 py-1.5 text-xs flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Student Preview</span>
+                        </Button>
 
-                      <Button
-                        onClick={() => publishSingleMutation.mutate(pkg._id)}
-                        className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1"
-                      >
-                        <Rocket className="w-3.5 h-3.5" />
-                        <span>Publish Now</span>
-                      </Button>
+                        <Button
+                          onClick={() => publishSingleMutation.mutate(pkg._id)}
+                          disabled={publishSingleMutation.isPending}
+                          className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1"
+                        >
+                          <Rocket className="w-3.5 h-3.5" />
+                          <span>Publish Now</span>
+                        </Button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm('Delete this staged package from batch?')) {
+                              deleteStagedMutation.mutate(pkg._id);
+                            }
+                          }}
+                          className="p-1.5 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                          title="Remove package"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
@@ -1797,6 +1944,119 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               disabled={!inlineName.trim()}
             >
               Save Topic
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 8. Paste JSON Modal */}
+      <Modal
+        isOpen={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        title="Paste JSON Assessment / Questions"
+      >
+        <div className="space-y-4 max-w-2xl">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-slate-400">
+              Paste raw JSON content (Array of questions or assessment package). All answer keys and bilingual fields are preserved.
+            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setPastedJsonText(JSON.stringify([
+                    {
+                      "question": "What is the capital of Rajasthan?",
+                      "question_hi": "राजस्थान की राजधानी क्या है?",
+                      "options": [
+                        { "id": "A", "text": "Jaipur", "text_hi": "जयपुर" },
+                        { "id": "B", "text": "Jodhpur", "text_hi": "जोधपुर" },
+                        { "id": "C", "text": "Udaipur", "text_hi": "उदयपुर" },
+                        { "id": "D", "text": "Kota", "text_hi": "कोटा" }
+                      ],
+                      "correct_option": "A",
+                      "explanation": "Jaipur is the state capital and known as the Pink City.",
+                      "explanation_hi": "जयपुर राजस्थान की राजधानी है और इसे गुलाबी नगरी भी कहा जाता है।"
+                    },
+                    {
+                      "question": "Which river flows through Kota city in Rajasthan?",
+                      "question_hi": "राजस्थान के कोटा शहर से कौन सी नदी बहती है?",
+                      "options": [
+                        { "id": "A", "text": "Banas", "text_hi": "बनास" },
+                        { "id": "B", "text": "Chambal", "text_hi": "चंबल" },
+                        { "id": "C", "text": "Luni", "text_hi": "लूनी" },
+                        { "id": "D", "text": "Mahi", "text_hi": "माही" }
+                      ],
+                      "correct_option": "B",
+                      "explanation": "Chambal river flows through Kota, famous for Kota Barrage.",
+                      "explanation_hi": "चंबल नदी कोटा शहर से होकर बहती है।"
+                    }
+                  ], null, 2));
+                }}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-brand-400 text-[11px] font-bold transition-colors cursor-pointer"
+              >
+                + Sample Bilingual JSON
+              </button>
+              {pastedJsonText && (
+                <button
+                  type="button"
+                  onClick={() => setPastedJsonText('')}
+                  className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-rose-400 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="relative">
+            <textarea
+              rows={14}
+              value={pastedJsonText}
+              onChange={(e) => setPastedJsonText(e.target.value)}
+              placeholder={`[\n  {\n    "question": "Sample Question?",\n    "question_hi": "सैंपल प्रश्न?",\n    "options": [\n      { "id": "A", "text": "Option 1" },\n      { "id": "B", "text": "Option 2" }\n    ],\n    "correct_option": "A",\n    "explanation": "Detailed explanation..."\n  }\n]`}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white font-mono leading-relaxed focus:border-brand-500 focus:outline-none scrollbar-thin"
+            />
+            {pastedJsonText && (
+              <div className="absolute bottom-3 right-3 text-[10px] text-slate-500 font-mono pointer-events-none">
+                {pastedJsonText.length} chars
+              </div>
+            )}
+          </div>
+
+          {/* Real-time Syntax Helper */}
+          {pastedJsonText.trim() && (() => {
+            try {
+              const parsed = JSON.parse(pastedJsonText);
+              const count = Array.isArray(parsed) ? parsed.length : (parsed.questions?.length || parsed.sections?.flatMap((s: any) => s.questions || []).length || 1);
+              return (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-400">
+                  <span className="flex items-center gap-1.5 font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Valid JSON Syntax
+                  </span>
+                  <span>~{count} Question(s) Detected</span>
+                </div>
+              );
+            } catch (err: any) {
+              return (
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-1.5 text-xs text-rose-400 font-bold">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Syntax Error: {err.message}</span>
+                </div>
+              );
+            }
+          })()}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <Button variant="secondary" onClick={() => setPasteModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handlePasteIngest}
+              disabled={!pastedJsonText.trim() || isUploading}
+              className="bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs"
+            >
+              {isUploading ? 'Ingesting...' : 'Ingest & Validate Content ➔'}
             </Button>
           </div>
         </div>

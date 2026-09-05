@@ -86,6 +86,16 @@ export interface CanonicalTestPackage {
   positiveMarks: number;
   negativeMarks: number;
   difficulty: 'easy' | 'medium' | 'hard' | 'all_levels';
+  testMeta?: {
+    title: string;
+    description: string;
+    durationMinutes: number;
+    totalMarks: number;
+    positiveMarks: number;
+    negativeMarks: number;
+    difficulty: string;
+    isFree?: boolean;
+  };
   sections: CanonicalSection[];
   status: 'UPLOADED' | 'PARSED' | 'VALIDATED' | 'READY_FOR_PREVIEW' | 'DRAFT' | 'PUBLISHED' | 'FAILED';
   validationSummary: {
@@ -127,13 +137,14 @@ export function normalizeOptions(rawOptions: any): CanonicalOption[] {
         return {
           id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
           text: String(opt.text || opt.value || opt.optionText || '').trim(),
-          textHi: String(opt.textHi || '').trim(),
+          textHi: String(opt.textHi || opt.text_hi || opt.hindi || opt.optionTextHi || '').trim(),
           image: opt.image || opt.imageUrl || ''
         };
       }
       return {
         id: fallbackLetter,
-        text: String(opt || '').trim()
+        text: String(opt || '').trim(),
+        textHi: ''
       };
     });
   }
@@ -153,6 +164,7 @@ export function normalizeSingleQuestion(
 ): CanonicalQuestion {
   const qNum = Number(rawQ.question_number || rawQ.questionNumber || rawQ.qNum || idx + 1);
   const rawPrompt = String(rawQ.question || rawQ.questionText || rawQ.question_text || rawQ.prompt || '').trim();
+  const promptHi = String(rawQ.questionTextHi || rawQ.question_hi || rawQ.hindi || rawQ.text_hi || rawQ.questionText_hi || '').trim();
 
   const passage = rawQ.passage || rawQ.context || rawQ.reading_comprehension || '';
   const puzzleInfo = rawQ.puzzle_info || rawQ.puzzle || rawQ.seating_arrangement || '';
@@ -167,24 +179,48 @@ export function normalizeSingleQuestion(
 
   const options = normalizeOptions(rawQ.options);
 
-  // Normalize correct answer alias
+  // ── STRICT JSON ANSWER RESOLUTION (ZERO ARBITRARY GUESSWORK) ──
+  // User Requirement: Exact answer in JSON must be honored without system inventing or shifting answers
   const rawAns = rawQ.correct_option || rawQ.correctOption || rawQ.correct_answer || rawQ.correctAnswer || rawQ.answer || rawQ.ans || rawQ.correct || '';
-  let correctAnswer = String(rawAns).toUpperCase().trim();
+  const trimmedAns = String(rawAns).trim();
+  let correctAnswer = trimmedAns;
+  const cleanId = trimmedAns.replace(/[.)]+$/, '').trim().toUpperCase();
 
-  // If correct answer matches option text instead of ID, resolve to ID
-  if (correctAnswer.length > 1 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(correctAnswer)) {
-    const match = options.find(o => o.text.toLowerCase() === correctAnswer.toLowerCase());
-    if (match) correctAnswer = match.id;
+  // Priority 1: Direct match to an Option ID (e.g. "A", "B", "C", "D", "a", "b", "A.", "B)")
+  if (options.some(o => o.id.toUpperCase() === cleanId)) {
+    correctAnswer = cleanId;
+  } else if (options.length > 0) {
+    // Priority 2: Exact match to an Option's text (e.g. answer "4" and Option B has text "4", or answer "Jaipur" and Option A has text "Jaipur")
+    const cleanAnsLower = trimmedAns.toLowerCase();
+    const exactTextMatch = options.find(o => o.text.trim().toLowerCase() === cleanAnsLower);
+    if (exactTextMatch) {
+      correctAnswer = exactTextMatch.id;
+    } else {
+      // Priority 3: Explicit "Option X" prefix (e.g. "Option A", "Option 2")
+      const optPrefixMatch = trimmedAns.match(/^Option\s*([A-Fa-f1-6])$/i);
+      if (optPrefixMatch) {
+        const val = optPrefixMatch[1].toUpperCase();
+        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(val) && options.some(o => o.id === val)) {
+          correctAnswer = val;
+        } else if (/^[1-6]$/.test(val)) {
+          const optIdx = parseInt(val) - 1;
+          if (optIdx >= 0 && optIdx < options.length) {
+            correctAnswer = options[optIdx].id;
+          }
+        }
+      }
+    }
   }
 
   const explanation = String(rawQ.explanation || rawQ.solution || rawQ.soln || rawQ.exp || 'Detailed step-by-step verified explanation.').trim();
+  const explanationHi = String(rawQ.explanationHi || rawQ.explanation_hi || rawQ.solution_hi || rawQ.soln_hi || rawQ.exp_hi || '').trim();
 
   const rawDiff = String(rawQ.difficulty || rawQ.level || 'medium').toLowerCase();
   const difficulty: 'easy' | 'medium' | 'hard' = ['easy', 'medium', 'hard'].includes(rawDiff) 
     ? (rawDiff as any) 
     : 'medium';
 
-  const marks = Number(rawQ.marks !== undefined ? rawQ.marks : defaultPosMarks);
+  const marks = Number(rawQ.marks !== undefined ? rawQ.marks : (rawQ.positiveMarks !== undefined ? rawQ.positiveMarks : defaultPosMarks));
   const negativeMarks = Math.abs(Number(rawQ.negativeMarks !== undefined ? rawQ.negativeMarks : defaultNegMarks));
 
   // Validation
@@ -202,14 +238,14 @@ export function normalizeSingleQuestion(
     clientTempId: `q_temp_${Date.now()}_${idx}_${Math.random().toString(36).substr(2, 4)}`,
     questionNumber: qNum,
     questionText: fullPrompt,
-    questionTextHi: rawQ.questionTextHi || '',
+    questionTextHi: promptHi,
     passage: passage ? String(passage) : undefined,
     puzzleInfo: puzzleInfo ? String(puzzleInfo) : undefined,
     questionType: (rawQ.type === 'numerical' || rawQ.questionType === 'numerical') ? 'numerical' : 'single_choice',
     options,
     correctAnswer,
     explanation,
-    explanationHi: rawQ.explanationHi || '',
+    explanationHi,
     difficulty,
     marks,
     negativeMarks,
@@ -232,11 +268,18 @@ export function normalizeJsonToCanonicalPackage(
 ): CanonicalTestPackage {
   const packageId = `pkg_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
   
-  let detectedTitle = '';
-  let detectedDesc = '';
-  let detectedDuration = 60;
-  let detectedPosMarks = 2;
-  let detectedNegMarks = 0.50;
+  // 1. Detect Metadata & Defaults from manualContext (Step 3 wizard configuration)
+  const manualTitle = (manualContext as any)?.title || '';
+  const manualDesc = (manualContext as any)?.description || '';
+  const manualDuration = (manualContext as any)?.durationMinutes;
+  const manualPosMarks = (manualContext as any)?.positiveMarks;
+  const manualNegMarks = (manualContext as any)?.negativeMarks;
+
+  let detectedTitle = manualTitle ? String(manualTitle).trim() : '';
+  let detectedDesc = manualDesc ? String(manualDesc).trim() : '';
+  let detectedDuration = manualDuration ? Number(manualDuration) : 60;
+  let detectedPosMarks = manualPosMarks ? Number(manualPosMarks) : 2;
+  let detectedNegMarks = manualNegMarks !== undefined ? Math.abs(Number(manualNegMarks)) : 0.50;
   let detectedExamQuery = '';
   let matchedExamId = '';
   let matchedExamName = '';
@@ -464,7 +507,17 @@ export function normalizeJsonToCanonicalPackage(
     totalMarks: totalQuestions * detectedPosMarks,
     positiveMarks: detectedPosMarks,
     negativeMarks: detectedNegMarks,
-    difficulty: 'medium',
+    difficulty: (manualContext as any)?.difficulty || 'medium',
+    testMeta: {
+      title: detectedTitle || (manualContext?.examName ? `${manualContext.examName} Mock Test` : fallbackTitle),
+      description: detectedDesc || `Comprehensive assessment paper imported from ${fileName}`,
+      durationMinutes: detectedDuration,
+      totalMarks: totalQuestions * detectedPosMarks,
+      positiveMarks: detectedPosMarks,
+      negativeMarks: detectedNegMarks,
+      difficulty: (manualContext as any)?.difficulty || 'medium',
+      isFree: (manualContext as any)?.isFree !== undefined ? (manualContext as any).isFree : true
+    },
     sections: canonicalSections,
     status: validQuestions > 0 ? 'READY_FOR_PREVIEW' : 'FAILED',
     validationSummary: {

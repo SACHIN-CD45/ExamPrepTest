@@ -237,8 +237,8 @@ router.post('/packages', protectAdmin, async (req, res) => {
         }
       }
 
-      const defaultPkgPos = Number(pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.testMeta?.positiveMarks || pkg.positiveMarks || 2));
-      const defaultPkgNeg = Math.abs(Number(pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : 0.50)));
+      const defaultPkgPos = Number(pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : (pkg.positiveMarks !== undefined ? pkg.positiveMarks : 2)));
+      const defaultPkgNeg = Math.abs(Number(pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : (pkg.negativeMarks !== undefined ? pkg.negativeMarks : 0.50))));
 
       const processedSections = [];
 
@@ -365,8 +365,9 @@ router.post('/packages', protectAdmin, async (req, res) => {
       }
 
       const effectiveTitle = (pkg.testMeta?.title || pkg.test_title || pkg.title || pkg.test_id || 'Untitled Assessment Paper').trim();
-      const effectiveDuration = Number(pkg.testMeta?.durationMinutes || pkg.total_time_minutes || pkg.duration || 60);
-      const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks || pkg.total_marks || pkg.totalMarks || (totalQuestions * defaultPkgPos));
+      const effectiveDuration = Number(pkg.testMeta?.durationMinutes || pkg.durationMinutes || pkg.total_time_minutes || pkg.duration || 60);
+      const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks || pkg.totalMarks || pkg.total_marks || (totalQuestions * defaultPkgPos));
+      const effectiveIsFree = pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : (pkg.isFree !== undefined ? Boolean(pkg.isFree) : true);
 
       const stagedDoc = await StagedPackage.create({
         batchId,
@@ -395,7 +396,7 @@ router.post('/packages', protectAdmin, async (req, res) => {
           positiveMarks: defaultPkgPos,
           negativeMarks: defaultPkgNeg,
           difficulty: pkg.testMeta?.difficulty || pkg.difficulty || 'medium',
-          isFree: pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true
+          isFree: effectiveIsFree
         },
         sections: processedSections,
         status: initialStatus,
@@ -932,7 +933,11 @@ async function executePublishPackage(pkg, userId) {
 
     // Create Test
     const effectiveTestTopic = (pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
-    const test = await Test.create({
+    const isFree = pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : (pkg.isFree !== undefined ? Boolean(pkg.isFree) : true);
+    const hasHindi = questionSnapshots.some(q => q.questionTextHi && q.questionTextHi.trim().length > 0);
+    const testType = pkg.subType === 'quiz' ? 'daily_quiz' : (pkg.subType || 'full_mock');
+
+    const testData = {
       title: pkg.testMeta.title.trim(),
       description: pkg.testMeta.description || '',
       examId: resolvedExamId,
@@ -941,20 +946,32 @@ async function executePublishPackage(pkg, userId) {
       chapterId: globalChapter?._id || null,
       topicId: globalTopic?._id || null,
       topic: effectiveTestTopic,
-      type: pkg.subType || 'full_mock',
+      type: testType,
       difficulty: pkg.testMeta.difficulty || 'medium',
       duration: pkg.testMeta.durationMinutes || 60,
       totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * (pkg.testMeta.positiveMarks || 2)),
       positiveMarks: pkg.testMeta.positiveMarks || 2,
       negativeMarks: pkg.testMeta.negativeMarks || 0.50,
-      isFree: pkg.testMeta.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true,
+      totalQuestions: allTestQuestionIds.length,
+      isFree,
+      requiresPass: !isFree,
+      accessType: isFree ? 'free' : 'pass_required',
+      language: hasHindi ? 'both' : 'en',
       sections: processedSections,
       questionIds: allTestQuestionIds,
       questionSnapshots,
       status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
       startAt: pkg.publishSchedule?.publishAt || null,
       createdBy: userId
-    });
+    };
+
+    if (pkg.contentType === 'live_test') {
+      testData.isLive = true;
+      testData.liveStartDate = pkg.publishSchedule?.publishAt || new Date();
+      testData.startAt = pkg.publishSchedule?.publishAt || new Date();
+    }
+
+    const test = await Test.create(testData);
 
     if (resolvedExamId) {
       await Exam.findByIdAndUpdate(resolvedExamId, { $inc: { mocksCount: 1 } });

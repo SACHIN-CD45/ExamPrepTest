@@ -37,6 +37,7 @@ const testSchema = new mongoose.Schema({
       'live', 
       'live_test', 
       'daily_quiz',
+      'quiz',
       'drill',
       'questions'
     ], 
@@ -60,6 +61,7 @@ const testSchema = new mongoose.Schema({
   totalMarks: { type: Number, required: true, default: 200 },
   positiveMarks: { type: Number, default: 2 },
   negativeMarks: { type: Number, default: 0.50 },
+  totalQuestions: { type: Number, default: 0 },
   sections: [testSectionSchema],
   questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
   

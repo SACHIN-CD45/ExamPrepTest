@@ -35,6 +35,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
   const [showExplanation, setShowExplanation] = useState(false);
   const [simulatedSeconds, setSimulatedSeconds] = useState(3600);
+  const [previewLang, setPreviewLang] = useState<'en' | 'hi'>('en');
 
   const sections = pkg?.sections || [];
   const currentSection = sections[activeSectionIdx] || sections[0] || { questions: [] };
@@ -241,6 +242,30 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
                     <Badge variant="outline" size="sm" className="text-[10px]">
                       Single Choice
                     </Badge>
+
+                    {/* Bilingual Language Switcher for Questions with Hindi translation */}
+                    {Boolean(currentQ.questionTextHi && currentQ.questionTextHi.trim()) && (
+                      <div className="flex items-center bg-slate-950 rounded-lg p-0.5 border border-slate-800 ml-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLang('en')}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                            previewLang === 'en' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          EN
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLang('hi')}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold transition-all ${
+                            previewLang === 'hi' ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          हिंदी
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3 text-xs">
@@ -255,7 +280,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
 
                 {/* Question Text (with optional passage/puzzle markdown) */}
                 <div className="text-sm sm:text-base text-slate-100 font-medium leading-relaxed whitespace-pre-wrap">
-                  {currentQ.questionText}
+                  {(previewLang === 'hi' && currentQ.questionTextHi) ? currentQ.questionTextHi : currentQ.questionText}
                 </div>
 
                 {/* Options List */}
@@ -263,6 +288,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
                   {(currentQ.options || []).map(opt => {
                     const isSelected = currentSelectedOpt === opt.id;
                     const isRealCorrect = currentQ.correctAnswer === opt.id;
+                    const optText = (previewLang === 'hi' && opt.textHi) ? opt.textHi : opt.text;
 
                     return (
                       <div
@@ -283,7 +309,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
                         >
                           {opt.id}
                         </div>
-                        <div className="text-xs sm:text-sm pt-0.5">{opt.text}</div>
+                        <div className="text-xs sm:text-sm pt-0.5">{optText}</div>
                       </div>
                     );
                   })}
@@ -332,7 +358,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
                       Correct Option: {currentQ.correctAnswer}
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
-                      {currentQ.explanation || 'No detailed explanation provided.'}
+                      {(previewLang === 'hi' && currentQ.explanationHi) ? currentQ.explanationHi : (currentQ.explanation || 'No detailed explanation provided.')}
                     </p>
                   </div>
                 )}
