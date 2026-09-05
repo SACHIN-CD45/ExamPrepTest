@@ -25,10 +25,31 @@ import {
   Edit3,
   Copy,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  Plus,
+  Search,
+  School,
+  Building2,
+  Landmark,
+  Target,
+  FileText,
+  Calendar,
+  Zap,
+  HelpCircle,
+  Sliders,
+  Check
 } from 'lucide-react';
-import { hierarchyApi, stagingApi, examsApi, subjectsApi, getStudentPortalUrl } from '../../lib/api';
-import { Button, Card, BentoCard, Badge, Modal, Input, Textarea } from '../../components/ui';
+import { 
+  hierarchyApi, 
+  stagingApi, 
+  examsApi, 
+  subjectsApi, 
+  categoriesApi, 
+  statesApi, 
+  notesApi,
+  getStudentPortalUrl 
+} from '../../lib/api';
+import { Button, Card, Badge, Modal, Input } from '../../components/ui';
 import { 
   normalizeJsonToCanonicalPackage, 
   CanonicalTestPackage, 
@@ -36,52 +57,98 @@ import {
 } from '../../lib/universalJsonAdapter';
 import { StudentExperiencePreviewModal } from './StudentExperiencePreviewModal';
 
-type ContentType = 'test' | 'practice' | 'notes' | 'syllabus' | 'pyq' | 'live_test';
-type SubType = 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock';
+export type ContentType = 'mock_test' | 'practice' | 'topic_drill' | 'pyq' | 'notes' | 'syllabus' | 'quiz' | 'live_test';
+export type SubType = 'full_mock' | 'sectional' | 'mini_mock' | 'pyq_pattern' | 'topic_drill' | 'practice_set' | 'revision_notes' | 'formula_sheet';
 
 export const UnifiedContentPublishingWizard: React.FC = () => {
   const queryClient = useQueryClient();
   const studentPortalUrl = getStudentPortalUrl();
 
-  // Wizard Steps:
-  // 1 = Context & Content Type Selection
-  // 2 = Upload JSON & Ingest to Staging
-  // 3 = Publishing Queue, Validation & Preview
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  // ── 6-STEP WIZARD WORKFLOW ──
+  // 1: Target Scope (Domain -> Category -> Subcategory -> State -> Exam)
+  // 2: Select Content Type
+  // 3: Dynamic Metadata
+  // 4: Content Source (Manual Builder or Single/Bulk JSON Upload + Missing Entity Resolution)
+  // 5: Student Preview & Lifecycle Actions (Draft, Schedule, Publish)
+  // 6: Confirmation & Live Verification
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
 
-  // ── 1. Content Context State ──
-  const [contentType, setContentType] = useState<ContentType>('test');
-  const [subType, setSubType] = useState<SubType>('full_mock');
+  // ── 1. Target Scope State ──
+  const [selectedDomain, setSelectedDomain] = useState<string>('all');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
+  const [selectedStateId, setSelectedStateId] = useState<string>('');
   const [selectedExamId, setSelectedExamId] = useState<string>('');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
-  const [isCustomSubject, setIsCustomSubject] = useState<boolean>(false);
-  const [customSubjectName, setCustomSubjectName] = useState<string>('');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
-  const [isCustomChapter, setIsCustomChapter] = useState<boolean>(false);
-  const [customChapterName, setCustomChapterName] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
-  const [customTopicName, setCustomTopicName] = useState<string>('');
+  const [examSearchFilter, setExamSearchFilter] = useState<string>('');
 
-  // ── 2. Staging Queue & Multi-File State ──
+  // ── 2. Content Type State ──
+  const [contentType, setContentType] = useState<ContentType>('mock_test');
+  const [subType, setSubType] = useState<SubType>('full_mock');
+
+  // ── 3. Dynamic Metadata State ──
+  const [metaTitle, setMetaTitle] = useState<string>('');
+  const [metaDescription, setMetaDescription] = useState<string>('');
+  const [metaDuration, setMetaDuration] = useState<number>(60);
+  const [metaTotalMarks, setMetaTotalMarks] = useState<number>(100);
+  const [metaPositiveMarks, setMetaPositiveMarks] = useState<number>(2);
+  const [metaNegativeMarks, setMetaNegativeMarks] = useState<number>(0.50);
+  const [metaDifficulty, setMetaDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [metaProgressionLevel, setMetaProgressionLevel] = useState<'level1' | 'level2' | 'level3'>('level2');
+  const [metaIsFree, setMetaIsFree] = useState<boolean>(true);
+  const [noteMaterialType, setNoteMaterialType] = useState<string>('revision_notes');
+  const [noteReadTime, setNoteReadTime] = useState<number>(8);
+  const [notePdfUrl, setNotePdfUrl] = useState<string>('');
+  const [noteContentMarkdown, setNoteContentMarkdown] = useState<string>('');
+  const [syllabusOutline, setSyllabusOutline] = useState<string>('');
+  const [examPatternText, setExamPatternText] = useState<string>('');
+  const [liveStartAt, setLiveStartAt] = useState<string>('');
+  const [liveEndAt, setLiveEndAt] = useState<string>('');
+
+  // ── 4. Content Source State (Manual Builder vs JSON Ingest) ──
+  const [contentSourceMode, setContentSourceMode] = useState<'upload_json' | 'manual_builder'>('upload_json');
   const [currentBatchId, setCurrentBatchId] = useState<string>(() => `batch_${Date.now()}`);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [pasteModalOpen, setPasteModalOpen] = useState<boolean>(false);
   const [pastedJsonText, setPastedJsonText] = useState<string>('');
-
-  // Selected packages for batch publishing
   const [selectedPackageIds, setSelectedPackageIds] = useState<string[]>([]);
+  const [missingEntities, setMissingEntities] = useState<{ type: string; name: string }[]>([]);
 
-  // Preview Modal State
+  // Manual Question Builder State
+  const [manualQuestions, setManualQuestions] = useState<any[]>([
+    {
+      questionText: '',
+      questionTextHi: '',
+      options: [
+        { id: 'A', text: '', textHi: '' },
+        { id: 'B', text: '', textHi: '' },
+        { id: 'C', text: '', textHi: '' },
+        { id: 'D', text: '', textHi: '' }
+      ],
+      correctAnswer: 'A',
+      explanation: '',
+      difficulty: 'medium',
+      marks: 2,
+      negativeMarks: 0.50
+    }
+  ]);
+
+  // ── 5. Preview & Lifecycle State ──
   const [previewPkg, setPreviewPkg] = useState<any | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
+  const [schedulePublishDate, setSchedulePublishDate] = useState<string>('');
+  const [publishedResult, setPublishedResult] = useState<any | null>(null);
 
-  // Question Inspector & Editor Modal State
-  const [inspectingPkg, setInspectingPkg] = useState<any | null>(null);
-  const [editingQuestion, setEditingQuestion] = useState<CanonicalQuestion | null>(null);
+  // ── Inline Creation Modals State ──
+  const [inlineModalType, setInlineModalType] = useState<string | null>(null);
+  const [inlineName, setInlineName] = useState<string>('');
+  const [inlineCode, setInlineCode] = useState<string>('');
+  const [inlineType, setInlineType] = useState<string>('');
+  const [inlineConductingBody, setInlineConductingBody] = useState<string>('');
 
-  // ── Queries: Master Hierarchy Tree ──
+  // ── LIVE QUERIES ──
   const { data: treeData, isLoading: isTreeLoading } = useQuery({
     queryKey: ['hierarchy-tree'],
     queryFn: () => hierarchyApi.getTree(),
@@ -97,7 +164,19 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     queryFn: () => subjectsApi.getAll(),
   });
 
+  const { data: statesData } = useQuery({
+    queryKey: ['admin-states'],
+    queryFn: () => statesApi.getAll(),
+  });
+
   const categories = useMemo(() => treeData?.tree || [], [treeData]);
+  const states = useMemo(() => statesData?.states || [], [statesData]);
+
+  // Filter categories by domain
+  const filteredCategories = useMemo(() => {
+    if (selectedDomain === 'all') return categories;
+    return categories.filter((c: any) => c.type === selectedDomain || (selectedDomain === 'school' && c.type === 'schooling'));
+  }, [categories, selectedDomain]);
 
   const activeCategory = useMemo(() => {
     return categories.find((c: any) => c._id === selectedCategoryId || c.id === selectedCategoryId);
@@ -108,13 +187,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     return availableGroups.find((g: any) => g._id === selectedGroupId || g.id === selectedGroupId);
   }, [availableGroups, selectedGroupId]);
 
-  const availableExams = useMemo(() => {
-    if (activeGroup?.exams?.length) return activeGroup.exams;
-    if (activeCategory?.exams?.length) return activeCategory.exams;
-    return categories.flatMap((c: any) => c.groups?.flatMap((g: any) => g.exams || []) || []);
-  }, [activeCategory, activeGroup, categories]);
-
-  // Comprehensive master exams list across all categories & DB
+  // Build unified exams list
   const allExamsList = useMemo(() => {
     const map = new Map<string, any>();
     categories.forEach((cat: any) => {
@@ -149,24 +222,28 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     return Array.from(map.values()).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
   }, [categories, dbExamsData]);
 
+  // Filtered exams based on Category / State / Search
+  const displayExams = useMemo(() => {
+    return allExamsList.filter((ex: any) => {
+      if (selectedCategoryId && ex.categoryId !== selectedCategoryId && !(ex.categoryIds || []).includes(selectedCategoryId)) {
+        return false;
+      }
+      if (selectedStateId && ex.stateId && String(ex.stateId?._id || ex.stateId) !== String(selectedStateId)) {
+        return false;
+      }
+      if (examSearchFilter) {
+        const q = examSearchFilter.toLowerCase();
+        return ex.name?.toLowerCase().includes(q) || ex.conductingBody?.toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [allExamsList, selectedCategoryId, selectedStateId, examSearchFilter]);
+
   const activeExam = useMemo(() => {
-    return allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) ||
-           availableExams.find((e: any) => (e._id || e.id) === selectedExamId);
-  }, [allExamsList, availableExams, selectedExamId]);
+    return allExamsList.find((e: any) => (e._id || e.id) === selectedExamId);
+  }, [allExamsList, selectedExamId]);
 
-  const handleSelectTargetExam = (examId: string) => {
-    setSelectedExamId(examId);
-    if (!examId) return;
-    const foundExam = allExamsList.find((e: any) => (e._id || e.id) === examId);
-    if (foundExam) {
-      const catId = foundExam.categoryId || (foundExam.categoryIds && foundExam.categoryIds[0]) || '';
-      const catObjId = typeof catId === 'object' ? catId?._id : catId;
-      if (catObjId) setSelectedCategoryId(catObjId);
-      if (foundExam.groupId) setSelectedGroupId(foundExam.groupId);
-      if (foundExam.subjectIds?.length) setSelectedSubjectId(foundExam.subjectIds[0]);
-    }
-  };
-
+  // Available subjects for the active exam
   const availableSubjects = useMemo(() => {
     const list: any[] = [];
     const seenIds = new Set<string>();
@@ -181,8 +258,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       });
     }
 
-    if (allSubjectsData && Array.isArray(allSubjectsData)) {
-      allSubjectsData.forEach((s: any) => {
+    if (allSubjectsData?.subjects && Array.isArray(allSubjectsData.subjects)) {
+      allSubjectsData.subjects.forEach((s: any) => {
         const id = String(s._id || s.id);
         if (!seenIds.has(id)) {
           seenIds.add(id);
@@ -194,6 +271,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     return list;
   }, [activeExam, allSubjectsData]);
 
+  // Chapters query for active subject
   const { data: chaptersData } = useQuery({
     queryKey: ['hierarchy-chapters', selectedSubjectId],
     queryFn: () => hierarchyApi.getChapters(selectedSubjectId),
@@ -201,108 +279,252 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   });
   const availableChapters = useMemo(() => chaptersData?.chapters || [], [chaptersData]);
 
+  // Topics query for active chapter
   const { data: topicsData } = useQuery({
-    queryKey: ['hierarchy-topics', selectedChapterId],
+    queryKey: ['hierarchy-topics', selectedChapterId, selectedSubjectId],
     queryFn: () => hierarchyApi.getTopics(selectedChapterId, selectedSubjectId),
     enabled: Boolean(selectedChapterId),
   });
   const availableTopics = useMemo(() => topicsData?.topics || [], [topicsData]);
 
-  // Set default category when tree loads
-  useEffect(() => {
-    if (categories.length > 0 && !selectedCategoryId) {
-      setSelectedCategoryId(categories[0]._id || categories[0].id);
-    }
-  }, [categories, selectedCategoryId]);
-
-  // ── Staged Packages Query for Active Batch ──
+  // Active Batch Staged Packages Query
   const { 
     data: stagedData, 
-    isLoading: isStagedLoading, 
-    refetch: refetchStaged 
+    refetch: refetchStaged, 
+    isLoading: isStagedLoading 
   } = useQuery({
     queryKey: ['staged-packages', currentBatchId],
-    queryFn: () => stagingApi.getAll({ batchId: currentBatchId }),
-    refetchInterval: 10000
+    queryFn: () => stagingApi.getPackages(currentBatchId),
+    enabled: Boolean(currentBatchId),
+    refetchInterval: isUploading ? 2000 : false
+  });
+  const stagedPackages = useMemo(() => stagedData?.packages || [], [stagedData]);
+
+  // ── INLINE ENTITY CREATION MUTATIONS ──
+  const createStateMutation = useMutation({
+    mutationFn: (data: any) => statesApi.create(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-states'] });
+      if (res?.state?._id) setSelectedStateId(res.state._id);
+      setInlineModalType(null);
+      setInlineName('');
+      setInlineCode('');
+    },
+    onError: (err: any) => alert(`Failed to create state: ${err.message}`)
   });
 
-  const stagedPackages = stagedData?.packages || [];
+  const createCategoryMutation = useMutation({
+    mutationFn: (data: any) => categoriesApi.create(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
+      if (res?.category?._id) setSelectedCategoryId(res.category._id);
+      setInlineModalType(null);
+      setInlineName('');
+    },
+    onError: (err: any) => alert(`Failed to create category: ${err.message}`)
+  });
 
-  // ── Staging Mutations ──
+  const createGroupMutation = useMutation({
+    mutationFn: (data: any) => hierarchyApi.createGroup(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
+      if (res?.group?._id) setSelectedGroupId(res.group._id);
+      setInlineModalType(null);
+      setInlineName('');
+    },
+    onError: (err: any) => alert(`Failed to create group: ${err.message}`)
+  });
+
+  const createExamMutation = useMutation({
+    mutationFn: (data: any) => examsApi.create(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['all-db-exams'] });
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
+      if (res?.exam?._id) setSelectedExamId(res.exam._id);
+      setInlineModalType(null);
+      setInlineName('');
+      setInlineConductingBody('');
+    },
+    onError: (err: any) => alert(`Failed to create exam: ${err.message}`)
+  });
+
+  const createSubjectMutation = useMutation({
+    mutationFn: (data: any) => subjectsApi.create(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['all-db-subjects'] });
+      if (res?.subject?._id) setSelectedSubjectId(res.subject._id);
+      setInlineModalType(null);
+      setInlineName('');
+    },
+    onError: (err: any) => alert(`Failed to create subject: ${err.message}`)
+  });
+
+  const createChapterMutation = useMutation({
+    mutationFn: (data: any) => hierarchyApi.createChapter(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-chapters', selectedSubjectId] });
+      if (res?.chapter?._id) setSelectedChapterId(res.chapter._id);
+      setInlineModalType(null);
+      setInlineName('');
+    },
+    onError: (err: any) => alert(`Failed to create chapter: ${err.message}`)
+  });
+
+  const createTopicMutation = useMutation({
+    mutationFn: (data: any) => hierarchyApi.createTopic(data),
+    onSuccess: (res: any) => {
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-topics', selectedChapterId, selectedSubjectId] });
+      if (res?.topic?._id) setSelectedTopicId(res.topic._id);
+      setInlineModalType(null);
+      setInlineName('');
+    },
+    onError: (err: any) => alert(`Failed to create topic: ${err.message}`)
+  });
+
+  // Ingest Mutation
   const ingestMutation = useMutation({
-    mutationFn: (packages: any[]) => stagingApi.createPackages({ packages, batchId: currentBatchId }),
-    onSuccess: (res) => {
+    mutationFn: (packages: any[]) => stagingApi.ingest(currentBatchId, packages),
+    onSuccess: (res: any) => {
       refetchStaged();
       setIsUploading(false);
-      setCurrentStep(3);
+      if (res?.packages?.length > 0) {
+        // Detect any missing entities
+        const missing: { type: string; name: string }[] = [];
+        res.packages.forEach((pkg: any) => {
+          if (pkg.hierarchy?.subjectName && !availableSubjects.some(s => s.name?.toLowerCase() === pkg.hierarchy.subjectName.toLowerCase())) {
+            missing.push({ type: 'Subject', name: pkg.hierarchy.subjectName });
+          }
+          if (pkg.hierarchy?.chapterName && !availableChapters.some((c: any) => c.name?.toLowerCase() === pkg.hierarchy.chapterName.toLowerCase())) {
+            missing.push({ type: 'Chapter', name: pkg.hierarchy.chapterName });
+          }
+        });
+        setMissingEntities(missing);
+        setCurrentStep(5); // Advance to Preview & Publish Queue
+      }
     },
     onError: (err: any) => {
-      alert(`Upload failed: ${err?.response?.data?.error || err.message}`);
+      alert(`Ingest failed: ${err?.response?.data?.error || err.message}`);
       setIsUploading(false);
     }
   });
 
+  // Publish Single Mutation
   const publishSingleMutation = useMutation({
     mutationFn: (pkgId: string) => stagingApi.publish(pkgId),
     onSuccess: (res) => {
       refetchStaged();
       queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
-      alert(res.message || '🎉 Package Published Successfully!');
+      queryClient.invalidateQueries({ queryKey: ['admin-notes'] });
+      setPublishedResult(res);
+      setCurrentStep(6);
     },
-    onError: (err: any) => {
-      alert(`Publish aborted: ${err?.response?.data?.error || err.message}`);
+    onError: (err: any) => alert(`Publish error: ${err?.response?.data?.error || err.message}`)
+  });
+
+  // Manual Question Helpers
+  const handleAddManualQuestion = () => {
+    setManualQuestions(prev => [
+      ...prev,
+      {
+        questionText: '',
+        questionTextHi: '',
+        options: [
+          { id: 'A', text: '', textHi: '' },
+          { id: 'B', text: '', textHi: '' },
+          { id: 'C', text: '', textHi: '' },
+          { id: 'D', text: '', textHi: '' }
+        ],
+        correctAnswer: 'A',
+        explanation: '',
+        difficulty: 'medium',
+        marks: metaPositiveMarks,
+        negativeMarks: metaNegativeMarks
+      }
+    ]);
+  };
+
+  const handleUpdateManualQuestion = (idx: number, field: string, value: any) => {
+    setManualQuestions(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], [field]: value };
+      return next;
+    });
+  };
+
+  const handleUpdateOption = (qIdx: number, optId: string, text: string) => {
+    setManualQuestions(prev => {
+      const next = [...prev];
+      const opts = next[qIdx].options.map((o: any) => o.id === optId ? { ...o, text } : o);
+      next[qIdx] = { ...next[qIdx], options: opts };
+      return next;
+    });
+  };
+
+  // Submit Manual Content
+  const handleSubmitManualContent = () => {
+    if (!metaTitle.trim()) {
+      alert('Please enter a title for your content.');
+      return;
     }
-  });
 
-  const publishBatchMutation = useMutation({
-    mutationFn: (packageIds: string[]) => stagingApi.publishBatch(packageIds),
-    onSuccess: (res) => {
-      refetchStaged();
-      setSelectedPackageIds([]);
-      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
-      alert(`🎉 Batch Publish Completed! Published: ${res.publishedCount}, Failed: ${res.failedCount}`);
-    },
-    onError: (err: any) => {
-      alert(`Batch publish failed: ${err?.response?.data?.error || err.message}`);
-    }
-  });
+    const targetSubject = availableSubjects.find(s => s._id === selectedSubjectId);
+    const targetChapter = availableChapters.find((c: any) => c._id === selectedChapterId);
+    const targetTopic = availableTopics.find((t: any) => t._id === selectedTopicId);
 
-  const deletePackageMutation = useMutation({
-    mutationFn: (pkgId: string) => stagingApi.delete(pkgId),
-    onSuccess: () => refetchStaged()
-  });
+    const manualPackage: any = {
+      batchId: currentBatchId,
+      fileName: 'manual_created_content.json',
+      contentType,
+      subType,
+      hierarchy: {
+        categoryId: selectedCategoryId,
+        categoryName: activeCategory?.name || '',
+        groupId: selectedGroupId,
+        groupName: activeGroup?.name || '',
+        examId: selectedExamId,
+        examName: activeExam?.name || '',
+        subjectId: selectedSubjectId,
+        subjectName: targetSubject?.name || '',
+        chapterId: selectedChapterId,
+        chapterName: targetChapter?.name || '',
+        topicId: selectedTopicId,
+        topicName: targetTopic?.name || ''
+      },
+      testMeta: {
+        title: metaTitle,
+        description: metaDescription,
+        durationMinutes: metaDuration,
+        totalMarks: metaTotalMarks,
+        positiveMarks: metaPositiveMarks,
+        negativeMarks: metaNegativeMarks,
+        difficulty: metaDifficulty,
+        isFree: metaIsFree
+      },
+      notesContent: noteContentMarkdown,
+      pdfUrl: notePdfUrl,
+      examPattern: examPatternText,
+      sections: [
+        {
+          id: 'sec_main',
+          name: targetSubject?.name || 'Section 1',
+          subjectId: selectedSubjectId,
+          positiveMarks: metaPositiveMarks,
+          negativeMarks: metaNegativeMarks,
+          questions: manualQuestions.map((q, qIdx) => ({
+            ...q,
+            clientTempId: `q_manual_${qIdx}`,
+            isValid: Boolean(q.questionText.trim()),
+            subjectName: targetSubject?.name || 'General'
+          }))
+        }
+      ]
+    };
 
-  const updatePackageMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => stagingApi.update(id, data),
-    onSuccess: () => {
-      refetchStaged();
-      setInspectingPkg(null);
-      setEditingQuestion(null);
-    }
-  });
+    ingestMutation.mutate([manualPackage]);
+  };
 
-  // ── Hierarchy Requirements Logic (Content-Type Driven) ──
-  const requiresSubject = useMemo(() => {
-    return subType === 'subject_test' || subType === 'topic_test' || subType === 'chapter_test';
-  }, [subType]);
-
-  const requiresChapter = useMemo(() => {
-    return subType === 'topic_test' || subType === 'chapter_test';
-  }, [subType]);
-
-  const requiresTopic = useMemo(() => {
-    return subType === 'topic_test';
-  }, [subType]);
-
-  const isContextValid = useMemo(() => {
-    if (!selectedCategoryId || !selectedExamId) return false;
-    if (requiresSubject && !selectedSubjectId && !customSubjectName.trim()) return false;
-    if (requiresTopic && !selectedTopicId && !customTopicName.trim()) return false;
-    return true;
-  }, [selectedCategoryId, selectedExamId, requiresSubject, selectedSubjectId, customSubjectName, requiresTopic, selectedTopicId, customTopicName]);
-
-  // ── JSON Ingestion Handlers ──
+  // JSON File Handler
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -311,30 +533,25 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     const parsedPackages: any[] = [];
     let filesProcessed = 0;
 
-    const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
-    const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
-
-    const effectiveSubjectName = isCustomSubject 
-      ? customSubjectName.trim() 
-      : (availableSubjects.find((s: any) => (s._id || s.id) === selectedSubjectId)?.name || customSubjectName.trim());
-
-    const effectiveChapterName = isCustomChapter
-      ? customChapterName.trim()
-      : (availableChapters.find((c: any) => c._id === selectedChapterId)?.name || customChapterName.trim());
+    const targetExam = activeExam || allExamsList.find((e: any) => e._id === selectedExamId);
+    const targetCategory = activeCategory || categories.find((c: any) => c._id === selectedCategoryId);
+    const targetSubject = availableSubjects.find(s => s._id === selectedSubjectId);
+    const targetChapter = availableChapters.find((c: any) => c._id === selectedChapterId);
+    const targetTopic = availableTopics.find((t: any) => t._id === selectedTopicId);
 
     const manualContext = {
-      categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
-      categoryName: targetCategory?.name,
+      categoryId: selectedCategoryId || targetExam?.categoryId || '',
+      categoryName: targetCategory?.name || '',
       groupId: selectedGroupId || targetExam?.groupId || '',
-      groupName: activeGroup?.name || targetExam?.groupName || '',
+      groupName: activeGroup?.name || '',
       examId: selectedExamId || targetExam?._id || '',
-      examName: targetExam?.name,
-      subjectId: isCustomSubject ? '' : selectedSubjectId,
-      subjectName: effectiveSubjectName,
-      chapterId: isCustomChapter ? '' : selectedChapterId,
-      chapterName: effectiveChapterName,
-      topicId: selectedTopicId,
-      topicName: customTopicName.trim() || availableTopics.find((t: any) => t._id === selectedTopicId)?.name || '',
+      examName: targetExam?.name || '',
+      subjectId: selectedSubjectId || '',
+      subjectName: targetSubject?.name || '',
+      chapterId: selectedChapterId || '',
+      chapterName: targetChapter?.name || '',
+      topicId: selectedTopicId || '',
+      topicName: targetTopic?.name || '',
       contentType,
       subType
     };
@@ -375,1038 +592,1222 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     });
   };
 
-  const handlePastedJsonSubmit = () => {
-    if (!pastedJsonText.trim()) return;
-    try {
-      const parsed = JSON.parse(pastedJsonText);
-      const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
-      const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
-
-      const effectiveSubjectName = isCustomSubject 
-        ? customSubjectName.trim() 
-        : (availableSubjects.find((s: any) => (s._id || s.id) === selectedSubjectId)?.name || customSubjectName.trim());
-
-      const effectiveChapterName = isCustomChapter
-        ? customChapterName.trim()
-        : (availableChapters.find((c: any) => c._id === selectedChapterId)?.name || customChapterName.trim());
-
-      const manualContext = {
-        categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
-        categoryName: targetCategory?.name,
-        groupId: selectedGroupId || targetExam?.groupId || '',
-        groupName: activeGroup?.name || targetExam?.groupName || '',
-        examId: selectedExamId || targetExam?._id || '',
-        examName: targetExam?.name,
-        subjectId: isCustomSubject ? '' : selectedSubjectId,
-        subjectName: effectiveSubjectName,
-        chapterId: isCustomChapter ? '' : selectedChapterId,
-        chapterName: effectiveChapterName,
-        topicId: selectedTopicId,
-        topicName: customTopicName.trim() || availableTopics.find((t: any) => t._id === selectedTopicId)?.name || '',
-        contentType,
-        subType
-      };
-      const canonical = normalizeJsonToCanonicalPackage(parsed, 'pasted_test_paper.json', manualContext, allExamsList);
-      canonical.contentType = contentType;
-      canonical.subType = subType;
-      if (manualContext.examId) {
-        canonical.hierarchy.examId = manualContext.examId;
-        canonical.hierarchyContext.examId = manualContext.examId;
-      }
-      if (manualContext.categoryId) {
-        canonical.hierarchy.categoryId = manualContext.categoryId;
-        canonical.hierarchyContext.categoryId = manualContext.categoryId;
-      }
-      ingestMutation.mutate([canonical]);
-      setPasteModalOpen(false);
-      setPastedJsonText('');
-    } catch (err: any) {
-      alert(`Invalid JSON format: ${err.message}`);
-    }
-  };
-
-  // ── Batch Selection Helpers ──
-  const toggleSelectPackage = (pkgId: string) => {
-    setSelectedPackageIds(prev => 
-      prev.includes(pkgId) ? prev.filter(id => id !== pkgId) : [...prev, pkgId]
-    );
-  };
-
-  const selectAllValid = () => {
-    const validIds = stagedPackages
-      .filter((p: any) => p.status === 'READY_FOR_PREVIEW' || p.status === 'DRAFT')
-      .map((p: any) => p._id);
-    setSelectedPackageIds(validIds);
-  };
-
-  const clearSelection = () => setSelectedPackageIds([]);
-
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* ── HEADER & PROGRESS STEPS ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-800">
+      
+      {/* ── HEADER & STEPPER ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-bold mb-1">
             <Sparkles className="w-3.5 h-3.5" />
-            ENTERPRISE PUBLISHING PIPELINE
+            ENTERPRISE CONTENT PUBLISHING PIPELINE
           </div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            Dynamic Content Publishing Wizard
+          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            Central Content Publisher Wizard
           </h1>
-          <p className="text-xs text-slate-400">
-            Guided 3-step publishing pipeline with universal JSON adaptation, staging lifecycle, student preview, and transactional multi-file release.
+          <p className="text-xs text-slate-400 mt-0.5">
+            100% Dynamic Publishing Pipeline: Target Scope ➔ Content Type ➔ Metadata ➔ Ingestion & Validation ➔ Student Preview ➔ Instant Release.
           </p>
         </div>
 
-        {/* Wizard Steps Stepper */}
-        <div className="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800 text-xs">
-          <button
-            onClick={() => setCurrentStep(1)}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-              currentStep === 1
-                ? 'bg-brand-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            1. Context & Hierarchy
-          </button>
-          <button
-            onClick={() => setCurrentStep(2)}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-              currentStep === 2
-                ? 'bg-brand-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            2. Upload & Ingest
-          </button>
-          <button
-            onClick={() => stagedPackages.length > 0 && setCurrentStep(3)}
-            disabled={stagedPackages.length === 0}
-            className={`px-3 py-1.5 rounded-xl font-bold transition-all flex items-center gap-1.5 ${
-              currentStep === 3
-                ? 'bg-brand-600 text-white shadow-md'
-                : stagedPackages.length === 0 ? 'opacity-40 cursor-not-allowed text-slate-500' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            3. Queue & Publish ({stagedPackages.length})
-          </button>
+        {/* 6-Step Stepper Navigation */}
+        <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 text-[11px] overflow-x-auto no-scrollbar">
+          {[
+            { step: 1, label: '1. Target Scope' },
+            { step: 2, label: '2. Content Type' },
+            { step: 3, label: '3. Metadata' },
+            { step: 4, label: '4. Source' },
+            { step: 5, label: '5. Preview' },
+            { step: 6, label: '6. Release' },
+          ].map(s => (
+            <button
+              key={s.step}
+              onClick={() => setCurrentStep(s.step as any)}
+              className={`px-3 py-1.5 rounded-xl font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                currentStep === s.step
+                  ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+                  : currentStep > s.step
+                    ? 'text-emerald-400 hover:text-emerald-300'
+                    : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {currentStep > s.step && <Check className="w-3 h-3 text-emerald-400" />}
+              <span>{s.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          STEP 1: SELECT CONTENT CONTEXT (CONTENT-TYPE DRIVEN HIERARCHY)
+          STEP 1: TARGET SCOPE (Domain ➔ Category ➔ Group ➔ State ➔ Exam)
       ───────────────────────────────────────────────────────────── */}
       {currentStep === 1 && (
-        <div className="space-y-6">
-          <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+        <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+          <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-                <FolderTree className="w-4 h-4 text-brand-400" />
-                Step 1: Select Content Type & Hierarchy Scope
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <FolderTree className="w-5 h-5 text-brand-400" />
+                Step 1: Select Target Academic / Recruitment Scope
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Hierarchical fields dynamically adjust based on content type. Full Mocks require only Category & Exam, while Topic Tests unlock Chapter and Topic nodes.
+                Target entities are stored in MongoDB. If any Category, State, Exam, or Subject does not exist, create it inline without leaving!
               </p>
             </div>
+            <Button
+              onClick={() => setCurrentStep(2)}
+              disabled={!selectedExamId && !selectedCategoryId}
+              className="px-5 py-2 text-xs font-bold"
+            >
+              <span>Next: Content Type</span>
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
 
-            {/* Content Type Selector Cards */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-300">Content Type</label>
-              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                {[
-                  { id: 'test', label: 'Mock Test', desc: 'Full/Sectional/Topic Papers' },
-                  { id: 'practice', label: 'Practice Quiz', desc: 'Ungraded Drill Mode' },
-                  { id: 'pyq', label: 'Previous Year (PYQ)', desc: 'Official Past Papers' },
-                  { id: 'live_test', label: 'Live Test Arena', desc: 'Scheduled Window' },
-                  { id: 'notes', label: 'Study Notes', desc: 'Formulas & Concepts' },
-                  { id: 'syllabus', label: 'Syllabus & Blueprint', desc: 'Official Pattern' },
-                ].map(ct => (
-                  <button
-                    key={ct.id}
-                    type="button"
-                    onClick={() => setContentType(ct.id as ContentType)}
-                    className={`p-3 rounded-2xl border text-left transition-all ${
-                      contentType === ct.id
-                        ? 'bg-brand-600/20 border-brand-500 text-white ring-1 ring-brand-500 shadow-md'
-                        : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-white">{ct.label}</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">{ct.desc}</div>
-                  </button>
-                ))}
-              </div>
+          {/* Domain Tabs Filter */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-300">Filter By Academic Domain:</label>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {[
+                { id: 'all', label: 'All Domains' },
+                { id: 'school', label: 'School (9th-12th & Boards)' },
+                { id: 'college', label: 'College & Degrees' },
+                { id: 'central', label: 'Central Govt (SSC & Railways)' },
+                { id: 'banking', label: 'Banking & Insurance' },
+                { id: 'police', label: 'Police & Defence' },
+                { id: 'state', label: 'State PSC & Govt' },
+                { id: 'teaching', label: 'Teacher Eligibility (TET)' },
+              ].map(d => (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setSelectedDomain(d.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border cursor-pointer ${
+                    selectedDomain === d.id
+                      ? 'bg-brand-600/20 text-brand-400 border-brand-500 font-black'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            {/* Test Sub-type Selector (When content is 'test') */}
-            {contentType === 'test' && (
-              <div className="space-y-2 pt-2 border-t border-slate-800/80">
-                <label className="block text-xs font-bold text-slate-300">Test Subtype</label>
-                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                  {[
-                    { id: 'full_mock', label: 'Full Mock Test', scope: 'Category ➔ Exam' },
-                    { id: 'subject_test', label: 'Subject Test', scope: 'Category ➔ Exam ➔ Subject' },
-                    { id: 'topic_test', label: 'Topic Test', scope: 'Category ➔ Exam ➔ Subject ➔ Topic' },
-                    { id: 'chapter_test', label: 'Chapter Test', scope: 'Category ➔ Exam ➔ Subject ➔ Chapter' },
-                    { id: 'mini_mock', label: 'Mini Mock', scope: 'Category ➔ Exam' },
-                    { id: 'practice_test', label: 'Practice Test', scope: 'Flexible Scope' },
-                  ].map(st => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setSubType(st.id as SubType)}
-                      className={`p-2.5 rounded-2xl border text-left transition-all ${
-                        subType === st.id
-                          ? 'bg-emerald-600/20 border-emerald-500 text-white ring-1 ring-emerald-500'
-                          : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                      }`}
-                    >
-                      <div className="text-xs font-bold text-white">{st.label}</div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{st.scope}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Cascading Hierarchy Selectors (Single Source of Truth) */}
-            <div className="pt-2 border-t border-slate-800/80 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-800/80">
+            {/* 1. Category Selector */}
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                  Cascading Hierarchy Selection
-                </h3>
-                {isContextValid && (
-                  <Badge variant="success" size="sm" className="font-mono text-[10px]">
-                    Context Verified: {activeExam?.name || 'Selected'}
-                  </Badge>
-                )}
+                <label className="text-xs font-bold text-slate-300">Category *</label>
+                <button
+                  type="button"
+                  onClick={() => { setInlineModalType('category'); setInlineType('central'); }}
+                  className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> + New Category
+                </button>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* 1. Category */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    1. Target Category / Domain *
-                  </label>
-                  <select
-                    value={selectedCategoryId}
-                    onChange={(e) => {
-                      setSelectedCategoryId(e.target.value);
-                      setSelectedGroupId('');
-                      setSelectedExamId('');
-                      setSelectedSubjectId('');
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                  >
-                    <option value="">-- Choose Category (e.g. Banking, Police) --</option>
-                    {categories.map((c: any) => (
-                      <option key={c._id || c.id} value={c._id || c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* 2. Optional Group (e.g. State Police) */}
-                {availableGroups.length > 0 && (
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                      2. Sub-Category / Group (Optional)
-                    </label>
-                    <select
-                      value={selectedGroupId}
-                      onChange={(e) => {
-                        setSelectedGroupId(e.target.value);
-                        setSelectedExamId('');
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="">-- All Groups in {activeCategory?.name} --</option>
-                      {availableGroups.map((g: any) => (
-                        <option key={g._id || g.id} value={g._id || g.id}>
-                          {g.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {/* 3. Target Exam */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    {availableGroups.length > 0 ? '3.' : '2.'} Target Exam / Board *
-                  </label>
-                  <select
-                    value={selectedExamId}
-                    onChange={(e) => setSelectedExamId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                  >
-                    <option value="">-- Select Exam (e.g. SBI Clerk) --</option>
-                    {availableExams.map((e: any) => (
-                      <option key={e._id || e.id} value={e._id || e.id}>
-                        {e.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Domain, Subject & Topic Classification */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-800/60">
-                {/* Subject */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>Target Subject {requiresSubject ? '*' : '(Optional)'}</span>
-                    {isCustomSubject ? (
-                      <button
-                        type="button"
-                        onClick={() => { setIsCustomSubject(false); setCustomSubjectName(''); }}
-                        className="text-[10px] text-brand-400 hover:underline cursor-pointer"
-                      >
-                        Choose existing
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => { setIsCustomSubject(true); setSelectedSubjectId(''); }}
-                        className="text-[10px] text-amber-400 hover:underline cursor-pointer font-bold"
-                      >
-                        + Type Custom
-                      </button>
-                    )}
-                  </label>
-                  {!isCustomSubject ? (
-                    <select
-                      value={selectedSubjectId}
-                      onChange={(e) => {
-                        if (e.target.value === '__custom__') {
-                          setIsCustomSubject(true);
-                          setSelectedSubjectId('');
-                        } else {
-                          setSelectedSubjectId(e.target.value);
-                          setIsCustomSubject(false);
-                          setCustomSubjectName('');
-                        }
-                        setSelectedChapterId('');
-                        setSelectedTopicId('');
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="">-- Select Subject (e.g. Quantitative Aptitude) --</option>
-                      {availableSubjects.map((s: any) => (
-                        <option key={s._id || s.id} value={s._id || s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                      <option value="__custom__" className="text-amber-400 font-bold">✨ + Enter Custom Subject Name...</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={customSubjectName}
-                      onChange={(e) => setCustomSubjectName(e.target.value)}
-                      placeholder="Type custom subject (e.g. General English, General Science)"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-brand-500 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                      autoFocus
-                    />
-                  )}
-                </div>
-
-                {/* Chapter */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>Target Chapter (Optional)</span>
-                    {isCustomChapter ? (
-                      <button
-                        type="button"
-                        onClick={() => { setIsCustomChapter(false); setCustomChapterName(''); }}
-                        className="text-[10px] text-brand-400 hover:underline cursor-pointer"
-                      >
-                        Choose existing
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => { setIsCustomChapter(true); setSelectedChapterId(''); }}
-                        className="text-[10px] text-amber-400 hover:underline cursor-pointer font-bold"
-                      >
-                        + Type Custom
-                      </button>
-                    )}
-                  </label>
-                  {!isCustomChapter ? (
-                    <select
-                      value={selectedChapterId}
-                      onChange={(e) => {
-                        if (e.target.value === '__custom__') {
-                          setIsCustomChapter(true);
-                          setSelectedChapterId('');
-                        } else {
-                          setSelectedChapterId(e.target.value);
-                          setIsCustomChapter(false);
-                          setCustomChapterName('');
-                        }
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                    >
-                      <option value="">-- Select Chapter (Optional) --</option>
-                      {availableChapters.map((c: any) => (
-                        <option key={c._id} value={c._id}>
-                          {c.name}
-                        </option>
-                      ))}
-                      <option value="__custom__" className="text-amber-400 font-bold">✨ + Enter Custom Chapter Name...</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={customChapterName}
-                      onChange={(e) => setCustomChapterName(e.target.value)}
-                      placeholder="Type custom chapter (e.g. Number System, Tenses)"
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-brand-500 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                    />
-                  )}
-                </div>
-
-                {/* Topic */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                    Target Topic {requiresTopic ? '*' : '(Optional)'}
-                  </label>
-                  <input
-                    type="text"
-                    value={customTopicName}
-                    onChange={(e) => setCustomTopicName(e.target.value)}
-                    placeholder="e.g. Algebra, Direct & Indirect Speech, Percentage"
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Step 1 Action Next Button */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-              <span className="text-xs text-slate-400">
-                {!isContextValid ? '💡 You can also choose or change Target Exam & Content Type directly on Step 2.' : '✅ Context configured! Ready to upload files.'}
-              </span>
-
-              <Button
-                onClick={() => setCurrentStep(2)}
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-                className="bg-brand-600 hover:bg-brand-500 text-xs font-bold px-6 py-2.5 shadow-lg shadow-brand-600/30"
+              <select
+                value={selectedCategoryId}
+                onChange={(e) => {
+                  setSelectedCategoryId(e.target.value);
+                  setSelectedGroupId('');
+                  setSelectedExamId('');
+                }}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
               >
-                Proceed to Upload JSON ➔
-              </Button>
+                <option value="">-- Choose Category --</option>
+                {filteredCategories.map((c: any) => (
+                  <option key={c._id || c.id} value={c._id || c.id}>
+                    {c.name} ({c.type})
+                  </option>
+                ))}
+              </select>
             </div>
-          </Card>
-        </div>
+
+            {/* 2. State Selector (Optional) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-300">State / Region (Optional)</label>
+                <button
+                  type="button"
+                  onClick={() => setInlineModalType('state')}
+                  className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> + New State
+                </button>
+              </div>
+              <select
+                value={selectedStateId}
+                onChange={(e) => setSelectedStateId(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+              >
+                <option value="">-- National / All India --</option>
+                {states.map((st: any) => (
+                  <option key={st._id} value={st._id}>
+                    {st.name} ({st.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 3. Subcategory / Group Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-300">Subcategory / Group</label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!selectedCategoryId) { alert('Select a category first.'); return; }
+                    setInlineModalType('group');
+                  }}
+                  className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> + New Group
+                </button>
+              </div>
+              <select
+                value={selectedGroupId}
+                onChange={(e) => setSelectedGroupId(e.target.value)}
+                disabled={!selectedCategoryId}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
+              >
+                <option value="">-- General Group --</option>
+                {availableGroups.map((g: any) => (
+                  <option key={g._id || g.id} value={g._id || g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 4. Target Exam Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-300">Target Examination *</label>
+                <button
+                  type="button"
+                  onClick={() => setInlineModalType('exam')}
+                  className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> + New Exam
+                </button>
+              </div>
+              <select
+                value={selectedExamId}
+                onChange={(e) => {
+                  setSelectedExamId(e.target.value);
+                  const found = allExamsList.find(ex => (ex._id || ex.id) === e.target.value);
+                  if (found) {
+                    if (found.categoryId) setSelectedCategoryId(found.categoryId);
+                    if (found.groupId) setSelectedGroupId(found.groupId);
+                    if (found.stateId) setSelectedStateId(found.stateId?._id || found.stateId);
+                    if (found.subjectIds?.length) setSelectedSubjectId(found.subjectIds[0]);
+                  }
+                }}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+              >
+                <option value="">-- Select Examination --</option>
+                {displayExams.map((ex: any) => (
+                  <option key={ex._id || ex.id} value={ex._id || ex.id}>
+                    {ex.name} ({ex.conductingBody || 'Board'})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Quick Active Summary Card */}
+          {activeExam && (
+            <div className="p-4 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-xl bg-brand-500 text-white font-black">
+                  <Target className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-white text-sm">{activeExam.name}</h3>
+                  <p className="text-slate-400 text-[11px]">
+                    Board: <strong className="text-slate-300">{activeExam.conductingBody}</strong> • Duration: {activeExam.duration || 60} mins • Max Marks: {activeExam.totalMarks || 200}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant="success">Active Target</Badge>
+                <Button onClick={() => setCurrentStep(2)} className="px-4 py-1.5 text-xs font-bold">
+                  Continue to Content Type ➔
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          STEP 2: JSON UPLOAD & MULTI-FILE DRAG & DROP
+          STEP 2: CONTENT TYPE (Mock Test, Practice, Notes, Syllabus, etc.)
       ───────────────────────────────────────────────────────────── */}
       {currentStep === 2 && (
-        <div className="space-y-6">
-          <Card className="p-8 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
-                  <UploadCloud className="w-4 h-4 text-emerald-400" />
-                  Step 2: Upload Single or Multiple Test JSON Files
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Universal adapter normalizes multi-section mock tests, question bank arrays, or topic tests into staging automatically with no character limits.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPasteModalOpen(true)}
-                  leftIcon={<Copy className="w-3.5 h-3.5 text-brand-400" />}
-                >
-                  Paste Raw JSON
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setCurrentStep(1)}
-                  leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-                >
-                  Back to Context
-                </Button>
-              </div>
+        <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <Layers className="w-5 h-5 text-brand-400" />
+                Step 2: Select Content Type to Publish
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Select the format of the assessment or learning material for <strong className="text-white">{activeExam?.name || 'Selected Goal'}</strong>.
+              </p>
             </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setCurrentStep(1)} className="px-3 py-1.5 text-xs">
+                Back
+              </Button>
+              <Button onClick={() => setCurrentStep(3)} className="px-5 py-1.5 text-xs font-bold">
+                Next: Metadata ➔
+              </Button>
+            </div>
+          </div>
 
-            {/* Interactive Target Exam & Content Format Controls (Instant 1-Click Access) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
-              <div className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { id: 'mock_test', title: 'Full Mock Test', desc: 'Full length timed CBT model exam strictly as per official notification pattern.', icon: <FileText className="w-5 h-5 text-blue-400" /> },
+              { id: 'practice', title: 'Practice Set', desc: 'Chapter or multi-subject drills with instant explanations and self-paced navigation.', icon: <Target className="w-5 h-5 text-emerald-400" /> },
+              { id: 'topic_drill', title: 'Topic Drill', desc: 'Laser-focused micro-test targeted to a specific concept or chapter topic.', icon: <Zap className="w-5 h-5 text-amber-400" /> },
+              { id: 'pyq', title: 'Previous Year (PYQ)', desc: 'Official real exam papers from 2020-2025 with answer keys and solutions.', icon: <Clock className="w-5 h-5 text-purple-400" /> },
+              { id: 'notes', title: 'Study Notes & Capsules', desc: 'High-yield revision notes, formula sheets, PDF capsules, and summaries.', icon: <BookOpen className="w-5 h-5 text-rose-400" /> },
+              { id: 'syllabus', title: 'Official Syllabus', desc: 'Comprehensive CBT syllabus breakdown, chapter weightage, and marking blueprint.', icon: <FolderTree className="w-5 h-5 text-indigo-400" /> },
+              { id: 'quiz', title: 'Daily Speed Quiz', desc: '10-question timed speed challenge published daily for continuous ranking.', icon: <Sparkles className="w-5 h-5 text-cyan-400" /> },
+              { id: 'live_test', title: 'Live Arena Test', desc: 'All-India/State live scheduled test window with real-time rank leaderboard.', icon: <ShieldCheck className="w-5 h-5 text-orange-400" /> },
+            ].map(item => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setContentType(item.id as ContentType);
+                  if (item.id === 'mock_test') setSubType('full_mock');
+                  else if (item.id === 'practice') setSubType('practice_set');
+                  else if (item.id === 'topic_drill') setSubType('topic_drill');
+                  else if (item.id === 'notes') setSubType('revision_notes');
+                }}
+                className={`p-4 rounded-2xl border text-left transition-all flex flex-col justify-between gap-3 cursor-pointer ${
+                  contentType === item.id
+                    ? 'bg-brand-600/20 border-brand-500 ring-2 ring-brand-500/40 shadow-xl'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-white'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <GraduationCap className="w-3.5 h-3.5 text-brand-400" />
-                    Target Exam (e.g. Bihar Police, SSC CGL)
-                  </label>
-                  {selectedExamId && (
-                    <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> Linked
-                    </span>
+                  <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+                    {item.icon}
+                  </div>
+                  {contentType === item.id && (
+                    <Badge variant="brand">Selected</Badge>
                   )}
                 </div>
+                <div>
+                  <h3 className="font-bold text-white text-sm">{item.title}</h3>
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{item.desc}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 3: DYNAMIC METADATA (Conditionally Adapts per Content Type)
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 3 && (
+        <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-brand-400" />
+                Step 3: Dynamic Metadata ({contentType.replace('_', ' ').toUpperCase()})
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Parameters dynamically tailor CBT execution, scoring models, and user display based on content type.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setCurrentStep(2)} className="px-3 py-1.5 text-xs">
+                Back
+              </Button>
+              <Button onClick={() => setCurrentStep(4)} className="px-5 py-1.5 text-xs font-bold">
+                Next: Content Source ➔
+              </Button>
+            </div>
+          </div>
+
+          {/* Common Title & Description */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300">Title *</label>
+              <input
+                type="text"
+                value={metaTitle}
+                onChange={(e) => setMetaTitle(e.target.value)}
+                placeholder={contentType === 'notes' ? 'e.g. Real Numbers & Polynomials Formula Capsule' : 'e.g. Full Mock Test 01 (Official 2026 Blueprint)'}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-300">Description / Subtitle</label>
+              <input
+                type="text"
+                value={metaDescription}
+                onChange={(e) => setMetaDescription(e.target.value)}
+                placeholder="Detailed guidance, sectional division, or coverage topics"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Subject / Chapter / Topic Selector (For Practice, Topic Drill, Notes) */}
+          {['practice', 'topic_drill', 'notes'].includes(contentType) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-300">Subject *</label>
+                  <button
+                    type="button"
+                    onClick={() => setInlineModalType('subject')}
+                    className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> + New Subject
+                  </button>
+                </div>
                 <select
-                  value={selectedExamId}
-                  onChange={(e) => handleSelectTargetExam(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-brand-500 font-medium"
+                  value={selectedSubjectId}
+                  onChange={(e) => {
+                    setSelectedSubjectId(e.target.value);
+                    setSelectedChapterId('');
+                    setSelectedTopicId('');
+                  }}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
                 >
-                  <option value="">-- Auto-detect from JSON or Select Target Exam --</option>
-                  {allExamsList.map((ex: any) => (
-                    <option key={ex._id || ex.id} value={ex._id || ex.id}>
-                      {ex.name} {ex.categoryName ? `• ${ex.categoryName}` : ''}
+                  <option value="">-- Choose Subject --</option>
+                  {availableSubjects.map((s: any) => (
+                    <option key={s._id || s.id} value={s._id || s.id}>
+                      {s.name}
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-slate-400">
-                  {selectedExamId 
-                    ? `Active Exam: ${activeExam?.name || selectedExamId}` 
-                    : 'Choose your exam or let auto-detection match it by filename/JSON title.'}
-                </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-200">
-                  Select Content Type (Mock Test vs Practice Test)
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-300">Chapter</label>
                   <button
                     type="button"
-                    onClick={() => { setContentType('test'); setSubType('full_mock'); }}
-                    className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex flex-col justify-between ${
-                      contentType === 'test' && subType === 'full_mock'
-                        ? 'bg-brand-600/30 border-brand-500 text-white ring-1 ring-brand-500 shadow'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                    }`}
+                    onClick={() => {
+                      if (!selectedSubjectId) { alert('Choose a subject first.'); return; }
+                      setInlineModalType('chapter');
+                    }}
+                    className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
                   >
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-400" />
-                      <span>Full Mock Test</span>
-                    </div>
-                    <span className="text-[10px] font-normal text-slate-400 mt-1">Timed paper, rank & percentiles</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { setContentType('practice'); setSubType('practice_test'); }}
-                    className={`p-2.5 rounded-xl text-left border text-xs font-bold transition-all flex flex-col justify-between ${
-                      contentType === 'practice' || subType === 'practice_test'
-                        ? 'bg-emerald-600/30 border-emerald-500 text-white ring-1 ring-emerald-500 shadow'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Practice Drill / Bank</span>
-                    </div>
-                    <span className="text-[10px] font-normal text-slate-400 mt-1">Untimed quiz, instant solutions</span>
+                    <Plus className="w-3 h-3" /> + New Chapter
                   </button>
                 </div>
+                <select
+                  value={selectedChapterId}
+                  onChange={(e) => {
+                    setSelectedChapterId(e.target.value);
+                    setSelectedTopicId('');
+                  }}
+                  disabled={!selectedSubjectId}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
+                >
+                  <option value="">-- Choose Chapter --</option>
+                  {availableChapters.map((c: any) => (
+                    <option key={c._id} value={c._id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-300">Topic</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selectedChapterId) { alert('Choose a chapter first.'); return; }
+                      setInlineModalType('topic');
+                    }}
+                    className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> + New Topic
+                  </button>
+                </div>
+                <select
+                  value={selectedTopicId}
+                  onChange={(e) => setSelectedTopicId(e.target.value)}
+                  disabled={!selectedChapterId}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
+                >
+                  <option value="">-- Choose Topic --</option>
+                  {availableTopics.map((t: any) => (
+                    <option key={t._id} value={t._id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+          )}
 
-            {/* Multi-File Upload Dropzone */}
-            <div className="p-12 border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 bg-slate-950/40 rounded-3xl text-center space-y-4 transition-all">
-              <div className="w-16 h-16 mx-auto rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                <UploadCloud className="w-8 h-8 animate-pulse" />
+          {/* Test Specific Fields (Mock Tests, PYQ, Quiz, Live Arena) */}
+          {['mock_test', 'pyq', 'quiz', 'live_test', 'practice', 'topic_drill'].includes(contentType) && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Duration (Minutes)</label>
+                <input
+                  type="number"
+                  value={metaDuration}
+                  onChange={(e) => setMetaDuration(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                />
               </div>
 
               <div className="space-y-1">
-                <h3 className="text-base font-extrabold text-white">
-                  Drop One or Multiple JSON Files Here
-                </h3>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Upload multiple test papers at once (e.g. Mock 01, Mock 02, Mock 03). Each file becomes an independent staging package in your publishing queue.
-                </p>
+                <label className="text-xs font-bold text-slate-300">Total Marks</label>
+                <input
+                  type="number"
+                  value={metaTotalMarks}
+                  onChange={(e) => setMetaTotalMarks(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                />
               </div>
 
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <label className="cursor-pointer">
-                  <span className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition-all flex items-center gap-2">
-                    <FileCheck2 className="w-4 h-4" /> Browse JSON File(s)
-                  </span>
-                  <input
-                    type="file"
-                    accept=".json"
-                    multiple
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </label>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Positive Marks (+ve)</label>
+                <input
+                  type="number"
+                  step="0.25"
+                  value={metaPositiveMarks}
+                  onChange={(e) => setMetaPositiveMarks(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                />
               </div>
 
-              {isUploading && (
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-mono text-emerald-400 animate-pulse">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Normalizing & Ingesting Packages to Staging...
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Negative Marks (-ve)</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  value={metaNegativeMarks}
+                  onChange={(e) => setMetaNegativeMarks(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Difficulty</label>
+                <select
+                  value={metaDifficulty}
+                  onChange={(e) => setMetaDifficulty(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="easy">Easy (Foundational)</option>
+                  <option value="medium">Medium (Standard Exam)</option>
+                  <option value="hard">Hard (Challenger)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Progression Level</label>
+                <select
+                  value={metaProgressionLevel}
+                  onChange={(e) => setMetaProgressionLevel(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="level1">Level 1 (Direct Speed)</option>
+                  <option value="level2">Level 2 (Moderate Analytical)</option>
+                  <option value="level3">Level 3 (Advanced Tough)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Access Type</label>
+                <select
+                  value={metaIsFree ? 'free' : 'pass'}
+                  onChange={(e) => setMetaIsFree(e.target.value === 'free')}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="free">Free for All Candidates</option>
+                  <option value="pass">Examlyn Pass Required</option>
+                </select>
+              </div>
+
+              {contentType === 'live_test' && (
+                <div className="space-y-1 col-span-2">
+                  <label className="text-xs font-bold text-slate-300">Live Window (Start ➔ End)</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="datetime-local"
+                      value={liveStartAt}
+                      onChange={(e) => setLiveStartAt(e.target.value)}
+                      className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      type="datetime-local"
+                      value={liveEndAt}
+                      onChange={(e) => setLiveEndAt(e.target.value)}
+                      className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-xs text-white"
+                    />
+                  </div>
                 </div>
               )}
             </div>
+          )}
 
-            {/* Jump to Queue if packages exist */}
-            {stagedPackages.length > 0 && (
-              <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-                <span className="text-xs text-slate-400 font-mono">
-                  Current Batch Queue contains {stagedPackages.length} package(s).
-                </span>
-                <Button
-                  onClick={() => setCurrentStep(3)}
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
-                  className="bg-brand-600 hover:bg-brand-500 text-xs font-bold"
+          {/* Notes Specific Fields */}
+          {contentType === 'notes' && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Material Type</label>
+                <select
+                  value={noteMaterialType}
+                  onChange={(e) => setNoteMaterialType(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
                 >
-                  View Publishing Queue ({stagedPackages.length}) ➔
-                </Button>
+                  <option value="revision_notes">Revision Notes</option>
+                  <option value="formula_sheet">Formula Sheet</option>
+                  <option value="pdf_capsule">PDF Capsule</option>
+                  <option value="summary">Chapter Summary</option>
+                </select>
               </div>
-            )}
-          </Card>
-        </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Read Time (Minutes)</label>
+                <input
+                  type="number"
+                  value={noteReadTime}
+                  onChange={(e) => setNoteReadTime(Number(e.target.value))}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">PDF Download URL (Optional)</label>
+                <input
+                  type="url"
+                  value={notePdfUrl}
+                  onChange={(e) => setNotePdfUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Syllabus Specific Fields */}
+          {contentType === 'syllabus' && (
+            <div className="space-y-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">CBT Exam Pattern & Scoring Scheme</label>
+                <textarea
+                  rows={3}
+                  value={examPatternText}
+                  onChange={(e) => setExamPatternText(e.target.value)}
+                  placeholder="e.g. 100 Objective questions (1 mark each). No negative marking. 3 Hours duration."
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Official Curriculum & Weightage Outline (Markdown)</label>
+                <textarea
+                  rows={5}
+                  value={syllabusOutline}
+                  onChange={(e) => setSyllabusOutline(e.target.value)}
+                  placeholder="# Official Syllabus&#10;## Section 1: Mathematics..."
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-xs text-white font-mono"
+                />
+              </div>
+            </div>
+          )}
+        </Card>
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          STEP 3: STAGING QUEUE, VALIDATION & TRANSACTIONAL PUBLISH
+          STEP 4: CONTENT SOURCE (Manual Question/Note Builder OR JSON Ingest)
       ───────────────────────────────────────────────────────────── */}
-      {currentStep === 3 && (
-        <div className="space-y-6">
-          {/* Action Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-3xl bg-slate-900 border border-slate-800">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-white">
-                  Publishing Queue ({stagedPackages.length} Packages)
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Review validation scores, test student preview, fix invalid questions, and publish safely with atomic database transactions.
-                </p>
-              </div>
-            </div>
-
-            {/* Batch Controls */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={selectedPackageIds.length === stagedPackages.length ? clearSelection : selectAllValid}
-                className="text-xs"
-              >
-                {selectedPackageIds.length > 0 ? `Deselect All (${selectedPackageIds.length})` : 'Select All Valid'}
-              </Button>
-
-              <Button
-                disabled={selectedPackageIds.length === 0 || publishBatchMutation.isPending}
-                isLoading={publishBatchMutation.isPending}
-                onClick={() => publishBatchMutation.mutate(selectedPackageIds)}
-                leftIcon={<Rocket className="w-3.5 h-3.5 text-amber-300" />}
-                className="bg-brand-600 hover:bg-brand-500 text-xs font-bold shadow-md shadow-brand-600/30"
-              >
-                Publish Selected ({selectedPackageIds.length})
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentStep(2)}
-                leftIcon={<UploadCloud className="w-3.5 h-3.5" />}
-              >
-                + Add More Files
-              </Button>
-            </div>
-          </div>
-
-          {/* Staged Packages Table */}
-          {stagedPackages.length === 0 ? (
-            <Card className="p-12 text-center rounded-3xl border border-slate-800 bg-slate-950/40 space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-800 flex items-center justify-center text-slate-400">
-                <Layers className="w-6 h-6" />
-              </div>
-              <h3 className="text-sm font-bold text-white">No Packages in Queue</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                Your publishing queue is empty. Upload test JSON files to inspect and preview them before publishing.
+      {currentStep === 4 && (
+        <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <UploadCloud className="w-5 h-5 text-brand-400" />
+                Step 4: Ingest Content Source
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Support Single JSON upload, Bulk JSON upload, or Manual question builder.
               </p>
-              <Button size="sm" onClick={() => setCurrentStep(2)}>
-                Upload Test JSON Files
-              </Button>
-            </Card>
-          ) : (
-            <div className="overflow-x-auto rounded-3xl border border-slate-800 bg-slate-900/60 shadow-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950/90 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-800">
-                  <tr>
-                    <th className="p-4 w-10 text-center">
-                      <span className="sr-only">Select</span>
-                    </th>
-                    <th className="p-4">Package & Test Title</th>
-                    <th className="p-4">Target Context</th>
-                    <th className="p-4">Questions & Marks</th>
-                    <th className="p-4">Validation Status</th>
-                    <th className="p-4">State</th>
-                    <th className="p-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {stagedPackages.map((pkg: any) => {
-                    const isSelected = selectedPackageIds.includes(pkg._id);
-                    const isPublished = pkg.status === 'PUBLISHED';
-                    const isValid = pkg.validationSummary?.invalidQuestions === 0 && pkg.validationSummary?.validQuestions > 0;
-
-                    return (
-                      <tr key={pkg._id} className="hover:bg-slate-850/40 transition-colors">
-                        {/* Checkbox */}
-                        <td className="p-4 text-center">
-                          {!isPublished ? (
-                            <button
-                              type="button"
-                              onClick={() => toggleSelectPackage(pkg._id)}
-                              className="text-slate-400 hover:text-white"
-                            >
-                              {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-brand-400" />
-                              ) : (
-                                <Square className="w-4 h-4 text-slate-600" />
-                              )}
-                            </button>
-                          ) : (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 mx-auto" />
-                          )}
-                        </td>
-
-                        {/* Title & File */}
-                        <td className="p-4 max-w-xs">
-                          <div className="font-extrabold text-white text-xs truncate">
-                            {pkg.testMeta?.title}
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono truncate mt-0.5">
-                            📄 {pkg.fileName}
-                          </div>
-                        </td>
-
-                        {/* Hierarchy Context */}
-                        <td className="p-4">
-                          <div className="text-slate-200 font-medium truncate">
-                            {pkg.hierarchy?.examId?.name || activeExam?.name || 'Assigned Exam'}
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {pkg.subType?.toUpperCase() || 'FULL_MOCK'} • {pkg.testMeta?.durationMinutes || 60}m
-                          </div>
-                        </td>
-
-                        {/* Questions count */}
-                        <td className="p-4 font-mono">
-                          <div className="text-slate-200 font-bold">
-                            {pkg.validationSummary?.totalQuestions || 0} Questions
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {pkg.sections?.length || 1} Section(s) • {pkg.testMeta?.totalMarks} Marks
-                          </div>
-                        </td>
-
-                        {/* Validation Status */}
-                        <td className="p-4">
-                          {isValid ? (
-                            <Badge variant="success" size="sm" className="font-mono">
-                              ✅ {pkg.validationSummary?.validQuestions} Valid (100%)
-                            </Badge>
-                          ) : (
-                            <div className="space-y-1">
-                              <Badge variant="danger" size="sm" className="font-mono">
-                                ⚠️ {pkg.validationSummary?.invalidQuestions || 0} Error(s)
-                              </Badge>
-                              {pkg.validationSummary?.duplicateQuestions > 0 && (
-                                <Badge variant="warning" size="sm" className="font-mono ml-1">
-                                  {pkg.validationSummary?.duplicateQuestions} Dup
-                                </Badge>
-                              )}
-                            </div>
-                          )}
-                        </td>
-
-                        {/* Lifecycle Status */}
-                        <td className="p-4">
-                          <Badge
-                            variant={
-                              isPublished ? 'success' : pkg.status === 'DRAFT' ? 'warning' : 'brand'
-                            }
-                            size="sm"
-                          >
-                            {pkg.status}
-                          </Badge>
-                        </td>
-
-                        {/* Action Buttons */}
-                        <td className="p-4 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            {/* Preview as Student */}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                setPreviewPkg(pkg);
-                                setIsPreviewOpen(true);
-                              }}
-                              leftIcon={<Eye className="w-3.5 h-3.5 text-brand-400" />}
-                              className="text-[11px] h-7 px-2.5"
-                            >
-                              Preview
-                            </Button>
-
-                            {/* Edit / Inspect */}
-                            {!isPublished && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setInspectingPkg(pkg)}
-                                leftIcon={<Edit3 className="w-3.5 h-3.5 text-amber-400" />}
-                                className="text-[11px] h-7 px-2.5"
-                              >
-                                Edit
-                              </Button>
-                            )}
-
-                            {/* Publish Single */}
-                            {!isPublished ? (
-                              <Button
-                                size="sm"
-                                disabled={publishSingleMutation.isPending}
-                                onClick={() => publishSingleMutation.mutate(pkg._id)}
-                                leftIcon={<Rocket className="w-3.5 h-3.5" />}
-                                className="bg-emerald-600 hover:bg-emerald-500 text-[11px] h-7 px-3 font-bold shadow-md shadow-emerald-600/30"
-                              >
-                                Publish
-                              </Button>
-                            ) : (
-                              <a
-                                href={`${studentPortalUrl}/tests/${pkg.publishedTestId}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-brand-400 hover:text-brand-300 font-bold px-2 py-1"
-                              >
-                                Student View <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-
-                            {/* Delete */}
-                            {!isPublished && (
-                              <button
-                                onClick={() => deletePackageMutation.mutate(pkg._id)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/20 transition-all"
-                                title="Remove from queue"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* ── PASTE RAW JSON MODAL ── */}
-      {pasteModalOpen && (
-        <Modal
-          isOpen={pasteModalOpen}
-          onClose={() => setPasteModalOpen(false)}
-          title="Paste Full Test / Questions JSON"
-          maxWidth="xl"
-        >
-          <div className="space-y-4 p-2">
-            <p className="text-xs text-slate-400">
-              Paste your raw JSON content below. The universal adapter will automatically extract title, duration, negative marking, sections, passages, and options.
-            </p>
-
-            <Textarea
-              value={pastedJsonText}
-              onChange={(e) => setPastedJsonText(e.target.value)}
-              placeholder="Paste JSON here: { test_title: '...', sections: [...] } or [ { question: '...', options: {...} } ]"
-              className="h-80 font-mono text-xs bg-slate-950"
-            />
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={() => setPasteModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handlePastedJsonSubmit}
-                disabled={!pastedJsonText.trim()}
-                className="bg-emerald-600 hover:bg-emerald-500 font-bold text-xs"
-              >
-                Parse & Ingest to Staging ➔
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setCurrentStep(3)} className="px-3 py-1.5 text-xs">
+                Back
               </Button>
             </div>
           </div>
-        </Modal>
-      )}
 
-      {/* ── QUESTION INSPECTOR & EDITOR MODAL ── */}
-      {inspectingPkg && (
-        <Modal
-          isOpen={Boolean(inspectingPkg)}
-          onClose={() => setInspectingPkg(null)}
-          title={`Inspect & Edit: ${inspectingPkg.testMeta?.title}`}
-          maxWidth="4xl"
-        >
-          <div className="space-y-4 p-2 max-h-[75vh] overflow-y-auto">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800">
-              <span className="text-slate-400">
-                Total Questions: {inspectingPkg.validationSummary?.totalQuestions} ({inspectingPkg.validationSummary?.validQuestions} Valid, {inspectingPkg.validationSummary?.invalidQuestions} Errors)
-              </span>
-              <Badge variant={inspectingPkg.status === 'DRAFT' ? 'warning' : 'brand'}>
-                Status: {inspectingPkg.status}
-              </Badge>
-            </div>
+          {/* Mode Switcher */}
+          <div className="flex items-center gap-3 border-b border-slate-800 pb-3">
+            <button
+              type="button"
+              onClick={() => setContentSourceMode('upload_json')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                contentSourceMode === 'upload_json'
+                  ? 'bg-brand-600 text-white shadow-md'
+                  : 'bg-slate-950/60 text-slate-400 hover:text-white'
+              }`}
+            >
+              Upload Single / Bulk JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => setContentSourceMode('manual_builder')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                contentSourceMode === 'manual_builder'
+                  ? 'bg-brand-600 text-white shadow-md'
+                  : 'bg-slate-950/60 text-slate-400 hover:text-white'
+              }`}
+            >
+              Manual Content Builder ({contentType === 'notes' ? 'Markdown Editor' : 'Question by Question'})
+            </button>
+          </div>
 
-            {/* Sections & Questions List */}
-            {(inspectingPkg.sections || []).map((sec: any, sIdx: number) => (
-              <div key={sec.id || sIdx} className="space-y-3">
-                <h4 className="font-bold text-white text-xs bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
-                  Section: {sec.name} ({sec.questions?.length || 0} Questions)
-                </h4>
-
-                <div className="space-y-2">
-                  {(sec.questions || []).map((q: any, qIdx: number) => {
-                    const isDup = q.duplicateStatus === 'EXACT_DUPLICATE';
-
-                    return (
-                      <div
-                        key={q.clientTempId || qIdx}
-                        className={`p-3.5 rounded-2xl border text-xs space-y-2 transition-all ${
-                          !q.isValid
-                            ? 'bg-rose-950/20 border-rose-500/40'
-                            : isDup
-                            ? 'bg-amber-950/20 border-amber-500/30'
-                            : 'bg-slate-950 border-slate-800'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="font-medium text-slate-200 line-clamp-2">
-                            <span className="font-bold text-slate-400 mr-1.5">Q{qIdx + 1}.</span>
-                            {q.questionText}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {isDup && (
-                              <Badge variant="warning" size="sm">
-                                Exact Duplicate
-                              </Badge>
-                            )}
-                            <Badge variant={q.isValid ? 'success' : 'danger'} size="sm">
-                              {q.isValid ? 'Valid' : 'Error'}
-                            </Badge>
-                          </div>
-                        </div>
-
-                        {/* Error Messages */}
-                        {q.errors && q.errors.length > 0 && (
-                          <div className="text-[11px] text-rose-400 font-medium">
-                            ⚠️ {q.errors.join(', ')}
-                          </div>
-                        )}
-
-                        {/* Options Strip */}
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                          <span className="font-bold text-white">Options:</span>
-                          {(q.options || []).map((opt: any) => (
-                            <span
-                              key={opt.id}
-                              className={`px-2 py-0.5 rounded-lg border ${
-                                opt.id === q.correctAnswer
-                                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                                  : 'bg-slate-900 border-slate-800 text-slate-300'
-                              }`}
-                            >
-                              {opt.id}: {opt.text}
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Duplicate Toggle */}
-                        {isDup && (
-                          <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                            <span className="text-amber-400">
-                              Question matches master Question Bank.
-                            </span>
-                            <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-300">
-                              <input
-                                type="checkbox"
-                                checked={q.useExisting !== false}
-                                onChange={(e) => {
-                                  const updatedSections = [...inspectingPkg.sections];
-                                  updatedSections[sIdx].questions[qIdx].useExisting = e.target.checked;
-                                  setInspectingPkg({ ...inspectingPkg, sections: updatedSections });
-                                }}
-                                className="rounded bg-slate-900 border-slate-700 text-brand-600 focus:ring-0"
-                              />
-                              Use Existing Question (Prevent Duplication)
-                            </label>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+          {/* MODE A: JSON UPLOAD */}
+          {contentSourceMode === 'upload_json' && (
+            <div className="space-y-4">
+              <div className="border-2 border-dashed border-slate-700 hover:border-brand-500 rounded-3xl p-8 text-center transition-all bg-slate-950/40">
+                <UploadCloud className="w-10 h-10 text-brand-400 mx-auto mb-3 animate-bounce" />
+                <h3 className="font-bold text-white text-sm">Upload Question / Assessment JSON</h3>
+                <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
+                  Drag and drop single or multiple `.json` test files. Our canonical adapter automatically normalizes schema differences.
+                </p>
+                <div className="mt-4 flex items-center justify-center gap-3">
+                  <label className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold cursor-pointer transition-colors">
+                    Browse JSON Files
+                    <input
+                      type="file"
+                      accept=".json"
+                      multiple
+                      onChange={handleFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setPasteModalOpen(true)}
+                    className="text-xs"
+                  >
+                    Paste JSON Text
+                  </Button>
                 </div>
               </div>
-            ))}
 
-            {/* Modal Actions */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-800">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  updatePackageMutation.mutate({
-                    id: inspectingPkg._id,
-                    data: { status: 'DRAFT', sections: inspectingPkg.sections }
-                  });
-                }}
-                leftIcon={<Save className="w-3.5 h-3.5 text-amber-400" />}
-              >
-                Save as Draft
-              </Button>
+              {/* Missing Entity Resolution Warning (If detected) */}
+              {missingEntities.length > 0 && (
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                  <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
+                    <AlertCircle className="w-4 h-4" />
+                    <span>Missing Hierarchy Entities Detected in JSON</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    The uploaded JSON references entities that do not exist yet in MongoDB. You can create them inline or map them to existing entities:
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {missingEntities.map((ent, idx) => (
+                      <div key={idx} className="flex items-center gap-2 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+                        <span className="text-slate-400">{ent.type}:</span>
+                        <strong className="text-white">{ent.name}</strong>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (ent.type === 'Subject') {
+                              setInlineModalType('subject');
+                              setInlineName(ent.name);
+                            } else if (ent.type === 'Chapter') {
+                              setInlineModalType('chapter');
+                              setInlineName(ent.name);
+                            }
+                          }}
+                          className="px-2 py-0.5 rounded bg-brand-600 hover:bg-brand-500 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          + Create Inline
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setInspectingPkg(null)}>
-                  Close
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    updatePackageMutation.mutate({
-                      id: inspectingPkg._id,
-                      data: { sections: inspectingPkg.sections, status: 'READY_FOR_PREVIEW' }
-                    });
-                  }}
-                  className="bg-brand-600 hover:bg-brand-500 text-xs font-bold"
-                >
-                  Save & Validate ➔
-                </Button>
-              </div>
+          {/* MODE B: MANUAL BUILDER */}
+          {contentSourceMode === 'manual_builder' && (
+            <div className="space-y-4">
+              {contentType === 'notes' ? (
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-300">Study Note Markdown Content *</label>
+                  <textarea
+                    rows={12}
+                    value={noteContentMarkdown}
+                    onChange={(e) => setNoteContentMarkdown(e.target.value)}
+                    placeholder="# Real Numbers & Polynomials&#10;## Key Theorems&#10;..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-white font-mono leading-relaxed"
+                  />
+                  <div className="flex justify-end">
+                    <Button onClick={handleSubmitManualContent} className="px-5 py-2 text-xs font-bold">
+                      Save Note & Proceed to Preview ➔
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-300">
+                      Total Questions in Builder: <strong className="text-white">{manualQuestions.length}</strong>
+                    </span>
+                    <Button onClick={handleAddManualQuestion} className="px-3 py-1.5 text-xs">
+                      <Plus className="w-3.5 h-3.5 mr-1" /> Add Question
+                    </Button>
+                  </div>
+
+                  {manualQuestions.map((q, qIdx) => (
+                    <div key={qIdx} className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-brand-400">Question #{qIdx + 1}</span>
+                        {manualQuestions.length > 1 && (
+                          <button
+                            onClick={() => setManualQuestions(prev => prev.filter((_, idx) => idx !== qIdx))}
+                            className="text-rose-400 hover:text-rose-300 text-xs font-bold"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <textarea
+                          rows={2}
+                          value={q.questionText}
+                          onChange={(e) => handleUpdateManualQuestion(qIdx, 'questionText', e.target.value)}
+                          placeholder="Question prompt in English *"
+                          className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white"
+                        />
+                        <textarea
+                          rows={2}
+                          value={q.questionTextHi}
+                          onChange={(e) => handleUpdateManualQuestion(qIdx, 'questionTextHi', e.target.value)}
+                          placeholder="प्रश्न हिंदी में (वैकल्पिक)"
+                          className="bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white"
+                        />
+                      </div>
+
+                      {/* Options */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {q.options.map((opt: any) => (
+                          <div key={opt.id} className="flex items-center gap-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5">
+                            <span className="text-xs font-bold text-slate-400 w-4">{opt.id}.</span>
+                            <input
+                              type="text"
+                              value={opt.text}
+                              onChange={(e) => handleUpdateOption(qIdx, opt.id, e.target.value)}
+                              placeholder={`Option ${opt.id} text`}
+                              className="bg-transparent border-none text-xs text-white focus:outline-none flex-1"
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/80">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-slate-400 font-bold">Correct Option:</span>
+                          <select
+                            value={q.correctAnswer}
+                            onChange={(e) => handleUpdateManualQuestion(qIdx, 'correctAnswer', e.target.value)}
+                            className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white"
+                          >
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                          </select>
+                        </div>
+                        <input
+                          type="text"
+                          value={q.explanation}
+                          onChange={(e) => handleUpdateManualQuestion(qIdx, 'explanation', e.target.value)}
+                          placeholder="Explanation / Solution details"
+                          className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="flex justify-end pt-2">
+                    <Button onClick={handleSubmitManualContent} className="px-6 py-2 text-xs font-bold">
+                      Save Test & Advance to Preview ➔
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 5: PREVIEW & PUBLISH QUEUE (Exact Student Simulation)
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 5 && (
+        <Card className="p-6 border border-slate-800 bg-slate-900/70 rounded-3xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-black text-white flex items-center gap-2">
+                <Eye className="w-5 h-5 text-brand-400" />
+                Step 5: Preview & Publishing Queue ({stagedPackages.length} Item(s))
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Inspect questions and verify student-facing simulation before pushing to production.
+              </p>
+            </div>
+            <Button variant="secondary" onClick={() => setCurrentStep(4)} className="px-3 py-1.5 text-xs">
+              Back to Ingestion
+            </Button>
+          </div>
+
+          {stagedPackages.length === 0 ? (
+            <div className="py-12 text-center text-slate-500">
+              <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-40" />
+              <p className="text-xs">No staged packages in this batch. Upload or create content first.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {stagedPackages.map((pkg: any) => (
+                <div key={pkg._id} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="brand">{pkg.contentType?.toUpperCase()}</Badge>
+                        <h3 className="font-bold text-white text-sm">{pkg.testMeta?.title}</h3>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Exam: <strong className="text-slate-300">{pkg.hierarchy?.examName || 'Assigned'}</strong> • 
+                        Subject: <strong className="text-slate-300">{pkg.hierarchy?.subjectName || 'General'}</strong> • 
+                        Duration: {pkg.testMeta?.durationMinutes || 60}m • Marks: {pkg.testMeta?.totalMarks || 100}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setPreviewPkg(pkg);
+                          setIsPreviewOpen(true);
+                        }}
+                        className="px-3 py-1.5 text-xs flex items-center gap-1"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Student Preview</span>
+                      </Button>
+
+                      <Button
+                        onClick={() => publishSingleMutation.mutate(pkg._id)}
+                        className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1"
+                      >
+                        <Rocket className="w-3.5 h-3.5" />
+                        <span>Publish Now</span>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          STEP 6: CONFIRMATION & LIVE VERIFICATION
+      ───────────────────────────────────────────────────────────── */}
+      {currentStep === 6 && (
+        <Card className="p-8 border border-slate-800 bg-slate-900/90 rounded-3xl text-center space-y-6 max-w-2xl mx-auto">
+          <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto animate-pulse">
+            <CheckCircle2 className="w-10 h-10" />
+          </div>
+
+          <div>
+            <h2 className="text-xl font-black text-white">Content Published Successfully!</h2>
+            <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              Your content has been committed to MongoDB Atlas and published to public APIs. All cache tags have been purged immediately.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Target Exam:</span>
+              <strong className="text-white">{activeExam?.name || 'Selected Examination'}</strong>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Content Type:</span>
+              <Badge variant="brand">{contentType.toUpperCase()}</Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">Status:</span>
+              <Badge variant="success">LIVE ON PUBLIC PLATFORM</Badge>
             </div>
           </div>
-        </Modal>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <a
+              href={`${studentPortalUrl}/user/tests?exam=${selectedExamId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors"
+            >
+              <span>Verify in Student Portal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setCurrentStep(1);
+                setMetaTitle('');
+                setMetaDescription('');
+                setCurrentBatchId(`batch_${Date.now()}`);
+                setPublishedResult(null);
+              }}
+              className="px-5 py-2 text-xs"
+            >
+              Publish Another Content Item
+            </Button>
+          </div>
+        </Card>
       )}
 
-      {/* ── TRUE STUDENT EXPERIENCE PREVIEW MODAL ── */}
-      {isPreviewOpen && previewPkg && (
-        <StudentExperiencePreviewModal
-          isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
-          pkg={previewPkg}
-        />
-      )}
+      {/* ─────────────────────────────────────────────────────────────
+          INLINE ENTITY CREATION MODALS
+      ───────────────────────────────────────────────────────────── */}
+      {/* 1. Create State Modal */}
+      <Modal
+        isOpen={inlineModalType === 'state'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New State / Region"
+      >
+        <div className="space-y-4">
+          <Input
+            label="State / Region Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Rajasthan, Haryana, Maharashtra"
+          />
+          <Input
+            label="State Code (2 Letters) *"
+            value={inlineCode}
+            onChange={(e) => setInlineCode(e.target.value.toUpperCase())}
+            placeholder="e.g. RJ, HR, MH"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createStateMutation.mutate({ name: inlineName, code: inlineCode, type: 'State' })}
+              disabled={!inlineName.trim() || !inlineCode.trim()}
+            >
+              Save State
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 2. Create Category Modal */}
+      <Modal
+        isOpen={inlineModalType === 'category'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Academic Category"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Category Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. State Police Exams, Technical Diplomas"
+          />
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-300">Category Type</label>
+            <select
+              value={inlineType}
+              onChange={(e) => setInlineType(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+            >
+              <option value="central">Central Govt</option>
+              <option value="state">State PSC / Govt</option>
+              <option value="police">Police & Defence</option>
+              <option value="banking">Banking & Insurance</option>
+              <option value="schooling">School Education</option>
+              <option value="college">College & Degrees</option>
+              <option value="teaching">Teaching / TET</option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createCategoryMutation.mutate({ name: inlineName, type: inlineType, icon: 'Folder' })}
+              disabled={!inlineName.trim()}
+            >
+              Save Category
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 3. Create Group Modal */}
+      <Modal
+        isOpen={inlineModalType === 'group'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Preparation Group"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Group / Subcategory Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Rajasthan Police Department, SSC Graduate Level"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createGroupMutation.mutate({ name: inlineName, categoryId: selectedCategoryId })}
+              disabled={!inlineName.trim()}
+            >
+              Save Group
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 4. Create Exam Modal */}
+      <Modal
+        isOpen={inlineModalType === 'exam'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Target Examination"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Examination Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Rajasthan Police Constable 2026, BSEB 10th Matric"
+          />
+          <Input
+            label="Conducting Body / Board *"
+            value={inlineConductingBody}
+            onChange={(e) => setInlineConductingBody(e.target.value)}
+            placeholder="e.g. Rajasthan Police Recruitment Board, CBSE"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createExamMutation.mutate({
+                name: inlineName,
+                conductingBody: inlineConductingBody,
+                categoryIds: selectedCategoryId ? [selectedCategoryId] : [],
+                stateId: selectedStateId || null,
+                groupId: selectedGroupId || null,
+                duration: metaDuration || 60,
+                totalMarks: metaTotalMarks || 100,
+                positiveMarks: metaPositiveMarks || 2,
+                negativeMarks: metaNegativeMarks || 0.50
+              })}
+              disabled={!inlineName.trim() || !inlineConductingBody.trim()}
+            >
+              Save & Select Exam
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 5. Create Subject Modal */}
+      <Modal
+        isOpen={inlineModalType === 'subject'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Subject"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Subject Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Rajasthan General Knowledge, Mathematics"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createSubjectMutation.mutate({ name: inlineName, icon: 'BookOpen' })}
+              disabled={!inlineName.trim()}
+            >
+              Save Subject
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 6. Create Chapter Modal */}
+      <Modal
+        isOpen={inlineModalType === 'chapter'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Chapter"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Chapter Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Historical Heritage of Rajasthan, Real Numbers"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createChapterMutation.mutate({ name: inlineName, subjectId: selectedSubjectId })}
+              disabled={!inlineName.trim()}
+            >
+              Save Chapter
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 7. Create Topic Modal */}
+      <Modal
+        isOpen={inlineModalType === 'topic'}
+        onClose={() => setInlineModalType(null)}
+        title="Create New Topic"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Topic Name *"
+            value={inlineName}
+            onChange={(e) => setInlineName(e.target.value)}
+            placeholder="e.g. Forts & Palaces, Euclid Division Lemma"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setInlineModalType(null)}>Cancel</Button>
+            <Button
+              onClick={() => createTopicMutation.mutate({ name: inlineName, chapterId: selectedChapterId, subjectId: selectedSubjectId })}
+              disabled={!inlineName.trim()}
+            >
+              Save Topic
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Student Experience Preview Modal */}
+      <StudentExperiencePreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        pkg={previewPkg}
+      />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
@@ -24,14 +24,17 @@ import {
   ShieldCheck,
   Lock,
   Unlock,
-  Camera
+  Camera,
+  Download,
+  Printer,
+  Loader2
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, Tabs, TestGridSkeleton } from '../../../components/ui';
 import { formatNumber, triggerHaptic, cn } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { getEntityTheme } from '../../../lib/themeEngine';
-import { downloadOMRKitPDF } from '../../../lib/pdfExport';
+import { downloadOMRKitPDF, downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPDF } from '../../../lib/pdfExport';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { isGoalMatch } from '../../../lib/goalEngine';
 import { TeacherKitModal } from '../../../components/Teacher/TeacherKitModal';
@@ -54,6 +57,57 @@ export const MockTestsScreen: React.FC = () => {
   const [showTeacherKitModal, setShowTeacherKitModal] = useState(false);
   const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
   const [isGeneratingDrill, setIsGeneratingDrill] = useState(false);
+  const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+
+  const handleDownloadQuestionPaper = async (testItem: any) => {
+    triggerHaptic('medium');
+    const testId = testItem._id || testItem.id;
+    setDownloadingTestId(testId);
+    try {
+      const fullTest = await studentApi.getTestById(testId);
+      const rawQuestions = fullTest?.questions || [];
+      const qList = rawQuestions.map((q: any) => ({
+        id: q._id || q.id,
+        questionText: q.questionText || q.question || '',
+        questionTextHi: q.questionTextHi,
+        options: Array.isArray(q.options)
+          ? q.options.map((opt: any, oIdx: number) => ({
+              id: opt.id || String.fromCharCode(65 + oIdx),
+              text: opt.text || String(opt),
+              textHi: opt.textHi
+            }))
+          : Object.entries(q.options || {}).map(([k, v]) => ({ id: k, text: String(v) })),
+        correctAnswer: q.correctAnswer || q.correct_option || 'A',
+        explanation: q.explanation || ''
+      }));
+
+      downloadQuestionPaperOnlyPDF(
+        testItem.title,
+        testItem.examName || 'Official Exam',
+        testItem.totalQuestions || qList.length || 100,
+        qList
+      );
+    } catch (err) {
+      console.error('Failed to download paper:', err);
+      downloadQuestionPaperOnlyPDF(
+        testItem.title,
+        testItem.examName || 'Official Exam',
+        testItem.totalQuestions || 100,
+        []
+      );
+    } finally {
+      setDownloadingTestId(null);
+    }
+  };
+
+  const handleDownloadOMR = (testItem: any) => {
+    triggerHaptic('medium');
+    downloadOMRSheetOnlyPDF(
+      testItem.title,
+      testItem.examName || 'Official Exam',
+      testItem.totalQuestions || 100
+    );
+  };
 
   // Auto-activate URL search parameters on mount or change
   useEffect(() => {
@@ -107,10 +161,33 @@ export const MockTestsScreen: React.FC = () => {
 
   // Query live 3-tier hierarchy to get real chapters and topics for active subject
   const { data: dynamicSubjectsWithTopics = [] } = useQuery({
-    queryKey: ['dynamic-subjects-topics-mocks', selectedExamId],
-    queryFn: () => studentApi.getSubjectsWithTopics(selectedExamId !== 'all' ? selectedExamId : (targetGoal?.examId !== 'all' ? targetGoal.examId : 'all')),
+    queryKey: ['dynamic-subjects-topics-mocks', selectedExamId, targetGoal?.examId, targetGoal?.examName],
+    queryFn: () => studentApi.getSubjectsWithTopics(
+      selectedExamId !== 'all' ? selectedExamId : (targetGoal?.examId !== 'all' ? targetGoal.examId : 'all'),
+      selectedExamId !== 'all' ? undefined : (targetGoal?.examName || undefined)
+    ),
     staleTime: 1000 * 60 * 5,
   });
+
+  const isExamSelected = selectedExamId !== 'all';
+  const isGoalActive = Boolean(filterByGoal && targetGoal && targetGoal.examId !== 'all');
+  const effectiveSubjects = useMemo(() => {
+    // If an exam or target goal is active, strictly respect dynamic subjects for this exam
+    if (isExamSelected || isGoalActive) {
+      return dynamicSubjectsWithTopics || [];
+    }
+    // If no specific exam is selected, only show subjects that actually belong to available tests
+    if (serverSubjects && serverSubjects.length > 0 && serverTests && serverTests.length > 0) {
+      const activeSubjectIds = new Set(
+        serverTests.map((t: any) => String(t.subjectId?._id || t.subjectId || t.subjectName || ''))
+      );
+      const filtered = serverSubjects.filter((s: any) => 
+        activeSubjectIds.has(String(s._id)) || activeSubjectIds.has(String(s.name))
+      );
+      if (filtered.length > 0) return filtered;
+    }
+    return serverSubjects || [];
+  }, [isExamSelected, isGoalActive, dynamicSubjectsWithTopics, serverSubjects, serverTests]);
 
   const activeSubjectObj = dynamicSubjectsWithTopics.find(
     (s: any) => s._id === selectedSubjectId || s.id === selectedSubjectId || s.name === selectedSubjectId
@@ -260,10 +337,10 @@ export const MockTestsScreen: React.FC = () => {
     if (!matchesSearch) return false;
 
     // Type Tab filter
-    if (activeTypeTab === 'live' && !test.isLive) return false;
-    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock') return false;
-    if (activeTypeTab === 'sectional' && test.type !== 'sectional') return false;
-    if (activeTypeTab === 'topic_wise' && test.type !== 'topic_wise') return false;
+    if (activeTypeTab === 'live' && !test.isLive && test.type !== 'live' && test.type !== 'live_test') return false;
+    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock' && test.type !== 'mock') return false;
+    if (activeTypeTab === 'sectional' && test.type !== 'sectional' && test.type !== 'subject_test' && test.type !== 'chapter_test' && test.type !== 'subject') return false;
+    if (activeTypeTab === 'topic_wise' && test.type !== 'topic_wise' && test.type !== 'topic_test' && test.type !== 'chapter_test' && test.type !== 'drill' && test.type !== 'topic' && test.type !== 'practice' && test.type !== 'topic_practice') return false;
     if (activeTypeTab === 'pyq') {
       const isPyqMatch = test.type === 'pyq' || test.type === 'previous_year' || test.isPyq || test.isPYQ ||
         test.title?.toLowerCase().includes('pyq') ||
@@ -274,9 +351,19 @@ export const MockTestsScreen: React.FC = () => {
       if (!isPyqMatch) return false;
     }
 
-    // Subject Filter
+    // Subject Filter (Flexible Matching for ID, Name, and Slug)
     if (selectedSubjectId !== 'all') {
-      if (test.subjectId !== selectedSubjectId && test.subjectName !== selectedSubjectId) {
+      const targetSub = selectedSubjectId.toLowerCase().trim();
+      const testSubId = String(test.subjectId || '').toLowerCase().trim();
+      const testSubName = String(test.subjectName || '').toLowerCase().trim();
+      const isMatch = 
+        testSubId === targetSub || 
+        testSubName === targetSub ||
+        testSubName.includes(targetSub) ||
+        targetSub.includes(testSubName) ||
+        testSubName.replace(/[^a-z0-9]/g, '-') === targetSub ||
+        targetSub.replace(/[^a-z0-9]/g, '-') === testSubName;
+      if (!isMatch) {
         return false;
       }
     }
@@ -305,13 +392,35 @@ export const MockTestsScreen: React.FC = () => {
     });
   };
 
-  const typeTabs = [
-    { id: 'all', label: `All Tests (${tests.length})` },
+  // Pre-filter tests matching active goal / selected exam scope for accurate tab counts
+  const scopedTests = useMemo(() => {
+    return tests.filter((test: any) => {
+      if (test.type === 'daily_quiz' || test.type === 'quiz' || test.isDailyQuiz) {
+        return false;
+      }
+      if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
+        if (!isGoalMatch(targetGoal, test)) return false;
+      }
+      if (selectedExamId !== 'all') {
+        const tExamId = test.examId?._id || test.examId;
+        const isIdMatch = String(tExamId) === String(selectedExamId);
+        const isNameMatch = test.examName && (
+          test.examName.toLowerCase().includes(selectedExamId.toLowerCase()) ||
+          selectedExamId.toLowerCase().includes(test.examName.toLowerCase())
+        );
+        if (!isIdMatch && !isNameMatch) return false;
+      }
+      return true;
+    });
+  }, [tests, filterByGoal, targetGoal, selectedExamId]);
+
+  const typeTabs = useMemo(() => [
+    { id: 'all', label: `All Tests (${scopedTests.length})` },
     { id: 'full_mock', label: `🏆 Full Length Mocks` },
     { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts` },
     { id: 'topic_wise', label: `🎯 Topic Drills` },
     { id: 'live', label: `🔴 Live Arena` },
-  ];
+  ], [scopedTests.length]);
 
   return (
     <div className="space-y-6 pb-20">
@@ -439,7 +548,16 @@ export const MockTestsScreen: React.FC = () => {
           </button>
 
           {(filterByGoal && targetGoal && targetGoal.examId !== 'all'
-            ? serverExams.filter((e: any) => isGoalMatch(targetGoal, e))
+            ? serverExams.filter((e: any) => {
+                const isCurrentGoal = String(e._id) === String(targetGoal.examId) || e.name?.toLowerCase() === targetGoal.examName?.toLowerCase();
+                if (isCurrentGoal) return false;
+                const sameGroup = targetGoal.groupId && e.groupId && String(e.groupId) === String(targetGoal.groupId);
+                const sameCategory = targetGoal.categoryId && Array.isArray(e.categoryIds) && e.categoryIds.some((cid: any) => String(cid?._id || cid) === String(targetGoal.categoryId));
+                if (sameGroup || sameCategory) {
+                  return isGoalMatch(targetGoal, e);
+                }
+                return false;
+              })
             : serverExams
           ).map((exam: any) => {
             const count = tests.filter((t: any) => {
@@ -516,7 +634,7 @@ export const MockTestsScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           4. SUBJECT FILTER PILLS
       ───────────────────────────────────────────────────────────── */}
-      {serverSubjects.length > 0 && activeTypeTab !== 'live' && (
+      {effectiveSubjects.length > 0 && activeTypeTab !== 'live' && (
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <span className="text-[11px] font-bold uppercase text-slate-400 shrink-0">Subject:</span>
           <button
@@ -533,24 +651,28 @@ export const MockTestsScreen: React.FC = () => {
           >
             All Subjects
           </button>
-          {serverSubjects.map((sub: any) => (
-            <button
-              key={sub._id}
-              onClick={() => {
-                triggerHaptic('light');
-                setSelectedSubjectId(sub._id);
-                setSelectedTopic('all');
-              }}
-              className={cn(
-                "px-3 py-1 rounded-lg text-xs font-bold shrink-0 transition-all",
-                selectedSubjectId === sub._id
-                  ? "bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 font-black"
-                  : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
-              )}
-            >
-              {sub.name}
-            </button>
-          ))}
+          {effectiveSubjects.map((sub: any) => {
+            const subId = sub._id || sub.id;
+            const isSelected = selectedSubjectId === subId || selectedSubjectId === sub.name;
+            return (
+              <button
+                key={subId}
+                onClick={() => {
+                  triggerHaptic('light');
+                  setSelectedSubjectId(subId);
+                  setSelectedTopic('all');
+                }}
+                className={cn(
+                  "px-3 py-1 rounded-lg text-xs font-bold shrink-0 transition-all",
+                  isSelected
+                    ? "bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20 font-black"
+                    : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                )}
+              >
+                {sub.name}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -681,29 +803,33 @@ export const MockTestsScreen: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-4">
+          <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-4 shadow-xs">
             <div className="h-12 w-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
-              <FileText className="h-6 w-6" />
+              <Sparkles className="h-6 w-6 text-brand-500" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Found</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Try changing your search query or selecting a different exam category.
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                🚀 Coming Soon: {activeTypeTab === 'topic_wise' ? 'Topic Practice Drills' : activeTypeTab === 'sectional' ? 'Sectional Mock Tests' : 'Mock Tests'} for {filterByGoal && targetGoal?.examId !== 'all' ? targetGoal.examName : 'Selected Exam'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                Content is actively being curated and will be published shortly via Super Admin. You can also generate an instant dynamic practice drill or explore full CBT mock papers.
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSelectedExamId('all');
-                setSelectedSubjectId('all');
-                setSelectedTopic('all');
-                setSearchQuery('');
-                setActiveTypeTab('all');
-              }}
-            >
-              Show All Tests
-            </Button>
+            <div className="flex items-center justify-center gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSelectedExamId('all');
+                  setSelectedSubjectId('all');
+                  setSelectedTopic('all');
+                  setSearchQuery('');
+                  setActiveTypeTab('all');
+                }}
+              >
+                Explore All Tests
+              </Button>
+            </div>
           </div>
         )
       ) : (
@@ -817,52 +943,82 @@ export const MockTestsScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Action Buttons (Start CBT Mock + Download OMR Mock Kit + WhatsApp Challenge) */}
-                <div className="pt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <Button
-                    variant={test.isFree || hasActivePass ? "primary" : "secondary"}
-                    className={cn(
-                      "w-full justify-center text-xs font-black py-2.5 rounded-xl shadow-xs transition-all col-span-2 sm:col-span-1",
-                      test.isFree || hasActivePass
-                        ? "bg-brand-600 hover:bg-brand-700 text-white"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
-                    )}
-                    onClick={() => handleStartTest(test)}
-                    leftIcon={
-                      test.isFree || hasActivePass ? (
-                        <Play className="h-3.5 w-3.5 fill-current" />
+                {/* Action Buttons (Start CBT Mock + OMR Scan + Offline Downloads + WhatsApp Challenge) */}
+                <div className="pt-2 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={test.isFree || hasActivePass ? "primary" : "secondary"}
+                      className={cn(
+                        "w-full justify-center text-xs font-black py-2.5 rounded-xl shadow-xs transition-all",
+                        test.isFree || hasActivePass
+                          ? "bg-brand-600 hover:bg-brand-700 text-white"
+                          : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
+                      )}
+                      onClick={() => handleStartTest(test)}
+                      leftIcon={
+                        test.isFree || hasActivePass ? (
+                          <Play className="h-3.5 w-3.5 fill-current" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5" />
+                        )
+                      }
+                    >
+                      {test.isFree || hasActivePass ? "Start CBT" : "Pass (₹49)"}
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        triggerHaptic('medium');
+                        navigate(`/user/omr-portal?testId=${test.id}&tab=student`);
+                      }}
+                      className="w-full justify-center text-xs font-bold py-2.5 rounded-xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-2xs"
+                      leftIcon={<Camera className="h-3.5 w-3.5 text-brand-600" />}
+                    >
+                      OMR Scan 📷
+                    </Button>
+                  </div>
+
+                  {/* Download Section (Paper PDF + Printable OMR Sheet + WhatsApp Challenge) */}
+                  <div className="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80">
+                    <button
+                      type="button"
+                      disabled={downloadingTestId === (test._id || test.id)}
+                      onClick={() => handleDownloadQuestionPaper(test)}
+                      className="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold text-[11px] flex items-center justify-center gap-1 transition-all disabled:opacity-50 border border-slate-200/60 dark:border-slate-700/60"
+                      title="Download Offline Question Paper PDF"
+                    >
+                      {downloadingTestId === (test._id || test.id) ? (
+                        <Loader2 className="h-3 w-3 animate-spin text-brand-500" />
                       ) : (
-                        <Lock className="h-3.5 w-3.5" />
-                      )
-                    }
-                  >
-                    {test.isFree || hasActivePass ? "Start CBT" : "Pass (₹49)"}
-                  </Button>
+                        <Download className="h-3 w-3 text-brand-500" />
+                      )}
+                      <span>Paper PDF</span>
+                    </button>
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      triggerHaptic('medium');
-                      navigate(`/user/omr-portal?testId=${test.id}&tab=student`);
-                    }}
-                    className="w-full justify-center text-xs font-bold py-2.5 rounded-xl border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all shadow-2xs"
-                    leftIcon={<Camera className="h-3.5 w-3.5 text-brand-600" />}
-                  >
-                    OMR Scan 📷
-                  </Button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOMR(test)}
+                      className="py-1.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 font-semibold text-[11px] flex items-center justify-center gap-1 transition-all border border-slate-200/60 dark:border-slate-700/60"
+                      title="Download Printable Bubble OMR Sheet PDF"
+                    >
+                      <Printer className="h-3 w-3 text-emerald-500" />
+                      <span>OMR Sheet</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      const shareTxt = `🔥 Solve this with me! "${test.title}" (${test.examName || 'Govt Exam'}) is 100% Free on Examlyn.\n\nLet's compete for All-India Rank #1!\n👉 https://www.examlyn.in/user/tests/${test.id}/instructions`;
-                      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTxt)}`, '_blank');
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer col-span-2 sm:col-span-1"
-                  >
-                    <span>⚔️ Challenge</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        const shareTxt = `🔥 Solve this with me! "${test.title}" (${test.examName || 'Govt Exam'}) is 100% Free on Examlyn.\n\nLet's compete for All-India Rank #1!\n👉 https://www.examlyn.in/user/tests/${test.id}/instructions`;
+                        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareTxt)}`, '_blank');
+                      }}
+                      className="py-1.5 px-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-[11px] flex items-center justify-center gap-1 transition-all cursor-pointer"
+                    >
+                      <span>⚔️ Share</span>
+                    </button>
+                  </div>
                 </div>
               </Card>
             );

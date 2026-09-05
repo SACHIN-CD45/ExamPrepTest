@@ -16,7 +16,10 @@ import {
   AlertCircle,
   Zap,
   Sparkles,
-  Sliders
+  Sliders,
+  BookOpen,
+  Check,
+  X
 } from 'lucide-react';
 import { examsApi, categoriesApi, statesApi, qualificationsApi, subjectsApi, hierarchyApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
@@ -33,6 +36,8 @@ interface ExamItem {
   subjectIds: any[];
   description: string;
   eligibility: string;
+  syllabus?: string;
+  examPattern?: string;
   duration: number;
   totalMarks: number;
   positiveMarks: number;
@@ -65,12 +70,16 @@ export const ExamsScreen: React.FC = () => {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [selectedStateId, setSelectedStateId] = useState<string>('');
   const [selectedQualificationIds, setSelectedQualificationIds] = useState<string[]>([]);
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [subjectSearchFilter, setSubjectSearchFilter] = useState('');
   const [duration, setDuration] = useState<number>(60);
   const [totalMarks, setTotalMarks] = useState<number>(200);
   const [positiveMarks, setPositiveMarks] = useState<number>(2);
   const [negativeMarks, setNegativeMarks] = useState<number>(0.50);
   const [eligibility, setEligibility] = useState('');
   const [description, setDescription] = useState('');
+  const [syllabus, setSyllabus] = useState('');
+  const [examPattern, setExamPattern] = useState('');
 
   // Universal Configuration-Driven Modules
   const [modulesConfig, setModulesConfig] = useState({
@@ -120,11 +129,17 @@ export const ExamsScreen: React.FC = () => {
     queryFn: () => qualificationsApi.getAll(),
   });
 
+  const { data: subjectsData } = useQuery({
+    queryKey: ['admin-subjects'],
+    queryFn: () => subjectsApi.getAll(),
+  });
+
   const exams: ExamItem[] = examsData?.exams || [];
   const groups = groupsData?.groups || [];
   const categories = categoriesData?.categories || [];
   const states = statesData?.states || [];
   const qualifications = qualificationsData?.qualifications || [];
+  const subjects = subjectsData?.subjects || [];
 
   const createMutation = useMutation({
     mutationFn: (examData: any) => examsApi.create(examData),
@@ -174,12 +189,16 @@ export const ExamsScreen: React.FC = () => {
     setSelectedCategoryIds([]);
     setSelectedStateId('');
     setSelectedQualificationIds([]);
+    setSelectedSubjectIds([]);
+    setSubjectSearchFilter('');
     setDuration(60);
     setTotalMarks(200);
     setPositiveMarks(2);
     setNegativeMarks(0.50);
     setEligibility('');
     setDescription('');
+    setSyllabus('');
+    setExamPattern('');
     setModulesConfig({
       practice: true,
       topicPractice: true,
@@ -209,12 +228,16 @@ export const ExamsScreen: React.FC = () => {
     setSelectedCategoryIds(eItem.categoryIds?.map(c => typeof c === 'object' ? c._id : c) || []);
     setSelectedStateId(eItem.stateId?._id || eItem.stateId || '');
     setSelectedQualificationIds(eItem.qualificationIds?.map(q => typeof q === 'object' ? q._id : q) || []);
+    setSelectedSubjectIds(eItem.subjectIds?.map(s => typeof s === 'object' ? (s._id || s.id) : s).filter(Boolean) || []);
+    setSubjectSearchFilter('');
     setDuration(eItem.duration || 60);
     setTotalMarks(eItem.totalMarks || 200);
     setPositiveMarks(eItem.positiveMarks || 2);
     setNegativeMarks(eItem.negativeMarks || 0.50);
     setEligibility(eItem.eligibility || '');
     setDescription(eItem.description || '');
+    setSyllabus(eItem.syllabus || '');
+    setExamPattern(eItem.examPattern || '');
 
     if (eItem.enabledModules) {
       setModulesConfig({
@@ -255,12 +278,15 @@ export const ExamsScreen: React.FC = () => {
       categoryIds: selectedCategoryIds,
       stateId: selectedStateId || null,
       qualificationIds: selectedQualificationIds,
+      subjectIds: selectedSubjectIds,
       duration: Number(duration) || 60,
       totalMarks: Number(totalMarks) || 200,
       positiveMarks: Number(positiveMarks) || 2,
       negativeMarks: Number(negativeMarks) || 0.50,
       eligibility,
       description,
+      syllabus,
+      examPattern,
       enabledModules: {
         practice: { enabled: modulesConfig.practice },
         topicPractice: { enabled: modulesConfig.topicPractice },
@@ -391,6 +417,28 @@ export const ExamsScreen: React.FC = () => {
                     <span className="text-rose-400 font-bold">-{eItem.negativeMarks}</span>
                   </div>
                 </div>
+
+                {/* Mapped Subjects Preview Chips */}
+                {eItem.subjectIds && eItem.subjectIds.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                      <BookOpen className="w-3 h-3 text-indigo-400" />
+                      Mapped Curriculum ({eItem.subjectIds.length}):
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {eItem.subjectIds.slice(0, 3).map((sub: any, idx: number) => (
+                        <span key={sub._id || idx} className="text-[10px] font-bold bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded-md border border-indigo-500/20">
+                          {typeof sub === 'object' ? sub.name : 'Subject'}
+                        </span>
+                      ))}
+                      {eItem.subjectIds.length > 3 && (
+                        <span className="text-[10px] font-bold text-slate-400 px-1 py-0.5">
+                          +{eItem.subjectIds.length - 3} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {eItem.description && (
                   <p className="text-xs text-slate-400 line-clamp-2">{eItem.description}</p>
@@ -538,6 +586,107 @@ export const ExamsScreen: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
+          </div>
+
+          {/* ── MAPPED SUBJECTS (OFFICIAL CURRICULUM & SIDENAVBAR) ── */}
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                  Mapped Subjects (Goal Curriculum & Sidenavbar)
+                </h4>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  These subjects dynamically appear in the student's side navigation bar and syllabus under this goal.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={selectedSubjectIds.length > 0 ? 'primary' : 'default'} size="sm">
+                  {selectedSubjectIds.length} Selected
+                </Badge>
+                {selectedSubjectIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubjectIds([])}
+                    className="text-[11px] font-bold text-rose-500 hover:underline cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
+                {selectedSubjectIds.length < subjects.length && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubjectIds(subjects.map((s: any) => s._id))}
+                    className="text-[11px] font-bold text-indigo-500 hover:underline cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Subject Search Bar */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={subjectSearchFilter}
+                onChange={(e) => setSubjectSearchFilter(e.target.value)}
+                placeholder="Filter subjects (e.g. Reasoning, Quantitative, English, General Knowledge)..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              />
+              {subjectSearchFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSubjectSearchFilter('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Grid of Subjects with toggle chips */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1 custom-scrollbar">
+              {subjects
+                .filter((sub: any) => 
+                  !subjectSearchFilter || 
+                  sub.name.toLowerCase().includes(subjectSearchFilter.toLowerCase())
+                )
+                .map((sub: any) => {
+                  const isSelected = selectedSubjectIds.includes(sub._id);
+                  return (
+                    <button
+                      key={sub._id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedSubjectIds(selectedSubjectIds.filter(id => id !== sub._id));
+                        } else {
+                          setSelectedSubjectIds([...selectedSubjectIds, sub._id]);
+                        }
+                      }}
+                      className={`flex items-center justify-between p-2 rounded-xl text-xs font-bold border transition-all text-left cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 pr-1">
+                        <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : 'text-indigo-500'}`} />
+                        <span className="truncate">{sub.name}</span>
+                      </div>
+                      <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
+                        isSelected 
+                          ? 'bg-white text-indigo-600 border-white' 
+                          : 'border-slate-300 dark:border-slate-700'
+                      }`}>
+                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                      </div>
+                    </button>
+                  );
+                })}
             </div>
           </div>
 
@@ -735,14 +884,28 @@ export const ExamsScreen: React.FC = () => {
             label="Eligibility Criteria"
             value={eligibility}
             onChange={(e) => setEligibility(e.target.value)}
-            placeholder="e.g. Bachelor's Degree in any discipline with age 20-30 years..."
+            placeholder="e.g. Bachelor's Degree in Engineering or equivalent discipline with age 18-30 years..."
           />
 
           <Textarea
-            label="Description & Syllabus"
+            label="Exam Pattern & CBT Scheme"
+            value={examPattern}
+            onChange={(e) => setExamPattern(e.target.value)}
+            placeholder="e.g. CBT Stage 1: 100 Questions, 60 Mins, Sectional Timing & Composite Score..."
+          />
+
+          <Textarea
+            label="Official Syllabus Outline & Blueprint"
+            value={syllabus}
+            onChange={(e) => setSyllabus(e.target.value)}
+            placeholder="e.g. Detailed breakdown of official syllabus units, high-yield chapters, and conducting body notification topics..."
+          />
+
+          <Textarea
+            label="Description & Notification Brief"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Official notification summary & syllabus outline..."
+            placeholder="Official notification summary & overview..."
           />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
@@ -772,6 +935,22 @@ export const ExamsScreen: React.FC = () => {
               <div>Negative Marking: <span className="text-rose-400 font-bold">-{previewExam.negativeMarks}</span></div>
             </div>
 
+            {previewExam.subjectIds && previewExam.subjectIds.length > 0 && (
+              <div>
+                <div className="font-bold text-slate-200 mb-1.5 flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                  Mapped Curriculum Subjects ({previewExam.subjectIds.length})
+                </div>
+                <div className="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800/60">
+                  {previewExam.subjectIds.map((sub: any, idx: number) => (
+                    <span key={sub._id || idx} className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                      {typeof sub === 'object' ? sub.name : 'Subject'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {previewExam.eligibility && (
               <div>
                 <div className="font-bold text-slate-200 mb-1">Eligibility Criteria</div>
@@ -781,9 +960,27 @@ export const ExamsScreen: React.FC = () => {
               </div>
             )}
 
+            {previewExam.examPattern && (
+              <div>
+                <div className="font-bold text-slate-200 mb-1">Exam Pattern & CBT Scheme</div>
+                <p className="text-slate-400 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/60 whitespace-pre-line">
+                  {previewExam.examPattern}
+                </p>
+              </div>
+            )}
+
+            {previewExam.syllabus && (
+              <div>
+                <div className="font-bold text-slate-200 mb-1">Official Syllabus Blueprint</div>
+                <p className="text-slate-400 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/60 whitespace-pre-line">
+                  {previewExam.syllabus}
+                </p>
+              </div>
+            )}
+
             {previewExam.description && (
               <div>
-                <div className="font-bold text-slate-200 mb-1">Description & Syllabus</div>
+                <div className="font-bold text-slate-200 mb-1">Description & Overview</div>
                 <p className="text-slate-400 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/60">
                   {previewExam.description}
                 </p>

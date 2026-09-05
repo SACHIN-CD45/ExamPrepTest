@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   Building2, 
   Landmark, 
@@ -15,12 +15,18 @@ import {
   School,
   FileText,
   Target,
-  Zap
+  Zap,
+  Search,
+  Layers,
+  MapPin,
+  Briefcase
 } from 'lucide-react';
 import { triggerHaptic } from '../../lib/utils';
 import { useStore } from '../../store/useStore';
 import { studentApi } from '../../lib/api';
-import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+
+export type MainCategoryType = string;
 
 interface CategoryBrowserModalProps {
   isOpen: boolean;
@@ -28,205 +34,228 @@ interface CategoryBrowserModalProps {
   onSelectGoal?: (goal: string) => void;
 }
 
-export type MainCategoryType = 'school' | 'college' | 'central' | 'banking' | 'police' | 'state_psc';
-
 export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
   isOpen,
   onClose,
   onSelectGoal
 }) => {
-  const navigate = useNavigate();
-  const { user, setUser, setTargetGoal, isAuthenticated } = useStore();
+  const { user, setUser, targetGoal, setTargetGoal, isAuthenticated } = useStore();
 
-  const [selectedMainCat, setSelectedMainCat] = useState<MainCategoryType | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<any | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  // School Hierarchy State
-  const [schoolClass, setSchoolClass] = useState<string | null>(null);
-  const [schoolBoard, setSchoolBoard] = useState<string | null>(null);
-  const [schoolStream, setSchoolStream] = useState<string | null>(null);
+  // 1. Fetch live 3-tier hierarchy tree
+  const { data: treeData = [], isLoading: isTreeLoading } = useQuery({
+    queryKey: ['student-hierarchy-tree-browser'],
+    queryFn: () => studentApi.getHierarchyTree(),
+    staleTime: 5 * 60 * 1000,
+    enabled: isOpen
+  });
 
-  if (!isOpen) return null;
+  // 2. Fetch live Categories list
+  const { data: serverCategories = [] } = useQuery({
+    queryKey: ['student-categories-browser'],
+    queryFn: () => studentApi.getCategories(),
+    staleTime: 5 * 60 * 1000,
+    enabled: isOpen
+  });
 
-  const mainCategories = [
-    {
-      id: 'school' as MainCategoryType,
-      title: 'School Education',
-      subtitle: 'Class 9th to 12th & All State/National Boards',
-      icon: <School className="h-6 w-6 text-purple-600 dark:text-purple-400" />,
-      bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
-      badge: 'Classes 9-12 & Boards'
-    },
-    {
-      id: 'college' as MainCategoryType,
-      title: 'College & Entrance',
-      subtitle: 'NEET UG, JEE Main/Adv, CUET, CLAT & MBA',
-      icon: <GraduationCap className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />,
-      bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-      badge: 'NEET • JEE • CUET'
-    },
-    {
-      id: 'central' as MainCategoryType,
-      title: 'Central Govt Exams',
-      subtitle: 'SSC CGL, CHSL, MTS, GD, Railway NTPC & Group D',
+  // 3. Fetch all live exams from MongoDB Atlas
+  const { data: serverExams = [], isLoading: isExamsLoading } = useQuery({
+    queryKey: ['student-all-exams-category-browser'],
+    queryFn: () => studentApi.getExams(),
+    staleTime: 5 * 60 * 1000,
+    enabled: isOpen
+  });
+
+  // Helper for dynamic visual styling based on category
+  const getCategoryVisuals = (cat: any) => {
+    const slug = (cat.slug || cat.name || '').toLowerCase();
+    if (slug.includes('school') || slug.includes('board') || slug.includes('cbse') || slug.includes('matric')) {
+      return {
+        icon: <School className="h-6 w-6 text-purple-600 dark:text-purple-400" />,
+        bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+        badge: 'Schools & Boards',
+        accentText: 'text-purple-600 dark:text-purple-400'
+      };
+    }
+    if (slug.includes('college') || slug.includes('degree') || slug.includes('university') || slug.includes('neet') || slug.includes('jee')) {
+      return {
+        icon: <GraduationCap className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />,
+        bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+        badge: 'Higher Education',
+        accentText: 'text-emerald-600 dark:text-emerald-400'
+      };
+    }
+    if (slug.includes('bank') || slug.includes('insurance') || slug.includes('sbi') || slug.includes('ibps') || slug.includes('rbi')) {
+      return {
+        icon: <Landmark className="h-6 w-6 text-amber-600 dark:text-amber-400" />,
+        bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+        badge: 'Banking & Finance',
+        accentText: 'text-amber-600 dark:text-amber-400'
+      };
+    }
+    if (slug.includes('police') || slug.includes('defence') || slug.includes('army') || slug.includes('navy') || slug.includes('airforce') || slug.includes('nda')) {
+      return {
+        icon: <ShieldCheck className="h-6 w-6 text-rose-600 dark:text-rose-400" />,
+        bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+        badge: 'Police & Armed Forces',
+        accentText: 'text-rose-600 dark:text-rose-400'
+      };
+    }
+    if (slug.includes('railway') || slug.includes('rrb') || slug.includes('ntpc')) {
+      return {
+        icon: <Train className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />,
+        bg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+        badge: 'Railways & Transport',
+        accentText: 'text-cyan-600 dark:text-cyan-400'
+      };
+    }
+    if (slug.includes('state') || slug.includes('psc') || slug.includes('tet') || slug.includes('teaching')) {
+      return {
+        icon: <Award className="h-6 w-6 text-teal-600 dark:text-teal-400" />,
+        bg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
+        badge: 'State PSC & TET',
+        accentText: 'text-teal-600 dark:text-teal-400'
+      };
+    }
+    // Default fallback
+    return {
       icon: <Building2 className="h-6 w-6 text-blue-600 dark:text-blue-400" />,
       bg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-      badge: 'SSC & Railways'
-    },
-    {
-      id: 'banking' as MainCategoryType,
-      title: 'Banking & Insurance',
-      subtitle: 'SBI PO/Clerk, IBPS PO/Clerk, RRB & RBI Grade B',
-      icon: <Landmark className="h-6 w-6 text-amber-600 dark:text-amber-400" />,
-      bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-      badge: 'SBI • IBPS • RBI'
-    },
-    {
-      id: 'police' as MainCategoryType,
-      title: 'Police & Defence',
-      subtitle: 'UP Police, Delhi Police, NDA, CDS, AFCAT & Agniveer',
-      icon: <ShieldCheck className="h-6 w-6 text-rose-600 dark:text-rose-400" />,
-      bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-      badge: 'Police & Armed Forces'
-    },
-    {
-      id: 'state_psc' as MainCategoryType,
-      title: 'State PSC & Teaching',
-      subtitle: 'BPSC, UPPSC, MPPSC, RAS, CTET & State TETs',
-      icon: <Award className="h-6 w-6 text-teal-600 dark:text-teal-400" />,
-      bg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
-      badge: 'State PSC & TET'
-    }
-  ];
-
-  const schoolClasses = [
-    { id: 'class9', name: 'Class 9', desc: 'Foundations, NCERT Tests & Science/Maths' },
-    { id: 'class10', name: 'Class 10', desc: 'Board Exam Preparation & Chapter PYQs' },
-    { id: 'class11', name: 'Class 11', desc: 'Stream Selection & Competitive Base' },
-    { id: 'class12', name: 'Class 12', desc: 'Senior Board Mocks & Sample Papers' }
-  ];
-
-  const boards = [
-    { id: 'cbse', name: 'CBSE Board', desc: 'Central Board of Secondary Education' },
-    { id: 'icse', name: 'ICSE / ISC Board', desc: 'Council for the Indian School Certificate' },
-    { id: 'up_board', name: 'UP Board (UPMSP)', desc: 'Uttar Pradesh Madhyamik Shiksha Parishad' },
-    { id: 'bihar_board', name: 'Bihar Board (BSEB)', desc: 'Bihar School Examination Board' },
-    { id: 'mp_board', name: 'MP Board (MPBSE)', desc: 'Madhya Pradesh Board of Secondary Education' },
-    { id: 'rajasthan_board', name: 'Rajasthan Board (RBSE)', desc: 'Board of Secondary Education Rajasthan' },
-    { id: 'other_board', name: 'Other State Boards', desc: 'State Specific Syllabus & Tests' }
-  ];
-
-  const streams = [
-    { id: 'science_pcm', name: 'Science (PCM)', subjects: 'Physics, Chemistry, Mathematics, English' },
-    { id: 'science_pcb', name: 'Science (PCB)', subjects: 'Physics, Chemistry, Biology, English' },
-    { id: 'commerce', name: 'Commerce', subjects: 'Accountancy, Business Studies, Economics' },
-    { id: 'arts', name: 'Arts & Humanities', subjects: 'History, Political Science, Geography, Economics' }
-  ];
-
-  const examsByCat: Record<string, { name: string; desc: string }[]> = {
-    college: [
-      { name: 'NEET UG 2026', desc: 'National Eligibility Entrance Test (Medical)' },
-      { name: 'JEE Main 2026', desc: 'Joint Entrance Examination (Engineering)' },
-      { name: 'JEE Advanced', desc: 'IIT Entrance Exam' },
-      { name: 'CUET UG 2026', desc: 'Common University Entrance Test' },
-      { name: 'CLAT 2026', desc: 'Common Law Admission Test' },
-      { name: 'CAT / MBA Entrance', desc: 'Common Admission Test for IIMs' }
-    ],
-    central: [
-      { name: 'SSC CGL 2026', desc: 'Combined Graduate Level (Tier-I & Tier-II)' },
-      { name: 'SSC CHSL 10+2', desc: 'Combined Higher Secondary Level' },
-      { name: 'SSC MTS & Havaldar', desc: 'Multi-Tasking Staff' },
-      { name: 'SSC GD Constable', desc: 'General Duty Constable' },
-      { name: 'Railway RRB NTPC', desc: 'Non-Technical Popular Categories' },
-      { name: 'Railway Group D', desc: 'Level 1 Posts' },
-      { name: 'Railway RRB ALP', desc: 'Assistant Loco Pilot & Technician' }
-    ],
-    banking: [
-      { name: 'SBI PO 2026', desc: 'State Bank of India Probationary Officer' },
-      { name: 'SBI Clerk (Junior Associate)', desc: 'Clerical Cadre Examination' },
-      { name: 'IBPS PO (CWE)', desc: 'Institute of Banking Personnel Selection' },
-      { name: 'IBPS Clerk', desc: 'Public Sector Banks Clerk' },
-      { name: 'IBPS RRB Officer Scale-I', desc: 'Regional Rural Banks' },
-      { name: 'RBI Grade B Officer', desc: 'Reserve Bank of India Officers' }
-    ],
-    police: [
-      { name: 'UP Police Constable 2026', desc: 'Uttar Pradesh Police Recruitment' },
-      { name: 'UP Police Sub-Inspector (SI)', desc: 'Daroga Recruitment Exam' },
-      { name: 'Delhi Police Constable', desc: 'Executive Constable Exam' },
-      { name: 'Bihar Police Constable', desc: 'CSBC Bihar Police Recruitment' },
-      { name: 'NDA 2026 (National Defence Academy)', desc: 'Army, Navy & Air Force' },
-      { name: 'CDS (Combined Defence Services)', desc: 'IMA, INA, AFA & OTA' },
-      { name: 'Indian Airforce Agniveer Vayu', desc: 'Airmen Group X & Y' }
-    ],
-    state_psc: [
-      { name: 'BPSC CCE (Bihar Public Service)', desc: 'Combined Competitive Examination' },
-      { name: 'UPPSC Combined State Services (PCS)', desc: 'Uttar Pradesh Civil Services' },
-      { name: 'MPPSC State Service Exam', desc: 'Madhya Pradesh Civil Services' },
-      { name: 'RAS / RTS (Rajasthan)', desc: 'Rajasthan Administrative Service' },
-      { name: 'CTET Paper 1 & 2', desc: 'Central Teacher Eligibility Test' },
-      { name: 'UPTET / Super TET', desc: 'State Teacher Eligibility' }
-    ]
+      badge: 'Competitive Exams',
+      accentText: 'text-blue-600 dark:text-blue-400'
+    };
   };
 
-  const handleSelectFinalGoal = (goalTitle: string) => {
-    triggerHaptic('heavy');
-    
-    // Infer state from goal title
-    let detectedState = 'All India';
-    const lower = goalTitle.toLowerCase();
-    if (lower.includes('bihar')) detectedState = 'Bihar';
-    else if (lower.includes('up ') || lower.includes('uttar pradesh') || lower.includes('upmsp')) detectedState = 'Uttar Pradesh';
-    else if (lower.includes('mp ') || lower.includes('madhya pradesh')) detectedState = 'Madhya Pradesh';
-    else if (lower.includes('delhi')) detectedState = 'Delhi';
-    else if (lower.includes('rajasthan')) detectedState = 'Rajasthan';
+  // Merge categories from serverCategories & treeData
+  const dynamicCategories = useMemo(() => {
+    const map = new Map();
+    serverCategories.forEach((cat: any) => {
+      if (cat.isActive !== false) {
+        map.set(String(cat._id), { ...cat, groups: [] });
+      }
+    });
 
-    const goalId = goalTitle.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    // Enrich with groups and exams from treeData
+    treeData.forEach((tCat: any) => {
+      const id = String(tCat._id || tCat.id);
+      if (map.has(id)) {
+        const existing = map.get(id);
+        existing.groups = tCat.groups || [];
+      } else {
+        map.set(id, {
+          _id: id,
+          name: tCat.name,
+          slug: tCat.slug,
+          description: tCat.description,
+          groups: tCat.groups || []
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [serverCategories, treeData]);
+
+  // Filter exams by selected category & group & search
+  const filteredExams = useMemo(() => {
+    if (!selectedCategory && !searchQuery.trim()) return [];
+
+    let exams = [...serverExams];
+
+    // Category filter
+    if (selectedCategory) {
+      const catId = String(selectedCategory._id);
+      exams = exams.filter((e: any) => {
+        const directCatId = e.categoryId?._id || e.categoryId;
+        const arrayCatMatch = Array.isArray(e.categoryIds) && e.categoryIds.some((c: any) => String(c._id || c) === catId);
+        const nameMatch = e.category?.toLowerCase() === selectedCategory.name?.toLowerCase();
+        return String(directCatId) === catId || arrayCatMatch || nameMatch;
+      });
+    }
+
+    // Group / Subcategory filter
+    if (selectedGroup !== 'all') {
+      exams = exams.filter((e: any) => {
+        const grpId = String(e.groupId?._id || e.groupId || '');
+        return grpId === selectedGroup;
+      });
+    }
+
+    // Search query filter
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      exams = exams.filter((e: any) => {
+        return (
+          e.name?.toLowerCase().includes(q) ||
+          e.slug?.toLowerCase().includes(q) ||
+          e.conductingBody?.toLowerCase().includes(q) ||
+          e.description?.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    return exams;
+  }, [serverExams, selectedCategory, selectedGroup, searchQuery]);
+
+  // Exam Selection Handler
+  const handleSelectExam = (exam: any) => {
+    triggerHaptic('heavy');
+    const examId = String(exam._id || exam.slug);
+    const examTitle = exam.name;
+    const examState = exam.stateId?.name || (typeof exam.state === 'string' ? exam.state : 'All India');
 
     // 1. Immediately activate hyper-personalized target goal across all screens
-    setTargetGoal(goalId, goalTitle, detectedState);
+    setTargetGoal(examId, examTitle, examState, {
+      categoryId: exam.categoryIds?.[0]?._id || exam.category?._id || (typeof exam.categoryIds?.[0] === 'string' ? exam.categoryIds[0] : undefined),
+      categoryName: exam.categoryIds?.[0]?.name || exam.category?.name || selectedCategory?.name,
+      groupId: exam.groupId?._id || exam.group?._id,
+      groupName: exam.groupId?.name,
+      conductingBody: exam.conductingBody
+    });
 
     // 2. Update local store user
-    setUser({ targetExams: [goalTitle], selectedState: detectedState });
+    setUser({ targetExams: [examTitle], selectedState: examState });
 
     // 3. Persist to MongoDB backend if user is authenticated
     if (isAuthenticated) {
       studentApi.updateProfile({
-        targetExams: [goalTitle],
-        selectedState: detectedState
+        targetExams: [examTitle],
+        selectedState: examState
       }).catch(err => console.warn('Failed to sync target goal to server:', err));
+
+      studentApi.saveUserActiveContext({
+        examId: exam._id || examId,
+        examSlug: exam.slug,
+        examName: examTitle,
+        categoryId: exam.categoryIds?.[0]?._id || exam.category?._id,
+        groupId: exam.groupId?._id
+      }).catch(err => console.warn('Goal sync skipped:', err));
     }
 
     if (onSelectGoal) {
-      onSelectGoal(goalTitle);
+      onSelectGoal(examTitle);
     }
     onClose();
   };
 
-  const handleSchoolFinish = () => {
-    const finalGoal = `${schoolClass || 'Class 10'} (${schoolBoard || 'CBSE Board'}${schoolStream ? ` • ${schoolStream}` : ''})`;
-    handleSelectFinalGoal(finalGoal);
-  };
-
   const handleBack = () => {
     triggerHaptic('light');
-    if (schoolStream) {
-      setSchoolStream(null);
-    } else if (schoolBoard) {
-      setSchoolBoard(null);
-    } else if (schoolClass) {
-      setSchoolClass(null);
-    } else {
-      setSelectedMainCat(null);
-    }
+    setSelectedCategory(null);
+    setSelectedGroup('all');
   };
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md animate-fade-in select-none">
-      <div className="relative w-full max-w-xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
         
         {/* ── TOP HEADER BAR ── */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/50">
           <div className="flex items-center gap-2.5">
-            {selectedMainCat && (
+            {selectedCategory && (
               <button
                 type="button"
                 onClick={handleBack}
@@ -240,22 +269,15 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
                 <Target className="h-4 w-4 text-brand-500" />
                 <span>
-                  {!selectedMainCat 
-                    ? 'Explore Academic & Exam Streams' 
-                    : selectedMainCat === 'school' 
-                      ? '🏫 School Education & Boards' 
-                      : mainCategories.find(c => c.id === selectedMainCat)?.title}
+                  {!selectedCategory 
+                    ? 'Explore Academic & Exam Categories' 
+                    : selectedCategory.name}
                 </span>
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {!selectedMainCat 
-                  ? 'Select your domain to personalize tests & study material' 
-                  : selectedMainCat === 'school' 
-                    ? !schoolClass ? 'Step 1: Select Your Class (9th to 12th)' 
-                      : !schoolBoard ? `Step 2: Select Board for ${schoolClass}` 
-                      : (schoolClass === 'Class 11' || schoolClass === 'Class 12') && !schoolStream ? 'Step 3: Select Your Academic Stream'
-                      : 'Step 4: Confirm Curriculum & Start Tests'
-                    : 'Select your target examination to customize your tests'}
+                {!selectedCategory 
+                  ? 'Select any category to view published tests, notes & syllabus' 
+                  : `Choose your specific target exam under ${selectedCategory.name}`}
               </p>
             </div>
           </div>
@@ -269,189 +291,206 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
           </button>
         </div>
 
+        {/* ── SEARCH BAR ── */}
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80">
+          <div className="relative">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder={selectedCategory ? `Search in ${selectedCategory.name}...` : "Search all exams (e.g. SSC, UP Police, NEET, Class 10)..."}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-hidden focus:border-brand-500 transition-colors"
+            />
+            {searchQuery && (
+              <button 
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* ── BODY CONTENT ── */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
 
-          {/* ════ LEVEL 0: ROOT MAIN CATEGORIES (School, College, Central, Banking, Police, State PSC) ════ */}
-          {!selectedMainCat && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {mainCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('medium');
-                    setSelectedMainCat(cat.id);
-                  }}
-                  className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/60 hover:border-brand-500/60 hover:shadow-md transition-all text-left flex items-start gap-3.5 group cursor-pointer"
-                >
-                  <div className={`p-3 rounded-2xl border ${cat.bg} shrink-0 group-hover:scale-105 transition-transform`}>
-                    {cat.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1">
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                        {cat.title}
-                      </h3>
-                      <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                    </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-                      {cat.subtitle}
-                    </p>
-                    <span className="inline-block mt-2 text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                      {cat.badge}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* ════ LEVEL 1: SCHOOL EDUCATION HIERARCHY (Class ➔ Board ➔ Stream) ════ */}
-          {selectedMainCat === 'school' && (
+          {/* ════ LEVEL 0: DYNAMIC ROOT CATEGORIES GRID ════ */}
+          {!selectedCategory && !searchQuery && (
             <div className="space-y-4">
-              
-              {/* Step 1: Select Class (9th, 10th, 11th, 12th) */}
-              {!schoolClass && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Select Your Standard / Class:
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {schoolClasses.map((sc) => (
-                      <button
-                        key={sc.id}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('light');
-                          setSchoolClass(sc.name);
-                        }}
-                        className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 hover:border-purple-500 hover:bg-purple-50/20 text-left transition-all flex items-center justify-between group cursor-pointer"
-                      >
-                        <div>
-                          <h4 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">
-                            {sc.name}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{sc.desc}</p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-                    ))}
-                  </div>
+              {isTreeLoading ? (
+                <div className="py-12 text-center text-xs text-slate-400 animate-pulse">
+                  Loading categories from database...
                 </div>
-              )}
-
-              {/* Step 2: Select Board for Class 9/10/11/12 */}
-              {schoolClass && !schoolBoard && (
-                <div className="space-y-2.5">
-                  <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-between text-xs text-purple-700 dark:text-purple-300 font-bold">
-                    <span>Selected: {schoolClass}</span>
-                    <button onClick={() => setSchoolClass(null)} className="underline text-[10px]">Change Class</button>
-                  </div>
-
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block pt-1">
-                    Select Your Education Board:
-                  </span>
-                  
-                  <div className="space-y-2">
-                    {boards.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => {
-                          triggerHaptic('light');
-                          setSchoolBoard(b.name);
-                          // If Class 9 or 10, no stream needed -> auto-ready
-                          if (schoolClass === 'Class 9' || schoolClass === 'Class 10') {
-                            const goal = `${schoolClass} (${b.name})`;
-                            handleSelectFinalGoal(goal);
-                          }
-                        }}
-                        className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-purple-500 hover:bg-purple-50/20 text-left transition-all flex items-center justify-between group cursor-pointer"
-                      >
-                        <div>
-                          <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">
-                            {b.name}
-                          </h4>
-                          <p className="text-[10px] text-slate-500 dark:text-slate-400">{b.desc}</p>
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-                    ))}
-                  </div>
+              ) : dynamicCategories.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400">
+                  No active categories published yet.
                 </div>
-              )}
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {dynamicCategories.map((cat: any) => {
+                    const visuals = getCategoryVisuals(cat);
+                    const catExamsCount = serverExams.filter((e: any) => {
+                      const cid = String(e.categoryId?._id || e.categoryId);
+                      const arrayMatch = Array.isArray(e.categoryIds) && e.categoryIds.some((c: any) => String(c._id || c) === String(cat._id));
+                      return cid === String(cat._id) || arrayMatch || e.category?.toLowerCase() === cat.name?.toLowerCase();
+                    }).length;
 
-              {/* Step 3: Select Stream for Class 11 & 12 (Science PCM/PCB, Commerce, Arts) */}
-              {schoolClass && schoolBoard && (schoolClass === 'Class 11' || schoolClass === 'Class 12') && !schoolStream && (
-                <div className="space-y-2.5">
-                  <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-between text-xs text-purple-700 dark:text-purple-300 font-bold">
-                    <span>{schoolClass} • {schoolBoard}</span>
-                    <button onClick={() => setSchoolBoard(null)} className="underline text-[10px]">Change Board</button>
-                  </div>
-
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block pt-1">
-                    Select Your Senior Stream:
-                  </span>
-
-                  <div className="space-y-2">
-                    {streams.map((st) => (
+                    return (
                       <button
-                        key={st.id}
+                        key={cat._id}
                         type="button"
                         onClick={() => {
                           triggerHaptic('medium');
-                          setSchoolStream(st.name);
-                          const goal = `${schoolClass} (${schoolBoard} • ${st.name})`;
-                          handleSelectFinalGoal(goal);
+                          setSelectedCategory(cat);
+                          setSelectedGroup('all');
                         }}
-                        className="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-purple-500 hover:bg-purple-50/20 text-left transition-all flex items-center justify-between group cursor-pointer"
+                        className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/60 hover:border-brand-500/60 hover:shadow-md transition-all text-left flex items-start gap-3.5 group cursor-pointer"
                       >
-                        <div>
-                          <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400">
-                            {st.name}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Core: {st.subjects}</p>
+                        <div className={`p-3 rounded-2xl border ${visuals.bg} shrink-0 group-hover:scale-105 transition-transform`}>
+                          {visuals.icon}
                         </div>
-                        <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <h3 className={`text-sm font-black text-slate-900 dark:text-white group-hover:${visuals.accentText} transition-colors line-clamp-1`}>
+                              {cat.name}
+                            </h3>
+                            <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                            {cat.description || `${catExamsCount} Live Examinations Available`}
+                          </p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                              {visuals.badge}
+                            </span>
+                            <span className="text-[10px] font-bold text-slate-400">
+                              {catExamsCount} {catExamsCount === 1 ? 'Exam' : 'Exams'}
+                            </span>
+                          </div>
+                        </div>
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
               )}
-
             </div>
           )}
 
-          {/* ════ LEVEL 2: GOVT, COLLEGE, BANKING, POLICE & STATE PSC EXAMS LIST ════ */}
-          {selectedMainCat && selectedMainCat !== 'school' && (
-            <div className="space-y-2.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Choose Specific Examination:
-              </span>
-              <div className="space-y-2">
-                {(examsByCat[selectedMainCat] || []).map((exam, idx) => (
+          {/* ════ LEVEL 1: EXAM LIST (Category selected OR Search active) ════ */}
+          {(selectedCategory || searchQuery) && (
+            <div className="space-y-3">
+              
+              {/* Optional Subcategory / Groups Filter Chips */}
+              {selectedCategory?.groups && selectedCategory.groups.length > 0 && !searchQuery && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() => handleSelectFinalGoal(exam.name)}
-                    className="w-full p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500 hover:bg-brand-50/20 text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
+                    onClick={() => setSelectedGroup('all')}
+                    className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-colors ${
+                      selectedGroup === 'all'
+                        ? 'bg-brand-500 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
                   >
-                    <div>
-                      <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400">
-                        {exam.name}
-                      </h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{exam.desc}</p>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400">
-                      <span>Select</span>
-                      <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
-                    </div>
+                    All Streams ({filteredExams.length})
                   </button>
-                ))}
+                  {selectedCategory.groups.map((grp: any) => (
+                    <button
+                      key={grp._id || grp.id}
+                      type="button"
+                      onClick={() => setSelectedGroup(String(grp._id || grp.id))}
+                      className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-colors ${
+                        selectedGroup === String(grp._id || grp.id)
+                          ? 'bg-brand-500 text-white shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {grp.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Exams Count Header */}
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold px-1">
+                <span>
+                  {filteredExams.length} {filteredExams.length === 1 ? 'Examination' : 'Examinations'} Found
+                </span>
+                {searchQuery && (
+                  <span>Filtering by: "{searchQuery}"</span>
+                )}
               </div>
+
+              {/* Exams Cards */}
+              {isExamsLoading ? (
+                <div className="py-12 text-center text-xs text-slate-400 animate-pulse">
+                  Loading target examinations...
+                </div>
+              ) : filteredExams.length === 0 ? (
+                <div className="py-12 text-center space-y-2">
+                  <p className="text-xs text-slate-400">No matching exams found.</p>
+                  <p className="text-[11px] text-slate-500">
+                    Try searching with another keyword or explore other categories.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {filteredExams.map((exam: any) => {
+                    const isCurrent = targetGoal?.examId === String(exam._id) || targetGoal?.examName === exam.name;
+                    return (
+                      <button
+                        key={exam._id || exam.slug}
+                        type="button"
+                        onClick={() => handleSelectExam(exam)}
+                        className={`w-full p-3.5 sm:p-4 rounded-2xl border text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs ${
+                          isCurrent 
+                            ? 'border-brand-500 bg-brand-500/5 dark:bg-brand-500/10 ring-1 ring-brand-500' 
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-500 hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                        }`}
+                      >
+                        <div className="space-y-1 min-w-0 pr-3">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate">
+                              {exam.name}
+                            </h4>
+                            {isCurrent && (
+                              <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500 text-white">
+                                <CheckCircle2 className="h-2.5 w-2.5" />
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                            {exam.description || (exam.conductingBody ? `Conducted by ${exam.conductingBody}` : 'Official Pattern & Syllabus Mocks')}
+                          </p>
+                          <div className="flex items-center gap-3 pt-0.5 text-[10px] text-slate-400 font-medium">
+                            {exam.stateId?.name && (
+                              <span className="flex items-center gap-1">
+                                <MapPin className="h-3 w-3 text-slate-400" />
+                                {exam.stateId.name}
+                              </span>
+                            )}
+                            {exam.conductingBody && (
+                              <span className="flex items-center gap-1">
+                                <Briefcase className="h-3 w-3 text-slate-400" />
+                                {exam.conductingBody}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 text-xs font-bold text-brand-600 dark:text-brand-400 shrink-0">
+                          <span>{isCurrent ? 'Selected' : 'Select'}</span>
+                          <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
             </div>
           )}
 
@@ -459,7 +498,7 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
 
         {/* ── FOOTER BAR ── */}
         <div className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/50 flex items-center justify-between text-xs text-slate-500">
-          <span>Active Goal: <strong className="text-slate-800 dark:text-slate-200">{user?.targetExams?.[0] || 'SSC CGL 2026'}</strong></span>
+          <span>Active Goal: <strong className="text-slate-800 dark:text-slate-200">{targetGoal?.examId !== 'all' ? targetGoal?.examName : 'All Govt & Academic Exams'}</strong></span>
           <button
             onClick={onClose}
             className="px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-slate-700 dark:text-slate-200 transition-colors"

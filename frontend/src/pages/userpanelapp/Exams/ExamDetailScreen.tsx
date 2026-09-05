@@ -20,7 +20,9 @@ import {
   Target,
   Sparkles,
   HelpCircle,
-  AlertCircle
+  AlertCircle,
+  Download,
+  Printer
 } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
 import { getExamEligibility } from '../../../lib/goalEngine';
@@ -28,6 +30,7 @@ import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, ExamGridSkeleton } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { getEntityTheme } from '../../../lib/themeEngine';
+import { downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPDF } from '../../../lib/pdfExport';
 
 export const ExamDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +40,55 @@ export const ExamDetailScreen: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<'tests' | 'pattern' | 'syllabus' | 'cutoffs'>('tests');
   const [testTypeFilter, setTestTypeFilter] = useState<'all' | 'full_mock' | 'sectional' | 'pyq'>('all');
+  const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+
+  const handleDownloadPaper = async (testItem: any) => {
+    triggerHaptic('medium');
+    try {
+      setDownloadingTestId(testItem._id || testItem.id);
+      const fullTest = await studentApi.getTestById(testItem._id || testItem.id);
+      const qList = (fullTest?.questions || fullTest?.questionSnapshots || []).map((q: any, i: number) => ({
+        id: q._id || String(i + 1),
+        questionText: q.questionText || q.question || `Question ${i + 1}`,
+        questionTextHi: q.questionTextHi,
+        options: Array.isArray(q.options)
+          ? q.options.map((opt: any, oIdx: number) => ({
+              id: opt.id || String.fromCharCode(65 + oIdx),
+              text: opt.text || String(opt),
+              textHi: opt.textHi
+            }))
+          : Object.entries(q.options || {}).map(([k, v]) => ({ id: k, text: String(v) })),
+        correctAnswer: q.correctAnswer || q.correct_option || 'A',
+        explanation: q.explanation || ''
+      }));
+
+      downloadQuestionPaperOnlyPDF(
+        testItem.title,
+        exam?.name || exam?.title || 'Official Exam',
+        testItem.totalQuestions || qList.length || 100,
+        qList
+      );
+    } catch (err) {
+      console.error('Failed to download paper:', err);
+      downloadQuestionPaperOnlyPDF(
+        testItem.title,
+        exam?.name || exam?.title || 'Official Exam',
+        testItem.totalQuestions || 100,
+        []
+      );
+    } finally {
+      setDownloadingTestId(null);
+    }
+  };
+
+  const handleDownloadOMR = (testItem: any) => {
+    triggerHaptic('medium');
+    downloadOMRSheetOnlyPDF(
+      testItem.title,
+      exam?.name || exam?.title || 'Official Exam',
+      testItem.totalQuestions || 100
+    );
+  };
 
   // Fetch single exam details
   const { data: exam, isLoading: isExamLoading } = useQuery({
@@ -353,17 +405,40 @@ export const ExamDetailScreen: React.FC = () => {
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => handleStartTest(test._id || test.id, isFree)}
-                      className={`w-full py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 ${
-                        isFree
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : 'bg-brand-600 hover:bg-brand-700 text-white'
-                      }`}
-                    >
-                      <PlayCircle className="h-4 w-4" />
-                      <span>{isFree ? 'Attempt Free Mock' : 'Start Mock Test'}</span>
-                    </button>
+                    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        onClick={() => handleStartTest(test._id || test.id, isFree)}
+                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 cursor-pointer ${
+                          isFree
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20'
+                            : 'bg-brand-600 hover:bg-brand-700 text-white shadow-brand-500/20'
+                        }`}
+                      >
+                        <PlayCircle className="h-4 w-4" />
+                        <span>{isFree ? 'Attempt Free Mock' : 'Start Mock Test'}</span>
+                      </button>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadPaper(test)}
+                          disabled={downloadingTestId === (test._id || test.id)}
+                          className="py-1.5 px-2 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                        >
+                          <Download className="h-3.5 w-3.5 text-brand-600" />
+                          <span>{downloadingTestId === (test._id || test.id) ? 'Generating...' : 'Paper (PDF)'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadOMR(test)}
+                          className="py-1.5 px-2 rounded-xl text-[11px] font-bold border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        >
+                          <Printer className="h-3.5 w-3.5 text-emerald-600" />
+                          <span>OMR Sheet</span>
+                        </button>
+                      </div>
+                    </div>
                   </Card>
                 );
               })}

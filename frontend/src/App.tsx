@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserLayout } from './layouts/UserLayout/UserLayout';
 import { LandingScreen } from './pages/Landing/LandingScreen';
 import { WebPushPromptBanner } from './components/Notifications/WebPushPromptBanner';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // High-Performance Route-Level Code Splitting (React.lazy)
 const WelcomeScreen = React.lazy(() => import('./pages/Welcome/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
@@ -54,8 +55,10 @@ const PageLoader: React.FC = () => (
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      refetchOnWindowFocus: false,
+      staleTime: 1000 * 15, // 15 seconds fast sync with Super Admin updates
+      refetchOnWindowFocus: true,
+      refetchOnMount: true,
+      retry: 1,
     },
   },
 });
@@ -86,82 +89,84 @@ const RootEntrypoint: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Smart Root Entrypoint (Public Landing Page on Web / App onboarding in Native App) */}
-            <Route path="/" element={<RootEntrypoint />} />
-            <Route path="/landing" element={<LandingScreen />} />
-            <Route path="/welcome" element={<WelcomeScreen />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Smart Root Entrypoint (Public Landing Page on Web / App onboarding in Native App) */}
+              <Route path="/" element={<RootEntrypoint />} />
+              <Route path="/landing" element={<LandingScreen />} />
+              <Route path="/welcome" element={<WelcomeScreen />} />
 
-            {/* ─────────────────────────────────────────────────────────────
-                PUBLIC SEO BLOGS & EXAM GUIDES (Google Crawlable)
-            ───────────────────────────────────────────────────────────── */}
-            <Route path="/blog" element={<BlogListScreen />} />
-            <Route path="/blogs" element={<Navigate to="/blog" replace />} />
-            <Route path="/blog/:slug" element={<BlogDetailScreen />} />
+              {/* ─────────────────────────────────────────────────────────────
+                  PUBLIC SEO BLOGS & EXAM GUIDES (Google Crawlable)
+              ───────────────────────────────────────────────────────────── */}
+              <Route path="/blog" element={<BlogListScreen />} />
+              <Route path="/blogs" element={<Navigate to="/blog" replace />} />
+              <Route path="/blog/:slug" element={<BlogDetailScreen />} />
 
-            {/* ─────────────────────────────────────────────────────────────
-                PUBLIC LEGAL & COMPLIANCE ROUTES
-            ───────────────────────────────────────────────────────────── */}
-            <Route path="/privacy-policy" element={<PrivacyPolicyScreen />} />
-            <Route path="/privacy" element={<PrivacyPolicyScreen />} />
-            <Route path="/terms-and-conditions" element={<TermsConditionScreen />} />
-            <Route path="/terms" element={<TermsConditionScreen />} />
-            <Route path="/refund-policy" element={<RefundPolicyScreen />} />
-            <Route path="/refunds" element={<RefundPolicyScreen />} />
+              {/* ─────────────────────────────────────────────────────────────
+                  PUBLIC LEGAL & COMPLIANCE ROUTES
+              ───────────────────────────────────────────────────────────── */}
+              <Route path="/privacy-policy" element={<PrivacyPolicyScreen />} />
+              <Route path="/privacy" element={<PrivacyPolicyScreen />} />
+              <Route path="/terms-and-conditions" element={<TermsConditionScreen />} />
+              <Route path="/terms" element={<TermsConditionScreen />} />
+              <Route path="/refund-policy" element={<RefundPolicyScreen />} />
+              <Route path="/refunds" element={<RefundPolicyScreen />} />
 
-            {/* ─────────────────────────────────────────────────────────────
-                STUDENT / CANDIDATE APPLICATION (Mobile Web + Desktop + Capacitor)
-            ───────────────────────────────────────────────────────────── */}
-            <Route path="/user" element={<UserLayout />}>
-              <Route index element={<Navigate to="/user/home" replace />} />
-              <Route path="home" element={<HomeScreen />} />
-              <Route path="dashboard" element={<Navigate to="/user/home" replace />} />
-              <Route path="pass" element={<SubscriptionScreen />} />
-              <Route path="checkout" element={<Navigate to="/user/pass" replace />} />
-              <Route path="checkout/:planId" element={<CheckoutScreen />} />
-              <Route path="subscription" element={<Navigate to="/user/pass" replace />} />
-              <Route path="exams" element={<ExamsScreen />} />
-              <Route path="exams/:id" element={<ExamDetailScreen />} />
-              <Route path="exams/:id/syllabus" element={<ExamSyllabusScreen />} />
-              <Route path="syllabus" element={<ExamSyllabusScreen />} />
-              <Route path="tests" element={<MockTestsScreen />} />
-              <Route path="tests/:id/instructions" element={<TestInstructionsScreen />} />
-              <Route path="live-tests" element={<LiveTestsScreen />} />
-              <Route path="results/:id" element={<ResultScreen />} />
-              <Route path="results/:id/solutions" element={<TestSolutionsScreen />} />
-              <Route path="results" element={<ResultScreen />} />
-              <Route path="leaderboard" element={<LeaderboardScreen />} />
-              <Route path="notes" element={<NotesScreen />} />
-              <Route path="notes/:id" element={<NoteDetailScreen />} />
-              <Route path="current-affairs" element={<CurrentAffairsScreen />} />
-              <Route path="current-affairs/:id" element={<CurrentAffairsDetailScreen />} />
-              <Route path="mistakes" element={<MistakeNotebookScreen />} />
-              <Route path="bookmarks" element={<BookmarksScreen />} />
-              <Route path="flashcards" element={<FlashcardsScreen />} />
-              <Route path="blog" element={<BlogListScreen />} />
-              <Route path="blog/:slug" element={<BlogDetailScreen />} />
-              <Route path="support" element={<SupportScreen />} />
-              <Route path="profile" element={<ProfileScreen />} />
-              <Route path="notifications" element={<NotificationsScreen />} />
-              <Route path="explore" element={<ExploreScreen />} />
-              <Route path="explore/:slug" element={<ExploreCategoryScreen />} />
-              <Route path="omr-portal" element={<OMRPortalScreen />} />
-              <Route path="omr" element={<Navigate to="/user/omr-portal" replace />} />
-            </Route>
+              {/* ─────────────────────────────────────────────────────────────
+                  STUDENT / CANDIDATE APPLICATION (Mobile Web + Desktop + Capacitor)
+              ───────────────────────────────────────────────────────────── */}
+              <Route path="/user" element={<UserLayout />}>
+                <Route index element={<Navigate to="/user/home" replace />} />
+                <Route path="home" element={<HomeScreen />} />
+                <Route path="dashboard" element={<Navigate to="/user/home" replace />} />
+                <Route path="pass" element={<SubscriptionScreen />} />
+                <Route path="checkout" element={<Navigate to="/user/pass" replace />} />
+                <Route path="checkout/:planId" element={<CheckoutScreen />} />
+                <Route path="subscription" element={<Navigate to="/user/pass" replace />} />
+                <Route path="exams" element={<ExamsScreen />} />
+                <Route path="exam" element={<Navigate to="/user/exams" replace />} />
+                <Route path="exams/:id" element={<ExamDetailScreen />} />
+                <Route path="exam/:id" element={<ExamDetailScreen />} />
+                <Route path="exams/:id/syllabus" element={<ExamSyllabusScreen />} />
+                <Route path="syllabus" element={<ExamSyllabusScreen />} />
+                <Route path="tests" element={<MockTestsScreen />} />
+                <Route path="tests/:id/instructions" element={<TestInstructionsScreen />} />
+                <Route path="live-tests" element={<LiveTestsScreen />} />
+                <Route path="results/:id" element={<ResultScreen />} />
+                <Route path="results/:id/solutions" element={<TestSolutionsScreen />} />
+                <Route path="results" element={<ResultScreen />} />
+                <Route path="leaderboard" element={<LeaderboardScreen />} />
+                <Route path="notes" element={<NotesScreen />} />
+                <Route path="notes/:id" element={<NoteDetailScreen />} />
+                <Route path="current-affairs" element={<CurrentAffairsScreen />} />
+                <Route path="current-affairs/:id" element={<CurrentAffairsDetailScreen />} />
+                <Route path="mistakes" element={<MistakeNotebookScreen />} />
+                <Route path="bookmarks" element={<BookmarksScreen />} />
+                <Route path="flashcards" element={<FlashcardsScreen />} />
+                <Route path="support" element={<SupportScreen />} />
+                <Route path="profile" element={<ProfileScreen />} />
+                <Route path="notifications" element={<NotificationsScreen />} />
+                <Route path="explore" element={<ExploreScreen />} />
+                <Route path="explore/:slug" element={<ExploreCategoryScreen />} />
+                <Route path="omr-portal" element={<OMRPortalScreen />} />
+                <Route path="omr" element={<Navigate to="/user/omr-portal" replace />} />
+              </Route>
 
-            {/* Dedicated Fullscreen Exam Engine (Distraction-Free) */}
-            <Route path="/user/tests/:id/engine" element={<TestEngineScreen />} />
+              {/* Dedicated Fullscreen Exam Engine (Distraction-Free) */}
+              <Route path="/user/tests/:id/engine" element={<TestEngineScreen />} />
 
-            {/* Catch-all fallback */}
-            <Route path="*" element={<Navigate to="/user/home" replace />} />
-          </Routes>
-        </Suspense>
-        <WebPushPromptBanner />
-      </BrowserRouter>
-    </QueryClientProvider>
+              {/* Catch-all fallback */}
+              <Route path="*" element={<Navigate to="/user/home" replace />} />
+            </Routes>
+          </Suspense>
+          <WebPushPromptBanner />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 };
 

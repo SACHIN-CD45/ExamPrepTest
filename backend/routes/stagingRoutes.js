@@ -8,10 +8,169 @@ import { Chapter } from '../models/Chapter.js';
 import { Topic } from '../models/Topic.js';
 import { Exam } from '../models/Exam.js';
 import { Category } from '../models/Category.js';
+import { Note } from '../models/Note.js';
 import { protectAdmin } from '../middleware/authMiddleware.js';
 import { checkQuestionDuplicates } from '../utils/questionFingerprint.js';
 import { cacheEngine } from '../utils/cache.js';
 import { logAdminAction } from '../utils/auditLogger.js';
+
+// ── HELPER: Normalize raw question from any JSON format into canonical structure ──
+function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 0.50, defaultSubject = 'General') {
+  const prompt = String(rawQ.questionText || rawQ.question || rawQ.question_text || rawQ.prompt || '').trim();
+  const passage = rawQ.passage || rawQ.context || rawQ.reading_comprehension || '';
+  const puzzle = rawQ.puzzle_info || rawQ.puzzle || rawQ.seating_arrangement || '';
+
+  let fullPrompt = prompt;
+  if (passage && !fullPrompt.includes(String(passage).substring(0, 30))) {
+    fullPrompt = `[Reading Comprehension / Passage]\n${String(passage).trim()}\n\n${fullPrompt}`;
+  } else if (puzzle && !fullPrompt.includes(String(puzzle).substring(0, 30))) {
+    fullPrompt = `[Information / Puzzle]\n${String(puzzle).trim()}\n\n${fullPrompt}`;
+  }
+
+  // Options normalization (handles object { "A": "...", "B": "..." }, array of strings, array of objects)
+  let normalizedOptions = [];
+  const rawOpts = rawQ.options;
+  if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
+    normalizedOptions = Object.entries(rawOpts).map(([key, val]) => ({
+      id: String(key).toUpperCase().trim(),
+      text: String(val || '').trim()
+    })).sort((a, b) => a.id.localeCompare(b.id));
+  } else if (Array.isArray(rawOpts)) {
+    normalizedOptions = rawOpts.map((opt, oIdx) => {
+      const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
+      if (typeof opt === 'object' && opt !== null) {
+        return {
+          id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
+          text: String(opt.text || opt.value || opt.optionText || '').trim(),
+          textHi: String(opt.textHi || '').trim(),
+          image: opt.image || opt.imageUrl || ''
+        };
+      }
+      return {
+        id: fallbackLetter,
+        text: String(opt || '').trim()
+      };
+    });
+  }
+
+  const rawAns = rawQ.correctAnswer || rawQ.correct_option || rawQ.correctOption || rawQ.correct_answer || rawQ.answer || rawQ.ans || rawQ.correct || '';
+  let correctAnswer = String(rawAns).toUpperCase().trim();
+
+  // If correct answer matches option text instead of ID, resolve to ID
+  if (correctAnswer.length > 1 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(correctAnswer)) {
+    const match = normalizedOptions.find(o => o.text.toLowerCase() === correctAnswer.toLowerCase());
+    if (match) correctAnswer = match.id;
+  }
+
+  const posMarks = rawQ.marks !== undefined ? Number(rawQ.marks) : (rawQ.positiveMarks !== undefined ? Number(rawQ.positiveMarks) : defaultPosMarks);
+  const negMarks = rawQ.negativeMarks !== undefined ? Math.abs(Number(rawQ.negativeMarks)) : defaultNegMarks;
+  const explanation = String(rawQ.explanation || rawQ.solution || rawQ.soln || rawQ.exp || '').trim();
+  const topic = String(rawQ.topic || rawQ.type || '').trim();
+
+  return {
+    ...rawQ,
+    questionText: fullPrompt,
+    options: normalizedOptions,
+    correctAnswer,
+    marks: posMarks,
+    negativeMarks: negMarks,
+    explanation,
+    topic,
+    subjectName: rawQ.subject || rawQ.subjectName || defaultSubject
+  };
+}
+
+// ── HELPER: Resolve or Auto-Create Exam dynamically ──
+async function resolveOrCreateExam(customExamName, resolvedExamId, resolvedCategoryId, warnings = []) {
+  if (resolvedExamId) {
+    let found = null;
+    if (mongoose.Types.ObjectId.isValid(resolvedExamId)) {
+      found = await Exam.findById(resolvedExamId).select('_id name categoryIds groupId conductingBody').lean();
+    }
+    if (!found) {
+      found = await Exam.findOne({
+        $or: [
+          { slug: String(resolvedExamId).toLowerCase() },
+          { name: new RegExp(String(resolvedExamId).trim(), 'i') }
+        ]
+      }).select('_id name categoryIds groupId conductingBody').lean();
+    }
+    if (found) return { exam: found, created: false };
+  }
+
+  const cleanName = (customExamName || '').trim();
+  if (!cleanName) return { exam: null, created: false };
+
+  // 1. Direct name or slug match
+  let matchedExam = await Exam.findOne({
+    $or: [
+      { name: new RegExp(`^${cleanName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i') },
+      { slug: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-') }
+    ]
+  }).select('_id name categoryIds groupId conductingBody').lean();
+
+  if (matchedExam) return { exam: matchedExam, created: false };
+
+  // 2. Keyword match (excluding common test words like prelims, mains, mock, etc.)
+  const stopWords = new Set(['mock', 'test', 'paper', 'exam', 'examination', 'prelims', 'prelim', 'pre', 'mains', 'main', 'cbt', 'cbt-1', 'cbt-2', 'tier', 'tier-1', 'tier-2', 'quiz', 'series', '2024', '2025', '2026', '2027', 'full']);
+  const sigWords = cleanName.toLowerCase().split(/[\s\-_\/()]+/).filter(w => w.length >= 3 && !stopWords.has(w));
+  
+  if (sigWords.length > 0) {
+    const regexAll = new RegExp(sigWords.map(w => `(?=.*${w})`).join(''), 'i');
+    matchedExam = await Exam.findOne({ name: regexAll }).select('_id name categoryIds groupId conductingBody').lean();
+    if (matchedExam) return { exam: matchedExam, created: false };
+  }
+
+  // 3. Auto-create Exam so custom exams are never assigned to the wrong board!
+  let category = null;
+  if (resolvedCategoryId && mongoose.Types.ObjectId.isValid(resolvedCategoryId)) {
+    category = await Category.findById(resolvedCategoryId).lean();
+  }
+  if (!category) {
+    const lower = cleanName.toLowerCase();
+    let catRegex = /general/i;
+    if (/bank|clerk|po|ibps|sbi|rrb\s*clerk|rrb\s*po|insurance|lic|rbi/i.test(lower)) {
+      catRegex = /bank/i;
+    } else if (/police|si|daroga|constable|cpo|upprpb|csbc|bpssc/i.test(lower)) {
+      catRegex = /police|defence/i;
+    } else if (/railway|rrb|ntpc|alp|group\s*d/i.test(lower)) {
+      catRegex = /railway/i;
+    } else if (/ssc|cgl|chsl|mts|cpo|gd/i.test(lower)) {
+      catRegex = /ssc|staff/i;
+    } else if (/school|matric|class\s*10|class\s*9|cbse|bseb|icse/i.test(lower)) {
+      catRegex = /school|matric/i;
+    } else if (/bpsc|upsc|uppsc|mppsc|ras|psc/i.test(lower)) {
+      catRegex = /psc|civil/i;
+    }
+    category = await Category.findOne({ name: catRegex, isActive: true }).lean();
+    if (!category) {
+      category = await Category.findOne({ isActive: true }).lean();
+    }
+  }
+
+  let baseSlug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'exam';
+  let slug = baseSlug;
+  let counter = 1;
+  while (await Exam.findOne({ slug })) {
+    slug = `${baseSlug}-${counter++}`;
+  }
+
+  const createdExam = await Exam.create({
+    name: cleanName,
+    slug,
+    conductingBody: /sbi/i.test(cleanName) ? 'State Bank of India' : (/ibps/i.test(cleanName) ? 'Institute of Banking Personnel Selection' : 'National Examination Board'),
+    categoryIds: category ? [category._id] : [],
+    description: `Official comprehensive test series for ${cleanName}`,
+    duration: 60,
+    totalMarks: 100,
+    positiveMarks: 1,
+    negativeMarks: 0.25,
+    status: 'published'
+  });
+
+  warnings.push(`Created new Official Exam: "${cleanName}" in category: "${category?.name || 'General'}".`);
+  return { exam: createdExam, created: true };
+}
 
 const router = express.Router();
 
@@ -37,15 +196,32 @@ router.post('/packages', protectAdmin, async (req, res) => {
       const errors = [];
       const warnings = [];
 
+      // Extract sections or wrap root questions
+      let rawSections = pkg.sections;
+      if (!Array.isArray(rawSections) || rawSections.length === 0) {
+        if (Array.isArray(pkg.questions)) {
+          rawSections = [{ section_name: 'General Section', questions: pkg.questions }];
+        }
+      }
+
+      const defaultPkgPos = Number(pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.testMeta?.positiveMarks || pkg.positiveMarks || 2));
+      const defaultPkgNeg = Math.abs(Number(pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : 0.50)));
+
       const processedSections = [];
 
-      if (Array.isArray(pkg.sections)) {
-        for (const sec of pkg.sections) {
+      if (Array.isArray(rawSections)) {
+        for (const sec of rawSections) {
           const rawQs = Array.isArray(sec.questions) ? sec.questions : [];
-          totalQuestions += rawQs.length;
+          const secName = sec.section_name || sec.name || 'Section 1';
+          const secPos = Number(sec.positiveMarks !== undefined ? sec.positiveMarks : defaultPkgPos);
+          const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : defaultPkgNeg));
+
+          // Normalize each raw question from ANY JSON format into canonical structure
+          const normalizedRawQuestions = rawQs.map((q, idx) => normalizeRawQuestion(q, idx, secPos, secNeg, secName));
+          totalQuestions += normalizedRawQuestions.length;
 
           // Check duplicates and tag
-          const analyzedQuestions = await checkQuestionDuplicates(rawQs);
+          const analyzedQuestions = await checkQuestionDuplicates(normalizedRawQuestions);
 
           const questionsWithValidation = analyzedQuestions.map((q, idx) => {
             const hasText = Boolean(q.questionText && q.questionText.trim());
@@ -84,11 +260,11 @@ router.post('/packages', protectAdmin, async (req, res) => {
           });
 
           processedSections.push({
-            id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-            name: sec.name || 'Section 1',
+            id: sec.section_id || sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+            name: secName,
             subjectId: sec.subjectId || null,
-            positiveMarks: Number(sec.positiveMarks || pkg.testMeta?.positiveMarks || 2),
-            negativeMarks: Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta?.negativeMarks || 0.50))),
+            positiveMarks: secPos,
+            negativeMarks: secNeg,
             questions: questionsWithValidation
           });
         }
@@ -106,10 +282,10 @@ router.post('/packages', protectAdmin, async (req, res) => {
       let resolvedCategoryId = rawHierarchy.categoryId || pkg.categoryId || null;
       let resolvedGroupId = rawHierarchy.groupId || pkg.groupId || null;
 
-      const customSubjectName = (rawHierarchy.subjectName || pkg.subjectName || pkg.subject || (pkg.sections && pkg.sections[0]?.subjectName) || '').trim();
+      const customSubjectName = (rawHierarchy.subjectName || pkg.subjectName || pkg.subject || (rawSections && rawSections[0]?.subjectName) || '').trim();
       const customChapterName = (rawHierarchy.chapterName || pkg.chapterName || pkg.chapter || '').trim();
-      const customTopicName = (rawHierarchy.topicName || pkg.topicName || pkg.topic || (pkg.sections && pkg.sections[0]?.questions && pkg.sections[0]?.questions[0]?.topic) || '').trim();
-      const customExamName = (rawHierarchy.examName || pkg.examName || pkg.exam || '').trim();
+      const customTopicName = (rawHierarchy.topicName || pkg.topicName || pkg.topic || (rawSections && rawSections[0]?.questions && rawSections[0]?.questions[0]?.topic) || '').trim();
+      const customExamName = (rawHierarchy.examName || pkg.exam || pkg.examName || pkg.detectedMeta?.rawExamQuery || '').trim();
       const customCategoryName = (rawHierarchy.categoryName || pkg.categoryName || pkg.category || '').trim();
       const customGroupName = (rawHierarchy.groupName || pkg.groupName || pkg.group || '').trim();
 
@@ -118,66 +294,20 @@ router.post('/packages', protectAdmin, async (req, res) => {
       if (resolvedCategoryId === '' || resolvedCategoryId === 'null' || resolvedCategoryId === 'undefined') resolvedCategoryId = null;
       if (resolvedGroupId === '' || resolvedGroupId === 'null' || resolvedGroupId === 'undefined') resolvedGroupId = null;
 
-      // 1. If examId is provided (string ID, slug, or name), resolve from DB
-      if (resolvedExamId) {
-        let foundExam = null;
-        if (mongoose.Types.ObjectId.isValid(resolvedExamId)) {
-          foundExam = await Exam.findById(resolvedExamId).select('_id name categoryIds groupId').lean();
+      // Smart Exam & Category Resolution (with Auto-Creation if custom)
+      const { exam: matchedExam, created: wasExamCreated } = await resolveOrCreateExam(customExamName, resolvedExamId, resolvedCategoryId, warnings);
+      if (matchedExam) {
+        resolvedExamId = matchedExam._id;
+        if (!resolvedCategoryId && matchedExam.categoryIds?.length) {
+          const firstCat = matchedExam.categoryIds[0];
+          resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
         }
-        if (!foundExam) {
-          foundExam = await Exam.findOne({
-            $or: [
-              { slug: String(resolvedExamId).toLowerCase() },
-              { name: new RegExp(String(resolvedExamId).trim(), 'i') }
-            ]
-          }).select('_id name categoryIds groupId').lean();
-        }
-        if (foundExam) {
-          resolvedExamId = foundExam._id;
-          if (!resolvedCategoryId && foundExam.categoryIds && foundExam.categoryIds.length > 0) {
-            const firstCat = foundExam.categoryIds[0];
-            resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
-          }
-          if (!resolvedGroupId && foundExam.groupId) {
-            resolvedGroupId = foundExam.groupId;
-          }
+        if (!resolvedGroupId && matchedExam.groupId) {
+          resolvedGroupId = matchedExam.groupId;
         }
       }
 
-      // 2. If examId is missing, attempt to infer from detectedMeta, title, or filename (e.g. "Bihar Police")
-      if (!resolvedExamId) {
-        const queryTerm = pkg.detectedMeta?.rawExamQuery || pkg.title || pkg.fileName || '';
-        if (queryTerm) {
-          const cleanTerm = queryTerm.replace(/\.[^/.]+$/, '').replace(/[-_.]/g, ' ').trim();
-          let matchExam = await Exam.findOne({
-            $or: [
-              { name: new RegExp(cleanTerm, 'i') },
-              { slug: new RegExp(cleanTerm.toLowerCase().replace(/[^a-z0-9]/g, '-'), 'i') }
-            ]
-          }).select('_id name categoryIds groupId').lean();
-
-          if (!matchExam) {
-            const sigWords = cleanTerm.split(/\s+/).filter(w => w.length >= 3 && !['mock', 'test', 'paper', 'exam', 'quiz', 'series', '2024', '2025', '2026'].includes(w.toLowerCase()));
-            if (sigWords.length > 0) {
-              const regex = new RegExp(sigWords.slice(0, 3).join('.*'), 'i');
-              matchExam = await Exam.findOne({ name: regex }).select('_id name categoryIds groupId').lean();
-            }
-          }
-
-          if (matchExam) {
-            resolvedExamId = matchExam._id;
-            if (!resolvedCategoryId && matchExam.categoryIds?.length) {
-              const firstCat = matchExam.categoryIds[0];
-              resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
-            }
-            if (!resolvedGroupId && matchExam.groupId) {
-              resolvedGroupId = matchExam.groupId;
-            }
-          }
-        }
-      }
-
-      // 3. Fallback to first active Exam so staging NEVER fails to ingest
+      // Fallback exam if still unresolved
       if (!resolvedExamId) {
         const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id name categoryIds groupId').lean();
         if (fallbackExam) {
@@ -193,13 +323,17 @@ router.post('/packages', protectAdmin, async (req, res) => {
         }
       }
 
-      // 4. Fallback categoryId
+      // Fallback categoryId
       if (!resolvedCategoryId) {
         const fallbackCat = await Category.findOne({ isActive: true }).select('_id name').lean();
         if (fallbackCat) {
           resolvedCategoryId = fallbackCat._id;
         }
       }
+
+      const effectiveTitle = (pkg.testMeta?.title || pkg.test_title || pkg.title || pkg.test_id || 'Untitled Assessment Paper').trim();
+      const effectiveDuration = Number(pkg.testMeta?.durationMinutes || pkg.total_time_minutes || pkg.duration || 60);
+      const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks || pkg.total_marks || pkg.totalMarks || (totalQuestions * defaultPkgPos));
 
       const stagedDoc = await StagedPackage.create({
         batchId,
@@ -212,7 +346,7 @@ router.post('/packages', protectAdmin, async (req, res) => {
           groupId: resolvedGroupId || null,
           groupName: customGroupName || '',
           examId: resolvedExamId || null,
-          examName: customExamName || '',
+          examName: matchedExam?.name || customExamName || '',
           subjectId: rawHierarchy.subjectId || null,
           subjectName: customSubjectName || '',
           chapterId: rawHierarchy.chapterId || null,
@@ -221,12 +355,12 @@ router.post('/packages', protectAdmin, async (req, res) => {
           topicName: customTopicName || ''
         },
         testMeta: {
-          title: pkg.testMeta?.title || pkg.title || 'Untitled Test',
+          title: effectiveTitle,
           description: pkg.testMeta?.description || pkg.description || '',
-          durationMinutes: Number(pkg.testMeta?.durationMinutes || pkg.duration || 60),
-          totalMarks: Number(pkg.testMeta?.totalMarks || pkg.totalMarks || (totalQuestions * 2)),
-          positiveMarks: Number(pkg.testMeta?.positiveMarks || pkg.positiveMarks || 2),
-          negativeMarks: Math.abs(Number(pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : 0.50)),
+          durationMinutes: effectiveDuration,
+          totalMarks: effectiveTotalMarks,
+          positiveMarks: defaultPkgPos,
+          negativeMarks: defaultPkgNeg,
           difficulty: pkg.testMeta?.difficulty || pkg.difficulty || 'medium',
           isFree: pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true
         },
@@ -608,6 +742,64 @@ async function executePublishPackage(pkg, userId) {
     fallbackSubjectName: 'General Studies'
   });
 
+  // ── SPECIAL CONTENT TYPE 1: NOTES / FORMULA SHEET / CAPSULE ──
+  if (pkg.contentType === 'notes') {
+    const note = await Note.create({
+      title: (pkg.testMeta?.title || pkg.title || 'Untitled Study Capsule').trim(),
+      slug: (pkg.testMeta?.title || pkg.title || 'untitled').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-'),
+      categoryId: resolvedCategoryId,
+      categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
+      subjectId: globalSubject?._id || null,
+      subject: globalSubject?.name || 'General Studies',
+      chapterId: globalChapter?._id || null,
+      chapter: globalChapter?.name || '',
+      topicId: globalTopic?._id || null,
+      topic: globalTopic?.name || '',
+      examIds: resolvedExamId ? [resolvedExamId] : [],
+      examName: pkg.hierarchy?.examName || '',
+      materialType: pkg.subType || 'revision_notes',
+      readTimeMinutes: Number(pkg.testMeta?.durationMinutes) || 8,
+      content: pkg.testMeta?.description || '',
+      contentMarkdown: pkg.notesContent || pkg.testMeta?.description || '',
+      pdfUrl: pkg.pdfUrl || '',
+      isFree: pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta?.isFree) : true,
+      status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
+      isPublished: true,
+      createdBy: userId
+    });
+
+    pkg.status = 'PUBLISHED';
+    pkg.publishedNoteId = note._id;
+    if (globalSubject) pkg.hierarchy.subjectId = globalSubject._id;
+    if (globalChapter) pkg.hierarchy.chapterId = globalChapter._id;
+    if (globalTopic) pkg.hierarchy.topicId = globalTopic._id;
+    await pkg.save();
+
+    cacheEngine.invalidateByTag('notes');
+    cacheEngine.delPattern('*note*');
+    cacheEngine.delPattern('*');
+    return { note };
+  }
+
+  // ── SPECIAL CONTENT TYPE 2: SYLLABUS BLUEPRINT ──
+  if (pkg.contentType === 'syllabus') {
+    if (resolvedExamId) {
+      await Exam.findByIdAndUpdate(resolvedExamId, {
+        syllabus: pkg.notesContent || pkg.testMeta?.description || '',
+        examPattern: pkg.examPattern || '',
+        $addToSet: { subjectIds: globalSubject?._id ? [globalSubject._id] : [] }
+      });
+    }
+
+    pkg.status = 'PUBLISHED';
+    await pkg.save();
+
+    cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exam*');
+    cacheEngine.delPattern('*');
+    return { success: true };
+  }
+
   const newlyCreatedIds = [];
   const processedSections = [];
   const allTestQuestionIds = [];
@@ -728,6 +920,10 @@ async function executePublishPackage(pkg, userId) {
       createdBy: userId
     });
 
+    if (resolvedExamId) {
+      await Exam.findByIdAndUpdate(resolvedExamId, { $inc: { mocksCount: 1 } });
+    }
+
     // Update StagedPackage
     pkg.status = 'PUBLISHED';
     pkg.publishedTestId = test._id;
@@ -746,6 +942,7 @@ async function executePublishPackage(pkg, userId) {
     if (resolvedExamId) {
       cacheEngine.delPattern(`*${resolvedExamId}*`);
     }
+    cacheEngine.delPattern('*');
 
     return { test, newlyCreatedIds, allTestQuestionIds };
   } catch (err) {

@@ -57,10 +57,11 @@ export const ProfileScreen: React.FC = () => {
     isAuthenticated, 
     openAuthModal, 
     logoutStudent,
+    targetGoal,
     setTargetGoal
   } = useStore();
 
-  const initialTarget = user.targetExams?.[0] || 'SSC CGL';
+  const initialTarget = (targetGoal?.examId !== 'all' ? targetGoal?.examName : user.targetExams?.[0]) || 'General Competitive Exam';
   const [name, setName] = useState(user.name || (isAuthenticated ? '' : 'Guest Aspirant'));
   const [email, setEmail] = useState(user.email || '');
   const [selectedAvatarId, setSelectedAvatarId] = useState(user.avatar || 'male-scholar');
@@ -77,7 +78,7 @@ export const ProfileScreen: React.FC = () => {
     setEmail(user.email || '');
     setSelectedAvatarId(user.avatar || 'male-scholar');
     setSelectedState(user.selectedState || 'Bihar');
-    const target = user.targetExams?.[0] || 'SSC CGL';
+    const target = (targetGoal?.examId !== 'all' ? targetGoal?.examName : user.targetExams?.[0]) || 'General Competitive Exam';
     setTargetExam(target);
     setQualification(inferDefaultQualification(target, user.qualification));
     setSocialCategory(user.socialCategory || 'UR');

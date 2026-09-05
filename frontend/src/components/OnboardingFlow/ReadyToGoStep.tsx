@@ -17,7 +17,7 @@ interface ReadyToGoStepProps {
 }
 
 export const ReadyToGoStep: React.FC<ReadyToGoStepProps> = ({ onGoHome }) => {
-  const { user } = useStore();
+  const { user, targetGoal } = useStore();
 
   const nextSteps = [
     { title: 'Attempt 1 Free Diagnostic Mock', desc: 'Find your baseline All India Rank & accuracy' },
@@ -43,7 +43,7 @@ export const ReadyToGoStep: React.FC<ReadyToGoStepProps> = ({ onGoHome }) => {
             <span>🎉</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-md">
-            Your personalized dashboard is calibrated for <strong className="text-brand-600 dark:text-brand-400">{user?.targetExams?.[0] || 'SSC CGL 2026'}</strong>.
+            Your personalized dashboard is calibrated for <strong className="text-brand-600 dark:text-brand-400">{targetGoal?.examId !== 'all' ? targetGoal?.examName : (user?.targetExams?.[0] || 'Your Chosen Examination')}</strong>.
           </p>
         </div>
       </div>

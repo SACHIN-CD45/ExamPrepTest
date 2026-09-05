@@ -111,7 +111,7 @@ const testSchema = new mongoose.Schema({
 
   status: { 
     type: String, 
-    enum: ['draft', 'scheduled', 'published', 'live', 'completed', 'archived'], 
+    enum: ['draft', 'review', 'scheduled', 'published', 'live', 'completed', 'archived'], 
     default: 'scheduled' 
   },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

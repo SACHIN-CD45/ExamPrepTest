@@ -249,20 +249,9 @@ export const useStore = create<AppStore>()(
         });
       },
 
-      setUser: (userUpdates) => set((state) => {
-        const nextUser = { ...state.user, ...userUpdates };
-        const primaryTargetExam = nextUser.targetExams?.[0];
-        return {
-          user: nextUser,
-          targetGoal: primaryTargetExam
-            ? {
-                examId: primaryTargetExam.toLowerCase().replace(/[^a-z0-9]/g, '_'),
-                examName: primaryTargetExam,
-                state: nextUser.selectedState || 'All India'
-              }
-            : state.targetGoal
-        };
-      }),
+      setUser: (userUpdates) => set((state) => ({
+        user: { ...state.user, ...userUpdates }
+      })),
       setUserRole: (role) => set((state) => ({ user: { ...state.user, role } })),
 
       targetGoal: {
@@ -829,14 +818,8 @@ export const useStore = create<AppStore>()(
         isDarkMode: state.isDarkMode,
         user: state.user,
         targetGoal: state.targetGoal,
-        categories: state.categories,
-        exams: state.exams,
-        questions: state.questions,
-        mockTests: state.mockTests,
-        notes: state.notes,
-        notifications: state.notifications,
-        attempts: state.attempts,
-        auditLogs: state.auditLogs
+        language: state.language,
+        activeTest: state.activeTest
       })
     }
   )

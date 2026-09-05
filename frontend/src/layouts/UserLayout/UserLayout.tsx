@@ -36,7 +36,8 @@ import {
   Target,
   Camera,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  TrendingUp
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
@@ -149,7 +150,8 @@ export const UserLayout: React.FC = () => {
     if (remoteProfile) {
       setUser(remoteProfile);
       const primaryTarget = remoteProfile.targetExams?.[0];
-      if (primaryTarget && typeof primaryTarget === 'string' && primaryTarget.trim() !== '') {
+      // Only set initial targetGoal from remote profile if user hasn't explicitly chosen a goal yet
+      if (targetGoal.examId === 'all' && primaryTarget && typeof primaryTarget === 'string' && primaryTarget.trim() !== '') {
         const goalId = primaryTarget.toLowerCase().replace(/[^a-z0-9]/g, '_');
         setTargetGoal(goalId, primaryTarget, remoteProfile.selectedState || 'All India');
       }
@@ -165,6 +167,42 @@ export const UserLayout: React.FC = () => {
   const unreadNotifsCount = serverNotifs.length > 0 ? serverNotifs.length : notifications.filter(n => !n.isRead).length;
 
   const isCustomGoalActive = targetGoal && targetGoal.examId !== 'all';
+
+  // ── GOAL-ADAPTIVE CURRICULUM & SUBJECTS HANDSHAKE (MongoDB Real-Time Sync) ──
+  const { data: goalContext } = useQuery({
+    queryKey: ['sidebar-goal-context', targetGoal.examId, targetGoal.examName],
+    queryFn: () => studentApi.getExamContext(targetGoal.examId, targetGoal.examName),
+    enabled: Boolean(isCustomGoalActive),
+    staleTime: 1000 * 30, // 30s
+  });
+
+  const goalSubjects = React.useMemo(() => {
+    if (!goalContext?.subjects || goalContext.subjects.length === 0) return [];
+    const seen = new Set<string>();
+    return goalContext.subjects.filter((s: any) => {
+      const clean = (s.name || '').trim().toLowerCase();
+      if (!clean || seen.has(clean)) return false;
+      seen.add(clean);
+      return true;
+    });
+  }, [goalContext?.subjects]);
+
+  const getSubjectSidebarIcon = (subName: string, subSlug?: string) => {
+    const s = `${subName} ${subSlug || ''}`.toLowerCase();
+    if (s.includes('reason') || s.includes('intellig') || s.includes('logic')) {
+      return <Brain className="h-4 w-4 text-purple-500" />;
+    }
+    if (s.includes('quant') || s.includes('math') || s.includes('arith') || s.includes('numer') || s.includes('aptitude')) {
+      return <TrendingUp className="h-4 w-4 text-emerald-500" />;
+    }
+    if (s.includes('english') || s.includes('hindi') || s.includes('language') || s.includes('comprehen') || s.includes('verbal')) {
+      return <BookOpen className="h-4 w-4 text-blue-500" />;
+    }
+    if (s.includes('aware') || s.includes('current') || s.includes('gk') || s.includes('know') || s.includes('science') || s.includes('affair')) {
+      return <Globe2 className="h-4 w-4 text-amber-500" />;
+    }
+    return <BookOpen className="h-4 w-4 text-brand-500" />;
+  };
 
   // ── MOBILE BOTTOM NAVBAR (Exact 5 Distinct Tabs: Home, Tests, Notes, Live Arena, More) ──
   const mobileNavItems = [
@@ -323,30 +361,100 @@ export const UserLayout: React.FC = () => {
     },
   ];
 
-  // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS ──
-  // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS ──
-  const goalNavGroups = [
-    {
-      group: `${(targetGoal.examName || 'TARGET GOAL').slice(0, 20).toUpperCase()} WORKSPACE`,
-      items: [
-        { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4" /> },
-        { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Practice', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-        { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-blue-500" />, badge: 'CBT', badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
-        { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-indigo-500" />, badge: 'Blueprint', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-        { label: 'Formulas & Short Notes', path: '/user/notes', icon: <BookOpen className="h-4 w-4 text-purple-500" />, badge: 'PDF', badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
-        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' },
-      ]
-    },
-    {
-      group: 'PERFORMANCE & ANALYTICS',
+  // ── CATEGORIZED DESKTOP SIDEBAR NAVIGATION GROUPS (GOAL-ADAPTIVE) ──
+  const goalNavGroups = React.useMemo(() => {
+    const goalTitle = (goalContext?.name || targetGoal.examName || 'TARGET GOAL').toUpperCase();
+    const modules = goalContext?.enabledModules;
+
+    const baseWorkspaceItems: Array<{ label: string; path: string; icon: React.ReactNode; badge?: string; badgeColor?: string }> = [
+      { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4 text-brand-500" /> },
+    ];
+
+    if (!modules || modules.mockTests !== false) {
+      baseWorkspaceItems.push({ 
+        label: 'Full Mock Test Series', 
+        path: '/user/tests?type=full_mock', 
+        icon: <FileText className="h-4 w-4 text-blue-500" />, 
+        badge: 'CBT Series', 
+        badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' 
+      });
+    }
+
+    if (!modules || modules.syllabus !== false) {
+      baseWorkspaceItems.push({ 
+        label: 'Official Syllabus Blueprint', 
+        path: '/user/syllabus', 
+        icon: <Layers className="h-4 w-4 text-indigo-500" />, 
+        badge: 'Syllabus', 
+        badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' 
+      });
+    }
+
+    if (!modules || modules.notes !== false) {
+      baseWorkspaceItems.push({ 
+        label: 'Formulas & Short Notes', 
+        path: '/user/notes', 
+        icon: <BookOpen className="h-4 w-4 text-purple-500" />, 
+        badge: 'PDF', 
+        badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' 
+      });
+    }
+
+    if (modules?.liveTests === true) {
+      baseWorkspaceItems.push({ 
+        label: 'Live Mega Arena', 
+        path: '/user/live-tests', 
+        icon: <Radio className="h-4 w-4 text-rose-500" />, 
+        badge: 'Live', 
+        badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' 
+      });
+    }
+
+    const baseWorkspaceGroup = {
+      group: `${goalTitle} WORKSPACE`,
+      items: baseWorkspaceItems
+    };
+
+    // DYNAMIC MAPPED CURRICULUM SUBJECTS GROUP FOR THE ACTIVE GOAL
+    const isPracticeEnabled = !modules || modules.practice !== false || modules.subjectTests !== false || modules.topicPractice !== false;
+    const subjectsGroup = isPracticeEnabled ? {
+      group: `CURRICULUM & SUBJECTS (${goalSubjects.length > 0 ? goalSubjects.length : 'ALL'})`,
+      items: goalSubjects.length > 0 
+        ? goalSubjects.map((sub: any) => ({
+            label: sub.name,
+            path: `/user/tests?type=topic_wise&subject=${encodeURIComponent(sub.id || sub.slug || sub.name)}`,
+            icon: getSubjectSidebarIcon(sub.name, sub.slug),
+            badge: sub.chaptersCount > 0 ? `${sub.chaptersCount} Chaps` : 'Drills',
+            badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+          }))
+        : [
+            {
+              label: 'Subject & Topic Practice',
+              path: '/user/tests?type=topic_wise',
+              icon: <Target className="h-4 w-4 text-emerald-500" />,
+              badge: 'Drills',
+              badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+            }
+          ]
+    } : null;
+
+    const performanceGroup = {
+      group: 'PERFORMANCE & TOOLS',
       items: [
         { label: 'AI Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
-        { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" />, badge: 'AIR', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+        { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" />, badge: 'AIR Rank', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
         { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
+        { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
         { label: 'Examlyn Test Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: '₹49', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+        { label: 'Switch / Browse All Exams', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-500" />, badge: 'All Govt', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
       ]
-    }
-  ];
+    };
+
+    const groups = [baseWorkspaceGroup];
+    if (subjectsGroup) groups.push(subjectsGroup);
+    groups.push(performanceGroup);
+    return groups;
+  }, [goalContext, targetGoal, goalSubjects]);
 
   const desktopNavGroups = [
     {
@@ -409,7 +517,7 @@ export const UserLayout: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       <aside className={cn(
         "hidden lg:flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl sticky top-0 h-screen z-30 shrink-0 shadow-xs transition-all duration-300 ease-in-out",
-        isSidebarCollapsed ? "w-20" : "w-68"
+        isSidebarCollapsed ? "w-20 min-w-20 max-w-20" : "w-64 min-w-64 max-w-64"
       )}>
         
         {/* Brand Header & Minimize Toggle */}
@@ -431,12 +539,12 @@ export const UserLayout: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+          <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
             <div className="cursor-pointer hover:opacity-95 transition-opacity" onClick={() => navigate('/user/home')}>
               <img 
                 src="/weblogoexamlyn.webp" 
                 alt="Examlyn CBT PRO" 
-                className="h-11 w-auto max-w-[190px] object-contain drop-shadow-2xs" 
+                className="h-9 w-auto max-w-[145px] object-contain drop-shadow-2xs" 
               />
             </div>
             <button
@@ -457,27 +565,27 @@ export const UserLayout: React.FC = () => {
                 triggerHaptic('medium');
                 openGoalModal();
               }}
-              title={`Active Target Goal: ${targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Competitive Exams')} (Click to switch)`}
+              title={`Active Target Goal: ${targetGoal.examId !== 'all' ? (goalContext?.name || targetGoal.examName) : 'All Govt & Academic Exams'} (Click to switch)`}
               className="p-2.5 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500 hover:text-white transition-all cursor-pointer relative group shadow-2xs"
             >
               <Target className="h-4 w-4" />
               <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
               <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 flex items-center gap-2 border border-slate-700">
-                <span>Goal: {targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Exams')}</span>
+                <span>Goal: {targetGoal.examId !== 'all' ? (goalContext?.name || targetGoal.examName) : 'All Exams'}</span>
                 <span className="text-[10px] px-1.5 py-0.2 bg-brand-500 text-white rounded">Switch</span>
               </div>
             </button>
           </div>
         ) : (
-          <div className="px-3.5 pt-3 pb-1">
-            <div className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between group">
-              <div className="min-w-0 pr-2">
-                <div className="flex items-center gap-1.5 text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                  <span>Active Target Exam</span>
+          <div className="px-3 pt-2.5 pb-1">
+            <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between group">
+              <div className="min-w-0 pr-1.5 overflow-hidden">
+                <div className="flex items-center gap-1.5 text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500 truncate">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span className="truncate">{isCustomGoalActive ? (goalContext?.conductingBody || 'Target Examination') : 'Ecosystem Scope'}</span>
                 </div>
-                <p className="text-xs font-black text-brand-600 dark:text-brand-400 truncate mt-0.5">
-                  {targetGoal.examId !== 'all' ? targetGoal.examName : (user.targetExams?.[0] || 'All Competitive Exams')}
+                <p className="text-xs font-black text-brand-600 dark:text-brand-400 truncate mt-0.5" title={targetGoal.examName}>
+                  {targetGoal.examId !== 'all' ? (goalContext?.name || targetGoal.examName) : 'All Govt & Academic Exams'}
                 </p>
               </div>
               <button 
@@ -498,7 +606,7 @@ export const UserLayout: React.FC = () => {
           {activeSidebarNavGroups.map((group) => (
             <div key={group.group} className="space-y-1">
               {!isSidebarCollapsed ? (
-                <p className="px-2.5 text-[9px] font-black uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80">
+                <p className="px-2.5 text-[9px] font-black uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80 truncate" title={group.group}>
                   {group.group}
                 </p>
               ) : (
@@ -539,17 +647,17 @@ export const UserLayout: React.FC = () => {
                       {isActive && (
                         <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-brand-600 dark:bg-brand-400" />
                       )}
-                      <div className={cn("flex items-center", isSidebarCollapsed ? "justify-center" : "gap-2.5")}>
+                      <div className={cn("flex items-center min-w-0 overflow-hidden", isSidebarCollapsed ? "justify-center" : "gap-2.5")}>
                         <span className={cn(
-                          "transition-transform duration-150 group-hover:scale-110", 
+                          "transition-transform duration-150 group-hover:scale-110 shrink-0", 
                           isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300"
                         )}>
                           {item.icon}
                         </span>
-                        {!isSidebarCollapsed && <span>{item.label}</span>}
+                        {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
                       </div>
                       {!isSidebarCollapsed && item.badge && (
-                        <span className={cn("text-[10px] font-black px-1.5 py-0.5 rounded-md border", item.badgeColor || 'bg-brand-500/10 text-brand-600 border-brand-500/20')}>
+                        <span className={cn("text-[10px] font-black px-1.5 py-0.5 rounded-md border shrink-0 ml-1.5", item.badgeColor || 'bg-brand-500/10 text-brand-600 border-brand-500/20')}>
                           {item.badge}
                         </span>
                       )}
@@ -1055,7 +1163,7 @@ export const UserLayout: React.FC = () => {
                   <UserAvatar avatarId={user.avatar} name={user.name} size="sm" />
                   <div>
                     <h4 className="text-sm font-black leading-tight">{user.name}</h4>
-                    <p className="text-xs text-indigo-100/90 mt-0.5">Goal: {user.targetExams?.[0] || 'Set Your Goal'}</p>
+                    <p className="text-xs text-indigo-100/90 mt-0.5">Goal: {targetGoal.examId !== 'all' ? targetGoal.examName : 'All Competitive Exams'}</p>
                   </div>
                 </div>
 

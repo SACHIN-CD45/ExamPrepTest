@@ -12,6 +12,12 @@ import { Banner } from '../models/Banner.js';
 
 export async function ensureSuperAdmin() {
   try {
+    const existingSuperAdminCount = await User.countDocuments({ role: 'SUPER_ADMIN' });
+    if (existingSuperAdminCount > 0) {
+      console.log(`🔐 Found ${existingSuperAdminCount} active SuperAdmin account(s). Preserving database accounts.`);
+      return;
+    }
+
     const adminEmails = ['adminjob@examlyn.com', 'support@examlyn.in'];
     const adminPassword = 'Swt@ss#35$1987';
     const salt = await bcrypt.genSalt(10);

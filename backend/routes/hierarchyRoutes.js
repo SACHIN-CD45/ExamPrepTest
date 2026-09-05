@@ -15,6 +15,18 @@ import { cacheEngine } from '../utils/cache.js';
 
 const router = express.Router();
 
+export function purgeHierarchyCache() {
+  try {
+    cacheEngine.delPattern('hierarchy*');
+    cacheEngine.delPattern('*subjects*');
+    cacheEngine.invalidateByTag('hierarchy-tree');
+    cacheEngine.invalidateByTag('hierarchy-context');
+    cacheEngine.invalidateByTag('subjects-with-topics');
+  } catch (e) {
+    console.warn('Cache purge error:', e?.message);
+  }
+}
+
 // ──────────────────────────────────────────────────────────────────
 // 1. GET /api/hierarchy/tree — Full 3-Tier Hierarchy (Category -> Group -> Exam)
 // ──────────────────────────────────────────────────────────────────
@@ -83,39 +95,99 @@ router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, re
 });
 
 // ──────────────────────────────────────────────────────────────────
+// Robust resolver for Exams by ObjectId, Slug, or fuzzy name
+export async function resolveExamByAnyIdentifier(identifier, queryGoalName) {
+  if (!identifier || identifier === 'all') return null;
+  const clean = String(identifier).trim();
+  if (clean.match(/^[0-9a-fA-F]{24}$/)) {
+    const exam = await Exam.findById(clean)
+      .populate('categoryIds', 'name slug icon')
+      .populate('groupId', 'name slug icon')
+      .populate('subjectIds', 'name slug icon')
+      .lean();
+    if (exam) return exam;
+  }
+
+  const cleanSlug = clean.toLowerCase().replace(/_/g, '-').trim();
+  const rawClean = clean.toLowerCase().trim();
+
+  // 1. Direct slug matching (both hyphen and raw)
+  let exam = await Exam.findOne({ slug: { $in: [cleanSlug, rawClean] } })
+    .populate('categoryIds', 'name slug icon')
+    .populate('groupId', 'name slug icon')
+    .populate('subjectIds', 'name slug icon')
+    .lean();
+  if (exam) return exam;
+
+  // 2. Slug prefix matching
+  exam = await Exam.findOne({ slug: new RegExp('^' + cleanSlug, 'i') })
+    .populate('categoryIds', 'name slug icon')
+    .populate('groupId', 'name slug icon')
+    .populate('subjectIds', 'name slug icon')
+    .lean();
+  if (exam) return exam;
+
+  // 3. Name regex by stripping common stop words
+  const termToClean = queryGoalName ? String(queryGoalName) : cleanSlug;
+  const nameTerm = termToClean
+    .replace(/-/g, ' ')
+    .replace(/\b(prelims|mains|cbt|tier1|tier2|tier|stage1|stage2|mock|test|examination|series)\b/gi, '')
+    .trim();
+  const words = nameTerm.split(/\s+/).filter(w => w.length > 1);
+
+  // 3a. Order-independent lookahead for high precision (e.g. CBSE + Class + 10)
+  const significantWords = words.filter(w => !['exam', 'examination', 'test', 'series', 'board', 'the'].includes(w.toLowerCase()));
+  if (significantWords.length > 0) {
+    const lookaheads = significantWords.map(w => `(?=.*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('');
+    exam = await Exam.findOne({ name: new RegExp('^' + lookaheads, 'i') })
+      .populate('categoryIds', 'name slug icon')
+      .populate('groupId', 'name slug icon')
+      .populate('subjectIds', 'name slug icon')
+      .lean();
+    if (exam) return exam;
+  }
+
+  // 3b. Linear sequence pattern
+  if (words.length > 0) {
+    const pattern = words.join('.*');
+    exam = await Exam.findOne({ name: new RegExp(pattern, 'i') })
+      .populate('categoryIds', 'name slug icon')
+      .populate('groupId', 'name slug icon')
+      .populate('subjectIds', 'name slug icon')
+      .lean();
+    if (exam) return exam;
+  }
+
+  // 4. Secondary fallback: queryGoalName if provided
+  if (queryGoalName && queryGoalName !== identifier) {
+    const goalClean = String(queryGoalName).trim();
+    const gWords = goalClean.replace(/[^a-zA-Z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    if (gWords.length > 0) {
+      const gLookaheads = gWords.map(w => `(?=.*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('');
+      exam = await Exam.findOne({ name: new RegExp('^' + gLookaheads, 'i') })
+        .populate('categoryIds', 'name slug icon')
+        .populate('groupId', 'name slug icon')
+        .populate('subjectIds', 'name slug icon')
+        .lean();
+      if (exam) return exam;
+    }
+  }
+
+  return null;
+}
+
+// ──────────────────────────────────────────────────────────────────
 // 2. GET /api/hierarchy/context/:examId — UNIVERSAL CONTEXT HANDSHAKE
 // Returns active exam, enabledModules, subjects with chapters, and distributions
 // ──────────────────────────────────────────────────────────────────
-router.get('/context/:examId', async (req, res) => {
+router.get('/context/:examId', cacheEngine.middleware(60, 'hierarchy-context'), async (req, res) => {
   try {
     const { examId } = req.params;
-    let exam;
-
-    if (examId.match(/^[0-9a-fA-F]{24}$/)) {
-      exam = await Exam.findById(examId)
-        .populate('categoryIds', 'name slug icon')
-        .populate('groupId', 'name slug icon')
-        .populate('subjectIds', 'name slug icon')
-        .lean();
-    } else {
-      exam = await Exam.findOne({ slug: examId.toLowerCase() })
-        .populate('categoryIds', 'name slug icon')
-        .populate('groupId', 'name slug icon')
-        .populate('subjectIds', 'name slug icon')
-        .lean();
-    }
+    const { goalName } = req.query;
+    const exam = await resolveExamByAnyIdentifier(examId, goalName);
 
     if (!exam) {
-      // Fallback: pick first published exam
-      exam = await Exam.findOne({ status: 'published' })
-        .populate('categoryIds', 'name slug icon')
-        .populate('groupId', 'name slug icon')
-        .populate('subjectIds', 'name slug icon')
-        .lean();
-    }
-
-    if (!exam) {
-      return res.status(404).json({ success: false, message: 'No exam found' });
+      return res.status(404).json({ success: false, message: `Exam '${examId}' not found` });
     }
 
     // Standardize enabled modules with safety defaults
@@ -175,14 +247,18 @@ router.get('/context/:examId', async (req, res) => {
         id: String(exam._id),
         name: exam.name,
         slug: exam.slug,
-        conductingBody: exam.conductingBody || 'Staff Selection Commission',
+        conductingBody: exam.conductingBody || exam.name || 'Official Examination Board',
         logo: exam.logo || '',
         banner: exam.banner || '',
         description: exam.description || '',
+        syllabus: exam.syllabus || '',
+        examPattern: exam.examPattern || '',
+        eligibility: exam.eligibility || '',
         duration: exam.duration || 60,
         totalMarks: exam.totalMarks || 200,
         positiveMarks: exam.positiveMarks || 2,
         negativeMarks: exam.negativeMarks || 0.50,
+        sections: exam.sections || [],
         category: exam.categoryIds?.[0] || null,
         categories: exam.categoryIds || [],
         group: exam.groupId || null,
@@ -222,8 +298,8 @@ router.put('/user-active-context', protectStudent, async (req, res) => {
       examSlug: examSlug || ''
     };
 
-    if (examName && !user.targetExams.includes(examName)) {
-      user.targetExams.push(examName);
+    if (examName) {
+      user.targetExams = [examName, ...(user.targetExams || []).filter(e => e !== examName)];
     }
 
     await user.save();
@@ -473,7 +549,7 @@ router.post('/groups', protectAdmin, async (req, res) => {
       sortOrder: sortOrder || 1,
       isActive: true
     });
-    cacheEngine.delPattern('hierarchy*');
+    purgeHierarchyCache();
     res.status(201).json({ success: true, group });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -483,7 +559,7 @@ router.post('/groups', protectAdmin, async (req, res) => {
 router.put('/groups/:id', protectAdmin, async (req, res) => {
   try {
     const group = await PreparationGroup.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    cacheEngine.delPattern('hierarchy*');
+    purgeHierarchyCache();
     res.json({ success: true, group });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -497,7 +573,7 @@ router.delete('/groups/:id', protectAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: `Cannot delete group. It has ${examCount} active exams linked.` });
     }
     await PreparationGroup.findByIdAndDelete(req.params.id);
-    cacheEngine.delPattern('hierarchy*');
+    purgeHierarchyCache();
     res.json({ success: true, message: 'Group deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -525,7 +601,29 @@ router.post('/chapters', protectAdmin, async (req, res) => {
     if (!subjectId || !name) return res.status(400).json({ success: false, message: 'subjectId and name required' });
     const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     const chapter = await Chapter.create({ subjectId, name, slug, sortOrder: sortOrder || 1, description: description || '' });
+    purgeHierarchyCache();
     res.status(201).json({ success: true, chapter });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/chapters/:id', protectAdmin, async (req, res) => {
+  try {
+    const { name, sortOrder, description, isActive } = req.body;
+    const updateData = {};
+    if (name !== undefined) updateData.name = name.trim();
+    if (sortOrder !== undefined) updateData.sortOrder = Number(sortOrder);
+    if (description !== undefined) updateData.description = description;
+    if (isActive !== undefined) updateData.isActive = Boolean(isActive);
+    if (name) {
+      updateData.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    }
+
+    const chapter = await Chapter.findByIdAndUpdate(req.params.id, updateData, { new: true });
+    if (!chapter) return res.status(404).json({ success: false, message: 'Chapter not found' });
+    purgeHierarchyCache();
+    res.json({ success: true, chapter });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -534,7 +632,9 @@ router.post('/chapters', protectAdmin, async (req, res) => {
 router.delete('/chapters/:id', protectAdmin, async (req, res) => {
   try {
     await Chapter.findByIdAndDelete(req.params.id);
-    cacheEngine.delPattern('hierarchy*');
+    // Also delete orphaned topics under this chapter
+    await Topic.deleteMany({ chapterId: req.params.id });
+    purgeHierarchyCache();
     res.json({ success: true, message: 'Chapter permanently deleted from MongoDB database' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -562,7 +662,30 @@ router.post('/topics', protectAdmin, async (req, res) => {
     }
     const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
     const topic = await Topic.create({ chapterId, subjectId, name, slug, sortOrder: sortOrder || 1 });
+    purgeHierarchyCache();
     res.status(201).json({ success: true, topic });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/topics/:id', protectAdmin, async (req, res) => {
+  try {
+    const { name, sortOrder, description, isActive, chapterId } = req.body;
+    const updateData = {};
+    if (name !== undefined) updateData.name = name.trim();
+    if (sortOrder !== undefined) updateData.sortOrder = Number(sortOrder);
+    if (description !== undefined) updateData.description = description;
+    if (isActive !== undefined) updateData.isActive = Boolean(isActive);
+    if (chapterId) updateData.chapterId = chapterId;
+    if (name) {
+      updateData.slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    }
+
+    const topic = await Topic.findByIdAndUpdate(req.params.id, updateData, { new: true });
+    if (!topic) return res.status(404).json({ success: false, message: 'Topic not found' });
+    purgeHierarchyCache();
+    res.json({ success: true, topic });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -892,7 +1015,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         isActive: true
       });
 
-      cacheEngine.delPattern('hierarchy*');
+      purgeHierarchyCache();
       return res.status(201).json({
         success: true,
         message: `Successfully created chapter "${chapter.name}"`,
@@ -917,7 +1040,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         isActive: true
       });
 
-      cacheEngine.delPattern('hierarchy*');
+      purgeHierarchyCache();
       return res.status(201).json({
         success: true,
         message: `Successfully created topic "${topic.name}"`,
@@ -941,7 +1064,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         { new: true }
       );
 
-      cacheEngine.delPattern('hierarchy*');
+      purgeHierarchyCache();
       return res.status(200).json({
         success: true,
         message: `Successfully updated syllabus for ${exam?.name || 'exam'}`,
@@ -962,7 +1085,7 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
 router.delete('/topics/:id', protectAdmin, async (req, res) => {
   try {
     await Topic.findByIdAndDelete(req.params.id);
-    cacheEngine.delPattern('hierarchy*');
+    purgeHierarchyCache();
     res.json({ success: true, message: 'Topic permanently deleted from MongoDB Atlas' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -972,7 +1095,7 @@ router.delete('/topics/:id', protectAdmin, async (req, res) => {
 router.delete('/subjects/:id', protectAdmin, async (req, res) => {
   try {
     await Subject.findByIdAndDelete(req.params.id);
-    cacheEngine.delPattern('hierarchy*');
+    purgeHierarchyCache();
     res.json({ success: true, message: 'Subject permanently deleted from MongoDB Atlas' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -983,51 +1106,65 @@ router.delete('/subjects/:id', protectAdmin, async (req, res) => {
 // 12. GET /api/hierarchy/subjects-with-topics/:examId (or 'all')
 // Returns all subjects with nested chapters & topics, question counts & test counts
 // ──────────────────────────────────────────────────────────────────
-router.get('/subjects-with-topics/:examId', async (req, res) => {
+router.get('/subjects-with-topics/:examId', cacheEngine.middleware(60, 'subjects-with-topics'), async (req, res) => {
   try {
     const { examId } = req.params;
+    const { goalName } = req.query;
     let subjects = [];
     let exam = null;
 
     if (examId && examId !== 'all') {
-      if (examId.match(/^[0-9a-fA-F]{24}$/)) {
-        exam = await Exam.findById(examId).populate('subjectIds', 'name slug icon description').lean();
-      } else {
-        exam = await Exam.findOne({ slug: examId.toLowerCase() }).populate('subjectIds', 'name slug icon description').lean();
-      }
+      exam = await resolveExamByAnyIdentifier(examId, goalName);
+    } else if (goalName && goalName !== 'all' && goalName !== 'All India' && goalName !== 'All Govt & Academic Exams' && goalName !== 'All Competitive Exams') {
+      exam = await resolveExamByAnyIdentifier(goalName, goalName);
     }
 
     // Collect all subject IDs from exam.subjectIds, PLUS any tests and questions belonging to this exam
     let collectedSubjectIds = [];
     if (exam) {
       if (exam.subjectIds?.length) {
-        collectedSubjectIds.push(...exam.subjectIds.map(s => typeof s === 'object' ? s._id : s));
+        collectedSubjectIds.push(...exam.subjectIds.map(s => typeof s === 'object' ? (s._id || s.id) : s));
       }
-      // Discover subjects from tests and questions for this exam
-      const [testSubIds, qSubIds] = await Promise.all([
-        Test.distinct('subjectId', { examId: exam._id, status: { $ne: 'archived' }, subjectId: { $ne: null } }),
-        Question.distinct('subjectId', { examIds: exam._id, status: 'published', subjectId: { $ne: null } })
-      ]);
-      const extraIds = [...testSubIds, ...qSubIds].filter(Boolean);
-      extraIds.forEach(id => {
-        const strId = String(id);
-        if (!collectedSubjectIds.some(existing => String(existing) === strId)) {
-          collectedSubjectIds.push(id);
-        }
-      });
+      // If subjectIds is empty on exam, discover subjects from tests and questions for this exam
+      if (collectedSubjectIds.length === 0) {
+        const [testSubIds, qSubIds] = await Promise.all([
+          Test.distinct('subjectId', { examId: exam._id, status: { $ne: 'archived' }, subjectId: { $ne: null } }),
+          Question.distinct('subjectId', { examIds: exam._id, status: 'published', subjectId: { $ne: null } })
+        ]);
+        const extraIds = [...testSubIds, ...qSubIds].filter(Boolean);
+        extraIds.forEach(id => {
+          const strId = String(id);
+          if (!collectedSubjectIds.some(existing => String(existing) === strId)) {
+            collectedSubjectIds.push(id);
+          }
+        });
 
-      // Keep exam.subjectIds synced in background if new subjects were discovered
-      if (extraIds.length > 0) {
-        Exam.findByIdAndUpdate(exam._id, {
-          $addToSet: { subjectIds: { $each: extraIds } }
-        }).exec().catch(() => {});
+        if (extraIds.length > 0) {
+          Exam.findByIdAndUpdate(exam._id, {
+            $addToSet: { subjectIds: { $each: extraIds } }
+          }).exec().catch(() => {});
+        }
       }
     }
 
     if (collectedSubjectIds.length > 0) {
       subjects = await Subject.find({ _id: { $in: collectedSubjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+    } else if (exam) {
+      // Specific exam requested but no subjects mapped yet
+      subjects = [];
     } else {
-      subjects = await Subject.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+      // All mode: Only return subjects that have active published content (tests, questions, or notes)
+      const [testSubIds, qSubIds, noteSubIds] = await Promise.all([
+        Test.distinct('subjectId', { status: { $ne: 'archived' }, subjectId: { $ne: null } }),
+        Question.distinct('subjectId', { status: 'published', subjectId: { $ne: null } }),
+        Note.distinct('subjectId', { status: 'published', subjectId: { $ne: null } })
+      ]);
+      const contentSubIds = [...new Set([...testSubIds, ...qSubIds, ...noteSubIds].filter(Boolean).map(String))];
+      if (contentSubIds.length > 0) {
+        subjects = await Subject.find({ _id: { $in: contentSubIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+      } else {
+        subjects = [];
+      }
     }
 
     const subjectIds = subjects.map(s => s._id);

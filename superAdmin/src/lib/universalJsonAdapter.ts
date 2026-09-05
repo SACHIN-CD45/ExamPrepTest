@@ -64,8 +64,8 @@ export interface CanonicalTestPackage {
   fileName: string;
   title: string;
   description: string;
-  contentType: 'test' | 'practice' | 'notes' | 'syllabus' | 'pyq' | 'live_test' | 'questions' | 'mock_test';
-  subType: 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock' | 'custom' | 'questions' | 'drill';
+  contentType: 'test' | 'practice' | 'notes' | 'syllabus' | 'pyq' | 'live_test' | 'questions' | 'mock_test' | 'quiz' | string;
+  subType: 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock' | 'custom' | 'questions' | 'drill' | 'sectional' | 'quiz' | string;
   hierarchy: {
     categoryId: string;
     categoryName?: string;
@@ -334,13 +334,25 @@ export function normalizeJsonToCanonicalPackage(
   // Attempt fuzzy exam matching if exams are loaded
   if (detectedExamQuery && availableExams.length > 0) {
     const q = detectedExamQuery.toLowerCase().trim();
-    const match = availableExams.find(ex => 
+    let match = availableExams.find(ex => 
       ex._id === detectedExamQuery ||
       ex.name?.toLowerCase() === q ||
       ex.name?.toLowerCase().includes(q) ||
       q.includes(ex.name?.toLowerCase()) ||
       ex.shortName?.toLowerCase() === q
     );
+
+    if (!match) {
+      const stopWords = new Set(['mock', 'test', 'paper', 'exam', 'examination', 'prelims', 'prelim', 'pre', 'mains', 'main', 'cbt', 'cbt-1', 'cbt-2', 'tier', 'tier-1', 'tier-2', 'quiz', 'series', '2024', '2025', '2026', '2027', 'full']);
+      const sigWords = q.split(/[\s\-_\/()]+/).filter(w => w.length >= 3 && !stopWords.has(w));
+      if (sigWords.length > 0) {
+        match = availableExams.find(ex => {
+          const exName = (ex.name || '').toLowerCase();
+          return sigWords.every(w => exName.includes(w));
+        });
+      }
+    }
+
     if (match) {
       matchedExamId = match._id;
       matchedExamName = match.name;
@@ -416,7 +428,7 @@ export function normalizeJsonToCanonicalPackage(
   return {
     packageId,
     fileName,
-    title: manualContext?.examName ? `${manualContext.examName} Mock Test` : (detectedTitle || fallbackTitle),
+    title: detectedTitle || (manualContext?.examName ? `${manualContext.examName} Mock Test` : fallbackTitle),
     description: detectedDesc || `Comprehensive assessment paper imported from ${fileName}`,
     contentType: (manualContext as any)?.contentType || detectedContentType || 'test',
     subType: (manualContext as any)?.subType || detectedSubType || 'full_mock',

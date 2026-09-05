@@ -27,9 +27,9 @@ import { AuthModal } from '../../components/Auth/AuthModal';
 
 export const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, openAuthModal, user, setUser } = useStore();
+  const { isAuthenticated, openAuthModal, user, setUser, targetGoal, setTargetGoal } = useStore();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [selectedGoal, setSelectedGoal] = useState('SSC CGL 2026');
+  const [selectedGoal, setSelectedGoal] = useState(targetGoal?.examId !== 'all' ? targetGoal.examName : 'Banking SBI / IBPS PO');
 
   const slides = [
     {
@@ -89,9 +89,9 @@ export const WelcomeScreen: React.FC = () => {
   const handleGetStarted = () => {
     triggerHaptic('medium');
     localStorage.setItem('examlyn_seen_welcome', 'true');
-    localStorage.setItem('examlyn_onboarding_completed', 'true');
-    if (user && selectedGoal) {
+    if (selectedGoal) {
       setUser({ targetExams: [selectedGoal] });
+      setTargetGoal(selectedGoal.toLowerCase().replace(/[^a-z0-9]/g, '_'), selectedGoal, 'All India');
     }
     navigate('/user/home');
   };

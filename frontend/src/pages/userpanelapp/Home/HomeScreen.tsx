@@ -135,6 +135,8 @@ export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal, language } = useStore();
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
+  const isCustomGoalActive = Boolean(targetGoal?.examId && targetGoal.examId !== 'all');
+  const activeExamId = isCustomGoalActive ? targetGoal.examId : null;
   const [categoryBrowserOpen, setCategoryBrowserOpen] = useState(false);
 
   // ── ACTIVE GOAL WORKSPACE TABS & DRILL STATES ──
@@ -199,8 +201,9 @@ export const HomeScreen: React.FC = () => {
 
   // Fetch live subjects with topics & chapters from MongoDB (Zero hardcoded data)
   const { data: dynamicSubjectsWithTopics = [] } = useQuery({
-    queryKey: ['student-subjects-with-topics', targetGoal.examId],
-    queryFn: () => studentApi.getSubjectsWithTopics(targetGoal.examId !== 'all' ? targetGoal.examId : undefined),
+    queryKey: ['student-subjects-with-topics', targetGoal.examId, targetGoal.examName],
+    queryFn: () => studentApi.getSubjectsWithTopics(targetGoal.examId !== 'all' ? targetGoal.examId : undefined, targetGoal.examName),
+    enabled: isCustomGoalActive,
     staleTime: 1000 * 60 * 5,
   });
 
@@ -319,13 +322,10 @@ export const HomeScreen: React.FC = () => {
     });
   };
 
-  const isCustomGoalActive = targetGoal.examId !== 'all';
-  const activeExamId = isCustomGoalActive ? targetGoal.examId : null;
-
   // ── UNIVERSAL PREPARATION CONTEXT HANDSHAKE ──
   const { data: activeExamContext } = useQuery({
-    queryKey: ['student-active-context', activeExamId],
-    queryFn: () => studentApi.getExamContext(activeExamId!),
+    queryKey: ['student-active-context', activeExamId, targetGoal.examName],
+    queryFn: () => studentApi.getExamContext(activeExamId!, targetGoal.examName),
     enabled: Boolean(activeExamId),
     staleTime: 1000 * 60 * 5,
   });
@@ -344,9 +344,9 @@ export const HomeScreen: React.FC = () => {
     analytics: true
   };
 
-  const activeTargetGoal = targetGoal.examId !== 'all' 
+  const activeTargetGoal = isCustomGoalActive 
     ? (activeExamContext?.name || targetGoal.examName) 
-    : (user?.targetExams?.[0] || 'All Govt & Academic Exams');
+    : 'All Govt & Academic Exams';
   const activePreset = GOAL_PRESETS.find(p => p.id === targetGoal.examId);
 
   // Smart AI Recommended Mock Tests for the active goal
@@ -403,14 +403,27 @@ export const HomeScreen: React.FC = () => {
   
   // Prioritize MongoDB dynamic subjects with nested chapters & topics
   const effectiveSubjects = useMemo(() => {
-    if (dynamicSubjectsWithTopics && dynamicSubjectsWithTopics.length > 0) {
-      return dynamicSubjectsWithTopics;
+    if (isCustomGoalActive) {
+      if (dynamicSubjectsWithTopics && dynamicSubjectsWithTopics.length > 0) {
+        return dynamicSubjectsWithTopics;
+      }
+      if (activeExamContext?.subjects && activeExamContext.subjects.length > 0) {
+        return activeExamContext.subjects;
+      }
+      return []; // Strict domain isolation: never leak unrelated database subjects into other goals
     }
-    if (isCustomGoalActive && activeExamContext?.subjects?.length > 0) {
-      return activeExamContext.subjects;
+    // For 'all' goals, only display subjects that have active mock tests published
+    if (serverSubjects && serverSubjects.length > 0 && serverTests && serverTests.length > 0) {
+      const activeSubjectIds = new Set(
+        serverTests.map((t: any) => String(t.subjectId?._id || t.subjectId || t.subjectName || ''))
+      );
+      const filtered = serverSubjects.filter((s: any) => 
+        activeSubjectIds.has(String(s._id)) || activeSubjectIds.has(String(s.name))
+      );
+      if (filtered.length > 0) return filtered;
     }
-    return serverSubjects;
-  }, [dynamicSubjectsWithTopics, isCustomGoalActive, activeExamContext, serverSubjects]);
+    return [];
+  }, [dynamicSubjectsWithTopics, isCustomGoalActive, activeExamContext, serverSubjects, serverTests]);
   const displayedSubjects = showAllSubjects ? effectiveSubjects : effectiveSubjects.slice(0, 4);
 
   // Filtered mock tests for the Mock Tests Tab
@@ -451,7 +464,7 @@ export const HomeScreen: React.FC = () => {
   const handleDownloadSyllabus = () => {
     triggerHaptic('medium');
     const examName = activeExamContext?.name || targetGoal.examName;
-    const org = activeExamContext?.conductingBody || 'Staff Selection Commission';
+    const org = activeExamContext?.conductingBody || targetGoal.conductingBody || 'Official Examination Authority';
     const chaptersData = effectiveSubjects.map((sub: any) => {
       const mongoChapters = sub.chapters || [];
       const cleanSubName = (sub.name || '').toLowerCase();
@@ -492,9 +505,9 @@ export const HomeScreen: React.FC = () => {
   // ── 7-PILLAR DYNAMIC NAVIGATION TABS (Configuration Driven) ──
   const goalTabs = [
     { id: 'overview', label: 'Overview', hindiLabel: 'डैशबोर्ड', icon: <Sparkles className="w-3.5 h-3.5" />, count: null, enabled: true },
-    { id: 'practice', label: 'Practice', hindiLabel: 'प्रैक्टिस', icon: <Target className="w-3.5 h-3.5" />, count: `${effectiveSubjects.length}`, enabled: enabledModules.practice || enabledModules.subjectTests },
-    { id: 'mocks', label: 'Mock Tests', hindiLabel: 'मॉक टेस्ट', icon: <FileText className="w-3.5 h-3.5" />, count: `${goalMockTests.length}`, enabled: enabledModules.mockTests },
-    { id: 'notes', label: 'Notes', hindiLabel: 'नोट्स', icon: <BookOpen className="w-3.5 h-3.5" />, count: `${goalNotes.length}`, enabled: enabledModules.notes },
+    { id: 'practice', label: 'Practice', hindiLabel: 'प्रैक्टिस', icon: <Target className="w-3.5 h-3.5" />, count: effectiveSubjects.length > 0 ? `${effectiveSubjects.length}` : null, enabled: enabledModules.practice || enabledModules.subjectTests },
+    { id: 'mocks', label: 'Mock Tests', hindiLabel: 'मॉक टेस्ट', icon: <FileText className="w-3.5 h-3.5" />, count: goalMockTests.length > 0 ? `${goalMockTests.length}` : null, enabled: enabledModules.mockTests },
+    { id: 'notes', label: 'Notes', hindiLabel: 'नोट्स', icon: <BookOpen className="w-3.5 h-3.5" />, count: goalNotes.length > 0 ? `${goalNotes.length}` : null, enabled: enabledModules.notes },
     { id: 'syllabus', label: 'Syllabus', hindiLabel: 'सिलेबस', icon: <Layers className="w-3.5 h-3.5" />, count: 'Official', enabled: enabledModules.syllabus },
     { id: 'pyq', label: 'PYQ Papers', hindiLabel: 'प्रीवियस ईयर', icon: <RotateCcw className="w-3.5 h-3.5" />, count: goalPyqTests.length > 0 ? `${goalPyqTests.length}` : null, enabled: enabledModules.pyq },
     { id: 'live', label: 'Live Arena', hindiLabel: 'लाइव टेस्ट', icon: <Radio className="w-3.5 h-3.5 text-rose-400" />, count: goalLiveTests.length > 0 ? `${goalLiveTests.length}` : null, enabled: enabledModules.liveTests },
@@ -802,33 +815,46 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {displayedSubjects.map((sub: any) => {
-                      const testCount = serverTests.filter((t: any) => t.subjectId === sub._id || t.subjectId?._id === sub._id).length;
-                      return (
-                        <div
-                          key={sub._id}
-                          onClick={() => {
-                            triggerHaptic('light');
-                            navigate('/user/tests');
-                          }}
-                          className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
-                              <BookOpen className="h-4 w-4" />
+                    {displayedSubjects.length === 0 ? (
+                      <div className="col-span-full py-6 text-center bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1">
+                        <p className="text-xs font-black text-slate-700 dark:text-slate-300">
+                          🚀 Practice Drills for {activeTargetGoal}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Curriculum subjects and chapter modules are dynamically published via Super Admin.
+                        </p>
+                      </div>
+                    ) : (
+                      displayedSubjects.map((sub: any) => {
+                        const targetSubId = sub._id || sub.id;
+                        const testCount = serverTests.filter((t: any) => t.subjectId === targetSubId || t.subjectId?._id === targetSubId).length;
+                        return (
+                          <div
+                            key={targetSubId}
+                            onClick={() => {
+                              triggerHaptic('light');
+                              setExpandedSubjects(prev => ({ ...prev, [targetSubId]: true }));
+                              setActiveGoalTab('practice');
+                            }}
+                            className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <div className="p-1.5 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 shrink-0">
+                                <BookOpen className="h-4 w-4" />
+                              </div>
+                              <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                {sub.name}
+                              </h4>
                             </div>
-                            <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                              {sub.name}
-                            </h4>
-                          </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/60 font-medium">
-                            <span>{testCount > 0 ? `${testCount} Tests` : 'Practice Sets'}</span>
-                            <span className="text-brand-600 dark:text-brand-400 font-bold">Practice ➔</span>
+                            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/60 font-medium">
+                              <span>{sub.chapters?.length ? `${sub.chapters.length} Chapters` : (testCount > 0 ? `${testCount} Tests` : 'Practice Sets')}</span>
+                              <span className="text-brand-600 dark:text-brand-400 font-bold">Practice ➔</span>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               )}
@@ -1333,7 +1359,17 @@ export const HomeScreen: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                      {effectiveSubjects.slice(0, 4).map((sub: any) => {
+                      {effectiveSubjects.length === 0 ? (
+                        <div className="col-span-full py-8 text-center bg-slate-50/70 dark:bg-slate-900/70 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-1">
+                          <p className="text-xs font-black text-slate-700 dark:text-slate-300">
+                            🚀 Coming Soon: Practice Drills for {activeTargetGoal}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            Subject-wise practice modules are being curated and will be published shortly via Super Admin.
+                          </p>
+                        </div>
+                      ) : (
+                        effectiveSubjects.slice(0, 4).map((sub: any) => {
                         const chaptersCount = sub.chaptersCount || 8;
                         const theme = getSubjectCardTheme(sub.name);
                         return (
@@ -1372,7 +1408,7 @@ export const HomeScreen: React.FC = () => {
                             </div>
                           </div>
                         );
-                      })}
+                      }))}
                     </div>
                   </div>
 
@@ -1611,7 +1647,22 @@ export const HomeScreen: React.FC = () => {
 
                   {/* Subject & Topics Interactive Dynamic Accordion */}
                   <div className="space-y-3">
-                    {effectiveSubjects.map((sub: any) => {
+                    {effectiveSubjects.length === 0 ? (
+                      <div className="py-12 px-6 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-3xl max-w-lg mx-auto space-y-3 shadow-xs">
+                        <div className="h-12 w-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+                          <Clock className="h-6 w-6" />
+                        </div>
+                        <div>
+                          <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
+                            🚀 Coming Soon: Syllabus & Practice Modules for {activeTargetGoal}
+                          </h4>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                            Official syllabus chapters and topic-wise breakdown are being curated and will be published shortly via Super Admin.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      effectiveSubjects.map((sub: any) => {
                       const subId = sub.id || sub._id;
                       const isExpanded = !!expandedSubjects[subId];
                       const theme = getSubjectCardTheme(sub.name);
@@ -1794,7 +1845,7 @@ export const HomeScreen: React.FC = () => {
                           )}
                         </div>
                       );
-                    })}
+                    }))}
                   </div>
 
 
@@ -1853,10 +1904,16 @@ export const HomeScreen: React.FC = () => {
 
                   {/* Mock Tests Grid */}
                   {filteredGoalMocks.length === 0 ? (
-                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
-                      <FileText className="h-10 w-10 text-slate-400 mx-auto" />
-                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">No Mock Tests Available</h4>
-                      <p className="text-xs text-slate-500">Official CBT mock papers are currently being scheduled for this exam series.</p>
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3 shadow-xs">
+                      <div className="h-10 w-10 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
+                        <Sparkles className="h-5 w-5 text-brand-500" />
+                      </div>
+                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">🚀 Coming Soon: CBT Mock Tests</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
+                        {selectedMockFilter === 'all'
+                          ? `Fresh CBT pattern mock papers for ${activeTargetGoal} are being curated and will be published shortly via Super Admin.`
+                          : `No ${selectedMockFilter} mock tests found. Try selecting "All Mocks" to explore available papers.`}
+                      </p>
                     </div>
                   ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

@@ -44,8 +44,8 @@ export const AuthModal: React.FC = () => {
   // Profile completion fields
   const [socialCategory, setSocialCategory] = useState<'UR' | 'OBC_NCL' | 'OBC_CL' | 'EWS' | 'SC' | 'ST'>('UR');
   const [selectedState, setSelectedState] = useState(targetGoal?.state || 'Bihar');
-  const [targetExam, setTargetExam] = useState(targetGoal?.examName || 'SSC CGL');
-  const [qualification, setQualification] = useState(inferQual(targetGoal?.examName || 'SSC CGL'));
+  const [targetExam, setTargetExam] = useState(targetGoal?.examId !== 'all' ? targetGoal?.examName : 'General Competitive Exam');
+  const [qualification, setQualification] = useState(inferQual(targetGoal?.examId !== 'all' ? targetGoal?.examName : 'Graduate'));
 
   // Close on Escape key
   useEffect(() => {

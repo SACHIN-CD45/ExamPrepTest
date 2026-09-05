@@ -31,20 +31,7 @@ import { formatNumber, triggerHaptic, cn } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { isGoalMatch } from '../../../lib/goalEngine';
 
-interface CategoryFilterItem {
-  id: string;
-  name: string;
-  icon: string;
-}
-
-const CATEGORY_FILTERS: CategoryFilterItem[] = [
-  { id: 'all', name: 'All National Arenas', icon: '🌐' },
-  { id: 'up_exams', name: 'UP Police & State Exams', icon: '👮' },
-  { id: 'ssc', name: 'SSC & Central Govt', icon: '🏛️' },
-  { id: 'railways', name: 'Railways RRB', icon: '🚆' },
-  { id: 'teaching', name: 'Teaching / TET / CTET', icon: '📚' },
-  { id: 'defense', name: 'Defense & Police Force', icon: '🎖️' }
-];
+import { useMemo } from 'react';
 
 export const LiveTestsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -114,25 +101,39 @@ export const LiveTestsScreen: React.FC = () => {
     });
   };
 
+  // Fetch live categories from MongoDB Atlas (Zero hardcoding)
+  const { data: serverCategories = [] } = useQuery({
+    queryKey: ['student-categories-live'],
+    queryFn: () => studentApi.getCategories(),
+    staleTime: 1000 * 60 * 10,
+  });
+
+  const categoryFilters = useMemo(() => {
+    const list = [{ id: 'all', name: 'All National Arenas', icon: '🌐' }];
+    (serverCategories || []).forEach((c: any) => {
+      if (c.isActive !== false) {
+        list.push({
+          id: String(c._id || c.slug),
+          name: c.name,
+          icon: c.icon || '🏛️'
+        });
+      }
+    });
+    return list;
+  }, [serverCategories]);
+
   // Helper to test if test matches the selected category filter
   const matchesCategory = (t: any, catId: string) => {
     if (catId === 'all') return true;
-    const text = `${t.title || ''} ${t.examName || ''} ${t.examId?.name || ''} ${t.categoryName || ''} ${t.description || ''} ${t.state || ''}`.toLowerCase();
-    
-    if (catId === 'up_exams') {
-      return text.includes('up') || text.includes('police') || text.includes('uttar pradesh') || text.includes('si') || text.includes('constable') || text.includes('lekhpal');
+    const catIds = (t.categoryIds || []).map((c: any) => String(c?._id || c));
+    if (catIds.includes(catId) || String(t.categoryId?._id || t.categoryId) === catId) {
+      return true;
     }
-    if (catId === 'ssc') {
-      return text.includes('ssc') || text.includes('cgl') || text.includes('chsl') || text.includes('cpo') || text.includes('mts') || text.includes('gd');
-    }
-    if (catId === 'railways') {
-      return text.includes('railway') || text.includes('rrb') || text.includes('ntpc') || text.includes('group d') || text.includes('alp');
-    }
-    if (catId === 'teaching') {
-      return text.includes('tet') || text.includes('ctet') || text.includes('uptet') || text.includes('prt') || text.includes('tgt') || text.includes('pgt') || text.includes('teacher');
-    }
-    if (catId === 'defense') {
-      return text.includes('defense') || text.includes('defence') || text.includes('nda') || text.includes('cds') || text.includes('afcat') || text.includes('army') || text.includes('navy') || text.includes('airforce');
+    const catObj = (serverCategories || []).find((c: any) => String(c._id) === catId || c.slug === catId);
+    if (catObj) {
+      const text = `${t.title || ''} ${t.examName || ''} ${t.examId?.name || ''} ${t.categoryName || ''} ${t.description || ''}`.toLowerCase();
+      const catNameClean = catObj.name.toLowerCase();
+      return text.includes(catNameClean);
     }
     return true;
   };
@@ -272,7 +273,7 @@ export const LiveTestsScreen: React.FC = () => {
           )}
         </div>
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {CATEGORY_FILTERS.map((cat) => {
+          {categoryFilters.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
               <button

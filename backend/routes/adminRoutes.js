@@ -1,11 +1,14 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import multer from 'multer';
+import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
 import { Category } from '../models/Category.js';
 import { State } from '../models/State.js';
 import { Qualification } from '../models/Qualification.js';
 import { Subject } from '../models/Subject.js';
+import { Chapter } from '../models/Chapter.js';
+import { Topic } from '../models/Topic.js';
 import { Exam } from '../models/Exam.js';
 import { Question } from '../models/Question.js';
 import { Test } from '../models/Test.js';
@@ -587,8 +590,49 @@ router.delete('/qualifications/:id', async (req, res) => {
    ========================================================================== */
 router.get('/subjects', async (req, res) => {
   try {
-    const subjects = await Subject.find().sort({ sortOrder: 1, name: 1 });
-    res.json({ success: true, count: subjects.length, subjects });
+    const subjects = await Subject.find().sort({ sortOrder: 1, name: 1 }).lean();
+    const subjectIds = subjects.map(s => s._id);
+
+    // Aggregate chapter counts, topic counts & mapped exams in parallel
+    const [chapterCounts, topicCounts, allExams] = await Promise.all([
+      Chapter.aggregate([
+        { $match: { subjectId: { $in: subjectIds } } },
+        { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ]),
+      Topic.aggregate([
+        { $match: { subjectId: { $in: subjectIds } } },
+        { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ]),
+      Exam.find({ subjectIds: { $in: subjectIds } }, 'name slug categoryIds subjectIds')
+        .populate('categoryIds', 'name slug type')
+        .lean()
+    ]);
+
+    const chapterMap = Object.fromEntries(chapterCounts.map(c => [String(c._id), c.count]));
+    const topicMap = Object.fromEntries(topicCounts.map(t => [String(t._id), t.count]));
+
+    const enrichedSubjects = subjects.map(s => {
+      const sId = String(s._id);
+      const mappedExams = allExams.filter(e => e.subjectIds && e.subjectIds.some(id => String(id) === sId));
+      const mappedCategories = [];
+      mappedExams.forEach(e => {
+        (e.categoryIds || []).forEach(cat => {
+          if (cat && !mappedCategories.some(c => String(c._id) === String(cat._id))) {
+            mappedCategories.push(cat);
+          }
+        });
+      });
+
+      return {
+        ...s,
+        chaptersCount: chapterMap[sId] || 0,
+        topicsCount: topicMap[sId] || 0,
+        mappedExams: mappedExams.map(e => ({ _id: e._id, name: e.name, slug: e.slug })),
+        mappedCategories: mappedCategories.map(c => ({ _id: c._id, name: c.name, type: c.type }))
+      };
+    });
+
+    res.json({ success: true, count: enrichedSubjects.length, subjects: enrichedSubjects });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -596,7 +640,7 @@ router.get('/subjects', async (req, res) => {
 
 router.post('/subjects', async (req, res) => {
   try {
-    const { name, slug, description, icon, sortOrder } = req.body;
+    const { name, slug, description, icon, sortOrder, examIds } = req.body;
     const subject = await Subject.create({
       name,
       slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -605,6 +649,18 @@ router.post('/subjects', async (req, res) => {
       sortOrder: sortOrder || 1,
       isActive: true
     });
+
+    if (Array.isArray(examIds) && examIds.length > 0) {
+      await Exam.updateMany(
+        { _id: { $in: examIds } },
+        { $addToSet: { subjectIds: subject._id } }
+      );
+    }
+
+    cacheEngine.delPattern('hierarchy*');
+    cacheEngine.delPattern('*subjects*');
+    cacheEngine.invalidateByTag('subjects-with-topics');
+
     await logAdminAction(req, 'CREATE_SUBJECT', 'SUBJECT', subject._id, { name });
     res.status(201).json({ success: true, subject });
   } catch (err) {
@@ -614,7 +670,27 @@ router.post('/subjects', async (req, res) => {
 
 router.patch('/subjects/:id', async (req, res) => {
   try {
-    const subject = await Subject.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const { examIds, ...updateFields } = req.body;
+    const subject = await Subject.findByIdAndUpdate(req.params.id, updateFields, { new: true });
+    if (!subject) return res.status(404).json({ success: false, message: 'Subject not found' });
+
+    if (Array.isArray(examIds)) {
+      // Add to selected exams
+      await Exam.updateMany(
+        { _id: { $in: examIds } },
+        { $addToSet: { subjectIds: subject._id } }
+      );
+      // Remove from unselected exams
+      await Exam.updateMany(
+        { _id: { $nin: examIds }, subjectIds: subject._id },
+        { $pull: { subjectIds: subject._id } }
+      );
+    }
+
+    cacheEngine.delPattern('hierarchy*');
+    cacheEngine.delPattern('*subjects*');
+    cacheEngine.invalidateByTag('subjects-with-topics');
+
     await logAdminAction(req, 'UPDATE_SUBJECT', 'SUBJECT', subject._id, req.body);
     res.json({ success: true, subject });
   } catch (err) {
@@ -700,6 +776,8 @@ router.post('/exams', async (req, res) => {
       subjectIds: subjectIds || [],
       description: description || '',
       eligibility: eligibility || '',
+      syllabus: req.body.syllabus || '',
+      examPattern: req.body.examPattern || '',
       duration: duration || 60,
       totalMarks: totalMarks || 200,
       positiveMarks: positiveMarks || 2,
@@ -2133,6 +2211,49 @@ router.get('/users', async (req, res) => {
 
     const users = await User.find(filter).select('-passwordHash').sort({ createdAt: -1 });
     res.json({ success: true, count: users.length, users });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Create new user / SuperAdmin / Admin (Restricted to SUPER_ADMIN)
+router.post('/users', requireRole('SUPER_ADMIN'), async (req, res) => {
+  try {
+    const { name, email, password, role, selectedState, qualification, instituteName } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, error: 'Name, email, and password are required.' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing) {
+      return res.status(400).json({ success: false, error: 'A user with this email address already exists.' });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 6 characters.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
+
+    const newUser = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      passwordHash,
+      role: role || 'STUDENT',
+      selectedState: selectedState || 'All India',
+      qualification: qualification || 'Graduate',
+      instituteName: instituteName || undefined,
+      status: 'active'
+    });
+
+    await logAdminAction(req, 'CREATE_USER', 'USER', newUser._id, { email: newUser.email, role: newUser.role });
+
+    const userObj = newUser.toObject();
+    delete userObj.passwordHash;
+
+    res.status(201).json({ success: true, user: userObj });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -1,9 +1,9 @@
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import cors from 'cors';
 import compression from 'compression';
-import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 
@@ -32,7 +32,14 @@ import settingRoutes from './routes/settingRoutes.js';
 import hierarchyRoutes from './routes/hierarchyRoutes.js';
 import stagingRoutes from './routes/stagingRoutes.js';
 
-dotenv.config();
+// ── ENTERPRISE PROCESS CRASH PREVENTER (Zero Downtime Standard) ──
+process.on('uncaughtException', (err) => {
+  console.error('🛡️ [CRITICAL - Uncaught Exception Safely Intercepted]:', err?.stack || err?.message || err);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('🛡️ [CRITICAL - Unhandled Rejection Safely Intercepted]:', reason);
+});
 
 const app = express();
 const server = http.createServer(app);
@@ -323,5 +330,29 @@ server.listen(PORT, () => {
   // Activate 24/7 Render Keep-Alive AutoBot
   startKeepAliveBot();
 });
+
+// Graceful Process Termination Handlers
+const handleGracefulShutdown = (signal) => {
+  console.log(`🛑 Received ${signal}. Draining connections gracefully...`);
+  server.close(async () => {
+    console.log('HTTP & WebSocket server closed.');
+    try {
+      await mongoose.connection.close(false);
+      console.log('MongoDB connection closed cleanly.');
+      process.exit(0);
+    } catch (e) {
+      console.error('Error during MongoDB disconnect:', e);
+      process.exit(1);
+    }
+  });
+
+  setTimeout(() => {
+    console.error('⚠️ Forceful shutdown invoked after timeout.');
+    process.exit(1);
+  }, 10000);
+};
+
+process.on('SIGTERM', () => handleGracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => handleGracefulShutdown('SIGINT'));
 
 export { app, io };

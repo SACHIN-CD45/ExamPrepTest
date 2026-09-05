@@ -59,6 +59,8 @@ export const NotesScreen: React.FC = () => {
         readTimeMinutes: n.readTimeMinutes || 5,
         contentMarkdown: n.contentMarkdown || n.content || '',
         pdfUrl: n.pdfUrl,
+        examIds: n.examIds || [],
+        examId: n.examIds?.[0]?._id || n.examIds?.[0] || null,
         examName: n.examName || n.examIds?.[0]?.name || '',
         materialType: n.materialType || 'revision_notes',
         isFree: n.isFree !== false,
@@ -66,8 +68,6 @@ export const NotesScreen: React.FC = () => {
         likesCount: 0
       }))
     : [];
-
-  const subjects = Array.from(new Set(notes.map((n: any) => n.subject)));
 
   const [filterByGoal, setFilterByGoal] = useState(targetGoal?.examId !== 'all');
 
@@ -77,10 +77,17 @@ export const NotesScreen: React.FC = () => {
     }
   }, [targetGoal?.examId, targetGoal?.examName]);
 
-  const filteredNotes = notes.filter((n: any) => {
+  // Notes scoped strictly to candidate's goal when active
+  const goalScopedNotes = notes.filter((n: any) => {
     if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
-      if (!isGoalMatch(targetGoal, n)) return false;
+      return isGoalMatch(targetGoal, n);
     }
+    return true;
+  });
+
+  const subjects = Array.from(new Set(goalScopedNotes.map((n: any) => n.subject))).filter(Boolean);
+
+  const filteredNotes = goalScopedNotes.filter((n: any) => {
     const matchesSearch = n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           (n.contentMarkdown && n.contentMarkdown.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesSubject = selectedSubject === 'all' || n.subject === selectedSubject;

@@ -48,6 +48,16 @@ router.post('/', async (req, res) => {
   }
 });
 
+router.put('/:id', async (req, res) => {
+  try {
+    const note = await Note.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    if (!note) return res.status(404).json({ success: false, error: 'Note not found' });
+    res.json({ success: true, note });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 router.delete('/:id', async (req, res) => {
   try {
     await Note.findByIdAndDelete(req.params.id);

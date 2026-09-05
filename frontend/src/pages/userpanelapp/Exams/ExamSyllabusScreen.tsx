@@ -90,6 +90,7 @@ export const ExamSyllabusScreen: React.FC = () => {
   const navigate = useNavigate();
   const { requireAuth, targetGoal } = useStore();
 
+  const [customExamId, setCustomExamId] = useState<string | null>(null);
   const [activeSubjectTab, setActiveSubjectTab] = useState<string>('all');
 
   // Query all exams to resolve targetGoal if no ID is passed
@@ -99,33 +100,29 @@ export const ExamSyllabusScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  const effectiveId = id || customExamId;
+
+  // Find exam immediately in allExams if already cached
+  const cachedExam = allExams.find((e: any) => e._id === effectiveId || e.id === effectiveId || e.slug === effectiveId);
+
   // Query single exam details from MongoDB if ID is provided
   const { data: serverExam, isLoading } = useQuery({
-    queryKey: ['student-exam-syllabus', id],
-    queryFn: () => (id ? studentApi.getExamById(id) : null),
-    enabled: !!id,
+    queryKey: ['student-exam-syllabus', effectiveId],
+    queryFn: () => (effectiveId ? studentApi.getExamById(effectiveId) : null),
+    enabled: !!effectiveId && !cachedExam,
     staleTime: 1000 * 60 * 5,
   });
 
-  if (isLoading) {
-    return (
-      <div className="max-w-4xl mx-auto space-y-6 py-16 text-center animate-fade-in">
-        <div className="h-10 w-10 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto"></div>
-        <p className="text-xs font-bold text-slate-500">Loading comprehensive official exam syllabus and chapter blueprints...</p>
-      </div>
-    );
-  }
-
-  // Resolve exam: 1. If explicit ID provided -> serverExam, 2. If no ID -> match by targetGoal, 3. Fallback to first exam
-  const goalMatchedExam = (!id && allExams.length > 0)
-    ? (allExams.find((e: any) => isGoalMatch(targetGoal, e)) || allExams[0])
+  // Resolve exam: 1. Server/cached exam, 2. Match by targetGoal, 3. Default fallback
+  const goalMatchedExam = (!effectiveId && allExams.length > 0)
+    ? (allExams.find((e: any) => e._id === targetGoal.examId || e.slug === targetGoal.examId || isGoalMatch(targetGoal, e)) || (targetGoal.examId === 'all' ? allExams[0] : null))
     : null;
 
-  const exam = serverExam || goalMatchedExam || {
-    id: id || 'exam_default',
-    name: 'Official Examination',
-    title: 'Official Examination',
-    conductingBody: 'Official Board',
+  const exam = serverExam || cachedExam || goalMatchedExam || {
+    id: effectiveId || (targetGoal.examId !== 'all' ? targetGoal.examId : 'exam_default'),
+    name: targetGoal?.examName || 'Official Examination',
+    title: targetGoal?.examName || 'Official Examination',
+    conductingBody: targetGoal?.conductingBody || 'Official Board',
     duration: 60,
     totalMarks: 200,
     positiveMarks: 2,
@@ -135,12 +132,21 @@ export const ExamSyllabusScreen: React.FC = () => {
     subjectIds: []
   };
 
-  const resolvedExamId = exam._id || exam.id;
+  if (isLoading && !cachedExam && !goalMatchedExam && id) {
+    return (
+      <div className="max-w-4xl mx-auto space-y-6 py-16 text-center animate-fade-in">
+        <div className="h-10 w-10 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto"></div>
+        <p className="text-xs font-bold text-slate-500">Loading comprehensive official exam syllabus and chapter blueprints...</p>
+      </div>
+    );
+  }
+
+  const resolvedExamId = exam._id || exam.id || (targetGoal.examId !== 'all' ? targetGoal.examId : 'all');
 
   // Query live subjects with chapters & topics from MongoDB
   const { data: dbSubjects = [] } = useQuery({
-    queryKey: ['student-syllabus-subjects', resolvedExamId],
-    queryFn: () => (resolvedExamId && resolvedExamId !== 'exam_default' ? studentApi.getSubjectsWithTopics(resolvedExamId) : []),
+    queryKey: ['student-syllabus-subjects', resolvedExamId, exam.name || exam.title],
+    queryFn: () => (resolvedExamId && resolvedExamId !== 'exam_default' ? studentApi.getSubjectsWithTopics(resolvedExamId, exam.name || exam.title) : []),
     enabled: !!resolvedExamId,
     staleTime: 1000 * 60 * 5,
   });
@@ -222,6 +228,42 @@ export const ExamSyllabusScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* ── EXAM SELECTOR CAROUSEL ── */}
+      {allExams.length > 0 && (
+        <div className="space-y-2 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span className="flex items-center gap-1.5 text-slate-900 dark:text-white">
+              <Target className="h-3.5 w-3.5 text-brand-500" />
+              Switch Target Examination:
+            </span>
+            <span className="text-[10px] text-slate-400 font-normal">Click any exam to view its official syllabus blueprint</span>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {allExams.map((e: any) => {
+              const isSelected = String(e._id) === String(exam._id) || e.slug === exam.slug;
+              return (
+                <button
+                  key={e._id || e.slug}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setCustomExamId(e._id);
+                    navigate(`/user/syllabus/${e._id}`);
+                  }}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border ${
+                    isSelected
+                      ? 'bg-brand-500 text-white border-brand-500 shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-850 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-brand-500/50'
+                  }`}
+                >
+                  {e.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ── EXAM HERO BLUEPRINT CARD ── */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
@@ -283,6 +325,19 @@ export const ExamSyllabusScreen: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* ── OFFICIAL NOTIFICATION SYLLABUS DOCUMENT (If published from Admin) ── */}
+      {exam.syllabus && (
+        <Card className="p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 rounded-3xl shadow-sm">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <FileText className="h-4 w-4" />
+            Official Notification & Curriculum Details
+          </div>
+          <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed font-sans">
+            {exam.syllabus}
+          </div>
+        </Card>
+      )}
 
       {/* ── SUBJECT BLUEPRINT SECTION ── */}
       {subjectNames.length === 0 ? (

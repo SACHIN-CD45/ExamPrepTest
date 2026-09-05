@@ -10,6 +10,10 @@ const noteSchema = new mongoose.Schema({
   subject: { type: String, default: 'General Studies' },
   examIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Exam' }],
   examName: { type: String, default: '' },
+  chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null },
+  chapter: { type: String, default: '' },
+  topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null },
+  topic: { type: String, default: '' },
   materialType: { 
     type: String, 
     enum: ['revision_notes', 'pdf_capsule', 'formula_sheet', 'handwritten', 'summary'], 
@@ -23,7 +27,7 @@ const noteSchema = new mongoose.Schema({
   viewsCount: { type: Number, default: 0 },
   isFree: { type: Boolean, default: true },
   requiresPass: { type: Boolean, default: false },
-  status: { type: String, enum: ['published', 'draft', 'archived'], default: 'published' },
+  status: { type: String, enum: ['published', 'draft', 'review', 'scheduled', 'archived'], default: 'published' },
   isPublished: { type: Boolean, default: true },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });

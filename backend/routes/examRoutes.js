@@ -98,7 +98,7 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
         ...exam,
         id: examIdStr,
         title: exam.name,
-        conductingBody: exam.conductingBody || 'Staff Selection Commission',
+        conductingBody: exam.conductingBody || exam.name || 'Official Examination Board',
         qualification: qualName.toUpperCase().includes('12') ? '12TH' : 'GRADUATE',
         isHot: true,
         mocksCount,
@@ -112,19 +112,33 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
   }
 });
 
-// Get single exam details
+// Get single exam details (supports ObjectId, slug, and legacy aliases)
 router.get('/:id', async (req, res) => {
   try {
-    const [rawExam, mocksCount] = await Promise.all([
-      Exam.findById(req.params.id)
-        .populate('categoryIds', 'name slug type')
-        .populate('qualificationIds', 'name slug')
-        .populate('subjectIds', 'name')
-        .lean(),
-      Test.countDocuments({ examId: req.params.id, status: { $ne: 'archived' } })
-    ]);
+    const { id } = req.params;
+    let filter = null;
+    if (id.match(/^[0-9a-fA-F]{24}$/)) {
+      filter = { _id: id };
+    } else {
+      const cleanSlug = id.toLowerCase().replace(/^exam_/, '').replace(/_/g, '-');
+      filter = {
+        $or: [
+          { slug: id.toLowerCase() },
+          { slug: cleanSlug },
+          { name: new RegExp('^' + id.replace(/[-_]/g, ' ') + '$', 'i') }
+        ]
+      };
+    }
+
+    const rawExam = await Exam.findOne(filter)
+      .populate('categoryIds', 'name slug type')
+      .populate('qualificationIds', 'name slug')
+      .populate('subjectIds', 'name')
+      .lean();
 
     if (!rawExam) return res.status(404).json({ success: false, error: 'Exam not found' });
+
+    const mocksCount = await Test.countDocuments({ examId: rawExam._id, status: { $ne: 'archived' } });
     const exam = {
       ...rawExam,
       mocksCount

@@ -65,11 +65,13 @@ export const studentApi = {
 
   // Universal Hierarchy & Context Handshake
   getHierarchyTree: () => api.get('/hierarchy/tree').then((r: any) => r.data.tree || []),
-  getExamContext: (examId: string) => api.get(`/hierarchy/context/${examId}`).then((r: any) => r.data.exam),
+  getExamContext: (examId: string, goalName?: string) => 
+    api.get(`/hierarchy/context/${examId}`, { params: goalName ? { goalName } : {} }).then((r: any) => r.data.exam),
   saveUserActiveContext: (data: any) => api.put('/hierarchy/user-active-context', data).then((r: any) => r.data),
   getPracticeTree: (examId?: string, subjectId?: string) => api.get('/hierarchy/practice/tree', { params: { examId, subjectId } }).then((r: any) => r.data.curriculum || []),
   generatePracticeSession: (data: any) => api.post('/hierarchy/practice/generate-session', data).then((r: any) => r.data),
-  getSubjectsWithTopics: (examId?: string) => api.get(`/hierarchy/subjects-with-topics/${examId || 'all'}`).then((r: any) => r.data.subjects || []),
+  getSubjectsWithTopics: (examId?: string, goalName?: string) => 
+    api.get(`/hierarchy/subjects-with-topics/${examId || 'all'}`, { params: goalName ? { goalName } : {} }).then((r: any) => r.data.subjects || []),
   getTeacherClassroomPapers: () => api.get('/hierarchy/teacher/classroom-papers').then((r: any) => r.data.tests || []),
 
   // Mock Tests & Live Mocks

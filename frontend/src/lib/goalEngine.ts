@@ -36,10 +36,54 @@ export function isGoalMatch(
     subjectName?: string;
     topic?: string;
     description?: string;
+    examId?: any;
+    examIds?: any[];
   }
 ): boolean {
   if (!targetGoal || !targetGoal.examId || targetGoal.examId === 'all') {
     return true;
+  }
+
+  const targetId = String(targetGoal.examId || '').toLowerCase().trim();
+
+  // ── 0. DIRECT DATABASE ID MATCHING (Super Admin Explicit Links) ──
+  // If entity has an explicit examId (like in Tests):
+  if (entity.examId) {
+    const rawExamId = typeof entity.examId === 'object' ? (entity.examId._id || entity.examId.id) : entity.examId;
+    const rawExamSlug = typeof entity.examId === 'object' && entity.examId.slug ? String(entity.examId.slug).toLowerCase() : '';
+    const entityExamIdStr = String(rawExamId || '').toLowerCase().trim();
+
+    // Direct match by ObjectId or Slug
+    if (entityExamIdStr === targetId || (rawExamSlug && rawExamSlug === targetId)) {
+      return true;
+    }
+
+    // Strict boundary: If entity is assigned to a specific 24-char ObjectId that is NOT targetId,
+    // and targetId is also a 24-char ObjectId, they are strictly different exams configured in Admin.
+    if (entityExamIdStr.match(/^[0-9a-fA-F]{24}$/) && targetId.match(/^[0-9a-fA-F]{24}$/) && entityExamIdStr !== targetId) {
+      return false;
+    }
+  }
+
+  // If entity has an explicit examIds array (like in Notes):
+  if (Array.isArray(entity.examIds) && entity.examIds.length > 0) {
+    const matched = entity.examIds.some((e: any) => {
+      const eId = typeof e === 'object' ? String(e._id || e.id || '') : String(e);
+      const eSlug = typeof e === 'object' && e.slug ? String(e.slug).toLowerCase() : '';
+      const cleanEId = eId.toLowerCase().trim();
+      return cleanEId === targetId || (eSlug && eSlug === targetId);
+    });
+
+    if (matched) return true;
+
+    // If note has explicit 24-char ObjectIds and targetId is also an ObjectId, but none matched:
+    const hasHexIds = entity.examIds.some((e: any) => {
+      const eId = typeof e === 'object' ? String(e._id || e.id || '') : String(e);
+      return eId.trim().match(/^[0-9a-fA-F]{24}$/);
+    });
+    if (hasHexIds && targetId.match(/^[0-9a-fA-F]{24}$/)) {
+      return false;
+    }
   }
 
   const goalName = clean(targetGoal.examName);
@@ -113,6 +157,12 @@ export function isGoalMatch(
       return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('upmsp') || combinedEntity.includes('up board');
     }
 
+    // If specifically CBSE Board Class 10th:
+    if (goalName.includes('cbse')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('cbse') || (combinedEntity.includes('class 10') && !combinedEntity.includes('bihar') && !combinedEntity.includes('up'));
+    }
+
     return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('board');
   }
 
@@ -125,12 +175,43 @@ export function isGoalMatch(
   // Class 12th (Inter):
   if (goalName.includes('class 12') || goalName.includes('12th') || goalName.includes('inter')) {
     if (combinedEntity.includes('class 9') || combinedEntity.includes('class 10') || combinedEntity.includes('matric') || combinedEntity.includes('class 11')) return false;
+    
+    // If specifically Bihar Board Class 12th:
+    if (goalName.includes('bihar') || goalName.includes('bseb')) {
+      if (combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('class 12') || combinedEntity.includes('12th') || combinedEntity.includes('inter') || combinedEntity.includes('bseb') || combinedEntity.includes('bihar');
+    }
+
+    // If specifically UP Board Class 12th:
+    if (goalName.includes('up board') || goalName.includes('upmsp')) {
+      if (combinedEntity.includes('bihar board') || combinedEntity.includes('bseb') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('class 12') || combinedEntity.includes('12th') || combinedEntity.includes('inter') || combinedEntity.includes('upmsp') || combinedEntity.includes('up board');
+    }
+
+    // If specifically CBSE Board Class 12th:
+    if (goalName.includes('cbse')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('cbse') || combinedEntity.includes('class 12');
+    }
+
     return combinedEntity.includes('class 12') || combinedEntity.includes('12th') || combinedEntity.includes('inter') || combinedEntity.includes('senior board');
   }
 
   // Banking & Insurance
   if (goalName.includes('sbi') || goalName.includes('ibps') || goalName.includes('bank') || goalName.includes('rbi')) {
-    if (combinedEntity.includes('railway') || combinedEntity.includes('rrb') || combinedEntity.includes('ssc') || combinedEntity.includes('b.tech') || combinedEntity.includes('cbse') || combinedEntity.includes('bseb')) return false;
+    if (
+      combinedEntity.includes('railway') || 
+      combinedEntity.includes('rrb') || 
+      combinedEntity.includes('ssc') || 
+      combinedEntity.includes('b.tech') || 
+      combinedEntity.includes('cbse') || 
+      combinedEntity.includes('bseb') ||
+      combinedEntity.includes('bihar') ||
+      combinedEntity.includes('police') ||
+      combinedEntity.includes('csbc') ||
+      combinedEntity.includes('upprpb') ||
+      combinedEntity.includes('bpsc')
+    ) return false;
     
     // Strict match for SBI Clerk
     if (goalName.includes('sbi') && goalName.includes('clerk')) {
@@ -171,9 +252,40 @@ export function isGoalMatch(
     return combinedEntity.includes('bpsc') || combinedEntity.includes('uppsc') || combinedEntity.includes('mppsc') || combinedEntity.includes('pcs') || combinedEntity.includes('civil services');
   }
 
-  // College Degrees & Technical
-  if (goalName.includes('b.tech') || goalName.includes('btech') || goalName.includes('bca') || goalName.includes('mca') || goalName.includes('b.sc') || goalName.includes('bsc') || goalName.includes('college') || goalName.includes('engineering')) {
-    return combinedEntity.includes('engineering') || combinedEntity.includes('computer science') || combinedEntity.includes('bca') || combinedEntity.includes('b.sc') || combinedEntity.includes('btech') || combinedEntity.includes('semester') || combinedEntity.includes('diploma') || combinedEntity.includes('polytechnic');
+  // College Degrees & Technical Streams (Strict Stream Isolation)
+  // 1. B.Tech / B.E. Engineering
+  if (goalName.includes('b.tech') || goalName.includes('btech') || (goalName.includes('engineering') && !goalName.includes('diploma') && !goalName.includes('polytechnic'))) {
+    if (combinedEntity.includes('polytechnic') || combinedEntity.includes('diploma') || combinedEntity.includes('humanities') || combinedEntity.includes('b.a.') || combinedEntity.includes('pure sciences') || combinedEntity.includes('b.sc') || combinedEntity.includes('commerce') || combinedEntity.includes('b.com')) return false;
+    return combinedEntity.includes('b.tech') || combinedEntity.includes('btech') || combinedEntity.includes('b.e.') || combinedEntity.includes('engineering');
+  }
+
+  // 2. Polytechnic & Diploma in Engineering
+  if (goalName.includes('polytechnic') || goalName.includes('diploma')) {
+    if (combinedEntity.includes('b.tech') || combinedEntity.includes('btech') || combinedEntity.includes('humanities') || combinedEntity.includes('b.sc')) return false;
+    return combinedEntity.includes('polytechnic') || combinedEntity.includes('diploma');
+  }
+
+  // 3. BCA & MCA (Computer Applications / IT)
+  if (goalName.includes('bca') || goalName.includes('mca')) {
+    if (combinedEntity.includes('humanities') || combinedEntity.includes('b.a.') || combinedEntity.includes('commerce') || combinedEntity.includes('polytechnic')) return false;
+    return combinedEntity.includes('bca') || combinedEntity.includes('mca');
+  }
+
+  // 4. B.Sc & M.Sc (Pure Sciences)
+  if (goalName.includes('b.sc') || goalName.includes('bsc') || goalName.includes('m.sc') || goalName.includes('msc')) {
+    if (combinedEntity.includes('humanities') || combinedEntity.includes('b.a.') || combinedEntity.includes('commerce') || combinedEntity.includes('b.tech')) return false;
+    return combinedEntity.includes('b.sc') || combinedEntity.includes('bsc') || combinedEntity.includes('m.sc') || combinedEntity.includes('pure sciences');
+  }
+
+  // 5. B.Com & M.Com (Commerce & Finance)
+  if (goalName.includes('b.com') || goalName.includes('bcom') || goalName.includes('m.com') || goalName.includes('mcom') || goalName.includes('commerce')) {
+    return combinedEntity.includes('b.com') || combinedEntity.includes('bcom') || combinedEntity.includes('m.com') || combinedEntity.includes('commerce') || combinedEntity.includes('accounting');
+  }
+
+  // 6. B.A. & M.A. (Humanities & Social Sciences)
+  if (goalName.includes('b.a.') || goalName.includes('m.a.') || goalName.includes('humanities') || goalName.includes('social sciences')) {
+    if (combinedEntity.includes('engineering') || combinedEntity.includes('b.tech') || combinedEntity.includes('pure sciences') || combinedEntity.includes('b.sc')) return false;
+    return combinedEntity.includes('b.a.') || combinedEntity.includes('m.a.') || combinedEntity.includes('humanities') || combinedEntity.includes('social sciences');
   }
 
   return combinedEntity.includes(goalName);

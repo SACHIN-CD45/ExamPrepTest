@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, Search, ShieldCheck, Ban, CheckCircle2, UserCheck, Mail, MapPin, School, GraduationCap, Award, Settings2, Check } from 'lucide-react';
+import { Users, Search, ShieldCheck, Ban, CheckCircle2, UserCheck, Mail, MapPin, School, GraduationCap, Award, Settings2, Check, UserPlus, Plus } from 'lucide-react';
 import { usersApi, categoriesApi, examsApi } from '../../lib/api';
 import { Button, Input, Select, Modal, Badge, EmptyState, Card } from '../../components/ui';
 
@@ -25,6 +25,16 @@ export const UsersScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  // Create User / SuperAdmin Modal State
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState('SUPER_ADMIN');
+  const [newUserState, setNewUserState] = useState('All India');
+  const [newUserQualification, setNewUserQualification] = useState('Graduate');
+  const [newUserInstitute, setNewUserInstitute] = useState('');
 
   // Teacher Assignment Modal State
   const [selectedTeacher, setSelectedTeacher] = useState<UserItem | null>(null);
@@ -109,6 +119,40 @@ export const UsersScreen: React.FC = () => {
     );
   };
 
+  const createUserMutation = useMutation({
+    mutationFn: (data: any) => usersApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+      setIsCreateModalOpen(false);
+      setNewUserName('');
+      setNewUserEmail('');
+      setNewUserPassword('');
+      setNewUserRole('SUPER_ADMIN');
+      setNewUserInstitute('');
+      alert('User / Administrator account created successfully!');
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.error || 'Failed to create user account');
+    }
+  });
+
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUserName.trim() || !newUserEmail.trim() || !newUserPassword.trim()) {
+      alert('Please fill in Name, Email, and Password');
+      return;
+    }
+    createUserMutation.mutate({
+      name: newUserName.trim(),
+      email: newUserEmail.trim(),
+      password: newUserPassword,
+      role: newUserRole,
+      selectedState: newUserState,
+      qualification: newUserQualification,
+      instituteName: newUserRole === 'TEACHER' ? newUserInstitute : undefined
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
@@ -121,6 +165,13 @@ export const UsersScreen: React.FC = () => {
             Audit registered student accounts, manage teachers & restrict them to assigned classes/exams.
           </p>
         </div>
+        <Button
+          onClick={() => setIsCreateModalOpen(true)}
+          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1.5 shrink-0 text-xs shadow-lg shadow-indigo-500/20"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>Add User / Super Admin</span>
+        </Button>
       </div>
 
       {/* Filter Bar */}
@@ -354,6 +405,137 @@ export const UsersScreen: React.FC = () => {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Create User / Super Admin Modal */}
+      <Modal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Add New User or Administrator"
+        maxWidth="md"
+      >
+        <form onSubmit={handleCreateUser} className="space-y-4 pt-2">
+          <div>
+            <label className="text-xs font-bold text-slate-300 block mb-1">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Master Administrator"
+              value={newUserName}
+              onChange={(e) => setNewUserName(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-300 block mb-1">
+              Email Address *
+            </label>
+            <input
+              type="email"
+              required
+              placeholder="e.g. admin@examlyn.com"
+              value={newUserEmail}
+              onChange={(e) => setNewUserEmail(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-300 block mb-1">
+              Password * (Min. 6 chars)
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              placeholder="••••••••••••"
+              value={newUserPassword}
+              onChange={(e) => setNewUserPassword(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-300 block mb-1">
+              Account Role *
+            </label>
+            <select
+              value={newUserRole}
+              onChange={(e) => setNewUserRole(e.target.value)}
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="SUPER_ADMIN">👑 Super Admin (Full Platform Control)</option>
+              <option value="ADMIN">🛡️ Admin (System Administrator)</option>
+              <option value="CONTENT_MANAGER">✍️ Content Manager (Tests & Papers)</option>
+              <option value="TEACHER">🎓 Teacher / Institute Educator</option>
+              <option value="STUDENT">🎒 Student / Candidate</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-bold text-slate-300 block mb-1">
+                State
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. All India / Uttar Pradesh"
+                value={newUserState}
+                onChange={(e) => setNewUserState(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-300 block mb-1">
+                Qualification
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Graduate / B.Tech"
+                value={newUserQualification}
+                onChange={(e) => setNewUserQualification(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          {newUserRole === 'TEACHER' && (
+            <div>
+              <label className="text-xs font-bold text-slate-300 block mb-1">
+                Coaching / Institute Name
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Apex Engineering Academy"
+                value={newUserInstitute}
+                onChange={(e) => setNewUserInstitute(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsCreateModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={createUserMutation.isPending}
+              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+            >
+              {createUserMutation.isPending ? 'Creating...' : 'Create Account'}
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

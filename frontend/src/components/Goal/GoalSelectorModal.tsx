@@ -27,6 +27,7 @@ interface GoalSelectorModalProps {
 
 export interface GoalPreset {
   id: string;
+  slug?: string;
   name: string;
   category: string;
   categoryTag: string;
@@ -184,13 +185,14 @@ export const GOAL_PRESETS: GoalPreset[] = [
 
   // ── 4. BANKING & INSURANCE ──
   {
-    id: 'sbi_clerk_prelims',
-    name: 'SBI Clerk (Junior Associates)',
+    id: 'sbi-clerk-ja',
+    slug: 'sbi-clerk-ja',
+    name: 'SBI Clerk (Junior Associate)',
     category: 'Banking & Insurance',
     categoryTag: 'Banking',
     state: 'All India',
     popular: true,
-    totalMocks: 'Official Series',
+    totalMocks: '1 Mock Paper',
     daysLeft: 30,
     targetCutoff: 74,
   },
@@ -291,60 +293,89 @@ export const GOAL_PRESETS: GoalPreset[] = [
 
   // ── 7. SCHOOL BOARDS ──
   {
-    id: 'cbse_class_10',
+    id: 'cbse-class-10-board',
+    slug: 'cbse-class-10-board',
     name: 'CBSE Class 10th Board Exam',
     category: 'School Boards',
-    categoryTag: 'Board',
+    categoryTag: 'CBSE Class 10',
     state: 'All India',
+    popular: true,
     totalMocks: 'Official Series',
     targetCutoff: 85,
   },
   {
-    id: 'cbse_class_12',
-    name: 'CBSE Class 12th Board Exam (Science/Commerce/Arts)',
-    category: 'School Boards',
-    categoryTag: 'Board',
-    state: 'All India',
-    totalMocks: 'Official Series',
-    targetCutoff: 85,
-  },
-  {
-    id: 'bihar_board_10th_bseb',
+    id: 'bihar-board-class-10-matric',
+    slug: 'bihar-board-class-10-matric',
     name: 'Bihar Board Class 10th (BSEB Matric)',
     category: 'School Boards',
-    categoryTag: 'Board',
+    categoryTag: 'Bihar Board',
     state: 'Bihar',
     popular: true,
     totalMocks: 'Official Series',
     targetCutoff: 82,
   },
   {
-    id: 'bihar_board_12th_bseb',
+    id: 'up-board-class-10-high-school',
+    slug: 'up-board-class-10-high-school',
+    name: 'UP Board Class 10th (UPMSP High School)',
+    category: 'School Boards',
+    categoryTag: 'UP Board',
+    state: 'Uttar Pradesh',
+    popular: true,
+    totalMocks: 'Official Series',
+    targetCutoff: 80,
+  },
+  {
+    id: 'icse-board-class-10',
+    slug: 'icse-board-class-10',
+    name: 'ICSE Board Class 10th',
+    category: 'School Boards',
+    categoryTag: 'ICSE Board',
+    state: 'All India',
+    totalMocks: 'Official Series',
+    targetCutoff: 80,
+  },
+  {
+    id: 'cbse-class-12-board',
+    slug: 'cbse-class-12-board',
+    name: 'CBSE Class 12th Board Exam (Science/Commerce/Arts)',
+    category: 'School Boards',
+    categoryTag: 'CBSE Class 12',
+    state: 'All India',
+    popular: true,
+    totalMocks: 'Official Series',
+    targetCutoff: 85,
+  },
+  {
+    id: 'bihar-board-class-12-inter',
+    slug: 'bihar-board-class-12-inter',
     name: 'Bihar Board Class 12th (BSEB Inter)',
     category: 'School Boards',
-    categoryTag: 'Board',
+    categoryTag: 'Bihar Board',
     state: 'Bihar',
     popular: true,
     totalMocks: 'Official Series',
     targetCutoff: 80,
   },
   {
-    id: 'up_board_10th',
-    name: 'UP Board Class 10th (UPMSP High School)',
-    category: 'School Boards',
-    categoryTag: 'Board',
-    state: 'Uttar Pradesh',
-    totalMocks: 'Official Series',
-    targetCutoff: 80,
-  },
-  {
-    id: 'up_board_12th',
+    id: 'up-board-class-12-intermediate',
+    slug: 'up-board-class-12-intermediate',
     name: 'UP Board Class 12th (UPMSP Intermediate)',
     category: 'School Boards',
-    categoryTag: 'Board',
+    categoryTag: 'UP Board',
     state: 'Uttar Pradesh',
     totalMocks: 'Official Series',
     targetCutoff: 78,
+  },
+  {
+    id: 'class-9th-cbse-state-board-foundations',
+    slug: 'class-9th-cbse-state-board-foundations',
+    name: 'CBSE & State Board Class 9th Foundations',
+    category: 'School Boards',
+    categoryTag: 'Class 9 Foundations',
+    state: 'All India',
+    totalMocks: 'Official Series',
+    targetCutoff: 80,
   },
 
   // ── 8. TEACHER & COACHING INSTITUTES ──
@@ -372,6 +403,13 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     staleTime: 5 * 60 * 1000,
   });
 
+  // Fetch all live exams from MongoDB Atlas
+  const { data: serverExams = [] } = useQuery({
+    queryKey: ['student-all-exams-goal-selector'],
+    queryFn: () => studentApi.getExams(),
+    staleTime: 5 * 60 * 1000,
+  });
+
   useEffect(() => {
     if (isOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -382,54 +420,85 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     }
   }, [isOpen]);
 
-  // Extract all exams across Category -> PreparationGroup -> Exam
+  // Extract all exams across Category -> PreparationGroup -> Exam + Server Exams
   const dynamicGoals = useMemo(() => {
-    if (!treeData || treeData.length === 0) return GOAL_PRESETS;
-
     const list: any[] = [];
-    treeData.forEach((rootCat: any) => {
-      if (rootCat.groups && rootCat.groups.length > 0) {
-        rootCat.groups.forEach((group: any) => {
-          if (group.exams && group.exams.length > 0) {
-            group.exams.forEach((exam: any) => {
+
+    // 1. Process 3-tier hierarchy tree
+    if (treeData && treeData.length > 0) {
+      treeData.forEach((rootCat: any) => {
+        if (rootCat.groups && rootCat.groups.length > 0) {
+          rootCat.groups.forEach((group: any) => {
+            if (group.exams && group.exams.length > 0) {
+              group.exams.forEach((exam: any) => {
+                const examId = String(exam._id || exam.id || exam.slug);
+                if (!list.some(g => g.id === examId || g.slug === exam.slug)) {
+                  list.push({
+                    id: examId,
+                    slug: exam.slug,
+                    name: exam.name,
+                    category: rootCat.name,
+                    categoryTag: group.name,
+                    state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+                    popular: exam.status === 'published',
+                    totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
+                    targetCutoff: 75,
+                    conductingBody: exam.conductingBody || 'National Body',
+                    categoryId: rootCat._id,
+                    groupId: group._id
+                  });
+                }
+              });
+            }
+          });
+        }
+        if (rootCat.exams && rootCat.exams.length > 0) {
+          rootCat.exams.forEach((exam: any) => {
+            const examId = String(exam._id || exam.id || exam.slug);
+            if (!list.some(g => g.id === examId || g.slug === exam.slug)) {
               list.push({
-                id: exam._id || exam.slug,
+                id: examId,
                 slug: exam.slug,
                 name: exam.name,
                 category: rootCat.name,
-                categoryTag: group.name,
-                state: exam.stateId?.name || 'All India',
-                popular: exam.status === 'published',
+                categoryTag: rootCat.name.split(' ')[0],
+                state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+                popular: true,
                 totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
                 targetCutoff: 75,
                 conductingBody: exam.conductingBody || 'National Body',
-                categoryId: rootCat._id,
-                groupId: group._id
+                categoryId: rootCat._id
               });
-            });
-          }
-        });
-      }
-      if (rootCat.exams && rootCat.exams.length > 0) {
-        rootCat.exams.forEach((exam: any) => {
-          if (!list.some(g => g.id === (exam._id || exam.slug))) {
-            list.push({
-              id: exam._id || exam.slug,
-              slug: exam.slug,
-              name: exam.name,
-              category: rootCat.name,
-              categoryTag: rootCat.name.split(' ')[0],
-              state: exam.stateId?.name || 'All India',
-              popular: true,
-              totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
-              targetCutoff: 75,
-              conductingBody: exam.conductingBody || 'National Body',
-              categoryId: rootCat._id
-            });
-          }
-        });
-      }
-    });
+            }
+          });
+        }
+      });
+    }
+
+    // 2. Process all direct MongoDB Atlas serverExams (Ensures 100% coverage of Super Admin exams)
+    if (serverExams && serverExams.length > 0) {
+      serverExams.forEach((exam: any) => {
+        const examId = String(exam._id || exam.id || exam.slug);
+        if (!list.some(g => g.id === examId || (exam.slug && g.slug === exam.slug))) {
+          const catName = exam.categoryIds?.[0]?.name || exam.category?.name || 'School & Board Exams';
+          const groupName = exam.groupId?.name || exam.group?.name || catName;
+          list.push({
+            id: examId,
+            slug: exam.slug,
+            name: exam.name,
+            category: catName,
+            categoryTag: groupName,
+            state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+            popular: exam.status === 'published',
+            totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
+            targetCutoff: 75,
+            conductingBody: exam.conductingBody || 'Official Board',
+            categoryId: exam.categoryIds?.[0]?._id || exam.category?._id,
+            groupId: exam.groupId?._id || exam.group?._id
+          });
+        }
+      });
+    }
 
     const teacherHubGoal = {
       id: 'teacher_coaching_hub',
@@ -449,7 +518,7 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     }
 
     return list.length > 0 ? list : GOAL_PRESETS;
-  }, [treeData]);
+  }, [treeData, serverExams]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();

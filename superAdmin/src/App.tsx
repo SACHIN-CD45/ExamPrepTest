@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Layout
 import { AdminLayout } from './layouts/AdminLayout';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 // Screens
 import { LoginScreen } from './pages/Auth/LoginScreen';
@@ -53,8 +54,10 @@ const AdminLoader: React.FC = () => (
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutes
-      refetchOnWindowFocus: false,
+      staleTime: 0, // Always load real-time latest dynamic data from MongoDB
+      refetchOnWindowFocus: true,
+      refetchOnMount: true,
+      retry: 1,
     },
   },
 });
@@ -81,9 +84,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 export const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <BrowserRouter>
           <React.Suspense fallback={<AdminLoader />}>
             <Routes>
               <Route path="/login" element={<LoginScreen />} />
@@ -140,11 +144,12 @@ export const App: React.FC = () => {
 
               {/* Fallback */}
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </React.Suspense>
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+          </Routes>
+        </React.Suspense>
+      </BrowserRouter>
+    </AuthProvider>
+  </QueryClientProvider>
+</ErrorBoundary>
   );
 };
 
