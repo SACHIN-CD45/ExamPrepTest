@@ -747,7 +747,7 @@ router.get('/exams', async (req, res) => {
 
 router.post('/exams', async (req, res) => {
   try {
-    const { name, conductingBody, categoryIds, groupId, stateId, qualificationIds, subjectIds, duration, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility, enabledModules, levelDistributions } = req.body;
+    const { name, conductingBody, categoryIds, groupId, stateId, qualificationIds, subjectIds, duration, totalQuestions, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility, enabledModules, levelDistributions } = req.body;
     const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     // Duplicate prevention check
@@ -779,6 +779,7 @@ router.post('/exams', async (req, res) => {
       syllabus: req.body.syllabus || '',
       examPattern: req.body.examPattern || '',
       duration: duration || 60,
+      totalQuestions: totalQuestions !== undefined ? Number(totalQuestions) : 100,
       totalMarks: totalMarks || 200,
       positiveMarks: positiveMarks || 2,
       negativeMarks: negativeMarks || 0.50,
@@ -804,6 +805,7 @@ router.patch('/exams/:id', async (req, res) => {
     const updates = { ...req.body };
     if (updates.groupId === '' || updates.groupId === 'null') updates.groupId = null;
     if (updates.stateId === '' || updates.stateId === 'null') updates.stateId = null;
+    if (updates.totalQuestions !== undefined) updates.totalQuestions = Number(updates.totalQuestions) || 100;
 
     const exam = await Exam.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });

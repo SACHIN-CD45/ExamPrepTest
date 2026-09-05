@@ -937,7 +937,7 @@ export const HomeScreen: React.FC = () => {
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <Brain className="w-3.5 h-3.5 text-purple-300" />
-                    <span>{(activeExamContext?.stats?.questionsCount || (goalMockTests.length > 0 ? goalMockTests.reduce((acc: number, t: any) => acc + (t.totalQuestions || 100), 0) : 100))}+ Questions</span>
+                    <span>{activeExamContext?.totalQuestions || 100} Questions</span>
                   </span>
                 </div>
 

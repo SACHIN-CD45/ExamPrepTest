@@ -39,6 +39,7 @@ interface ExamItem {
   syllabus?: string;
   examPattern?: string;
   duration: number;
+  totalQuestions?: number;
   totalMarks: number;
   positiveMarks: number;
   negativeMarks: number;
@@ -73,6 +74,7 @@ export const ExamsScreen: React.FC = () => {
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
   const [subjectSearchFilter, setSubjectSearchFilter] = useState('');
   const [duration, setDuration] = useState<number>(60);
+  const [totalQuestions, setTotalQuestions] = useState<number>(100);
   const [totalMarks, setTotalMarks] = useState<number>(200);
   const [positiveMarks, setPositiveMarks] = useState<number>(2);
   const [negativeMarks, setNegativeMarks] = useState<number>(0.50);
@@ -192,6 +194,7 @@ export const ExamsScreen: React.FC = () => {
     setSelectedSubjectIds([]);
     setSubjectSearchFilter('');
     setDuration(60);
+    setTotalQuestions(100);
     setTotalMarks(200);
     setPositiveMarks(2);
     setNegativeMarks(0.50);
@@ -231,6 +234,7 @@ export const ExamsScreen: React.FC = () => {
     setSelectedSubjectIds(eItem.subjectIds?.map(s => typeof s === 'object' ? (s._id || s.id) : s).filter(Boolean) || []);
     setSubjectSearchFilter('');
     setDuration(eItem.duration || 60);
+    setTotalQuestions(eItem.totalQuestions || 100);
     setTotalMarks(eItem.totalMarks || 200);
     setPositiveMarks(eItem.positiveMarks || 2);
     setNegativeMarks(eItem.negativeMarks || 0.50);
@@ -280,6 +284,7 @@ export const ExamsScreen: React.FC = () => {
       qualificationIds: selectedQualificationIds,
       subjectIds: selectedSubjectIds,
       duration: Number(duration) || 60,
+      totalQuestions: Number(totalQuestions) || 100,
       totalMarks: Number(totalMarks) || 200,
       positiveMarks: Number(positiveMarks) || 2,
       negativeMarks: Number(negativeMarks) || 0.50,
@@ -405,15 +410,17 @@ export const ExamsScreen: React.FC = () => {
                     <span className="text-slate-200 font-bold">{eItem.duration} Mins</span>
                   </div>
                   <div>
+                    <span className="text-slate-500">Questions: </span>
+                    <span className="text-cyan-400 font-bold">{eItem.totalQuestions || 100} Qs</span>
+                  </div>
+                  <div>
                     <span className="text-slate-500">Marks: </span>
                     <span className="text-slate-200 font-bold">{eItem.totalMarks} Total</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">Correct: </span>
+                    <span className="text-slate-500">Marking: </span>
                     <span className="text-emerald-400 font-bold">+{eItem.positiveMarks}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">Negative: </span>
+                    <span className="text-slate-600"> / </span>
                     <span className="text-rose-400 font-bold">-{eItem.negativeMarks}</span>
                   </div>
                 </div>
@@ -851,12 +858,18 @@ export const ExamsScreen: React.FC = () => {
           </div>
 
           {/* Scheme of Examination */}
-          <div className="grid grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
             <Input
               label="Duration (Mins)"
               type="number"
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
+            />
+            <Input
+              label="Total Questions"
+              type="number"
+              value={totalQuestions}
+              onChange={(e) => setTotalQuestions(Number(e.target.value))}
             />
             <Input
               label="Total Marks"
@@ -865,14 +878,14 @@ export const ExamsScreen: React.FC = () => {
               onChange={(e) => setTotalMarks(Number(e.target.value))}
             />
             <Input
-              label="Marks / Correct"
+              label="Marks / Correct (+)"
               type="number"
               step="0.25"
               value={positiveMarks}
               onChange={(e) => setPositiveMarks(Number(e.target.value))}
             />
             <Input
-              label="Negative Mark"
+              label="Negative Mark (-)"
               type="number"
               step="0.05"
               value={negativeMarks}
@@ -930,9 +943,9 @@ export const ExamsScreen: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono">
               <div>Duration: <span className="text-white font-bold">{previewExam.duration} Mins</span></div>
+              <div>Questions: <span className="text-cyan-400 font-bold">{previewExam.totalQuestions || 100} Qs</span></div>
               <div>Total Marks: <span className="text-white font-bold">{previewExam.totalMarks}</span></div>
-              <div>Positive Marking: <span className="text-emerald-400 font-bold">+{previewExam.positiveMarks}</span></div>
-              <div>Negative Marking: <span className="text-rose-400 font-bold">-{previewExam.negativeMarks}</span></div>
+              <div>Marking: <span className="text-emerald-400 font-bold">+{previewExam.positiveMarks}</span> / <span className="text-rose-400 font-bold">-{previewExam.negativeMarks}</span></div>
             </div>
 
             {previewExam.subjectIds && previewExam.subjectIds.length > 0 && (

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { 
   Clock, 
@@ -18,6 +18,7 @@ import {
   Maximize2,
   Languages,
   ShieldCheck,
+  Info,
   AlertTriangle,
   Radio,
   Lock,
@@ -73,6 +74,7 @@ export const TestEngineScreen: React.FC = () => {
   const storedLang = typeof window !== 'undefined' ? localStorage.getItem('examlyn_preferred_lang') : null;
   const initialLang: 'en' | 'hi' = (urlLang === 'hi' || storedLang === 'hi') ? 'hi' : 'en';
   const [activeLang, setActiveLang] = useState<'en' | 'hi'>(initialLang);
+  const [langToast, setLangToast] = useState<string | null>(null);
   const [dynHiTranslations, setDynHiTranslations] = useState<Record<string, string>>({});
   const [pipMinimized, setPipMinimized] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState<{ message: string; timestamp?: string } | null>(null);
@@ -438,6 +440,16 @@ export const TestEngineScreen: React.FC = () => {
 
   const currentAnswer = currentQId ? activeTest.answers[currentQId] : undefined;
 
+  const testHasAnyHindi = useMemo(() => {
+    return questions.some((q: any) => Boolean(q.textHi || q.questionTextHi || (q.options && q.options.some((o: any) => o.textHi))));
+  }, [questions]);
+
+  const currentQHasHindi = Boolean(
+    currentQuestion?.textHi || 
+    (currentQuestion as any)?.questionTextHi || 
+    (currentQuestion?.options && currentQuestion.options.some((o: any) => o.textHi))
+  );
+
   // Status counts for CURRENT active section
   let answeredCount = 0;
   let markedCount = 0;
@@ -738,12 +750,13 @@ export const TestEngineScreen: React.FC = () => {
                 {/* ── BILINGUAL DUAL MODE SWITCHER ── */}
                 <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold shadow-2xs">
                   <button
+                    type="button"
                     onClick={() => {
                       triggerHaptic('light');
                       setActiveLang('en');
                       localStorage.setItem('examlyn_preferred_lang', 'en');
                     }}
-                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold ${
+                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold cursor-pointer ${
                       activeLang === 'en'
                         ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs'
                         : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -752,18 +765,31 @@ export const TestEngineScreen: React.FC = () => {
                     English
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       triggerHaptic('light');
+                      if (!testHasAnyHindi) {
+                        setLangToast('ℹ️ This examination paper was prepared in English only.');
+                        setTimeout(() => setLangToast(null), 3500);
+                        return;
+                      }
                       setActiveLang('hi');
                       localStorage.setItem('examlyn_preferred_lang', 'hi');
+                      if (!currentQHasHindi) {
+                        setLangToast('ℹ️ Hindi translation unavailable for this question — showing English.');
+                        setTimeout(() => setLangToast(null), 3500);
+                      }
                     }}
-                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold ${
+                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold cursor-pointer ${
                       activeLang === 'hi'
                         ? 'bg-amber-500 text-white shadow-xs font-black'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        : testHasAnyHindi
+                        ? 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        : 'text-slate-400 dark:text-slate-500 hover:text-slate-600'
                     }`}
+                    title={!testHasAnyHindi ? 'This paper is English only' : 'Switch to Hindi'}
                   >
-                    हिन्दी
+                    हिन्दी {!testHasAnyHindi && <span className="text-[9px] opacity-60 font-normal">(N/A)</span>}
                   </button>
                 </div>
 
@@ -774,6 +800,14 @@ export const TestEngineScreen: React.FC = () => {
               </div>
             </div>
 
+            {/* Language Guidance Banner */}
+            {langToast && (
+              <div className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/80 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium flex items-center gap-2 animate-fade-in">
+                <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{langToast}</span>
+              </div>
+            )}
+
             {/* Question Text & Options */}
             {currentQuestion ? (
               <div className="space-y-4">
@@ -782,6 +816,13 @@ export const TestEngineScreen: React.FC = () => {
                     ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
                     : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')}
                 </div>
+
+                {activeLang === 'hi' && !currentQHasHindi && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
+                    <Info className="w-3.5 h-3.5 shrink-0" />
+                    <span>Question displayed in English (Hindi translation not available for this question)</span>
+                  </div>
+                )}
 
                 {currentQuestion.imageUrl && (
                   <img

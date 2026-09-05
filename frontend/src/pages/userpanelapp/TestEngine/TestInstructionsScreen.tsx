@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
@@ -168,6 +168,10 @@ export const TestInstructionsScreen: React.FC = () => {
     isLive: isLiveType,
     sections: generatedSections
   };
+
+  const hasHindiAvailable = useMemo(() => {
+    return questionItems.some((q: any) => Boolean(q.textHi || q.questionTextHi || (q.options && q.options.some((o: any) => o.textHi))));
+  }, [questionItems]);
 
   const handleStartExam = () => {
     if (!hasAgreed) return;
@@ -541,6 +545,48 @@ export const TestInstructionsScreen: React.FC = () => {
           {/* Declaration Checkbox & Ready to Begin Action Card */}
           <Card className="p-5 space-y-4 bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-900/90 border-2 border-brand-500/30 shadow-md">
             
+            {/* Pre-Exam CBT Language Choice Selector */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/90 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <Globe className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+                  {isHindi ? 'परीक्षा का डिफ़ॉल्ट माध्यम चुनें:' : 'Choose Default Exam Language:'}
+                </span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CBT Standard</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleLanguageChange('English')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    selectedLanguage === 'English'
+                      ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                  }`}
+                >
+                  <span>🇬🇧</span> English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleLanguageChange('Hindi')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    selectedLanguage === 'Hindi'
+                      ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                  }`}
+                >
+                  <span>🇮🇳</span> हिन्दी (Hindi)
+                </button>
+              </div>
+
+              {!hasHindiAvailable && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 italic bg-slate-100 dark:bg-slate-800/60 p-2 rounded-lg border border-slate-200/60 dark:border-slate-700/60">
+                  ℹ️ {isHindi ? 'नोट: यह प्रश्न पत्र केवल अंग्रेज़ी में तैयार किया गया है। प्रश्न अंग्रेज़ी में प्रदर्शित होंगे।' : 'Note: This examination paper was prepared in English. Questions will appear in English.'}
+                </p>
+              )}
+            </div>
+
             <label className="flex items-start gap-3 cursor-pointer select-none p-2 rounded-xl hover:bg-brand-50/50 dark:hover:bg-slate-800/50 transition-colors">
               <input
                 type="checkbox"

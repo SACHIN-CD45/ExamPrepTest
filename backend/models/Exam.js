@@ -24,6 +24,7 @@ const examSchema = new mongoose.Schema({
   eligibility: { type: String, default: '' },
   examPattern: { type: String, default: '' },
   duration: { type: Number, required: true, default: 60 }, // minutes
+  totalQuestions: { type: Number, default: 100 },
   totalMarks: { type: Number, required: true, default: 200 },
   positiveMarks: { type: Number, default: 2 },
   negativeMarks: { type: Number, default: 0.50 },

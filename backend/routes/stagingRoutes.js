@@ -17,6 +17,7 @@ import { logAdminAction } from '../utils/auditLogger.js';
 // ── HELPER: Normalize raw question from any JSON format into canonical structure ──
 function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 0.50, defaultSubject = 'General') {
   const prompt = String(rawQ.questionText || rawQ.question || rawQ.question_text || rawQ.prompt || '').trim();
+  const promptHi = String(rawQ.questionTextHi || rawQ.question_hi || rawQ.questionHi || rawQ.hindi || rawQ.hindi_question || rawQ.prompt_hi || rawQ.text_hi || rawQ.textHi || '').trim();
   const passage = rawQ.passage || rawQ.context || rawQ.reading_comprehension || '';
   const puzzle = rawQ.puzzle_info || rawQ.puzzle || rawQ.seating_arrangement || '';
 
@@ -33,7 +34,9 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
   if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
     normalizedOptions = Object.entries(rawOpts).map(([key, val]) => ({
       id: String(key).toUpperCase().trim(),
-      text: String(val || '').trim()
+      text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : (val || '')).trim(),
+      textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : '').trim(),
+      image: (typeof val === 'object' && val !== null ? (val.image || val.imageUrl || '') : '')
     })).sort((a, b) => a.id.localeCompare(b.id));
   } else if (Array.isArray(rawOpts)) {
     normalizedOptions = rawOpts.map((opt, oIdx) => {
@@ -42,103 +45,69 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
         return {
           id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
           text: String(opt.text || opt.value || opt.optionText || '').trim(),
-          textHi: String(opt.textHi || '').trim(),
+          textHi: String(opt.textHi || opt.text_hi || opt.option_hi || opt.hindi || '').trim(),
           image: opt.image || opt.imageUrl || ''
         };
       }
       return {
         id: fallbackLetter,
-        text: String(opt || '').trim()
+        text: String(opt || '').trim(),
+        textHi: ''
       };
     });
   }
 
   const rawAns = rawQ.correctAnswer || rawQ.correct_option || rawQ.correctOption || rawQ.correct_answer || rawQ.answer || rawQ.ans || rawQ.correct || '';
-  let correctAnswer = String(rawAns).trim();
+  const trimmedAns = String(rawAns).trim();
 
-  // ── ULTRA-ROBUST CORRECT ANSWER RESOLUTION ──
-  // Step 1: Strip trailing periods/dots (e.g. "A." → "A", "b)" → "b")
-  correctAnswer = correctAnswer.replace(/[.)]+$/, '').trim().toUpperCase();
+  // ── STRICT JSON ANSWER RESOLUTION (ZERO ARBITRARY GUESSWORK) ──
+  // User Requirement: Exact answer in JSON must be honored without system inventing or shifting answers
+  let correctAnswer = trimmedAns;
+  const cleanId = trimmedAns.replace(/[.)]+$/, '').trim().toUpperCase();
 
-  // Step 2: Handle numeric answers → map to letter IDs (1→A, 2→B, 3→C, 4→D, etc.)
-  const numericMap = { '0': 'A', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', '6': 'F' };
-  if (/^\d$/.test(correctAnswer) && numericMap[correctAnswer]) {
-    // If "1" and options start from index 0 or 1, resolve intelligently
-    const num = parseInt(correctAnswer);
-    if (num >= 1 && num <= normalizedOptions.length) {
-      correctAnswer = normalizedOptions[num - 1]?.id || numericMap[correctAnswer] || correctAnswer;
-    } else if (num === 0 && normalizedOptions.length > 0) {
-      correctAnswer = normalizedOptions[0]?.id || 'A';
-    }
-  }
-
-  // Step 3: Direct single-letter match (already uppercase from step 1)
-  const validLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const isDirectLetter = validLetters.includes(correctAnswer);
-
-  // Step 4: If not a direct letter, try matching against option IDs (case-insensitive)
-  if (!isDirectLetter && normalizedOptions.length > 0) {
-    const idMatch = normalizedOptions.find(o => o.id.toUpperCase() === correctAnswer);
-    if (idMatch) {
-      correctAnswer = idMatch.id;
+  // Priority 1: Direct match to an Option ID (e.g. "A", "B", "C", "D", "a", "b", "A.", "B)")
+  if (normalizedOptions.some(o => o.id.toUpperCase() === cleanId)) {
+    correctAnswer = cleanId;
+  } else if (normalizedOptions.length > 0) {
+    // Priority 2: Exact match to an Option's text (e.g. JSON has answer "1" and Option B has text "1")
+    const cleanAnsLower = trimmedAns.toLowerCase();
+    const exactTextMatch = normalizedOptions.find(o => o.text.trim().toLowerCase() === cleanAnsLower);
+    if (exactTextMatch) {
+      correctAnswer = exactTextMatch.id;
     } else {
-      // Step 5: Exact text match (case-insensitive, trimmed)
-      const cleanAns = correctAnswer.toLowerCase().trim();
-      const exactTextMatch = normalizedOptions.find(o => o.text.toLowerCase().trim() === cleanAns);
-      if (exactTextMatch) {
-        correctAnswer = exactTextMatch.id;
-      } else {
-        // Step 6: Partial / contains match (answer text contains option or vice versa)
-        const partialMatch = normalizedOptions.find(o => {
-          const oText = o.text.toLowerCase().trim();
-          return oText.includes(cleanAns) || cleanAns.includes(oText);
-        });
-        if (partialMatch) {
-          correctAnswer = partialMatch.id;
-        } else {
-          // Step 7: Strip HTML tags and try again
-          const stripHtml = (s) => s.replace(/<[^>]*>/g, '').trim().toLowerCase();
-          const strippedAns = stripHtml(correctAnswer);
-          const htmlMatch = normalizedOptions.find(o => stripHtml(o.text) === strippedAns);
-          if (htmlMatch) {
-            correctAnswer = htmlMatch.id;
+      // Priority 3: Explicit "Option X" prefix (e.g. "Option A", "Option B")
+      const optPrefixMatch = trimmedAns.match(/^Option\s*([A-Fa-f1-6])$/i);
+      if (optPrefixMatch) {
+        const val = optPrefixMatch[1].toUpperCase();
+        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(val) && normalizedOptions.some(o => o.id === val)) {
+          correctAnswer = val;
+        } else if (/^[1-6]$/.test(val)) {
+          const idx = parseInt(val) - 1;
+          if (idx >= 0 && idx < normalizedOptions.length) {
+            correctAnswer = normalizedOptions[idx].id;
           }
-          // If still unresolved, correctAnswer stays as-is (validation will flag it)
         }
       }
     }
   }
-
-  // Step 8: Final safety — ensure correctAnswer matches an existing option ID
-  if (normalizedOptions.length > 0 && !normalizedOptions.some(o => o.id === correctAnswer)) {
-    // Last resort: if answer looks like it could be option index text like "Option A", "Option 1"
-    const optNumMatch = correctAnswer.match(/(?:OPTION\s*)?([A-F1-6])/i);
-    if (optNumMatch) {
-      const resolved = optNumMatch[1].toUpperCase();
-      if (validLetters.includes(resolved)) {
-        correctAnswer = resolved;
-      } else if (/^\d$/.test(resolved)) {
-        const idx = parseInt(resolved) - 1;
-        if (idx >= 0 && idx < normalizedOptions.length) {
-          correctAnswer = normalizedOptions[idx].id;
-        }
-      }
-    }
-  }
+  // If still unresolved, keep cleanId/trimmedAns as-is. Ingestion validation will strictly catch it!
 
   const posMarks = rawQ.marks !== undefined ? Number(rawQ.marks) : (rawQ.positiveMarks !== undefined ? Number(rawQ.positiveMarks) : defaultPosMarks);
   const negMarks = rawQ.negativeMarks !== undefined ? Math.abs(Number(rawQ.negativeMarks)) : defaultNegMarks;
   const explanation = String(rawQ.explanation || rawQ.solution || rawQ.soln || rawQ.exp || '').trim();
+  const explanationHi = String(rawQ.explanationHi || rawQ.explanation_hi || rawQ.solution_hi || rawQ.soln_hi || rawQ.exp_hi || '').trim();
   const topic = String(rawQ.topic || rawQ.type || '').trim();
 
   return {
     ...rawQ,
     questionText: fullPrompt,
+    questionTextHi: promptHi,
     options: normalizedOptions,
     correctAnswer,
     marks: posMarks,
     negativeMarks: negMarks,
     explanation,
+    explanationHi,
     topic,
     subjectName: rawQ.subject || rawQ.subjectName || defaultSubject
   };
