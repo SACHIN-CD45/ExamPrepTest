@@ -135,10 +135,19 @@ export async function resolveExamByAnyIdentifier(identifier, queryGoalName) {
     .trim();
   const words = nameTerm.split(/\s+/).filter(w => w.length > 1);
 
+  // Helper for word stemming (e.g., 'associates' -> 'associate', 'exams' -> 'exam')
+  const stemWord = (w) => {
+    const raw = String(w).trim();
+    if (raw.length > 3 && raw.toLowerCase().endsWith('s')) {
+      return raw.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    return raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  };
+
   // 3a. Order-independent lookahead for high precision (e.g. CBSE + Class + 10)
   const significantWords = words.filter(w => !['exam', 'examination', 'test', 'series', 'board', 'the'].includes(w.toLowerCase()));
   if (significantWords.length > 0) {
-    const lookaheads = significantWords.map(w => `(?=.*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('');
+    const lookaheads = significantWords.map(w => `(?=.*${stemWord(w)})`).join('');
     exam = await Exam.findOne({ name: new RegExp('^' + lookaheads, 'i') })
       .populate('categoryIds', 'name slug icon')
       .populate('groupId', 'name slug icon')
@@ -149,7 +158,7 @@ export async function resolveExamByAnyIdentifier(identifier, queryGoalName) {
 
   // 3b. Linear sequence pattern
   if (words.length > 0) {
-    const pattern = words.join('.*');
+    const pattern = words.map(w => stemWord(w)).join('.*');
     exam = await Exam.findOne({ name: new RegExp(pattern, 'i') })
       .populate('categoryIds', 'name slug icon')
       .populate('groupId', 'name slug icon')
@@ -163,7 +172,7 @@ export async function resolveExamByAnyIdentifier(identifier, queryGoalName) {
     const goalClean = String(queryGoalName).trim();
     const gWords = goalClean.replace(/[^a-zA-Z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
     if (gWords.length > 0) {
-      const gLookaheads = gWords.map(w => `(?=.*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`).join('');
+      const gLookaheads = gWords.map(w => `(?=.*${stemWord(w)})`).join('');
       exam = await Exam.findOne({ name: new RegExp('^' + gLookaheads, 'i') })
         .populate('categoryIds', 'name slug icon')
         .populate('groupId', 'name slug icon')
@@ -370,10 +379,10 @@ router.get('/practice/tree', async (req, res) => {
 router.post('/practice/generate-session', async (req, res) => {
   try {
     const { examId, subjectId, chapterId, topicId, level = 1, questionCount = 10 } = req.body;
-    let exam;
+    let exam = null;
 
     if (examId) {
-      exam = await Exam.findById(examId).lean();
+      exam = await resolveExamByAnyIdentifier(examId);
     }
 
     const levelConfig = exam?.levelDistributions?.[`level${level}`] || {
@@ -388,9 +397,48 @@ router.post('/practice/generate-session', async (req, res) => {
     const hardCount = questionCount - (easyCount + medCount);
 
     const baseFilter = { status: 'published' };
-    if (subjectId) baseFilter.subjectId = subjectId;
-    if (chapterId) baseFilter.chapterId = chapterId;
-    if (topicId) baseFilter.topicId = topicId;
+
+    // Resolve subjectId safely (ObjectId or slug/name)
+    if (subjectId) {
+      if (String(subjectId).match(/^[0-9a-fA-F]{24}$/)) {
+        baseFilter.subjectId = subjectId;
+      } else {
+        const sub = await Subject.findOne({
+          $or: [
+            { slug: String(subjectId).toLowerCase() },
+            { name: new RegExp('^' + String(subjectId).replace(/[-_]/g, ' '), 'i') }
+          ]
+        }).select('_id').lean();
+        if (sub) baseFilter.subjectId = sub._id;
+      }
+    }
+
+    // Resolve chapterId safely (ObjectId or slug/name)
+    if (chapterId) {
+      if (String(chapterId).match(/^[0-9a-fA-F]{24}$/)) {
+        baseFilter.chapterId = chapterId;
+      } else {
+        const chap = await Chapter.findOne({
+          $or: [
+            { slug: String(chapterId).toLowerCase() },
+            { name: new RegExp('^' + String(chapterId).replace(/[-_]/g, ' '), 'i') }
+          ]
+        }).select('_id').lean();
+        if (chap) baseFilter.chapterId = chap._id;
+      }
+    }
+
+    // Resolve topicId safely (ObjectId or text match on topic/tags)
+    if (topicId) {
+      if (String(topicId).match(/^[0-9a-fA-F]{24}$/)) {
+        baseFilter.topicId = topicId;
+      } else {
+        baseFilter.$or = [
+          { topic: new RegExp(String(topicId).trim(), 'i') },
+          { tags: new RegExp(String(topicId).trim(), 'i') }
+        ];
+      }
+    }
 
     // Fetch questions for each difficulty tier in parallel
     const [easyQuestions, medQuestions, hardQuestions] = await Promise.all([

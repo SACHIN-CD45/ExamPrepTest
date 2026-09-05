@@ -949,7 +949,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Curriculum</span>
-                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activeExamContext?.subjects?.length || serverSubjects.length} Core Subjects</span>
+                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activeExamContext?.subjects ? activeExamContext.subjects.length : effectiveSubjects.length} Core Subjects</span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
