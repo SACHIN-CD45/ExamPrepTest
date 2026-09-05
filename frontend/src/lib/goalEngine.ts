@@ -52,15 +52,33 @@ export function isGoalMatch(
     const rawExamId = typeof entity.examId === 'object' ? (entity.examId._id || entity.examId.id) : entity.examId;
     const rawExamSlug = typeof entity.examId === 'object' && entity.examId.slug ? String(entity.examId.slug).toLowerCase() : '';
     const entityExamIdStr = String(rawExamId || '').toLowerCase().trim();
+    const entityExamName = typeof entity.examId === 'object' && entity.examId.name ? String(entity.examId.name).toLowerCase().trim() : '';
 
     // Direct match by ObjectId or Slug
     if (entityExamIdStr === targetId || (rawExamSlug && rawExamSlug === targetId)) {
       return true;
     }
 
-    // Strict boundary: If entity is assigned to a specific 24-char ObjectId that is NOT targetId,
-    // and targetId is also a 24-char ObjectId, they are strictly different exams configured in Admin.
+    // Secondary name match: Even if ObjectIds differ, check if the exam names match
+    // This handles cases where the same logical exam exists with different ObjectIds
+    // (e.g., auto-created during ingestion vs manually created by SuperAdmin)
     if (entityExamIdStr.match(/^[0-9a-fA-F]{24}$/) && targetId.match(/^[0-9a-fA-F]{24}$/) && entityExamIdStr !== targetId) {
+      const goalNameLower = clean(targetGoal.examName);
+      const entityExamNameLower = entityExamName || clean(entity.examName || '');
+      
+      // If exam names substantially overlap, treat as same goal (prevents false 'Other Goal' badges)
+      if (goalNameLower && entityExamNameLower) {
+        const goalTokens = goalNameLower.split(/\s+/).filter(w => w.length >= 3);
+        const entityTokens = entityExamNameLower.split(/\s+/).filter(w => w.length >= 3);
+        const matchCount = goalTokens.filter(t => entityTokens.some(et => et.includes(t) || t.includes(et))).length;
+        
+        // If 50%+ significant tokens match, consider same exam
+        if (goalTokens.length > 0 && matchCount >= Math.ceil(goalTokens.length * 0.5)) {
+          return true;
+        }
+      }
+      
+      // Only hard-block if names are clearly different
       return false;
     }
   }
@@ -163,7 +181,7 @@ export function isGoalMatch(
       return combinedEntity.includes('cbse') || (combinedEntity.includes('class 10') && !combinedEntity.includes('bihar') && !combinedEntity.includes('up'));
     }
 
-    return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('board');
+    return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric');
   }
 
   // Class 11th:

@@ -54,12 +54,76 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
   }
 
   const rawAns = rawQ.correctAnswer || rawQ.correct_option || rawQ.correctOption || rawQ.correct_answer || rawQ.answer || rawQ.ans || rawQ.correct || '';
-  let correctAnswer = String(rawAns).toUpperCase().trim();
+  let correctAnswer = String(rawAns).trim();
 
-  // If correct answer matches option text instead of ID, resolve to ID
-  if (correctAnswer.length > 1 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(correctAnswer)) {
-    const match = normalizedOptions.find(o => o.text.toLowerCase() === correctAnswer.toLowerCase());
-    if (match) correctAnswer = match.id;
+  // ── ULTRA-ROBUST CORRECT ANSWER RESOLUTION ──
+  // Step 1: Strip trailing periods/dots (e.g. "A." → "A", "b)" → "b")
+  correctAnswer = correctAnswer.replace(/[.)]+$/, '').trim().toUpperCase();
+
+  // Step 2: Handle numeric answers → map to letter IDs (1→A, 2→B, 3→C, 4→D, etc.)
+  const numericMap = { '0': 'A', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', '6': 'F' };
+  if (/^\d$/.test(correctAnswer) && numericMap[correctAnswer]) {
+    // If "1" and options start from index 0 or 1, resolve intelligently
+    const num = parseInt(correctAnswer);
+    if (num >= 1 && num <= normalizedOptions.length) {
+      correctAnswer = normalizedOptions[num - 1]?.id || numericMap[correctAnswer] || correctAnswer;
+    } else if (num === 0 && normalizedOptions.length > 0) {
+      correctAnswer = normalizedOptions[0]?.id || 'A';
+    }
+  }
+
+  // Step 3: Direct single-letter match (already uppercase from step 1)
+  const validLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const isDirectLetter = validLetters.includes(correctAnswer);
+
+  // Step 4: If not a direct letter, try matching against option IDs (case-insensitive)
+  if (!isDirectLetter && normalizedOptions.length > 0) {
+    const idMatch = normalizedOptions.find(o => o.id.toUpperCase() === correctAnswer);
+    if (idMatch) {
+      correctAnswer = idMatch.id;
+    } else {
+      // Step 5: Exact text match (case-insensitive, trimmed)
+      const cleanAns = correctAnswer.toLowerCase().trim();
+      const exactTextMatch = normalizedOptions.find(o => o.text.toLowerCase().trim() === cleanAns);
+      if (exactTextMatch) {
+        correctAnswer = exactTextMatch.id;
+      } else {
+        // Step 6: Partial / contains match (answer text contains option or vice versa)
+        const partialMatch = normalizedOptions.find(o => {
+          const oText = o.text.toLowerCase().trim();
+          return oText.includes(cleanAns) || cleanAns.includes(oText);
+        });
+        if (partialMatch) {
+          correctAnswer = partialMatch.id;
+        } else {
+          // Step 7: Strip HTML tags and try again
+          const stripHtml = (s) => s.replace(/<[^>]*>/g, '').trim().toLowerCase();
+          const strippedAns = stripHtml(correctAnswer);
+          const htmlMatch = normalizedOptions.find(o => stripHtml(o.text) === strippedAns);
+          if (htmlMatch) {
+            correctAnswer = htmlMatch.id;
+          }
+          // If still unresolved, correctAnswer stays as-is (validation will flag it)
+        }
+      }
+    }
+  }
+
+  // Step 8: Final safety — ensure correctAnswer matches an existing option ID
+  if (normalizedOptions.length > 0 && !normalizedOptions.some(o => o.id === correctAnswer)) {
+    // Last resort: if answer looks like it could be option index text like "Option A", "Option 1"
+    const optNumMatch = correctAnswer.match(/(?:OPTION\s*)?([A-F1-6])/i);
+    if (optNumMatch) {
+      const resolved = optNumMatch[1].toUpperCase();
+      if (validLetters.includes(resolved)) {
+        correctAnswer = resolved;
+      } else if (/^\d$/.test(resolved)) {
+        const idx = parseInt(resolved) - 1;
+        if (idx >= 0 && idx < normalizedOptions.length) {
+          correctAnswer = normalizedOptions[idx].id;
+        }
+      }
+    }
   }
 
   const posMarks = rawQ.marks !== undefined ? Number(rawQ.marks) : (rawQ.positiveMarks !== undefined ? Number(rawQ.positiveMarks) : defaultPosMarks);
@@ -703,9 +767,12 @@ async function resolveOrCreateHierarchyEntities({
  * Executes full publication of a staged package into Test and Question collections.
  */
 async function executePublishPackage(pkg, userId) {
-  const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
+  const allQs = (pkg.sections || []).flatMap(s => (s.questions || []));
+  const validQs = allQs.filter(q => q.isValid);
+  const skippedQs = allQs.length - validQs.length;
   if (validQs.length === 0) {
-    throw new Error('Cannot publish package with 0 valid questions');
+    const sampleErrors = allQs.slice(0, 3).map(q => ({ question: (q.questionText || '').substring(0, 50), errors: q.errors }));
+    throw new Error(`Cannot publish package with 0 valid questions. Total: ${allQs.length}, All failed validation. Sample errors: ${JSON.stringify(sampleErrors)}`);
   }
 
   // Ensure examId and categoryId are resolved to prevent Mongoose validation failures
@@ -944,7 +1011,7 @@ async function executePublishPackage(pkg, userId) {
     }
     cacheEngine.delPattern('*');
 
-    return { test, newlyCreatedIds, allTestQuestionIds };
+    return { test, newlyCreatedIds, allTestQuestionIds, skippedQs, totalQs: allQs.length };
   } catch (err) {
     if (newlyCreatedIds.length > 0) {
       await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
@@ -965,22 +1032,27 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
   }
 
   try {
-    const { test, newlyCreatedIds, allTestQuestionIds } = await executePublishPackage(pkg, req.user._id);
+    const { test, newlyCreatedIds, allTestQuestionIds, skippedQs, totalQs } = await executePublishPackage(pkg, req.user._id);
 
     await logAdminAction(req, 'PUBLISH_STAGED_PACKAGE', 'TEST', test._id, {
       stagedPackageId: pkg._id,
       title: test.title,
       totalQuestions: allTestQuestionIds.length,
       newlyCreatedQuestions: newlyCreatedIds.length,
-      reusedQuestions: allTestQuestionIds.length - newlyCreatedIds.length
+      reusedQuestions: allTestQuestionIds.length - newlyCreatedIds.length,
+      skippedQuestions: skippedQs || 0
     });
+
+    const skippedWarning = skippedQs > 0 ? ` ⚠️ ${skippedQs} questions were skipped due to validation errors (missing correct answer key or option mismatch).` : '';
 
     res.status(201).json({
       success: true,
-      message: `🎉 Successfully published '${test.title}' with ${allTestQuestionIds.length} questions!`,
+      message: `🎉 Successfully published '${test.title}' with ${allTestQuestionIds.length}/${totalQs} questions!${skippedWarning}`,
       test,
       summary: {
         totalQuestions: allTestQuestionIds.length,
+        totalInPackage: totalQs,
+        skippedQuestions: skippedQs || 0,
         newlyCreatedQuestions: newlyCreatedIds.length,
         reusedQuestions: allTestQuestionIds.length - newlyCreatedIds.length
       }
