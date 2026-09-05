@@ -24,10 +24,15 @@ const stagedPackageSchema = new mongoose.Schema({
   },
   hierarchy: {
     categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
+    categoryName: { type: String, default: '' },
     groupId: { type: mongoose.Schema.Types.ObjectId, ref: 'PreparationGroup', default: null },
+    groupName: { type: String, default: '' },
     examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', default: null, index: true },
+    examName: { type: String, default: '' },
     subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null },
+    subjectName: { type: String, default: '' },
     chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null },
+    chapterName: { type: String, default: '' },
     topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null },
     topicName: { type: String, default: '' }
   },

@@ -14,6 +14,8 @@ const testSchema = new mongoose.Schema({
   description: { type: String, default: '' },
   examId: { type: mongoose.Schema.Types.ObjectId, ref: 'Exam', required: true },
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject' },
+  chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter' },
+  topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic' },
   topic: { type: String, default: '' },
   categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   type: { 

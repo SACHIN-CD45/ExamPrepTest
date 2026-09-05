@@ -4,6 +4,8 @@ import { StagedPackage } from '../models/StagedPackage.js';
 import { Question } from '../models/Question.js';
 import { Test } from '../models/Test.js';
 import { Subject } from '../models/Subject.js';
+import { Chapter } from '../models/Chapter.js';
+import { Topic } from '../models/Topic.js';
 import { Exam } from '../models/Exam.js';
 import { Category } from '../models/Category.js';
 import { protectAdmin } from '../middleware/authMiddleware.js';
@@ -104,6 +106,13 @@ router.post('/packages', protectAdmin, async (req, res) => {
       let resolvedCategoryId = rawHierarchy.categoryId || pkg.categoryId || null;
       let resolvedGroupId = rawHierarchy.groupId || pkg.groupId || null;
 
+      const customSubjectName = (rawHierarchy.subjectName || pkg.subjectName || pkg.subject || (pkg.sections && pkg.sections[0]?.subjectName) || '').trim();
+      const customChapterName = (rawHierarchy.chapterName || pkg.chapterName || pkg.chapter || '').trim();
+      const customTopicName = (rawHierarchy.topicName || pkg.topicName || pkg.topic || (pkg.sections && pkg.sections[0]?.questions && pkg.sections[0]?.questions[0]?.topic) || '').trim();
+      const customExamName = (rawHierarchy.examName || pkg.examName || pkg.exam || '').trim();
+      const customCategoryName = (rawHierarchy.categoryName || pkg.categoryName || pkg.category || '').trim();
+      const customGroupName = (rawHierarchy.groupName || pkg.groupName || pkg.group || '').trim();
+
       // Clean invalid empty string / "null" / "undefined"
       if (resolvedExamId === '' || resolvedExamId === 'null' || resolvedExamId === 'undefined') resolvedExamId = null;
       if (resolvedCategoryId === '' || resolvedCategoryId === 'null' || resolvedCategoryId === 'undefined') resolvedCategoryId = null;
@@ -199,12 +208,17 @@ router.post('/packages', protectAdmin, async (req, res) => {
         subType: pkg.subType || 'full_mock',
         hierarchy: {
           categoryId: resolvedCategoryId || null,
+          categoryName: customCategoryName || '',
           groupId: resolvedGroupId || null,
+          groupName: customGroupName || '',
           examId: resolvedExamId || null,
+          examName: customExamName || '',
           subjectId: rawHierarchy.subjectId || null,
+          subjectName: customSubjectName || '',
           chapterId: rawHierarchy.chapterId || null,
+          chapterName: customChapterName || '',
           topicId: rawHierarchy.topicId || null,
-          topicName: rawHierarchy.topicName || ''
+          topicName: customTopicName || ''
         },
         testMeta: {
           title: pkg.testMeta?.title || pkg.title || 'Untitled Test',
@@ -392,61 +406,239 @@ router.delete('/packages/:id', protectAdmin, async (req, res) => {
   }
 });
 
-// ── 7. PUBLISH A SINGLE STAGED PACKAGE (TRANSACTION SAFE) ──
-router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
-  const pkg = await StagedPackage.findById(req.params.id);
-  if (!pkg) {
-    return res.status(404).json({ success: false, error: 'Staged package not found' });
+// ── HELPER: Resolve or dynamically auto-create Subject, Chapter, Topic ──
+async function resolveOrCreateHierarchyEntities({
+  examId,
+  categoryId,
+  subjectId,
+  subjectName,
+  chapterId,
+  chapterName,
+  topicId,
+  topicName,
+  fallbackSubjectName = 'General Studies'
+}) {
+  let resolvedSubject = null;
+  let resolvedChapter = null;
+  let resolvedTopic = null;
+
+  // 1. Resolve or Create Subject
+  if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) {
+    resolvedSubject = await Subject.findById(subjectId);
   }
 
-  if (pkg.status === 'PUBLISHED') {
-    return res.status(400).json({ success: false, error: 'Package is already published' });
-  }
+  const cleanSubName = (subjectName || '').trim();
+  if (!resolvedSubject && cleanSubName) {
+    resolvedSubject = await Subject.findOne({
+      name: new RegExp('^' + cleanSubName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i')
+    });
 
-  let newlyCreatedIds = [];
-  try {
-    const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
-    if (validQs.length === 0) {
-      return res.status(400).json({ success: false, error: 'Cannot publish package with 0 valid questions' });
-    }
-
-    let defaultSubject = await Subject.findOne();
-    if (!defaultSubject) {
-      defaultSubject = await Subject.create({
-        name: 'General Studies',
-        slug: 'general-studies'
+    if (!resolvedSubject) {
+      let baseSlug = cleanSubName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'subject';
+      let slug = baseSlug;
+      let counter = 1;
+      while (await Subject.findOne({ slug })) {
+        slug = `${baseSlug}-${counter++}`;
+      }
+      resolvedSubject = await Subject.create({
+        name: cleanSubName,
+        slug,
+        description: `${cleanSubName} comprehensive curriculum and practice drills`,
+        icon: 'BookOpen',
+        isActive: true
       });
     }
+  }
 
-    // Ensure examId and categoryId are resolved to prevent Mongoose validation failures
-    let resolvedExamId = pkg.hierarchy?.examId || null;
-    let resolvedCategoryId = pkg.hierarchy?.categoryId || null;
+  // Fallback default subject if none resolved
+  if (!resolvedSubject) {
+    resolvedSubject = await Subject.findOne({ isActive: true });
+    if (!resolvedSubject) {
+      resolvedSubject = await Subject.create({
+        name: fallbackSubjectName,
+        slug: 'general-studies',
+        description: 'General Studies and core examination curriculum',
+        icon: 'BookOpen',
+        isActive: true
+      });
+    }
+  }
 
-    if (!resolvedExamId) {
-      const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id categoryIds').lean();
-      if (fallbackExam) {
-        resolvedExamId = fallbackExam._id;
-        if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
-          const firstCat = fallbackExam.categoryIds[0];
-          resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+  // Always link subject to Exam so it appears on frontend dashboard!
+  if (examId && resolvedSubject) {
+    await Exam.findByIdAndUpdate(examId, {
+      $addToSet: { subjectIds: resolvedSubject._id }
+    });
+  }
+
+  // 2. Resolve or Create Chapter
+  if (chapterId && mongoose.Types.ObjectId.isValid(chapterId)) {
+    resolvedChapter = await Chapter.findById(chapterId);
+  }
+
+  const cleanChName = (chapterName || '').trim();
+  if (!resolvedChapter && cleanChName && resolvedSubject) {
+    resolvedChapter = await Chapter.findOne({
+      subjectId: resolvedSubject._id,
+      name: new RegExp('^' + cleanChName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i')
+    });
+
+    if (!resolvedChapter) {
+      let chBaseSlug = cleanChName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'chapter';
+      let chSlug = chBaseSlug;
+      let chCounter = 1;
+      while (await Chapter.findOne({ subjectId: resolvedSubject._id, slug: chSlug })) {
+        chSlug = `${chBaseSlug}-${chCounter++}`;
+      }
+      resolvedChapter = await Chapter.create({
+        subjectId: resolvedSubject._id,
+        examIds: examId ? [examId] : [],
+        name: cleanChName,
+        slug: chSlug,
+        description: `${cleanChName} syllabus & concepts`,
+        isActive: true
+      });
+    }
+  }
+
+  if (resolvedChapter && examId) {
+    await Chapter.findByIdAndUpdate(resolvedChapter._id, {
+      $addToSet: { examIds: examId }
+    });
+  }
+
+  // 3. Resolve or Create Topic
+  if (topicId && mongoose.Types.ObjectId.isValid(topicId)) {
+    resolvedTopic = await Topic.findById(topicId);
+  }
+
+  const cleanTopName = (topicName || '').trim();
+  if (!resolvedTopic && cleanTopName && resolvedSubject) {
+    const topicQuery = resolvedChapter
+      ? { chapterId: resolvedChapter._id, name: new RegExp('^' + cleanTopName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i') }
+      : { subjectId: resolvedSubject._id, name: new RegExp('^' + cleanTopName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i') };
+
+    resolvedTopic = await Topic.findOne(topicQuery);
+
+    if (!resolvedTopic) {
+      let topBaseSlug = cleanTopName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'topic';
+      let topSlug = topBaseSlug;
+      let topCounter = 1;
+
+      // If chapter doesn't exist, create a default chapter for this subject so Topic Schema (which requires chapterId) is satisfied!
+      let parentChapter = resolvedChapter;
+      if (!parentChapter) {
+        let defCh = await Chapter.findOne({ subjectId: resolvedSubject._id, name: `${resolvedSubject.name} Core Concepts` });
+        if (!defCh) {
+          defCh = await Chapter.create({
+            subjectId: resolvedSubject._id,
+            examIds: examId ? [examId] : [],
+            name: `${resolvedSubject.name} Core Concepts`,
+            slug: `${resolvedSubject.slug}-core`,
+            description: `Core concepts and syllabus units for ${resolvedSubject.name}`,
+            isActive: true
+          });
+        }
+        parentChapter = defCh;
+        resolvedChapter = defCh;
+      }
+
+      while (await Topic.findOne({ chapterId: parentChapter._id, slug: topSlug })) {
+        topSlug = `${topBaseSlug}-${topCounter++}`;
+      }
+
+      resolvedTopic = await Topic.create({
+        subjectId: resolvedSubject._id,
+        chapterId: parentChapter._id,
+        name: cleanTopName,
+        slug: topSlug,
+        description: `${cleanTopName} practice questions`,
+        isActive: true
+      });
+    }
+  }
+
+  return {
+    subject: resolvedSubject,
+    chapter: resolvedChapter,
+    topic: resolvedTopic
+  };
+}
+
+/**
+ * Executes full publication of a staged package into Test and Question collections.
+ */
+async function executePublishPackage(pkg, userId) {
+  const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
+  if (validQs.length === 0) {
+    throw new Error('Cannot publish package with 0 valid questions');
+  }
+
+  // Ensure examId and categoryId are resolved to prevent Mongoose validation failures
+  let resolvedExamId = pkg.hierarchy?.examId || null;
+  let resolvedCategoryId = pkg.hierarchy?.categoryId || null;
+
+  if (!resolvedExamId) {
+    const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id categoryIds').lean();
+    if (fallbackExam) {
+      resolvedExamId = fallbackExam._id;
+      if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
+        const firstCat = fallbackExam.categoryIds[0];
+        resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
+      }
+    }
+  }
+  if (!resolvedCategoryId) {
+    const fallbackCat = await Category.findOne({ isActive: true }).select('_id').lean();
+    if (fallbackCat) {
+      resolvedCategoryId = fallbackCat._id;
+    }
+  }
+
+  // Auto-resolve or create Subject, Chapter, Topic from hierarchy or package metadata
+  const { subject: globalSubject, chapter: globalChapter, topic: globalTopic } = await resolveOrCreateHierarchyEntities({
+    examId: resolvedExamId,
+    categoryId: resolvedCategoryId,
+    subjectId: pkg.hierarchy?.subjectId,
+    subjectName: pkg.hierarchy?.subjectName,
+    chapterId: pkg.hierarchy?.chapterId,
+    chapterName: pkg.hierarchy?.chapterName,
+    topicId: pkg.hierarchy?.topicId,
+    topicName: pkg.hierarchy?.topicName,
+    fallbackSubjectName: 'General Studies'
+  });
+
+  const newlyCreatedIds = [];
+  const processedSections = [];
+  const allTestQuestionIds = [];
+  const questionSnapshots = [];
+
+  try {
+    for (const sec of pkg.sections) {
+      const secPos = Number(sec.positiveMarks || pkg.testMeta?.positiveMarks || 2);
+      const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta?.negativeMarks || 0.50)));
+      const secQuestionIds = [];
+
+      // Section-level subject resolution
+      let secSubject = globalSubject;
+      if (sec.subjectId && String(sec.subjectId) !== String(globalSubject?._id)) {
+        const customSecSub = await resolveOrCreateHierarchyEntities({
+          examId: resolvedExamId,
+          categoryId: resolvedCategoryId,
+          subjectId: sec.subjectId,
+          subjectName: sec.name
+        });
+        secSubject = customSecSub.subject || globalSubject;
+      } else if (!pkg.hierarchy?.subjectName && sec.name && !['Section 1', 'General Section'].includes(sec.name)) {
+        const customSecSub = await resolveOrCreateHierarchyEntities({
+          examId: resolvedExamId,
+          categoryId: resolvedCategoryId,
+          subjectName: sec.name
+        });
+        if (customSecSub.subject) {
+          secSubject = customSecSub.subject;
         }
       }
-    }
-    if (!resolvedCategoryId) {
-      const fallbackCat = await Category.findOne({ isActive: true }).select('_id').lean();
-      if (fallbackCat) {
-        resolvedCategoryId = fallbackCat._id;
-      }
-    }
-
-    const processedSections = [];
-    const allTestQuestionIds = [];
-    const questionSnapshots = [];
-
-    for (const sec of pkg.sections) {
-      const secPos = Number(sec.positiveMarks || pkg.testMeta.positiveMarks || 2);
-      const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta.negativeMarks || 0.50)));
-      const secQuestionIds = [];
 
       for (const q of (sec.questions || [])) {
         if (!q.isValid) continue;
@@ -457,7 +649,7 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
         if (q.duplicateStatus === 'EXACT_DUPLICATE' && q.useExisting !== false && q.existingQuestionId) {
           resolvedQId = q.existingQuestionId;
         } else {
-          // Create Question in master Question Bank
+          const effectiveTopic = (q.topic || pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
           const createdQ = await Question.create({
             questionText: q.questionText,
             questionTextHi: q.questionTextHi || '',
@@ -466,17 +658,17 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
             correctAnswer: q.correctAnswer,
             explanation: q.explanation || 'Detailed verified step-by-step solution logic.',
             explanationHi: q.explanationHi || '',
-            subjectId: sec.subjectId || pkg.hierarchy?.subjectId || defaultSubject._id,
-            chapterId: pkg.hierarchy?.chapterId || null,
-            topicId: pkg.hierarchy?.topicId || null,
-            topic: q.topic || pkg.hierarchy?.topicName || '',
+            subjectId: secSubject?._id || globalSubject._id,
+            chapterId: globalChapter?._id || null,
+            topicId: globalTopic?._id || null,
+            topic: effectiveTopic,
             examIds: resolvedExamId ? [resolvedExamId] : [],
             categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
-            difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
+            difficulty: q.difficulty || pkg.testMeta?.difficulty || 'medium',
             marks: q.marks || secPos,
             negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
             status: 'published',
-            createdBy: req.user._id
+            createdBy: userId
           });
           resolvedQId = createdQ._id;
           newlyCreatedIds.push(createdQ._id);
@@ -493,8 +685,8 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
           correctAnswer: q.correctAnswer,
           explanation: q.explanation || '',
           explanationHi: q.explanationHi || '',
-          subjectName: sec.name,
-          difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
+          subjectName: sec.name || secSubject?.name || globalSubject?.name,
+          difficulty: q.difficulty || pkg.testMeta?.difficulty || 'medium',
           positiveMarks: q.marks || secPos,
           negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg))
         });
@@ -503,7 +695,7 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
       processedSections.push({
         id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
         name: sec.name,
-        subjectId: sec.subjectId || null,
+        subjectId: secSubject?._id || null,
         questionIds: secQuestionIds,
         positiveMarks: secPos,
         negativeMarks: secNeg
@@ -511,18 +703,20 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
     }
 
     // Create Test
+    const effectiveTestTopic = (pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
     const test = await Test.create({
       title: pkg.testMeta.title.trim(),
       description: pkg.testMeta.description || '',
       examId: resolvedExamId,
       categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
-      subjectId: pkg.hierarchy?.subjectId || null,
-      chapterId: pkg.hierarchy?.chapterId || null,
-      topic: pkg.hierarchy?.topicName || '',
+      subjectId: globalSubject?._id || null,
+      chapterId: globalChapter?._id || null,
+      topicId: globalTopic?._id || null,
+      topic: effectiveTestTopic,
       type: pkg.subType || 'full_mock',
       difficulty: pkg.testMeta.difficulty || 'medium',
       duration: pkg.testMeta.durationMinutes || 60,
-      totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * pkg.testMeta.positiveMarks),
+      totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * (pkg.testMeta.positiveMarks || 2)),
       positiveMarks: pkg.testMeta.positiveMarks || 2,
       negativeMarks: pkg.testMeta.negativeMarks || 0.50,
       isFree: pkg.testMeta.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true,
@@ -531,22 +725,50 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
       questionSnapshots,
       status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
       startAt: pkg.publishSchedule?.publishAt || null,
-      createdBy: req.user._id
+      createdBy: userId
     });
 
     // Update StagedPackage
     pkg.status = 'PUBLISHED';
     pkg.publishedTestId = test._id;
+    if (globalSubject) pkg.hierarchy.subjectId = globalSubject._id;
+    if (globalChapter) pkg.hierarchy.chapterId = globalChapter._id;
+    if (globalTopic) pkg.hierarchy.topicId = globalTopic._id;
     await pkg.save();
 
-    // Targeted cache invalidation
+    // Invalidate caches comprehensively
     cacheEngine.invalidateByTag('tests');
     cacheEngine.invalidateByTag('exams');
     cacheEngine.invalidateByTag('categories');
+    cacheEngine.invalidateByTag('subjects');
     cacheEngine.delPattern('hierarchy*');
-    if (pkg.hierarchy?.examId) {
-      cacheEngine.delPattern(`*${pkg.hierarchy.examId}*`);
+    cacheEngine.delPattern('subject*');
+    if (resolvedExamId) {
+      cacheEngine.delPattern(`*${resolvedExamId}*`);
     }
+
+    return { test, newlyCreatedIds, allTestQuestionIds };
+  } catch (err) {
+    if (newlyCreatedIds.length > 0) {
+      await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
+    }
+    throw err;
+  }
+}
+
+// ── 7. PUBLISH A SINGLE STAGED PACKAGE (TRANSACTION SAFE) ──
+router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
+  const pkg = await StagedPackage.findById(req.params.id);
+  if (!pkg) {
+    return res.status(404).json({ success: false, error: 'Staged package not found' });
+  }
+
+  if (pkg.status === 'PUBLISHED') {
+    return res.status(400).json({ success: false, error: 'Package is already published' });
+  }
+
+  try {
+    const { test, newlyCreatedIds, allTestQuestionIds } = await executePublishPackage(pkg, req.user._id);
 
     await logAdminAction(req, 'PUBLISH_STAGED_PACKAGE', 'TEST', test._id, {
       stagedPackageId: pkg._id,
@@ -567,12 +789,8 @@ router.post('/packages/:id/publish', protectAdmin, async (req, res) => {
       }
     });
   } catch (err) {
-    // Rollback: delete any newly created questions to avoid orphan pollution
-    if (newlyCreatedIds.length > 0) {
-      await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
-    }
     console.error('Publish transaction failed:', err);
-    res.status(500).json({ success: false, error: `Publish aborted and rolled back: ${err.message}` });
+    res.status(500).json({ success: false, error: `Publish aborted: ${err.message}` });
   }
 });
 
@@ -598,129 +816,8 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
         continue;
       }
 
-      let newlyCreatedIds = [];
       try {
-        const validQs = (pkg.sections || []).flatMap(s => (s.questions || []).filter(q => q.isValid));
-        if (validQs.length === 0) {
-          errors.push({ packageId: pkgId, title: pkg.testMeta?.title, error: '0 valid questions found' });
-          continue;
-        }
-
-        let defaultSubject = await Subject.findOne() || await Subject.create({ name: 'General Studies', slug: 'general-studies' });
-
-        // Ensure examId and categoryId are resolved
-        let resolvedExamId = pkg.hierarchy?.examId || null;
-        let resolvedCategoryId = pkg.hierarchy?.categoryId || null;
-
-        if (!resolvedExamId) {
-          const fallbackExam = await Exam.findOne({ status: { $ne: 'archived' } }).select('_id categoryIds').lean();
-          if (fallbackExam) {
-            resolvedExamId = fallbackExam._id;
-            if (!resolvedCategoryId && fallbackExam.categoryIds?.length) {
-              const firstCat = fallbackExam.categoryIds[0];
-              resolvedCategoryId = typeof firstCat === 'object' ? firstCat._id : firstCat;
-            }
-          }
-        }
-        if (!resolvedCategoryId) {
-          const fallbackCat = await Category.findOne({ isActive: true }).select('_id').lean();
-          if (fallbackCat) {
-            resolvedCategoryId = fallbackCat._id;
-          }
-        }
-
-        const processedSections = [];
-        const allTestQuestionIds = [];
-        const questionSnapshots = [];
-
-        for (const sec of pkg.sections) {
-          const secPos = Number(sec.positiveMarks || pkg.testMeta.positiveMarks || 2);
-          const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta.negativeMarks || 0.50)));
-          const secQuestionIds = [];
-
-          for (const q of (sec.questions || [])) {
-            if (!q.isValid) continue;
-
-            let resolvedQId = null;
-            if (q.duplicateStatus === 'EXACT_DUPLICATE' && q.useExisting !== false && q.existingQuestionId) {
-              resolvedQId = q.existingQuestionId;
-            } else {
-              const createdQ = await Question.create({
-                questionText: q.questionText,
-                questionTextHi: q.questionTextHi || '',
-                questionType: q.questionType || 'single_choice',
-                options: q.options,
-                correctAnswer: q.correctAnswer,
-                explanation: q.explanation || 'Detailed solution provided.',
-                subjectId: sec.subjectId || pkg.hierarchy?.subjectId || defaultSubject._id,
-                chapterId: pkg.hierarchy?.chapterId || null,
-                topicId: pkg.hierarchy?.topicId || null,
-                topic: q.topic || pkg.hierarchy?.topicName || '',
-                examIds: resolvedExamId ? [resolvedExamId] : [],
-                categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
-                difficulty: q.difficulty || pkg.testMeta.difficulty || 'medium',
-                marks: q.marks || secPos,
-                negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
-                status: 'published',
-                createdBy: req.user._id
-              });
-              resolvedQId = createdQ._id;
-              newlyCreatedIds.push(createdQ._id);
-            }
-
-            secQuestionIds.push(resolvedQId);
-            allTestQuestionIds.push(resolvedQId);
-
-            questionSnapshots.push({
-              questionId: resolvedQId,
-              questionText: q.questionText,
-              options: q.options,
-              correctAnswer: q.correctAnswer,
-              explanation: q.explanation || '',
-              subjectName: sec.name,
-              difficulty: q.difficulty || 'medium',
-              positiveMarks: q.marks || secPos,
-              negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg))
-            });
-          }
-
-          processedSections.push({
-            id: sec.id || `sec_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-            name: sec.name,
-            subjectId: sec.subjectId || null,
-            questionIds: secQuestionIds,
-            positiveMarks: secPos,
-            negativeMarks: secNeg
-          });
-        }
-
-        const test = await Test.create({
-          title: pkg.testMeta.title.trim(),
-          description: pkg.testMeta.description || '',
-          examId: resolvedExamId,
-          categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
-          subjectId: pkg.hierarchy?.subjectId || null,
-          chapterId: pkg.hierarchy?.chapterId || null,
-          topic: pkg.hierarchy?.topicName || '',
-          type: pkg.subType || 'full_mock',
-          difficulty: pkg.testMeta.difficulty || 'medium',
-          duration: pkg.testMeta.durationMinutes || 60,
-          totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * pkg.testMeta.positiveMarks),
-          positiveMarks: pkg.testMeta.positiveMarks || 2,
-          negativeMarks: pkg.testMeta.negativeMarks || 0.50,
-          isFree: pkg.testMeta.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : true,
-          sections: processedSections,
-          questionIds: allTestQuestionIds,
-          questionSnapshots,
-          status: pkg.publishSchedule?.isScheduled ? 'scheduled' : 'published',
-          startAt: pkg.publishSchedule?.publishAt || null,
-          createdBy: req.user._id
-        });
-
-        pkg.status = 'PUBLISHED';
-        pkg.publishedTestId = test._id;
-        await pkg.save();
-
+        const { test, allTestQuestionIds } = await executePublishPackage(pkg, req.user._id);
         results.push({
           packageId: pkgId,
           testId: test._id,
@@ -729,18 +826,9 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
           totalQuestions: allTestQuestionIds.length
         });
       } catch (err) {
-        if (newlyCreatedIds.length > 0) {
-          await Question.deleteMany({ _id: { $in: newlyCreatedIds } });
-        }
         errors.push({ packageId: pkgId, title: pkg.testMeta?.title, error: err.message });
       }
     }
-
-    // Cache invalidate once after batch
-    cacheEngine.invalidateByTag('tests');
-    cacheEngine.invalidateByTag('exams');
-    cacheEngine.invalidateByTag('categories');
-    cacheEngine.delPattern('hierarchy*');
 
     res.json({
       success: true,
@@ -754,5 +842,6 @@ router.post('/packages/publish-batch', protectAdmin, async (req, res) => {
   }
 });
 
+export { executePublishPackage, resolveOrCreateHierarchyEntities };
 export default router;
 

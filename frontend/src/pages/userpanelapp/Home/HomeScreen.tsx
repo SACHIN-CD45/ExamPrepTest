@@ -1616,25 +1616,10 @@ export const HomeScreen: React.FC = () => {
                       const isExpanded = !!expandedSubjects[subId];
                       const theme = getSubjectCardTheme(sub.name);
                       
-                      // Check if sub has real MongoDB chapters & topics
+                      // Real MongoDB chapters & dynamic topics
                       const mongoChapters = sub.chapters || [];
                       const directTopics = sub.directTopics || [];
-                      
-                      // Default curriculum fallback if no MongoDB chapters added yet
-                      const cleanSubName = (sub.name || '').toLowerCase();
-                      const fallbackBank = SUBJECT_CHAPTER_BANK[cleanSubName];
-                      const displayChapters = mongoChapters.length > 0 
-                        ? mongoChapters 
-                        : (fallbackBank?.chapters || []).map((ch: any, cIdx: number) => ({
-                            _id: `fallback_ch_${cIdx}`,
-                            name: ch.name,
-                            topics: (ch.topics || [ch.name]).map((tp: any, tIdx: number) => ({
-                              _id: `fallback_tp_${tIdx}`,
-                              name: typeof tp === 'string' ? tp : tp.name
-                            }))
-                          }));
-
-                      const totalTopicsCount = mongoChapters.reduce((acc: number, c: any) => acc + (c.topics?.length || 0), 0) + directTopics.length || displayChapters.length * 2;
+                      const totalTopicsCount = mongoChapters.reduce((acc: number, c: any) => acc + (c.topics?.length || 0), 0) + directTopics.length;
 
                       return (
                         <div
@@ -1660,7 +1645,7 @@ export const HomeScreen: React.FC = () => {
                                     {sub.name}
                                   </h4>
                                   <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded font-mono", theme.badge)}>
-                                    {displayChapters.length} Chapters • {totalTopicsCount} Topics
+                                    {mongoChapters.length > 0 ? `${mongoChapters.length} Chapters • ` : ''}{totalTopicsCount > 0 ? `${totalTopicsCount} Topics` : 'Ready to Practice'}
                                   </span>
                                 </div>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -1692,63 +1677,117 @@ export const HomeScreen: React.FC = () => {
                           {isExpanded && (
                             <div className="p-4 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 space-y-3 bg-white/40 dark:bg-slate-900/40 animate-fade-in">
                               <div className="flex items-center justify-between text-xs font-bold text-slate-500 pb-1 border-b border-slate-200/40 dark:border-slate-800/40">
-                                <span>CURRICULUM TOPICS & FORMULAS</span>
+                                <span>CURRICULUM TOPICS & CHAPTERS</span>
                                 <span>Click topic to launch practice</span>
                               </div>
 
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {displayChapters.length === 0 ? (
-                                  <div className="col-span-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400">
-                                    Curriculum chapters and topic drills for {sub.name} will be updated soon.
-                                  </div>
-                                ) : (
-                                  displayChapters.map((ch: any, chIdx: number) => {
-                                    const topicsList = ch.topics || [];
-                                    return (
-                                      <div
-                                        key={ch._id || chIdx}
-                                        className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
-                                      >
-                                        <div className="flex items-center justify-between">
-                                          <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
-                                            <span className="text-indigo-600 dark:text-indigo-400 font-mono">
-                                              {chIdx + 1}.
-                                            </span>
-                                            {ch.name}
-                                          </h5>
-                                          <button
-                                            onClick={() => navigate(`/user/tests?subject=${subId}&chapter=${ch._id || ch.name}`)}
-                                            className="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline shrink-0"
-                                          >
-                                            Chapter Test ➔
-                                          </button>
-                                        </div>
-
-                                        {/* Sub-Topics Pills */}
-                                        <div className="flex flex-wrap gap-1.5 pt-1">
-                                          {topicsList.length > 0 ? (
-                                            topicsList.map((tp: any, tpIdx: number) => {
-                                              const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
-                                              return (
-                                                <button
-                                                  key={tp._id || tpIdx}
-                                                  onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
-                                                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
-                                                >
-                                                  <span>{topicTitle}</span>
-                                                  <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
-                                                </button>
-                                              );
-                                            })
-                                          ) : (
-                                            <span className="text-[11px] text-slate-400 italic">
-                                              General concept drill & mock questions available
-                                            </span>
-                                          )}
-                                        </div>
+                                {/* 1. Render Real MongoDB Chapters */}
+                                {mongoChapters.map((ch: any, chIdx: number) => {
+                                  const topicsList = ch.topics || [];
+                                  return (
+                                    <div
+                                      key={ch._id || chIdx}
+                                      className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                          <span className="text-indigo-600 dark:text-indigo-400 font-mono">
+                                            {chIdx + 1}.
+                                          </span>
+                                          {ch.name}
+                                        </h5>
+                                        <button
+                                          onClick={() => navigate(`/user/tests?subject=${subId}&chapter=${ch._id || encodeURIComponent(ch.name)}`)}
+                                          className="text-[10px] font-bold text-brand-600 dark:text-brand-400 hover:underline shrink-0 cursor-pointer"
+                                        >
+                                          Chapter Test ➔
+                                        </button>
                                       </div>
-                                    );
-                                  })
+
+                                      {/* Sub-Topics Pills */}
+                                      <div className="flex flex-wrap gap-1.5 pt-1">
+                                        {topicsList.length > 0 ? (
+                                          topicsList.map((tp: any, tpIdx: number) => {
+                                            const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
+                                            return (
+                                              <button
+                                                key={tp._id || tpIdx}
+                                                onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
+                                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
+                                              >
+                                                <span>{topicTitle}</span>
+                                                <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
+                                              </button>
+                                            );
+                                          })
+                                        ) : (
+                                          <span className="text-[11px] text-slate-400 italic">
+                                            Topic drills & practice available
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+
+                                {/* 2. Render Real Direct Topics (from custom admin tags/questions) */}
+                                {directTopics.length > 0 && (
+                                  <div className="col-span-full p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2">
+                                    <div className="flex items-center justify-between">
+                                      <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                        <Sparkles className="w-3.5 h-3.5 text-brand-500" />
+                                        <span>Topic Drills & Concepts</span>
+                                      </h5>
+                                      <span className="text-[10px] font-mono text-slate-400 font-bold">
+                                        {directTopics.length} Topics
+                                      </span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-1.5 pt-1">
+                                      {directTopics.map((tp: any, tpIdx: number) => {
+                                        const topicTitle = typeof tp === 'string' ? tp : (tp.name || 'Topic');
+                                        return (
+                                          <button
+                                            key={tp._id || tpIdx}
+                                            onClick={() => navigate(`/user/tests?subject=${subId}&topic=${encodeURIComponent(topicTitle)}`)}
+                                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
+                                          >
+                                            <span>{topicTitle}</span>
+                                            <Play className="w-2.5 h-2.5 opacity-60 fill-current" />
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* 3. Clean Empty State with Direct Practice Actions */}
+                                {mongoChapters.length === 0 && directTopics.length === 0 && (
+                                  <div className="col-span-full p-4 rounded-xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                                    <div className="space-y-0.5">
+                                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                        Active Subject Curriculum: {sub.name}
+                                      </p>
+                                      <p className="text-[11px] text-slate-400">
+                                        Subject-wise mock tests and instant CBT practice drills are active.
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <button
+                                        onClick={() => handleLaunchPracticeSession(subId)}
+                                        className="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <Zap className="w-3.5 h-3.5" />
+                                        <span>Start Practice Drill</span>
+                                      </button>
+                                      <button
+                                        onClick={() => navigate(`/user/tests?subject=${subId}`)}
+                                        className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all border border-slate-200/60 dark:border-slate-700 flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <span>All Tests</span>
+                                      </button>
+                                    </div>
+                                  </div>
                                 )}
                               </div>
                             </div>
@@ -1972,9 +2011,12 @@ export const HomeScreen: React.FC = () => {
                       const cleanSubName = (sub.name || '').toLowerCase();
                       const bankData = SUBJECT_CHAPTER_BANK[cleanSubName];
                       const mongoChapters = sub.chapters || [];
+                      const directTopics = sub.directTopics || [];
                       const displayChapters = mongoChapters.length > 0 
                         ? mongoChapters 
-                        : (bankData?.chapters || []);
+                        : (directTopics.length > 0
+                            ? [{ _id: 'direct_topics', name: `${sub.name} Topic Units`, topics: directTopics, weightage: `${directTopics.length} Topics` }]
+                            : (bankData?.chapters || []));
                       const theme = getSubjectCardTheme(sub.name);
 
                       return (

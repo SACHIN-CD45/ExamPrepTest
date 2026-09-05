@@ -27,7 +27,7 @@ import {
   ExternalLink,
   ShieldCheck
 } from 'lucide-react';
-import { hierarchyApi, stagingApi, examsApi, getStudentPortalUrl } from '../../lib/api';
+import { hierarchyApi, stagingApi, examsApi, subjectsApi, getStudentPortalUrl } from '../../lib/api';
 import { Button, Card, BentoCard, Badge, Modal, Input, Textarea } from '../../components/ui';
 import { 
   normalizeJsonToCanonicalPackage, 
@@ -56,7 +56,11 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedExamId, setSelectedExamId] = useState<string>('');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
+  const [isCustomSubject, setIsCustomSubject] = useState<boolean>(false);
+  const [customSubjectName, setCustomSubjectName] = useState<string>('');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
+  const [isCustomChapter, setIsCustomChapter] = useState<boolean>(false);
+  const [customChapterName, setCustomChapterName] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [customTopicName, setCustomTopicName] = useState<string>('');
 
@@ -86,6 +90,11 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   const { data: dbExamsData } = useQuery({
     queryKey: ['all-db-exams'],
     queryFn: () => examsApi.getAll(),
+  });
+
+  const { data: allSubjectsData } = useQuery({
+    queryKey: ['all-db-subjects'],
+    queryFn: () => subjectsApi.getAll(),
   });
 
   const categories = useMemo(() => treeData?.tree || [], [treeData]);
@@ -159,11 +168,31 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   };
 
   const availableSubjects = useMemo(() => {
+    const list: any[] = [];
+    const seenIds = new Set<string>();
+
     if (activeExam?.subjectIds && Array.isArray(activeExam.subjectIds)) {
-      return activeExam.subjectIds;
+      activeExam.subjectIds.forEach((s: any) => {
+        const id = s?._id || s?.id || (typeof s === 'string' ? s : '');
+        if (id) {
+          seenIds.add(String(id));
+          list.push(typeof s === 'object' ? s : { _id: s, name: s });
+        }
+      });
     }
-    return [];
-  }, [activeExam]);
+
+    if (allSubjectsData && Array.isArray(allSubjectsData)) {
+      allSubjectsData.forEach((s: any) => {
+        const id = String(s._id || s.id);
+        if (!seenIds.has(id)) {
+          seenIds.add(id);
+          list.push(s);
+        }
+      });
+    }
+
+    return list;
+  }, [activeExam, allSubjectsData]);
 
   const { data: chaptersData } = useQuery({
     queryKey: ['hierarchy-chapters', selectedSubjectId],
@@ -268,10 +297,10 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
 
   const isContextValid = useMemo(() => {
     if (!selectedCategoryId || !selectedExamId) return false;
-    if (requiresSubject && !selectedSubjectId) return false;
-    if (requiresTopic && !selectedTopicId && !customTopicName) return false;
+    if (requiresSubject && !selectedSubjectId && !customSubjectName.trim()) return false;
+    if (requiresTopic && !selectedTopicId && !customTopicName.trim()) return false;
     return true;
-  }, [selectedCategoryId, selectedExamId, requiresSubject, selectedSubjectId, requiresTopic, selectedTopicId, customTopicName]);
+  }, [selectedCategoryId, selectedExamId, requiresSubject, selectedSubjectId, customSubjectName, requiresTopic, selectedTopicId, customTopicName]);
 
   // ── JSON Ingestion Handlers ──
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -285,6 +314,14 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
     const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
 
+    const effectiveSubjectName = isCustomSubject 
+      ? customSubjectName.trim() 
+      : (availableSubjects.find((s: any) => (s._id || s.id) === selectedSubjectId)?.name || customSubjectName.trim());
+
+    const effectiveChapterName = isCustomChapter
+      ? customChapterName.trim()
+      : (availableChapters.find((c: any) => c._id === selectedChapterId)?.name || customChapterName.trim());
+
     const manualContext = {
       categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
       categoryName: targetCategory?.name,
@@ -292,12 +329,12 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       groupName: activeGroup?.name || targetExam?.groupName || '',
       examId: selectedExamId || targetExam?._id || '',
       examName: targetExam?.name,
-      subjectId: selectedSubjectId,
-      subjectName: availableSubjects.find((s: any) => s._id === selectedSubjectId)?.name,
-      chapterId: selectedChapterId,
-      chapterName: availableChapters.find((c: any) => c._id === selectedChapterId)?.name,
+      subjectId: isCustomSubject ? '' : selectedSubjectId,
+      subjectName: effectiveSubjectName,
+      chapterId: isCustomChapter ? '' : selectedChapterId,
+      chapterName: effectiveChapterName,
       topicId: selectedTopicId,
-      topicName: customTopicName || availableTopics.find((t: any) => t._id === selectedTopicId)?.name,
+      topicName: customTopicName.trim() || availableTopics.find((t: any) => t._id === selectedTopicId)?.name || '',
       contentType,
       subType
     };
@@ -345,13 +382,27 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       const targetExam = allExamsList.find((e: any) => (e._id || e.id) === selectedExamId) || activeExam;
       const targetCategory = categories.find((c: any) => (c._id || c.id) === (selectedCategoryId || targetExam?.categoryId)) || activeCategory;
 
+      const effectiveSubjectName = isCustomSubject 
+        ? customSubjectName.trim() 
+        : (availableSubjects.find((s: any) => (s._id || s.id) === selectedSubjectId)?.name || customSubjectName.trim());
+
+      const effectiveChapterName = isCustomChapter
+        ? customChapterName.trim()
+        : (availableChapters.find((c: any) => c._id === selectedChapterId)?.name || customChapterName.trim());
+
       const manualContext = {
         categoryId: selectedCategoryId || targetCategory?._id || targetCategory?.id || targetExam?.categoryId || '',
         categoryName: targetCategory?.name,
+        groupId: selectedGroupId || targetExam?.groupId || '',
+        groupName: activeGroup?.name || targetExam?.groupName || '',
         examId: selectedExamId || targetExam?._id || '',
         examName: targetExam?.name,
-        subjectId: selectedSubjectId,
-        topicName: customTopicName,
+        subjectId: isCustomSubject ? '' : selectedSubjectId,
+        subjectName: effectiveSubjectName,
+        chapterId: isCustomChapter ? '' : selectedChapterId,
+        chapterName: effectiveChapterName,
+        topicId: selectedTopicId,
+        topicName: customTopicName.trim() || availableTopics.find((t: any) => t._id === selectedTopicId)?.name || '',
         contentType,
         subType
       };
@@ -601,18 +652,42 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Conditional Hierarchy: Subject, Chapter & Topic (Only shown when required) */}
-              {requiresSubject && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-800/40">
-                  {/* Subject */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                      Target Subject *
-                    </label>
+              {/* Domain, Subject & Topic Classification */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-800/60">
+                {/* Subject */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Target Subject {requiresSubject ? '*' : '(Optional)'}</span>
+                    {isCustomSubject ? (
+                      <button
+                        type="button"
+                        onClick={() => { setIsCustomSubject(false); setCustomSubjectName(''); }}
+                        className="text-[10px] text-brand-400 hover:underline cursor-pointer"
+                      >
+                        Choose existing
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setIsCustomSubject(true); setSelectedSubjectId(''); }}
+                        className="text-[10px] text-amber-400 hover:underline cursor-pointer font-bold"
+                      >
+                        + Type Custom
+                      </button>
+                    )}
+                  </label>
+                  {!isCustomSubject ? (
                     <select
                       value={selectedSubjectId}
                       onChange={(e) => {
-                        setSelectedSubjectId(e.target.value);
+                        if (e.target.value === '__custom__') {
+                          setIsCustomSubject(true);
+                          setSelectedSubjectId('');
+                        } else {
+                          setSelectedSubjectId(e.target.value);
+                          setIsCustomSubject(false);
+                          setCustomSubjectName('');
+                        }
                         setSelectedChapterId('');
                         setSelectedTopicId('');
                       }}
@@ -624,47 +699,90 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                           {s.name}
                         </option>
                       ))}
+                      <option value="__custom__" className="text-amber-400 font-bold">✨ + Enter Custom Subject Name...</option>
                     </select>
-                  </div>
-
-                  {/* Chapter */}
-                  {requiresChapter && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                        Target Chapter (Optional / Filter)
-                      </label>
-                      <select
-                        value={selectedChapterId}
-                        onChange={(e) => setSelectedChapterId(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                      >
-                        <option value="">-- Select Chapter (e.g. Number System) --</option>
-                        {availableChapters.map((c: any) => (
-                          <option key={c._id} value={c._id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {/* Topic */}
-                  {requiresTopic && (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">
-                        Target Topic (e.g. Algebra) *
-                      </label>
-                      <input
-                        type="text"
-                        value={customTopicName}
-                        onChange={(e) => setCustomTopicName(e.target.value)}
-                        placeholder="e.g. Algebra, Trigonometry, Percentage"
-                        className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-                      />
-                    </div>
+                  ) : (
+                    <input
+                      type="text"
+                      value={customSubjectName}
+                      onChange={(e) => setCustomSubjectName(e.target.value)}
+                      placeholder="Type custom subject (e.g. General English, General Science)"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-brand-500 text-xs text-white focus:ring-1 focus:ring-brand-500"
+                      autoFocus
+                    />
                   )}
                 </div>
-              )}
+
+                {/* Chapter */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
+                    <span>Target Chapter (Optional)</span>
+                    {isCustomChapter ? (
+                      <button
+                        type="button"
+                        onClick={() => { setIsCustomChapter(false); setCustomChapterName(''); }}
+                        className="text-[10px] text-brand-400 hover:underline cursor-pointer"
+                      >
+                        Choose existing
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setIsCustomChapter(true); setSelectedChapterId(''); }}
+                        className="text-[10px] text-amber-400 hover:underline cursor-pointer font-bold"
+                      >
+                        + Type Custom
+                      </button>
+                    )}
+                  </label>
+                  {!isCustomChapter ? (
+                    <select
+                      value={selectedChapterId}
+                      onChange={(e) => {
+                        if (e.target.value === '__custom__') {
+                          setIsCustomChapter(true);
+                          setSelectedChapterId('');
+                        } else {
+                          setSelectedChapterId(e.target.value);
+                          setIsCustomChapter(false);
+                          setCustomChapterName('');
+                        }
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
+                    >
+                      <option value="">-- Select Chapter (Optional) --</option>
+                      {availableChapters.map((c: any) => (
+                        <option key={c._id} value={c._id}>
+                          {c.name}
+                        </option>
+                      ))}
+                      <option value="__custom__" className="text-amber-400 font-bold">✨ + Enter Custom Chapter Name...</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={customChapterName}
+                      onChange={(e) => setCustomChapterName(e.target.value)}
+                      placeholder="Type custom chapter (e.g. Number System, Tenses)"
+                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-brand-500 text-xs text-white focus:ring-1 focus:ring-brand-500"
+                    />
+                  )}
+                </div>
+
+                {/* Topic */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                    Target Topic {requiresTopic ? '*' : '(Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    value={customTopicName}
+                    onChange={(e) => setCustomTopicName(e.target.value)}
+                    placeholder="e.g. Algebra, Direct & Indirect Speech, Percentage"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Step 1 Action Next Button */}

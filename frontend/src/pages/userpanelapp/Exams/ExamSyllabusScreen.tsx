@@ -135,9 +135,28 @@ export const ExamSyllabusScreen: React.FC = () => {
     subjectIds: []
   };
 
-  const subjectNames = (exam.subjectIds && exam.subjectIds.length > 0)
-    ? exam.subjectIds.map((s: any) => typeof s === 'object' && s?.name ? s.name : String(s)).filter(Boolean)
-    : [];
+  const resolvedExamId = exam._id || exam.id;
+
+  // Query live subjects with chapters & topics from MongoDB
+  const { data: dbSubjects = [] } = useQuery({
+    queryKey: ['student-syllabus-subjects', resolvedExamId],
+    queryFn: () => (resolvedExamId && resolvedExamId !== 'exam_default' ? studentApi.getSubjectsWithTopics(resolvedExamId) : []),
+    enabled: !!resolvedExamId,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const activeSubjects = dbSubjects.length > 0 
+    ? dbSubjects 
+    : (exam.subjectIds && exam.subjectIds.length > 0
+        ? exam.subjectIds.map((s: any) => ({
+            _id: typeof s === 'object' ? (s._id || s.id) : s,
+            name: typeof s === 'object' && s?.name ? s.name : String(s),
+            chapters: [],
+            directTopics: []
+          })).filter((s: any) => Boolean(s.name))
+        : []);
+
+  const subjectNames = activeSubjects.map((s: any) => s.name);
 
   const handleStart15Mocks = () => {
     triggerHaptic('heavy');
@@ -346,7 +365,11 @@ export const ExamSyllabusScreen: React.FC = () => {
               const sKey = sName.toLowerCase();
               if (activeSubjectTab !== 'all' && activeSubjectTab !== sKey) return null;
 
-              const data = SUBJECT_CHAPTER_BANK[sKey] || {
+              const matchingSub = activeSubjects.find((s: any) => s.name?.toLowerCase() === sKey);
+              const dbChapters = matchingSub?.chapters || [];
+              const dbDirectTopics = matchingSub?.directTopics || [];
+
+              const fallbackData = SUBJECT_CHAPTER_BANK[sKey] || {
                 highYieldTopics: [`${sName} Core Concepts`, 'Board & CBT Patterns', 'Formulae & Applications'],
                 chapters: [
                   { name: `${sName} Foundation & Theory`, weightage: 'Core Section', description: 'Fundamental definitions, rules, theorems, and syllabus structure.' },
@@ -354,6 +377,26 @@ export const ExamSyllabusScreen: React.FC = () => {
                   { name: `${sName} PYQ Trends & Review`, weightage: 'Revision', description: 'Curated previous year examination question sets and high-yield problems.' }
                 ]
               };
+
+              const chaptersToDisplay = dbChapters.length > 0
+                ? dbChapters.map((c: any) => ({
+                    name: c.name,
+                    weightage: `${(c.topics || []).length || 2} Topics`,
+                    description: (c.topics || []).map((t: any) => t.name).join(', ') || c.description || 'Core examination concepts and chapter test questions.'
+                  }))
+                : dbDirectTopics.length > 0
+                  ? [{
+                      name: `${sName} High-Yield Units`,
+                      weightage: `${dbDirectTopics.length} Topics`,
+                      description: dbDirectTopics.map((t: any) => typeof t === 'string' ? t : t.name).join(', ')
+                    }]
+                  : fallbackData.chapters;
+
+              const highYieldList = dbDirectTopics.length > 0
+                ? dbDirectTopics.slice(0, 6).map((t: any) => typeof t === 'string' ? t : t.name)
+                : (dbChapters.length > 0
+                    ? dbChapters.slice(0, 4).map((c: any) => c.name)
+                    : fallbackData.highYieldTopics);
 
               return (
                 <Card key={sName} className="p-6 space-y-5 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -366,14 +409,22 @@ export const ExamSyllabusScreen: React.FC = () => {
                       </div>
                       <div>
                         <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">{sName}</h4>
-                        <p className="text-xs text-slate-500 font-medium">Standard Sectional Weightage: ~25-35 MCQs</p>
+                        <p className="text-xs text-slate-500 font-medium">
+                          {chaptersToDisplay.length} Chapters • Standard Sectional Weightage
+                        </p>
                       </div>
                     </div>
 
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={handleStart15Mocks}
+                      onClick={() => {
+                        triggerHaptic('heavy');
+                        requireAuth(() => {
+                          const sId = matchingSub?._id || matchingSub?.id || sName;
+                          navigate(`/user/tests?exam=${resolvedExamId}&subject=${sId}`);
+                        });
+                      }}
                       className="text-xs font-bold self-start sm:self-auto"
                       leftIcon={<Play className="h-3.5 w-3.5 fill-current" />}
                     >
@@ -388,7 +439,7 @@ export const ExamSyllabusScreen: React.FC = () => {
                       Most Repeated & High-Yield CBT Topics
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {data.highYieldTopics.map((topic, i) => (
+                      {highYieldList.map((topic: string, i: number) => (
                         <span key={i} className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white dark:bg-slate-800 border border-amber-500/30 text-slate-800 dark:text-slate-200">
                           ★ {topic}
                         </span>
@@ -400,7 +451,7 @@ export const ExamSyllabusScreen: React.FC = () => {
                   <div className="space-y-3">
                     <h5 className="text-xs font-black uppercase tracking-wider text-slate-400">Detailed Chapter Blueprint</h5>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {data.chapters.map((ch, idx) => (
+                      {chaptersToDisplay.map((ch: any, idx: number) => (
                         <div key={idx} className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1.5 hover:border-brand-500/40 transition-colors">
                           <div className="flex items-start justify-between gap-2">
                             <span className="font-black text-xs text-slate-900 dark:text-white leading-snug">

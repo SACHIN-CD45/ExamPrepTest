@@ -987,27 +987,53 @@ router.get('/subjects-with-topics/:examId', async (req, res) => {
   try {
     const { examId } = req.params;
     let subjects = [];
+    let exam = null;
 
     if (examId && examId !== 'all') {
-      let exam;
       if (examId.match(/^[0-9a-fA-F]{24}$/)) {
         exam = await Exam.findById(examId).populate('subjectIds', 'name slug icon description').lean();
       } else {
         exam = await Exam.findOne({ slug: examId.toLowerCase() }).populate('subjectIds', 'name slug icon description').lean();
       }
-      if (exam && exam.subjectIds?.length) {
-        subjects = exam.subjectIds;
+    }
+
+    // Collect all subject IDs from exam.subjectIds, PLUS any tests and questions belonging to this exam
+    let collectedSubjectIds = [];
+    if (exam) {
+      if (exam.subjectIds?.length) {
+        collectedSubjectIds.push(...exam.subjectIds.map(s => typeof s === 'object' ? s._id : s));
+      }
+      // Discover subjects from tests and questions for this exam
+      const [testSubIds, qSubIds] = await Promise.all([
+        Test.distinct('subjectId', { examId: exam._id, status: { $ne: 'archived' }, subjectId: { $ne: null } }),
+        Question.distinct('subjectId', { examIds: exam._id, status: 'published', subjectId: { $ne: null } })
+      ]);
+      const extraIds = [...testSubIds, ...qSubIds].filter(Boolean);
+      extraIds.forEach(id => {
+        const strId = String(id);
+        if (!collectedSubjectIds.some(existing => String(existing) === strId)) {
+          collectedSubjectIds.push(id);
+        }
+      });
+
+      // Keep exam.subjectIds synced in background if new subjects were discovered
+      if (extraIds.length > 0) {
+        Exam.findByIdAndUpdate(exam._id, {
+          $addToSet: { subjectIds: { $each: extraIds } }
+        }).exec().catch(() => {});
       }
     }
 
-    if (!subjects.length) {
+    if (collectedSubjectIds.length > 0) {
+      subjects = await Subject.find({ _id: { $in: collectedSubjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
+    } else {
       subjects = await Subject.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean();
     }
 
     const subjectIds = subjects.map(s => s._id);
 
-    // Fetch chapters, topics, and question counts in parallel
-    const [chapters, topics, questionsGrouped, testsGrouped, notesGrouped] = await Promise.all([
+    // Fetch chapters, topics, questions, tests, and custom topic strings in parallel
+    const [chapters, topics, questionsGrouped, testsGrouped, notesGrouped, qTopicsGrouped, tTopicsGrouped] = await Promise.all([
       Chapter.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
       Topic.find({ subjectId: { $in: subjectIds }, isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
       Question.aggregate([
@@ -1021,6 +1047,16 @@ router.get('/subjects-with-topics/:examId', async (req, res) => {
       Note.aggregate([
         { $match: { subjectId: { $in: subjectIds }, status: 'published' } },
         { $group: { _id: '$subjectId', count: { $sum: 1 } } }
+      ]),
+      // Aggregate distinct custom topic strings on Question
+      Question.aggregate([
+        { $match: { subjectId: { $in: subjectIds }, status: 'published', topic: { $nin: ['', null] } } },
+        { $group: { _id: { subjectId: '$subjectId', topic: '$topic' }, count: { $sum: 1 } } }
+      ]),
+      // Aggregate distinct custom topic strings on Test
+      Test.aggregate([
+        { $match: { subjectId: { $in: subjectIds }, status: { $ne: 'archived' }, topic: { $nin: ['', null] } } },
+        { $group: { _id: { subjectId: '$subjectId', topic: '$topic' }, count: { $sum: 1 } } }
       ])
     ]);
 
@@ -1028,11 +1064,40 @@ router.get('/subjects-with-topics/:examId', async (req, res) => {
     const tMap = new Map(testsGrouped.map(g => [String(g._id), g.count]));
     const nMap = new Map(notesGrouped.map(g => [String(g._id), g.count]));
 
+    // Formal DB topics mapping
     const topicMap = new Map(); // chapterId or subjectId -> topics[]
+    const existingTopicNamesPerSubject = new Map(); // subjectId -> Set of lowercase topic names
+
     topics.forEach(top => {
       const key = top.chapterId ? String(top.chapterId) : String(top.subjectId);
       if (!topicMap.has(key)) topicMap.set(key, []);
       topicMap.get(key).push(top);
+
+      const sId = String(top.subjectId);
+      if (!existingTopicNamesPerSubject.has(sId)) existingTopicNamesPerSubject.set(sId, new Set());
+      existingTopicNamesPerSubject.get(sId).add((top.name || '').toLowerCase().trim());
+    });
+
+    // Custom topics map from Questions and Tests
+    const customTopicsBySubject = new Map(); // subjectId -> Map(lowercase -> { name, qCount, tCount })
+    qTopicsGrouped.forEach(item => {
+      const sId = String(item._id.subjectId);
+      const tName = String(item._id.topic).trim();
+      if (!customTopicsBySubject.has(sId)) customTopicsBySubject.set(sId, new Map());
+      const cur = customTopicsBySubject.get(sId);
+      cur.set(tName.toLowerCase(), { name: tName, qCount: item.count, tCount: 0 });
+    });
+
+    tTopicsGrouped.forEach(item => {
+      const sId = String(item._id.subjectId);
+      const tName = String(item._id.topic).trim();
+      if (!customTopicsBySubject.has(sId)) customTopicsBySubject.set(sId, new Map());
+      const cur = customTopicsBySubject.get(sId);
+      if (cur.has(tName.toLowerCase())) {
+        cur.get(tName.toLowerCase()).tCount += item.count;
+      } else {
+        cur.set(tName.toLowerCase(), { name: tName, qCount: 0, tCount: item.count });
+      }
     });
 
     const chapterMap = new Map(); // subjectId -> chapters[]
@@ -1047,6 +1112,29 @@ router.get('/subjects-with-topics/:examId', async (req, res) => {
 
     const enrichedTree = subjects.map(sub => {
       const sId = String(sub._id);
+      const formalDirectTopics = topicMap.get(sId) || [];
+      const existingNames = existingTopicNamesPerSubject.get(sId) || new Set();
+
+      // Synthesize any custom topic from Tests/Questions that isn't already a formal Topic
+      const syntheticCustomTopics = [];
+      if (customTopicsBySubject.has(sId)) {
+        customTopicsBySubject.get(sId).forEach((customMeta, lowerName) => {
+          if (!existingNames.has(lowerName)) {
+            syntheticCustomTopics.push({
+              _id: `custom_top_${sId}_${encodeURIComponent(customMeta.name)}`,
+              name: customMeta.name,
+              slug: customMeta.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+              subjectId: sub._id,
+              questionsCount: customMeta.qCount,
+              testsCount: customMeta.tCount,
+              isCustom: true
+            });
+          }
+        });
+      }
+
+      const allDirectTopics = [...formalDirectTopics, ...syntheticCustomTopics];
+
       return {
         ...sub,
         id: sId,
@@ -1054,7 +1142,7 @@ router.get('/subjects-with-topics/:examId', async (req, res) => {
         testsCount: tMap.get(sId) || 0,
         notesCount: nMap.get(sId) || 0,
         chapters: chapterMap.get(sId) || [],
-        directTopics: topicMap.get(sId) || []
+        directTopics: allDirectTopics
       };
     });
 

@@ -68,10 +68,15 @@ export interface CanonicalTestPackage {
   subType: 'full_mock' | 'practice_test' | 'subject_test' | 'topic_test' | 'chapter_test' | 'mini_mock' | 'custom' | 'questions' | 'drill';
   hierarchy: {
     categoryId: string;
+    categoryName?: string;
     groupId?: string;
+    groupName?: string;
     examId: string;
+    examName?: string;
     subjectId?: string;
+    subjectName?: string;
     chapterId?: string;
+    chapterName?: string;
     topicId?: string;
     topicName?: string;
   };
@@ -239,10 +244,14 @@ export function normalizeJsonToCanonicalPackage(
   let detectedContentType: any = undefined;
   let detectedSubType: any = undefined;
   let detectedCategoryId = '';
+  let detectedCategoryName = '';
   let detectedGroupId = '';
+  let detectedGroupName = '';
   let detectedExamId = '';
   let detectedSubjectId = '';
+  let detectedSubjectName = '';
   let detectedChapterId = '';
+  let detectedChapterName = '';
   let detectedTopicId = '';
   let detectedTopicName = '';
 
@@ -290,8 +299,14 @@ export function normalizeJsonToCanonicalPackage(
     if (parsedJson.categoryId || parsedJson.category_id) {
       detectedCategoryId = String(parsedJson.categoryId || parsedJson.category_id).trim();
     }
+    if (parsedJson.category || parsedJson.categoryName || parsedJson.category_name) {
+      detectedCategoryName = String(parsedJson.category || parsedJson.categoryName || parsedJson.category_name).trim();
+    }
     if (parsedJson.groupId || parsedJson.group_id) {
       detectedGroupId = String(parsedJson.groupId || parsedJson.group_id).trim();
+    }
+    if (parsedJson.group || parsedJson.groupName || parsedJson.group_name) {
+      detectedGroupName = String(parsedJson.group || parsedJson.groupName || parsedJson.group_name).trim();
     }
     if (parsedJson.examId || parsedJson.exam_id) {
       detectedExamId = String(parsedJson.examId || parsedJson.exam_id).trim();
@@ -299,14 +314,20 @@ export function normalizeJsonToCanonicalPackage(
     if (parsedJson.subjectId || parsedJson.subject_id) {
       detectedSubjectId = String(parsedJson.subjectId || parsedJson.subject_id).trim();
     }
+    if (parsedJson.subject || parsedJson.subjectName || parsedJson.subject_name || parsedJson.targetSubject) {
+      detectedSubjectName = String(parsedJson.subject || parsedJson.subjectName || parsedJson.subject_name || parsedJson.targetSubject).trim();
+    }
     if (parsedJson.chapterId || parsedJson.chapter_id) {
       detectedChapterId = String(parsedJson.chapterId || parsedJson.chapter_id).trim();
+    }
+    if (parsedJson.chapter || parsedJson.chapterName || parsedJson.chapter_name) {
+      detectedChapterName = String(parsedJson.chapter || parsedJson.chapterName || parsedJson.chapter_name).trim();
     }
     if (parsedJson.topicId || parsedJson.topic_id) {
       detectedTopicId = String(parsedJson.topicId || parsedJson.topic_id).trim();
     }
-    if (parsedJson.topic || parsedJson.topicName) {
-      detectedTopicName = String(parsedJson.topic || parsedJson.topicName).trim();
+    if (parsedJson.topic || parsedJson.topicName || parsedJson.targetTopic) {
+      detectedTopicName = String(parsedJson.topic || parsedJson.topicName || parsedJson.targetTopic).trim();
     }
   }
 
@@ -401,24 +422,29 @@ export function normalizeJsonToCanonicalPackage(
     subType: (manualContext as any)?.subType || detectedSubType || 'full_mock',
     hierarchy: {
       categoryId: finalCategoryId,
+      categoryName: manualContext?.categoryName || detectedCategoryName || '',
       groupId: manualContext?.groupId || (detectedGroupId.length === 24 ? detectedGroupId : ''),
+      groupName: manualContext?.groupName || detectedGroupName || '',
       examId: finalExamId,
+      examName: manualContext?.examName || matchedExamName || detectedExamQuery || '',
       subjectId: manualContext?.subjectId || (detectedSubjectId.length === 24 ? detectedSubjectId : ''),
+      subjectName: manualContext?.subjectName || detectedSubjectName || '',
       chapterId: manualContext?.chapterId || (detectedChapterId.length === 24 ? detectedChapterId : ''),
+      chapterName: manualContext?.chapterName || detectedChapterName || '',
       topicId: manualContext?.topicId || (detectedTopicId.length === 24 ? detectedTopicId : ''),
       topicName: manualContext?.topicName || detectedTopicName || ''
     },
     hierarchyContext: {
       categoryId: finalCategoryId,
-      categoryName: manualContext?.categoryName || '',
+      categoryName: manualContext?.categoryName || detectedCategoryName || '',
       groupId: manualContext?.groupId || detectedGroupId || '',
-      groupName: manualContext?.groupName || '',
+      groupName: manualContext?.groupName || detectedGroupName || '',
       examId: finalExamId,
-      examName: manualContext?.examName || matchedExamName || '',
+      examName: manualContext?.examName || matchedExamName || detectedExamQuery || '',
       subjectId: manualContext?.subjectId || detectedSubjectId || '',
-      subjectName: manualContext?.subjectName || '',
+      subjectName: manualContext?.subjectName || detectedSubjectName || '',
       chapterId: manualContext?.chapterId || detectedChapterId || '',
-      chapterName: manualContext?.chapterName || '',
+      chapterName: manualContext?.chapterName || detectedChapterName || '',
       topicId: manualContext?.topicId || detectedTopicId || '',
       topicName: manualContext?.topicName || detectedTopicName || ''
     },
