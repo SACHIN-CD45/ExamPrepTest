@@ -126,7 +126,7 @@ export const QuestionBankScreen: React.FC = () => {
     setOptB(q.options?.find(o => o.id === 'B')?.text || '');
     setOptC(q.options?.find(o => o.id === 'C')?.text || '');
     setOptD(q.options?.find(o => o.id === 'D')?.text || '');
-    setCorrectAnswer(q.correctAnswer || 'A');
+    setCorrectAnswer(q.correctAnswer || '');
     setExplanation(q.explanation || '');
     setSubjectId(q.subjectId?._id || q.subjectId || '');
     setTopic(q.topic || '');

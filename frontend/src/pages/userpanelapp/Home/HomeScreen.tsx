@@ -1133,7 +1133,7 @@ export const HomeScreen: React.FC = () => {
                               questionText: q.questionText,
                               questionTextHi: q.questionTextHi,
                               options: q.options || [],
-                              correctAnswer: q.correctAnswer || 'A',
+                              correctAnswer: q.correctAnswer || null,
                               explanation: q.explanation,
                               explanationHi: q.explanationHi,
                               positiveMarks: q.marks || 2,

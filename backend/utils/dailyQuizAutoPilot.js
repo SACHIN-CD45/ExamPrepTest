@@ -111,7 +111,7 @@ export async function runDailyQuizRotation(force = false) {
         questionTextHi: q.questionTextHi || '',
         questionType: 'single_choice',
         options: q.options || [],
-        correctAnswer: q.correctAnswer || 'A',
+        correctAnswer: q.correctAnswer || null,
         explanation: q.explanation || 'Official verified solution logic.',
         explanationHi: q.explanationHi || '',
         subjectId: targetSubject._id,

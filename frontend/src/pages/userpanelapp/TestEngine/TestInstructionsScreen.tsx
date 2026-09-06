@@ -188,12 +188,12 @@ export const TestInstructionsScreen: React.FC = () => {
           subjectName: q.subjectName || 'General Section',
           text: q.questionText || q.text || 'Question Prompt',
           textHi: q.questionTextHi || '',
-          options: (q.options || []).map((opt: any) => ({
-            id: opt.id || 'A',
+          options: (q.options || []).map((opt: any, optIdx: number) => ({
+            id: opt.id || String.fromCharCode(65 + optIdx),
             text: opt.text || '',
             textHi: opt.textHi || opt.text || ''
           })),
-          correctOptionId: q.correctAnswer || 'A',
+          correctOptionId: q.correctAnswer || q.correctOptionId || null,
           explanation: q.explanation || 'Verified solution logic.',
           explanationHi: q.explanationHi || '',
           difficulty: q.difficulty || 'medium',
@@ -627,7 +627,7 @@ export const TestInstructionsScreen: React.FC = () => {
                   questionText: q.text || q.questionText || `Question ${idx + 1}`,
                   questionTextHi: q.textHi || q.questionTextHi,
                   options: q.options || [],
-                  correctAnswer: q.correctOptionId || q.correctAnswer || 'A'
+                  correctAnswer: q.correctOptionId || q.correctAnswer || null
                 }));
                 downloadOMRKitPDF(test.title, test.examName, test.totalQuestions, exportQs);
               }}

@@ -835,8 +835,11 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
           fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
         }
 
-        const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
-        const normAns = String(rawAns).toUpperCase().trim();
+        const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || null;
+        const normAns = rawAns ? String(rawAns).toUpperCase().trim() : null;
+        if (!normAns || !['A','B','C','D','E','F'].includes(normAns)) {
+          console.warn(`[IMPORT] Question ${idx + 1} has missing/invalid correctAnswer: "${rawAns}" — will be stored as null`);
+        }
 
         return {
           questionText: fullPrompt,
@@ -931,8 +934,11 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
               fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
             }
 
-            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
-            const normAns = String(rawAns).toUpperCase().trim();
+            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || null;
+            const normAns = rawAns ? String(rawAns).toUpperCase().trim() : null;
+            if (!normAns || !['A','B','C','D','E','F'].includes(normAns)) {
+              console.warn(`[IMPORT] Question ${idx + 1} has missing/invalid correctAnswer: "${rawAns}" — will be stored as null`);
+            }
 
             return {
               questionText: fullPrompt,

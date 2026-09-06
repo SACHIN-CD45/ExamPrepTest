@@ -61,7 +61,8 @@ export const TestEngineScreen: React.FC = () => {
     setSection, 
     setQuestionIndex, 
     decrementTimer, 
-    submitTest 
+    submitTest,
+    recordServerAttempt 
   } = useStore();
 
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -519,29 +520,40 @@ export const TestEngineScreen: React.FC = () => {
     }
   };
 
+  const [isSubmittingServer, setIsSubmittingServer] = useState(false);
+
   const handleFinalSubmit = async (reason?: string) => {
     triggerHaptic('heavy');
     setSubmitConfirmOpen(false);
     setBackLeaveModalOpen(false);
+    setIsSubmittingServer(true);
     isSubmittingRef.current = true;
     
-    const result = submitTest();
+    const localResult = submitTest();
+    let targetAttemptId = localResult?.id;
 
     try {
       if (test.id && !test.id.startsWith('mock-')) {
-        await studentApi.submitTest({
+        const timeSpent = Math.max(1, (test.durationMinutes * 60) - activeTest.timeRemainingSeconds);
+        const serverRes = await studentApi.submitTest({
           testId: test.id,
           userName: user.name || 'Candidate',
-          timeSpentSeconds: (test.durationMinutes * 60) - activeTest.timeRemainingSeconds,
+          timeSpentSeconds: timeSpent,
           answers: activeTest.answers
         });
+        if (serverRes?.attempt) {
+          recordServerAttempt(serverRes.attempt);
+          targetAttemptId = String(serverRes.attempt.id || serverRes.attempt._id);
+        }
       }
     } catch (e) {
       console.warn('MongoDB attempt submission note:', e);
+    } finally {
+      setIsSubmittingServer(false);
     }
 
-    if (result) {
-      navigate(`/user/results/${result.id}${reason ? `?reason=${reason}` : ''}`);
+    if (targetAttemptId) {
+      navigate(`/user/results/${targetAttemptId}${reason ? `?reason=${reason}` : ''}`);
     } else {
       navigate('/user/home');
     }
@@ -1362,6 +1374,25 @@ export const TestEngineScreen: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────
+          8B. SUBMITTING OVERLAY
+      ───────────────────────────────────────────────────────────── */}
+      {isSubmittingServer && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-4">
+            <div className="h-16 w-16 mx-auto rounded-2xl bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 flex items-center justify-center">
+              <div className="h-8 w-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-black text-slate-900 dark:text-white">Submitting Examination...</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Evaluating responses & computing All India Rank...
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           9. 5-STRIKE PROCTORING WARNING ALERT MODAL

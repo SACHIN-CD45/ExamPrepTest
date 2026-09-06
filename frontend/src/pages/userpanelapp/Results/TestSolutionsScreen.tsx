@@ -117,7 +117,7 @@ export const TestSolutionsScreen: React.FC = () => {
             { id: 'C', text: 'Option C' },
             { id: 'D', text: 'Option D' }
           ],
-          correctAnswer: 'A',
+          correctAnswer: null,
           explanation: 'Official verified answer key and conceptual explanation.'
         });
       }
@@ -140,7 +140,7 @@ export const TestSolutionsScreen: React.FC = () => {
           { id: 'C', text: 'Option C' },
           { id: 'D', text: 'Option D' }
         ],
-        correctAnswer: ansObj?.correctAnswer || 'A',
+        correctAnswer: ansObj?.correctAnswer || null,
         explanation: ansObj?.explanation || 'Step-by-step conceptual walkthrough.',
         explanationHi: ansObj?.explanationHi || ''
       };
@@ -165,11 +165,29 @@ export const TestSolutionsScreen: React.FC = () => {
     }
   ]).map((q: any, idx: number) => {
     const qId = q.id || q._id || q.questionId || `q_${idx}`;
-    const candAnswer = candidateAnswers[qId] || candidateAnswers[String(q._id)] || candidateAnswers[String(q.questionId)] || candidateAnswers[idx];
-    const userSelected = candAnswer?.selectedOptionId !== undefined ? candAnswer.selectedOptionId : (candAnswer?.selectedOption !== undefined ? candAnswer.selectedOption : candAnswer?.chosenOption);
-    const correctKey = q.correctAnswer !== undefined ? q.correctAnswer : (q.correctOptionId !== undefined ? q.correctOptionId : (q.correctOptionIndex !== undefined ? ['A','B','C','D'][q.correctOptionIndex] : 'A'));
-    const isCorrect = userSelected !== undefined && userSelected !== null && String(userSelected) === String(correctKey);
-    const isSkipped = userSelected === undefined || userSelected === null || userSelected === '';
+    const candAnswer = candidateAnswers[qId] || 
+      candidateAnswers[String(q.id)] || 
+      candidateAnswers[String(q._id)] || 
+      candidateAnswers[String(q.questionId)] || 
+      candidateAnswers[`${attempt.testId}_q_${idx}`] || 
+      candidateAnswers[`q_${idx}`] || 
+      candidateAnswers[idx];
+    const userSelected = candAnswer?.selectedOptionId !== undefined 
+      ? candAnswer.selectedOptionId 
+      : (candAnswer?.chosenOption !== undefined 
+        ? candAnswer.chosenOption 
+        : candAnswer?.selectedOption);
+    const correctKey = q.correctAnswer !== undefined 
+      ? q.correctAnswer 
+      : (candAnswer?.correctAnswer !== undefined 
+        ? candAnswer.correctAnswer 
+        : (q.correctOptionId !== undefined ? q.correctOptionId : null));
+    const isCorrect = candAnswer?.isCorrect !== undefined 
+      ? Boolean(candAnswer.isCorrect) 
+      : (userSelected !== undefined && userSelected !== null && String(userSelected) === String(correctKey));
+    const isSkipped = candAnswer?.isSkipped !== undefined 
+      ? Boolean(candAnswer.isSkipped) 
+      : (userSelected === undefined || userSelected === null || userSelected === '');
 
     return {
       ...q,

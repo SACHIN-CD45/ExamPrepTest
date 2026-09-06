@@ -58,7 +58,7 @@ export const ExamDetailScreen: React.FC = () => {
               textHi: opt.textHi
             }))
           : Object.entries(q.options || {}).map(([k, v]) => ({ id: k, text: String(v) })),
-        correctAnswer: q.correctAnswer || q.correct_option || 'A',
+        correctAnswer: q.correctAnswer || q.correct_option || null,
         explanation: q.explanation || ''
       }));
 

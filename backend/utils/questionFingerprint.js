@@ -19,7 +19,7 @@ export function normalizeText(text = '') {
 export function computeExactFingerprint(q) {
   const normText = normalizeText(q.questionText || q.question || q.prompt || '');
   const normType = String(q.questionType || 'single_choice').toLowerCase().trim();
-  const normAns = String(q.correctAnswer || q.correct_option || 'A').toUpperCase().trim();
+  const normAns = String(q.correctAnswer || q.correct_option || '').toUpperCase().trim();
   
   const rawOpts = Array.isArray(q.options) 
     ? q.options 

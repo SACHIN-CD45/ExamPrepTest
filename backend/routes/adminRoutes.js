@@ -1252,8 +1252,11 @@ router.post('/tests/with-questions', async (req, res) => {
               fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
             }
 
-            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || 'A';
-            const normAns = String(rawAns).toUpperCase().trim();
+            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || null;
+            const normAns = rawAns ? String(rawAns).toUpperCase().trim() : null;
+            if (!normAns || !['A','B','C','D','E','F'].includes(normAns)) {
+              console.warn(`[IMPORT] Question ${qIdx + 1} has missing/invalid correctAnswer: "${rawAns}" — will be stored as null`);
+            }
 
             return {
               questionText: fullPrompt,
@@ -1279,6 +1282,7 @@ router.post('/tests/with-questions', async (req, res) => {
           // Build snapshot
           insertedQuestions.forEach(q => {
             questionSnapshots.push({
+              id: String(q._id),
               questionId: q._id,
               questionText: q.questionText,
               questionTextHi: q.questionTextHi,
@@ -1299,6 +1303,7 @@ router.post('/tests/with-questions', async (req, res) => {
           const dbQuestions = await Question.find({ _id: { $in: secQuestionIds } });
           dbQuestions.forEach(q => {
             questionSnapshots.push({
+              id: String(q._id),
               questionId: q._id,
               questionText: q.questionText,
               questionTextHi: q.questionTextHi,
@@ -1542,7 +1547,7 @@ router.post('/ai-paper/publish', async (req, res) => {
         questionTextHi: q.questionTextHi || '',
         questionType: 'single_choice',
         options: q.options || [],
-        correctAnswer: q.correctAnswer || 'A',
+        correctAnswer: q.correctAnswer || null,
         explanation: q.explanation || 'Step-by-step solution provided.',
         explanationHi: q.explanationHi || '',
         subjectId: targetSubject._id,

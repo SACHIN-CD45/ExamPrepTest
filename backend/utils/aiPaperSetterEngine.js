@@ -129,8 +129,11 @@ Return ONLY a JSON object with this exact structure:
 function validateAndSanitizePaper(paper, targetCount, examName, topic) {
   const validOpts = ['A', 'B', 'C', 'D'];
   const sanitizedQuestions = paper.questions.map((q, idx) => {
-    let ans = String(q.correctAnswer || 'A').toUpperCase().trim();
-    if (!validOpts.includes(ans)) ans = 'A';
+    let ans = q.correctAnswer ? String(q.correctAnswer).toUpperCase().trim() : null;
+    if (ans && !validOpts.includes(ans)) {
+      console.warn(`[AI PAPER] Question ${idx + 1} has invalid correctAnswer: "${ans}" — setting to null`);
+      ans = null;
+    }
 
     const cleanOpts = (q.options || []).slice(0, 4).map((opt, oIdx) => ({
       id: validOpts[oIdx],

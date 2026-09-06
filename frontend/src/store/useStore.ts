@@ -121,6 +121,7 @@ interface AppStore {
   decrementTimer: () => void;
   setLiveAnnouncement: (message: string | null) => void;
   submitTest: () => TestAttempt | null;
+  recordServerAttempt: (serverAttempt: any) => void;
   resetActiveTest: () => void;
 
   // Notes & Bookmarks
@@ -434,13 +435,13 @@ export const useStore = create<AppStore>()(
             id: q.id || q._id || `q_${idx}`,
             text: q.questionText || q.text || 'Question Prompt',
             textHi: q.questionTextHi || q.textHi || '',
-            options: (q.options || []).map((opt: any) => ({
-              id: opt.id || 'A',
+            options: (q.options || []).map((opt: any, optIdx: number) => ({
+              id: opt.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
               text: opt.text || '',
               textHi: opt.textHi || opt.text || '',
-              imageUrl: opt.imageUrl || ''
+              imageUrl: opt.imageUrl || opt.image || ''
             })),
-            correctOptionId: q.correctAnswer || q.correctOptionId || 'A',
+            correctOptionId: q.correctAnswer || q.correctOptionId || null,
             explanation: q.explanation || '',
             explanationHi: q.explanationHi || '',
             subjectId: q.subjectId || 'general',
@@ -630,16 +631,19 @@ export const useStore = create<AppStore>()(
             if (!userAns || !userAns.selectedOptionId) {
               skippedCount++;
               sectionResults[sec.id].skipped++;
-            } else if (originalQ && userAns.selectedOptionId === originalQ.correctOptionId) {
+            } else if (originalQ?.correctOptionId && userAns.selectedOptionId === originalQ.correctOptionId) {
               correctCount++;
               score += sec.positiveMarks;
               sectionResults[sec.id].correct++;
               sectionResults[sec.id].score += sec.positiveMarks;
-            } else {
+            } else if (originalQ?.correctOptionId) {
               wrongCount++;
               score -= sec.negativeMarks;
               sectionResults[sec.id].wrong++;
               sectionResults[sec.id].score -= sec.negativeMarks;
+            } else {
+              // Answer key hidden from client during test for security; pending server-authoritative evaluation
+              sectionResults[sec.id].skipped++;
             }
           });
 
@@ -725,6 +729,25 @@ export const useStore = create<AppStore>()(
 
         return attemptRecord;
       },
+
+      recordServerAttempt: (serverAttempt) => set((state) => {
+        if (!serverAttempt) return state;
+        const normalizedId = String(serverAttempt.id || serverAttempt._id);
+        const normalized: TestAttempt = {
+          ...serverAttempt,
+          id: normalizedId,
+          testId: String(serverAttempt.testId?._id || serverAttempt.testId || state.activeTest.testId || 'test'),
+          answers: serverAttempt.evaluatedAnswers || serverAttempt.answers || {},
+        };
+        const remaining = state.attempts.filter(a => a.id !== normalizedId && a.id !== String(serverAttempt._id));
+        return {
+          attempts: [normalized, ...remaining],
+          activeTest: {
+            ...state.activeTest,
+            isCompleted: true
+          }
+        };
+      }),
 
       resetActiveTest: () => set({
         activeTest: {

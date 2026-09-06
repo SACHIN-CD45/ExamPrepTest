@@ -206,7 +206,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
   try {
     const test = await Test.findById(req.params.id)
       .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')
-      .populate('questionIds');
+      .lean();
 
     if (!test) {
       return res.status(404).json({ success: false, error: 'Test not found' });
@@ -242,7 +242,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         isUpcoming: true,
         isTestOpen: false,
         test: {
-          ...test.toObject(),
+          ...test,
           startAt: effectiveStart,
           endAt: effectiveEnd,
           liveStartDate: effectiveStart,
@@ -258,29 +258,46 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
     // If test has questionSnapshots preserved, use them; otherwise pull from questionIds
     let rawQuestions = [];
     if (test.questionSnapshots && test.questionSnapshots.length > 0) {
-      rawQuestions = test.questionSnapshots.map((snap, idx) => ({
-        id: snap.id || `${test._id}_q_${idx}`,
-        sectionId: snap.sectionId,
-        sectionName: snap.sectionName,
-        questionBankId: snap.questionId ? String(snap.questionId) : undefined,
-        questionText: snap.questionText,
-        questionTextHi: snap.questionTextHi,
-        options: snap.options,
-        correctAnswer: snap.correctAnswer,
-        explanation: snap.explanation,
-        explanationHi: snap.explanationHi,
-        subjectName: snap.subjectName || 'Quantitative Aptitude',
-        difficulty: snap.difficulty,
-        positiveMarks: snap.positiveMarks || test.positiveMarks || 1,
-        negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks || 0.25)
-      }));
+      rawQuestions = test.questionSnapshots.map((snap, idx) => {
+        const stableId = snap.id || (snap.questionId ? String(snap.questionId) : (snap._id ? String(snap._id) : `${test._id}_q_${idx}`));
+        return {
+          id: stableId,
+          sectionId: snap.sectionId,
+          sectionName: snap.sectionName,
+          questionBankId: snap.questionId ? String(snap.questionId) : undefined,
+          questionText: snap.questionText,
+          questionTextHi: snap.questionTextHi,
+          options: (snap.options || []).map((opt, oIdx) => ({
+            id: opt.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+            text: opt.text || '',
+            textHi: opt.textHi || '',
+            image: opt.image || ''
+          })),
+          correctAnswer: snap.correctAnswer,
+          explanation: snap.explanation,
+          explanationHi: snap.explanationHi,
+          subjectName: snap.subjectName || 'Quantitative Aptitude',
+          difficulty: snap.difficulty,
+          positiveMarks: snap.positiveMarks || test.positiveMarks || 1,
+          negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks || 0.25)
+        };
+      });
     } else if (test.questionIds && test.questionIds.length > 0) {
-      rawQuestions = test.questionIds.map((q, idx) => ({
-        id: `${test._id}_q_${idx}`,
+      const populatedQuestions = await Question.find({ _id: { $in: test.questionIds } })
+        .populate('subjectId', 'name')
+        .lean();
+
+      rawQuestions = populatedQuestions.map((q, idx) => ({
+        id: String(q._id || `${test._id}_q_${idx}`),
         questionBankId: String(q._id),
         questionText: q.questionText,
         questionTextHi: q.questionTextHi,
-        options: q.options,
+        options: (q.options || []).map((opt, oIdx) => ({
+          id: opt.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+          text: opt.text || '',
+          textHi: opt.textHi || '',
+          image: opt.image || ''
+        })),
         correctAnswer: q.correctAnswer,
         explanation: q.explanation,
         explanationHi: q.explanationHi,
@@ -298,7 +315,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
     }));
 
     // Ensure test sections are fully resolved with matching question IDs
-    let finalSections = test.sections && test.sections.length > 0 ? test.sections.map(s => s.toObject ? s.toObject() : s) : [];
+    let finalSections = test.sections && test.sections.length > 0 ? test.sections : [];
     
     if (!finalSections || finalSections.length === 0) {
       const secMap = {};
@@ -326,7 +343,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
       isCompleted,
       isTestOpen: true,
       test: {
-        ...test.toObject(),
+        ...test,
         startAt: effectiveStart,
         endAt: effectiveEnd,
         liveStartDate: effectiveStart,

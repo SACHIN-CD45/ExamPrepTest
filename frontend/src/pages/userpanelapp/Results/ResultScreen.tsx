@@ -39,13 +39,33 @@ import { TopperComparisonTimeline } from '../../../components/Analytics/TopperCo
 import { CandidateFeedbackModal } from '../../../components/Feedback/CandidateFeedbackModal';
 import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
 import { Download, FileDown, Star } from 'lucide-react';
+import { studentApi } from '../../../lib/api';
 
 export const ResultScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { attempts, questions, mockTests, user } = useStore();
+  const { attempts, questions, mockTests, user, recordServerAttempt } = useStore();
 
-  const attempt = id ? attempts.find((a) => a.id === id) : (attempts.length > 0 ? attempts[0] : null);
+  const storeAttempt = id ? attempts.find((a) => a.id === id || (a as any)._id === id) : (attempts.length > 0 ? attempts[0] : null);
+  const [serverAttempt, setServerAttempt] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (id && (!storeAttempt || !storeAttempt.answers || Object.keys(storeAttempt.answers).length === 0)) {
+      setLoading(true);
+      studentApi.getAttemptById(id)
+        .then((res: any) => {
+          if (res) {
+            setServerAttempt(res);
+            recordServerAttempt(res);
+          }
+        })
+        .catch((err) => console.warn('Attempt fetch note:', err))
+        .finally(() => setLoading(false));
+    }
+  }, [id, storeAttempt, recordServerAttempt]);
+
+  const attempt = storeAttempt || serverAttempt;
   const [solutionFilter, setSolutionFilter] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [solutionLang, setSolutionLang] = useState<'en' | 'hi'>('en');
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
@@ -66,6 +86,15 @@ export const ResultScreen: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [isLivePending]);
+
+  if (loading && !attempt) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-4">
+        <div className="h-10 w-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-bold text-slate-600 dark:text-slate-400">Loading Official Examination Results...</p>
+      </div>
+    );
+  }
 
   if (!attempt) {
     return (
@@ -118,7 +147,7 @@ export const ResultScreen: React.FC = () => {
         questionText: q?.questionText || q?.text || `Question ${idx + 1}`,
         questionTextHi: q?.questionTextHi || q?.textHi,
         options: (q?.options || []).map((opt: any) => ({ id: opt.id, text: opt.text, textHi: opt.textHi })),
-        correctAnswer: q?.correctAnswer || q?.correctOptionId || 'A',
+        correctAnswer: q?.correctAnswer || q?.correctOptionId || null,
         explanation: q?.explanation,
         explanationHi: q?.explanationHi,
         subjectName: q?.subjectName,

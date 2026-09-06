@@ -64,7 +64,7 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           { id: 'C', text: 'Option C' },
           { id: 'D', text: 'Option D' }
         ],
-        correctAnswer: qFull.correctAnswer || qFull.correctOptionId || 'A',
+        correctAnswer: qFull.correctAnswer || qFull.correctOptionId || null,
         explanation: qFull.explanation,
         explanationHi: qFull.explanationHi,
         subjectName: qFull.subjectName || currentTest.subjectName || 'General Studies',

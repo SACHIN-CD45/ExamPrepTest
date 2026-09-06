@@ -930,6 +930,7 @@ async function executePublishPackage(pkg, userId) {
         allTestQuestionIds.push(resolvedQId);
 
         questionSnapshots.push({
+          id: String(resolvedQId),
           questionId: resolvedQId,
           questionText: q.questionText,
           questionTextHi: q.questionTextHi || '',

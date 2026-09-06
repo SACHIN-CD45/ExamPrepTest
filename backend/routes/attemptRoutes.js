@@ -116,11 +116,63 @@ router.post('/submit', async (req, res) => {
     // Question-by-question scoring
     if (questions.length > 0) {
       questions.forEach((q, idx) => {
-        const qId = q.questionId ? String(q.questionId) : String(q._id || `q_${idx}`);
-        const studentAns = answers[qId] || answers[`q_${idx}`] || {};
-        const chosenOption = studentAns.selectedOptionId ? String(studentAns.selectedOptionId).toUpperCase() : null;
-        const correctKey = String(q.correctAnswer || 'A').toUpperCase();
+        // Robust multi-key lookup for student's answer
+        const possibleKeys = [
+          q.id ? String(q.id) : null,
+          `${testId}_q_${idx}`,
+          q.questionId ? String(q.questionId) : null,
+          q._id ? String(q._id) : null,
+          `q_${idx}`,
+          String(idx)
+        ].filter(Boolean);
 
+        let studentAns = {};
+        for (const key of possibleKeys) {
+          if (answers[key] !== undefined && answers[key] !== null) {
+            studentAns = answers[key];
+            break;
+          }
+        }
+
+        // Support both object { selectedOptionId: 'B' } and direct string 'B'
+        let rawSelected = null;
+        if (typeof studentAns === 'string') {
+          rawSelected = studentAns;
+        } else if (studentAns && typeof studentAns === 'object') {
+          rawSelected = studentAns.selectedOptionId || studentAns.chosenOption || studentAns.selectedOption || null;
+        }
+        const chosenOption = rawSelected ? String(rawSelected).toUpperCase().trim() : null;
+
+        const qId = String(q.id || q.questionId || q._id || `${testId}_q_${idx}`);
+
+        // CRITICAL: Validate correctAnswer strictly without blind defaults
+        const rawCorrect = q.correctAnswer;
+        const validAnswerLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const normalizedCorrect = rawCorrect ? String(rawCorrect).toUpperCase().trim() : null;
+        const hasValidCorrectAnswer = normalizedCorrect && validAnswerLetters.includes(normalizedCorrect);
+
+        if (!hasValidCorrectAnswer) {
+          console.warn(`[SCORING] Question ${qId} (idx ${idx}) has invalid correctAnswer: "${rawCorrect}" — skipping scoring`);
+          skippedCount++;
+          evaluatedAnswers[qId] = {
+            questionId: qId,
+            questionText: q.questionText || `Question ${idx + 1}`,
+            questionTextHi: q.questionTextHi || '',
+            options: q.options || [],
+            correctAnswer: null,
+            chosenOption,
+            isCorrect: false,
+            isSkipped: true,
+            isUnevaluable: true,
+            marksAwarded: 0,
+            explanation: q.explanation || q.solution || '',
+            explanationHi: q.explanationHi || q.solutionHi || '',
+            reason: 'MISSING_OR_INVALID_CORRECT_ANSWER'
+          };
+          return; // Skip this question entirely
+        }
+
+        const correctKey = normalizedCorrect;
         const qPosMarks = q.positiveMarks || testPositiveMarks;
         const qNegMarks = q.negativeMarks || testNegativeMarks;
 
@@ -151,19 +203,16 @@ router.post('/submit', async (req, res) => {
                   questionId: q.questionId || q._id || qId,
                   testId: testId || test._id,
                   testTitle,
-                  subjectName: q.subjectName || secKey || 'General',
-                  topic: q.topic || '',
                   questionText: q.questionText,
                   questionTextHi: q.questionTextHi || '',
                   options: q.options || [],
                   correctAnswer: correctKey,
-                  userSelectedAnswer: chosenOption,
-                  explanation: q.explanation || '',
-                  explanationHi: q.explanationHi || '',
+                  chosenOption,
+                  explanation: q.explanation || q.solution || '',
+                  subjectName: q.subjectName || 'General',
+                  topic: q.topic || test.topic || '',
                   difficulty: q.difficulty || 'medium',
-                  isMastered: false,
-                  $inc: { reviewCount: 1 },
-                  lastAttemptedAt: new Date()
+                  attemptedAt: new Date()
                 },
                 { upsert: true, new: true }
               ).catch(e => console.error('MistakeVault Save Error:', e.message));
@@ -183,6 +232,8 @@ router.post('/submit', async (req, res) => {
           isCorrect,
           isSkipped,
           marksAwarded,
+          explanation: q.explanation || q.solution || '',
+          explanationHi: q.explanationHi || q.solutionHi || '',
           timeSpent: studentAns.timeSpent || studentAns.timeSpentSeconds || 0
         };
 
@@ -197,18 +248,23 @@ router.post('/submit', async (req, res) => {
         }
       });
     } else {
+      // CRITICAL FIX: When no questions are loaded, we CANNOT evaluate answers
+      // as correct. Mark all as unevaluable instead of blindly awarding marks.
+      console.warn(`[SCORING] Test ${testId} has 0 questions loaded — cannot evaluate. Marking all answers as unevaluable.`);
       Object.keys(answers).forEach((qKey) => {
         const ans = answers[qKey];
         const chosen = ans.selectedOptionId ? String(ans.selectedOptionId).toUpperCase() : null;
         if (chosen) {
-          correctCount++;
-          score += testPositiveMarks;
+          // Cannot determine correctness without question data
+          skippedCount++;
           evaluatedAnswers[qKey] = {
             questionId: qKey,
             chosenOption: chosen,
-            isCorrect: true,
-            isSkipped: false,
-            marksAwarded: testPositiveMarks
+            isCorrect: false,
+            isSkipped: true,
+            isUnevaluable: true,
+            marksAwarded: 0,
+            reason: 'NO_QUESTION_DATA_AVAILABLE'
           };
         } else {
           skippedCount++;
@@ -659,13 +715,27 @@ router.get('/performance/analysis', async (req, res) => {
   }
 });
 
-// Single attempt detail (With Live Anti-Cheating Result Lock)
+// Single attempt detail (With Live Anti-Cheating Result Lock & Multi-ID Support)
 router.get('/:id', async (req, res) => {
   try {
-    const attempt = await TestAttempt.findById(req.params.id);
-    if (!attempt) return res.status(404).json({ success: false, error: 'Attempt result not found' });
+    const { id } = req.params;
+    let attempt = null;
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      attempt = await TestAttempt.findById(id).populate('testId').lean();
+    }
+    if (!attempt) {
+      attempt = await TestAttempt.findOne({ 
+        $or: [
+          { customAttemptId: id },
+          { id: id }
+        ] 
+      }).populate('testId').lean();
+    }
+    if (!attempt) {
+      return res.status(404).json({ success: false, error: 'Attempt result not found' });
+    }
 
-    const test = await Test.findById(attempt.testId);
+    const test = attempt.testId || (await Test.findById(attempt.testId).lean());
     const now = new Date();
     const effectiveEnd = test?.liveEndDate || test?.endAt || null;
     const isLiveType = test?.type === 'live' || test?.status === 'live' || test?.isLive;
@@ -691,7 +761,12 @@ router.get('/:id', async (req, res) => {
       });
     }
 
-    res.json({ success: true, isResultLocked: false, attempt });
+    const formattedAttempt = {
+      ...attempt,
+      id: String(attempt._id)
+    };
+
+    res.json({ success: true, isResultLocked: false, attempt: formattedAttempt });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -819,30 +894,6 @@ router.get('/:id/security-summary', async (req, res) => {
         }))
       }
     });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-/**
- * ─────────────────────────────────────────────────────────────────────────────
- * 6. GET SINGLE ATTEMPT BY ID (WITH FULL QUESTION DATA & EVALUATION)
- * ─────────────────────────────────────────────────────────────────────────────
- */
-router.get('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    let attempt = null;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      attempt = await TestAttempt.findById(id).populate('testId').lean();
-    }
-    if (!attempt) {
-      attempt = await TestAttempt.findOne({ $or: [{ _id: id }, { customAttemptId: id }] }).populate('testId').lean();
-    }
-    if (!attempt) {
-      return res.status(404).json({ success: false, error: 'Attempt not found' });
-    }
-    res.json({ success: true, attempt });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
