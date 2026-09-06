@@ -81,6 +81,9 @@ export const ResultScreen: React.FC = () => {
   const rawRank = attempt.allIndiaRank || Math.max(1, Math.round(((100 - (attempt.percentile || 50)) / 100) * safeTotalParticipants));
   const safeRank = Math.max(1, Math.min(safeTotalParticipants, rawRank));
 
+  const safeTotalCategoryParticipants = Math.max(1, attempt.totalCategoryParticipants || safeTotalParticipants);
+  const safeCategoryRank = Math.max(1, Math.min(safeTotalCategoryParticipants, attempt.categoryRank || safeRank));
+
   // PDF Export Handlers
   const handleDownloadScorecard = () => {
     triggerHaptic('medium');
@@ -300,7 +303,7 @@ export const ResultScreen: React.FC = () => {
         const isCorrect = userAns?.selectedOptionId && (q.correctOptionId === userAns.selectedOptionId || q.correctAnswer === userAns.selectedOptionId);
         const isWrong = userAns?.selectedOptionId && (q.correctOptionId !== userAns.selectedOptionId && q.correctAnswer !== userAns.selectedOptionId);
         const isSkipped = !userAns?.selectedOptionId;
-        const timeSpent = userAns?.timeSpentSeconds || Math.floor(Math.random() * 25 + 15);
+        const timeSpent = userAns?.timeSpentSeconds || userAns?.timeSpent || 0;
         return { question: q, userAns, isCorrect, isWrong, isSkipped, timeSpent };
       })
     : Object.keys(attempt.answers || {}).map((qid, idx) => {
@@ -309,7 +312,7 @@ export const ResultScreen: React.FC = () => {
         const isCorrect = userAns?.selectedOptionId && q?.correctOptionId === userAns.selectedOptionId;
         const isWrong = userAns?.selectedOptionId && q?.correctOptionId !== userAns.selectedOptionId;
         const isSkipped = !userAns?.selectedOptionId;
-        const timeSpent = userAns?.timeSpentSeconds || Math.floor(Math.random() * 25 + 15);
+        const timeSpent = userAns?.timeSpentSeconds || userAns?.timeSpent || 0;
         return { question: q, userAns, isCorrect, isWrong, isSkipped, timeSpent };
       })
   );
@@ -423,10 +426,10 @@ export const ResultScreen: React.FC = () => {
             </div>
             <div className="flex items-baseline gap-1 mt-1">
               <span className="text-2xl sm:text-3xl font-black text-brand-300">
-                #{formatNumber(attempt.categoryRank || Math.max(1, Math.round(safeRank * 0.35)))}
+                #{formatNumber(safeCategoryRank)}
               </span>
               <span className="text-[10px] text-slate-400 font-bold">
-                / {formatNumber(attempt.totalCategoryParticipants || Math.max(1, Math.round(safeTotalParticipants * 0.35)))}
+                / {formatNumber(safeTotalCategoryParticipants)}
               </span>
             </div>
           </div>

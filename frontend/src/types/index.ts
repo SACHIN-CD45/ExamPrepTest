@@ -153,6 +153,7 @@ export interface AttemptAnswer {
   selectedOptionId?: string;
   status: QuestionAttemptStatus;
   timeSpentSeconds: number;
+  timeSpent?: number;
   isCorrect?: boolean;
   marksObtained?: number;
 }

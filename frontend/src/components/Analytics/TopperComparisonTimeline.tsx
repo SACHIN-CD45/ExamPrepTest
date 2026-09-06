@@ -23,7 +23,7 @@ export const TopperComparisonTimeline: React.FC<TopperComparisonProps> = ({ atte
   const items = rawList.map((q: any, idx: number) => {
     const qid = q.id || q._id || `q_${idx}`;
     const ans = answers[qid] || answers[idx];
-    const userTime = ans?.timeSpentSeconds || Math.floor(Math.random() * 40 + 20);
+    const userTime = ans?.timeSpentSeconds || ans?.timeSpent || 0;
     const isCorrect = ans?.selectedOptionId && (q.correctOptionId === ans.selectedOptionId || q.correctAnswer === ans.selectedOptionId);
     
     // Deterministic Topper metrics

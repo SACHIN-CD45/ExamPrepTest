@@ -811,7 +811,10 @@ export const TestEngineScreen: React.FC = () => {
             {/* Question Text & Options */}
             {currentQuestion ? (
               <div className="space-y-4">
-                <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
+                <div className={cn(
+                  "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
+                  activeLang === 'hi' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
+                )}>
                   {(activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText]))
                     ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
                     : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')}
@@ -912,7 +915,10 @@ export const TestEngineScreen: React.FC = () => {
                           )}>
                             {opt.id}
                           </div>
-                          <div className="text-sm sm:text-base font-medium flex-1 pt-0.5 leading-snug">
+                          <div className={cn(
+                            "text-sm sm:text-base font-medium flex-1 pt-0.5 leading-snug",
+                            activeLang === 'hi' && "font-hindi text-base sm:text-lg leading-relaxed"
+                          )}>
                             {optText}
                           </div>
                         </button>

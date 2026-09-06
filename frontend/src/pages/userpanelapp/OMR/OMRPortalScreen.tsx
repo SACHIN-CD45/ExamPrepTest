@@ -448,8 +448,8 @@ export const OMRPortalScreen: React.FC = () => {
     const score = Math.max(0, Number(((correctCount * positiveMarks) - (wrongCount * negativeMarks)).toFixed(2)));
     const totalMarks = totalQ * positiveMarks;
     const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
-    const percentile = Math.min(99.8, Math.max(45, Number((50 + (score / totalMarks) * 49).toFixed(1))));
-    const simulatedRank = Math.max(1, Math.round((100 - percentile) * 35));
+    const percentile = totalMarks > 0 ? Number(((score / totalMarks) * 100).toFixed(1)) : 0;
+    const simulatedRank = 1;
 
     setEvalResult({
       score,
@@ -460,7 +460,9 @@ export const OMRPortalScreen: React.FC = () => {
       accuracy,
       percentile,
       simulatedRank,
-      totalCandidates: 3450
+      allIndiaRank: simulatedRank,
+      totalCandidates: 1,
+      totalParticipants: 1
     });
   };
 

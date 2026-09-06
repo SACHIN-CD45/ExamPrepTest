@@ -183,9 +183,7 @@ router.post('/submit', async (req, res) => {
           isCorrect,
           isSkipped,
           marksAwarded,
-          explanation: q.explanation || 'Step-by-step logic provided.',
-          explanationHi: q.explanationHi || '',
-          timeSpent: studentAns.timeSpent || Math.floor(Math.random() * 30 + 15)
+          timeSpent: studentAns.timeSpent || studentAns.timeSpentSeconds || 0
         };
 
         const secKey = q.subjectName || (test?.sections?.[0]?.name) || 'General Section';
@@ -405,7 +403,7 @@ router.post('/evaluate-omr', async (req, res) => {
       
       // Normalize official answer
       if (!officialAns || !['A', 'B', 'C', 'D'].includes(officialAns)) {
-        officialAns = ['A', 'B', 'C', 'D'][(i * 3 + 1) % 4];
+        officialAns = q?.correctAnswer ? String(q.correctAnswer).trim().toUpperCase() : (q?.correctOptionId ? String(q.correctOptionId).trim().toUpperCase() : null);
       }
 
       let status = 'unattempted';
@@ -413,7 +411,7 @@ router.post('/evaluate-omr', async (req, res) => {
 
       if (candidateAns && ['A', 'B', 'C', 'D'].includes(candidateAns)) {
         attempted++;
-        if (candidateAns === officialAns) {
+        if (officialAns && candidateAns === officialAns) {
           correctCount++;
           isCorrect = true;
           status = 'correct';
@@ -428,7 +426,7 @@ router.post('/evaluate-omr', async (req, res) => {
         questionText: q?.questionText || `Question #${i}`,
         questionTextHi: q?.questionTextHi || '',
         chosenOption: candidateAns,
-        correctAnswer: officialAns,
+        correctAnswer: officialAns || 'N/A',
         isCorrect,
         status,
         explanation: q?.explanation || 'Refer to official textbook solution and exam guidelines.',
@@ -441,8 +439,14 @@ router.post('/evaluate-omr', async (req, res) => {
     const score = Math.max(0, Number(rawScore.toFixed(2)));
     const totalMarks = totalQuestions * testPositiveMarks;
     const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
-    const percentile = Math.min(99.9, Math.max(40, Number((45 + (score / Math.max(1, totalMarks)) * 54.5).toFixed(1))));
-    const simulatedRank = Math.max(1, Math.round((100 - percentile) * 35));
+
+    // Real rank and percentile from MongoDB TestAttempt records
+    const filterId = test._id;
+    const existingAttempts = await TestAttempt.countDocuments({ testId: filterId });
+    const betterScoresCount = await TestAttempt.countDocuments({ testId: filterId, score: { $gt: score } });
+    const allIndiaRank = betterScoresCount + 1;
+    const totalParticipants = Math.max(1, existingAttempts + 1);
+    const percentile = Number((((totalParticipants - allIndiaRank + 1) / totalParticipants) * 100).toFixed(1));
 
     res.json({
       success: true,
@@ -457,8 +461,10 @@ router.post('/evaluate-omr', async (req, res) => {
         totalMarks,
         accuracy,
         percentile,
-        simulatedRank,
-        totalCandidates: 3450,
+        allIndiaRank,
+        simulatedRank: allIndiaRank,
+        totalCandidates: totalParticipants,
+        totalParticipants,
         correctCount,
         wrongCount,
         unattempted,
@@ -630,6 +636,10 @@ router.get('/performance/analysis', async (req, res) => {
       date: new Date(a.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
     })).reverse();
 
+    const totalRecordedTime = attempts.reduce((acc, a) => acc + (a.timeSpentSeconds || 0), 0);
+    const totalAttemptedQs = attempts.reduce((acc, a) => acc + (a.answers ? Object.keys(a.answers).length : 0), 0);
+    const realAvgTimePerQ = totalAttemptedQs > 0 ? Math.round(totalRecordedTime / totalAttemptedQs) : 45;
+
     res.json({
       success: true,
       summary: {
@@ -637,7 +647,7 @@ router.get('/performance/analysis', async (req, res) => {
         avgScore,
         avgAccuracy,
         bestScore,
-        timePerQuestionSec: 52
+        timePerQuestionSec: realAvgTimePerQ
       },
       strengths,
       weaknesses,

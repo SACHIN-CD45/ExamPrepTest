@@ -17,7 +17,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
     const q = questionSnapshots.find((item: any) => item.id === qid || item._id === qid) ||
               questions.find(item => item.id === qid) || { id: qid, text: `Question ${idx + 1}` };
     const ans = answers[qid];
-    const timeSpent = ans?.timeSpentSeconds || Math.floor(Math.random() * 45 + 15);
+    const timeSpent = ans?.timeSpentSeconds || ans?.timeSpent || 0;
     const isCorrect = ans?.selectedOptionId && (q.correctOptionId === ans.selectedOptionId || q.correctAnswer === ans.selectedOptionId);
     const isWrong = ans?.selectedOptionId && (q.correctOptionId !== ans.selectedOptionId && q.correctAnswer !== ans.selectedOptionId);
     const isSkipped = !ans?.selectedOptionId;
@@ -64,7 +64,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
         </div>
 
         <div className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-black self-start sm:self-auto">
-          ⏳ {formatTime(totalWastedTimeSec || 220)} Lost in Ego-Traps
+          ⏳ {formatTime(totalWastedTimeSec || 0)} Lost in Ego-Traps
         </div>
       </div>
 

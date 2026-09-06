@@ -597,9 +597,32 @@ async function resolveOrCreateHierarchyEntities({
 
   const cleanSubName = (subjectName || '').trim();
   if (!resolvedSubject && cleanSubName) {
-    resolvedSubject = await Subject.findOne({
-      name: new RegExp('^' + cleanSubName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i')
-    });
+    // Check common canonical subject aliases first to prevent duplicate creation
+    const lower = cleanSubName.toLowerCase();
+    let aliasQuery = null;
+    if (lower === 'math' || lower === 'maths' || lower === 'quant' || lower === 'aptitude' || lower === 'quantitative aptitude') {
+      aliasQuery = { slug: 'quantitative-aptitude' };
+    } else if (lower === 'reasoning' || lower === 'logic' || lower === 'intelligence' || lower.includes('reasoning')) {
+      aliasQuery = { slug: 'reasoning' };
+    } else if (lower === 'english' || lower === 'english comprehension' || lower === 'comprehension') {
+      aliasQuery = { slug: 'english' };
+    } else if (lower === 'gk' || lower === 'gs' || lower === 'general awareness' || lower === 'general knowledge') {
+      aliasQuery = { slug: 'general-awareness' };
+    } else if (lower === 'hindi' || lower.includes('general hindi')) {
+      aliasQuery = { slug: 'general-hindi' };
+    } else if (lower === 'science' || lower.includes('general science')) {
+      aliasQuery = { slug: 'general-science' };
+    }
+
+    if (aliasQuery) {
+      resolvedSubject = await Subject.findOne(aliasQuery);
+    }
+
+    if (!resolvedSubject) {
+      resolvedSubject = await Subject.findOne({
+        name: new RegExp('^' + cleanSubName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '$', 'i')
+      });
+    }
 
     if (!resolvedSubject) {
       let baseSlug = cleanSubName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'subject';
@@ -935,18 +958,34 @@ async function executePublishPackage(pkg, userId) {
     const effectiveTestTopic = (pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
     const isFree = pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : (pkg.isFree !== undefined ? Boolean(pkg.isFree) : true);
     const hasHindi = questionSnapshots.some(q => q.questionTextHi && q.questionTextHi.trim().length > 0);
-    const testType = pkg.subType === 'quiz' ? 'daily_quiz' : (pkg.subType || 'full_mock');
+
+    // Resolve Exam categoryIds to inherit
+    const examDoc = resolvedExamId ? await Exam.findById(resolvedExamId).select('categoryIds').lean() : null;
+    const allCategoryIds = Array.from(new Set([
+      ...(resolvedCategoryId ? [String(resolvedCategoryId)] : []),
+      ...(Array.isArray(examDoc?.categoryIds) ? examDoc.categoryIds.map(String) : [])
+    ])).filter(Boolean);
+
+    let testType = pkg.subType === 'quiz' ? 'daily_quiz' : (pkg.subType || 'full_mock');
+    const isPyq = pkg.contentType === 'pyq' || pkg.subType === 'pyq' || pkg.subType === 'pyq_pattern' || pkg.testMeta?.title?.toLowerCase().includes('pyq');
+    if (isPyq) {
+      testType = 'pyq';
+    }
 
     const testData = {
       title: pkg.testMeta.title.trim(),
       description: pkg.testMeta.description || '',
       examId: resolvedExamId,
-      categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
+      categoryIds: allCategoryIds,
       subjectId: globalSubject?._id || null,
       chapterId: globalChapter?._id || null,
       topicId: globalTopic?._id || null,
       topic: effectiveTestTopic,
       type: testType,
+      isPyq: isPyq,
+      isPYQ: isPyq,
+      year: pkg.testMeta?.year || pkg.year || null,
+      shift: pkg.testMeta?.shift || pkg.shift || '',
       difficulty: pkg.testMeta.difficulty || 'medium',
       duration: pkg.testMeta.durationMinutes || 60,
       totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * (pkg.testMeta.positiveMarks || 2)),

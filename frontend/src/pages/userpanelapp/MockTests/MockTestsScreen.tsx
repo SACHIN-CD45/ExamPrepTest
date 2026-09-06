@@ -838,18 +838,17 @@ export const MockTestsScreen: React.FC = () => {
             return (
               <Card
                 key={test.id}
-                hoverEffect
-                className="p-5 flex flex-col justify-between space-y-4 transition-all border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs"
+                className="p-5 flex flex-col justify-between space-y-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200"
               >
                 <div className="space-y-3">
                   {/* Top Badges */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200/60 dark:border-brand-900/40">
                         {test.examName}
                       </span>
                       {test.topic && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                           {test.topic}
                         </span>
                       )}
@@ -857,24 +856,24 @@ export const MockTestsScreen: React.FC = () => {
 
                     <div className="flex items-center gap-1.5">
                       {targetGoal && targetGoal.examId !== 'all' && !isGoalMatch(targetGoal, test) && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-300 dark:border-slate-700 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
                           <Lock className="h-2.5 w-2.5 text-slate-400" />
                           Other Goal
                         </span>
                       )}
 
                       {test.isFree ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 text-[10px] font-bold">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           Free Mock
                         </span>
                       ) : hasActivePass ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40 text-[10px] font-bold">
                           <Unlock className="h-3 w-3" />
                           Pass Unlocked
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-extrabold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/40 text-[10px] font-bold">
                           <Lock className="h-3 w-3 text-amber-500" />
                           Test Pass (₹49)
                         </span>
@@ -884,7 +883,7 @@ export const MockTestsScreen: React.FC = () => {
 
                   {/* Title & Description */}
                   <div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white line-clamp-2 leading-snug">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white line-clamp-2 leading-snug">
                       {test.title}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
@@ -892,53 +891,53 @@ export const MockTestsScreen: React.FC = () => {
                     </p>
                   </div>
 
-                  {/* High-Yield Repeated Pattern Tag for PYQ & High-Frequency Tests */}
-                  {(test.type === 'pyq' || test.title?.toLowerCase().includes('shift') || test.title?.toLowerCase().includes('202') || (idx % 2 === 0)) && (
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20 text-[10px] font-black">
+                  {/* Authentic PYQ Tag (only when genuine) */}
+                  {(test.type === 'pyq' || test.isPYQ === true || test.title?.toLowerCase().includes('shift') || test.title?.toLowerCase().includes('pyq')) && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300 border border-orange-200/60 dark:border-orange-900/40 text-[10px] font-bold">
                       <Flame className="h-3.5 w-3.5 text-orange-500 shrink-0" />
-                      <span>🔥 High-Yield Repeated Pattern (3+ Times in Past 5 Yrs)</span>
+                      <span>Official Previous Year Paper (PYQ)</span>
                     </div>
                   )}
 
-                  {/* Test Specs Grid (Duration, Questions, Marks, Marking Scheme) */}
-                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800/80 text-center font-mono">
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
-                        <Clock className="h-3 w-3" />
+                  {/* Test Specs Grid: Minimal 3-Segment Strip */}
+                  <div className="grid grid-cols-3 divide-x divide-slate-200/70 dark:divide-slate-800 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/70 py-2 px-1 text-center">
+                    <div className="px-1">
+                      <div className="text-[10px] text-slate-400 font-medium flex items-center justify-center gap-1">
+                        <Clock className="h-3 w-3 text-slate-400" />
                         Duration
                       </div>
-                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
-                        {test.durationMinutes || test.duration || 60} Mins
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">
+                        {test.durationMinutes || test.duration || 60}m
                       </div>
                     </div>
 
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
-                        <HelpCircle className="h-3 w-3" />
+                    <div className="px-1">
+                      <div className="text-[10px] text-slate-400 font-medium flex items-center justify-center gap-1">
+                        <HelpCircle className="h-3 w-3 text-slate-400" />
                         Questions
                       </div>
-                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                         {test.totalQuestions || (test.sections && test.sections.reduce((s: number, sec: any) => s + (sec.questionIds?.length || 0), 0)) || 100} Qs
                       </div>
                     </div>
 
-                    <div>
-                      <div className="text-[10px] text-slate-400 font-sans font-bold flex items-center justify-center gap-1">
+                    <div className="px-1">
+                      <div className="text-[10px] text-slate-400 font-medium flex items-center justify-center gap-1">
                         <Trophy className="h-3 w-3 text-amber-500" />
                         Marks
                       </div>
-                      <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                         {test.totalMarks || 100} Total
                       </div>
                     </div>
                   </div>
 
                   {/* Marking Scheme & Real Participants */}
-                  <div className="flex items-center justify-between text-[11px] px-1 text-slate-500 dark:text-slate-400">
-                    <span>Marking: <strong className="text-emerald-600">+{test.positiveMarks}</strong> / <strong className="text-rose-500">-{test.negativeMarks}</strong></span>
-                    <span className="flex items-center gap-1 font-bold text-slate-600 dark:text-slate-300">
-                      <Users className="h-3.5 w-3.5 text-brand-500" />
-                      {formatNumber(test.attemptsCount || 0)} Attempts
+                  <div className="flex items-center justify-between text-[11px] px-0.5 text-slate-500 dark:text-slate-400">
+                    <span>Marking: <strong className="text-emerald-600 font-semibold">+{test.positiveMarks}</strong> / <strong className="text-rose-500 font-semibold">-{test.negativeMarks}</strong></span>
+                    <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
+                      <Users className="h-3.5 w-3.5 text-slate-400" />
+                      {formatNumber(test.attemptsCount || 0)} Aspirants
                     </span>
                   </div>
                 </div>

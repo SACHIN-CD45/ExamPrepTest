@@ -641,9 +641,28 @@ router.get('/subjects', async (req, res) => {
 router.post('/subjects', async (req, res) => {
   try {
     const { name, slug, description, icon, sortOrder, examIds } = req.body;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'Subject name is required.' });
+    }
+    const cleanName = name.trim();
+    const finalSlug = (slug || cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')).trim();
+
+    const existing = await Subject.findOne({
+      $or: [
+        { name: { $regex: new RegExp(`^${cleanName.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i') } },
+        { slug: finalSlug }
+      ]
+    });
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        error: `Subject "${existing.name}" already exists with slug "${existing.slug}". Duplicate subjects are blocked.`
+      });
+    }
+
     const subject = await Subject.create({
-      name,
-      slug: slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: cleanName,
+      slug: finalSlug,
       description: description || '',
       icon: icon || 'BookOpen',
       sortOrder: sortOrder || 1,
@@ -661,7 +680,7 @@ router.post('/subjects', async (req, res) => {
     cacheEngine.delPattern('*subjects*');
     cacheEngine.invalidateByTag('subjects-with-topics');
 
-    await logAdminAction(req, 'CREATE_SUBJECT', 'SUBJECT', subject._id, { name });
+    await logAdminAction(req, 'CREATE_SUBJECT', 'SUBJECT', subject._id, { name: cleanName });
     res.status(201).json({ success: true, subject });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -681,6 +700,34 @@ router.patch('/subjects/:id', async (req, res) => {
         { $addToSet: { subjectIds: subject._id } }
       );
       // Remove from unselected exams
+      await Exam.updateMany(
+        { _id: { $nin: examIds }, subjectIds: subject._id },
+        { $pull: { subjectIds: subject._id } }
+      );
+    }
+
+    cacheEngine.delPattern('hierarchy*');
+    cacheEngine.delPattern('*subjects*');
+    cacheEngine.invalidateByTag('subjects-with-topics');
+
+    await logAdminAction(req, 'UPDATE_SUBJECT', 'SUBJECT', subject._id, req.body);
+    res.json({ success: true, subject });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/subjects/:id', async (req, res) => {
+  try {
+    const { examIds, ...updateFields } = req.body;
+    const subject = await Subject.findByIdAndUpdate(req.params.id, updateFields, { new: true });
+    if (!subject) return res.status(404).json({ success: false, message: 'Subject not found' });
+
+    if (Array.isArray(examIds)) {
+      await Exam.updateMany(
+        { _id: { $in: examIds } },
+        { $addToSet: { subjectIds: subject._id } }
+      );
       await Exam.updateMany(
         { _id: { $nin: examIds }, subjectIds: subject._id },
         { $pull: { subjectIds: subject._id } }
@@ -800,7 +847,7 @@ router.post('/exams', async (req, res) => {
   }
 });
 
-router.patch('/exams/:id', async (req, res) => {
+const handleUpdateExam = async (req, res) => {
   try {
     const updates = { ...req.body };
     if (updates.groupId === '' || updates.groupId === 'null') updates.groupId = null;
@@ -819,7 +866,9 @@ router.patch('/exams/:id', async (req, res) => {
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
-});
+};
+router.patch('/exams/:id', handleUpdateExam);
+router.put('/exams/:id', handleUpdateExam);
 
 router.delete('/exams/:id', async (req, res) => {
   try {
@@ -886,6 +935,16 @@ router.get('/questions', async (req, res) => {
   }
 });
 
+router.get('/questions/:id', async (req, res) => {
+  try {
+    const question = await Question.findById(req.params.id).populate('subjectId', 'name slug');
+    if (!question) return res.status(404).json({ success: false, error: 'Question not found' });
+    res.json({ success: true, question });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.post('/questions', async (req, res) => {
   try {
     const question = await Question.create({
@@ -899,19 +958,22 @@ router.post('/questions', async (req, res) => {
   }
 });
 
-router.patch('/questions/:id', async (req, res) => {
+const handleUpdateQuestion = async (req, res) => {
   try {
     const question = await Question.findByIdAndUpdate(
       req.params.id, 
       { ...req.body, updatedBy: req.user._id }, 
       { new: true }
     );
+    if (!question) return res.status(404).json({ success: false, error: 'Question not found' });
     await logAdminAction(req, 'UPDATE_QUESTION', 'QUESTION', question._id, req.body);
     res.json({ success: true, question });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
-});
+};
+router.patch('/questions/:id', handleUpdateQuestion);
+router.put('/questions/:id', handleUpdateQuestion);
 
 router.delete('/questions/:id', async (req, res) => {
   try {
@@ -1836,7 +1898,7 @@ router.post('/tests', async (req, res) => {
   }
 });
 
-router.patch('/tests/:id', async (req, res) => {
+const handleUpdateTest = async (req, res) => {
   try {
     const test = await Test.findById(req.params.id);
     if (!test) return res.status(404).json({ success: false, error: 'Test not found' });
@@ -1888,7 +1950,9 @@ router.patch('/tests/:id', async (req, res) => {
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
-});
+};
+router.patch('/tests/:id', handleUpdateTest);
+router.put('/tests/:id', handleUpdateTest);
 
 // 1-Click Toggle Test Access Type (Free <-> Test Pass)
 router.patch('/tests/:id/toggle-access', async (req, res) => {

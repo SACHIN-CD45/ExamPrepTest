@@ -265,7 +265,37 @@ router.get('/by-slug/:slug', cacheEngine.middleware(60, 'categories'), async (re
 // ──────────────────────────────────────────────────────────────────
 router.post('/', async (req, res) => {
   try {
-    const newCategory = new Category(req.body);
+    const { name, slug, parentId } = req.body;
+    const cleanName = (name || '').trim();
+    const cleanSlug = (slug || cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')).trim();
+
+    if (!cleanName) {
+      return res.status(400).json({ success: false, error: 'Category name is required' });
+    }
+
+    const parentQuery = (parentId && parentId !== 'null' && parentId !== 'undefined') ? parentId : null;
+
+    // Check duplicate slug
+    const existingSlug = await Category.findOne({ slug: cleanSlug });
+    if (existingSlug) {
+      return res.status(400).json({ success: false, error: `Category with slug "${cleanSlug}" already exists.` });
+    }
+
+    // Check duplicate name under the same parent
+    const existingName = await Category.findOne({
+      name: new RegExp(`^${cleanName.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')}$`, 'i'),
+      parentId: parentQuery
+    });
+    if (existingName) {
+      return res.status(400).json({ success: false, error: `Category with name "${cleanName}" already exists in this section.` });
+    }
+
+    const newCategory = new Category({
+      ...req.body,
+      name: cleanName,
+      slug: cleanSlug,
+      parentId: parentQuery
+    });
     await newCategory.save();
     cacheEngine.invalidateByTag('categories');
     cacheEngine.invalidateByTag('categories-tree');

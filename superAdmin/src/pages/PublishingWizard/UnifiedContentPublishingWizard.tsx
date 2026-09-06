@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   UploadCloud,
@@ -71,22 +72,35 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   // 4: Content Source (Manual Builder or Single/Bulk JSON Upload + Missing Entity Resolution)
   // 5: Student Preview & Lifecycle Actions (Draft, Schedule, Publish)
   // 6: Confirmation & Live Verification
+  const [searchParams] = useSearchParams();
+  const urlCategoryId = searchParams.get('categoryId') || '';
+  const urlExamId = searchParams.get('examId') || '';
+  const urlDomain = searchParams.get('domain') || 'all';
+  const urlType = (searchParams.get('type') as ContentType) || 'mock_test';
+
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
 
   // ── 1. Target Scope State ──
-  const [selectedDomain, setSelectedDomain] = useState<string>('all');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
+  const [selectedDomain, setSelectedDomain] = useState<string>(urlDomain);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(urlCategoryId);
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [selectedStateId, setSelectedStateId] = useState<string>('');
-  const [selectedExamId, setSelectedExamId] = useState<string>('');
+  const [selectedExamId, setSelectedExamId] = useState<string>(urlExamId);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
   const [selectedChapterId, setSelectedChapterId] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [examSearchFilter, setExamSearchFilter] = useState<string>('');
 
   // ── 2. Content Type State ──
-  const [contentType, setContentType] = useState<ContentType>('mock_test');
+  const [contentType, setContentType] = useState<ContentType>(urlType);
   const [subType, setSubType] = useState<SubType>('full_mock');
+
+  useEffect(() => {
+    if (urlCategoryId) setSelectedCategoryId(urlCategoryId);
+    if (urlExamId) setSelectedExamId(urlExamId);
+    if (urlDomain && urlDomain !== 'all') setSelectedDomain(urlDomain);
+    if (urlType) setContentType(urlType);
+  }, [urlCategoryId, urlExamId, urlDomain, urlType]);
 
   // ── 3. Dynamic Metadata State ──
   const [metaTitle, setMetaTitle] = useState<string>('');
@@ -98,6 +112,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   const [metaDifficulty, setMetaDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [metaProgressionLevel, setMetaProgressionLevel] = useState<'level1' | 'level2' | 'level3'>('level2');
   const [metaIsFree, setMetaIsFree] = useState<boolean>(true);
+  const [metaYear, setMetaYear] = useState<number>(new Date().getFullYear());
+  const [metaShift, setMetaShift] = useState<string>('Shift 1');
   const [noteMaterialType, setNoteMaterialType] = useState<string>('revision_notes');
   const [noteReadTime, setNoteReadTime] = useState<number>(8);
   const [notePdfUrl, setNotePdfUrl] = useState<string>('');
@@ -522,8 +538,12 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         positiveMarks: metaPositiveMarks,
         negativeMarks: metaNegativeMarks,
         difficulty: metaDifficulty,
-        isFree: metaIsFree
+        isFree: metaIsFree,
+        year: metaYear,
+        shift: metaShift
       },
+      year: metaYear,
+      shift: metaShift,
       notesContent: noteContentMarkdown,
       pdfUrl: notePdfUrl,
       examPattern: examPatternText,
@@ -584,7 +604,9 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       positiveMarks: metaPositiveMarks,
       negativeMarks: metaNegativeMarks,
       difficulty: metaDifficulty,
-      isFree: metaIsFree
+      isFree: metaIsFree,
+      year: metaYear,
+      shift: metaShift
     };
 
     Array.from(files).forEach(file => {
@@ -660,7 +682,9 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         positiveMarks: metaPositiveMarks,
         negativeMarks: metaNegativeMarks,
         difficulty: metaDifficulty,
-        isFree: metaIsFree
+        isFree: metaIsFree,
+        year: metaYear,
+        shift: metaShift
       };
 
       // Support single package or array of packages
@@ -1044,7 +1068,12 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                 type="text"
                 value={metaTitle}
                 onChange={(e) => setMetaTitle(e.target.value)}
-                placeholder={contentType === 'notes' ? 'e.g. Real Numbers & Polynomials Formula Capsule' : 'e.g. Full Mock Test 01 (Official 2026 Blueprint)'}
+                placeholder={
+                  contentType === 'notes' ? 'e.g. Real Numbers & Polynomials Formula Capsule' :
+                  contentType === 'pyq' ? `e.g. ${activeExam?.name || 'Official Exam'} ${metaYear} Previous Year Paper (${metaShift})` :
+                  contentType === 'mock_test' && selectedSubjectId ? `e.g. ${availableSubjects.find(s => s._id === selectedSubjectId)?.name || 'Subject'} Sectional Mock Test 01` :
+                  'e.g. Full Mock Test 01 (Official 2026 Blueprint)'
+                }
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
               />
             </div>
@@ -1060,12 +1089,39 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             </div>
           </div>
 
-          {/* Subject / Chapter / Topic Selector (For Practice, Topic Drill, Notes) */}
-          {['practice', 'topic_drill', 'notes'].includes(contentType) && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
+          {/* Subject / Chapter / Topic Selector (Dynamic per Content Type) */}
+          <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+              <div className="flex items-center gap-2">
+                <FolderTree className="w-4 h-4 text-brand-400" />
+                <span className="text-xs font-black text-white uppercase tracking-wider">
+                  {contentType === 'mock_test'
+                    ? 'Target Subject Scope (Full Mock vs Sectional)'
+                    : contentType === 'pyq'
+                    ? 'Target Subject & Paper Details'
+                    : contentType === 'notes'
+                    ? 'Subject & Chapter Context (Notes)'
+                    : contentType === 'syllabus'
+                    ? 'Subject Scope (Optional)'
+                    : 'Subject, Chapter & Topic Drill Mapping *'}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-400 font-medium">
+                {contentType === 'mock_test'
+                  ? 'Leave Subject blank for Full Mock across all subjects, or select for Sectional Mock'
+                  : contentType === 'pyq'
+                  ? 'Select subject for sectional PYQ or leave blank for full official paper'
+                  : 'Hierarchy automatically binds to student practice drills & progress analytics'}
+              </span>
+            </div>
+
+            <div className={`grid grid-cols-1 ${['practice', 'topic_drill', 'notes'].includes(contentType) ? 'sm:grid-cols-3' : contentType === 'pyq' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4`}>
+              {/* Subject Selector */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-300">Subject *</label>
+                  <label className="text-xs font-bold text-slate-300">
+                    Subject {['practice', 'topic_drill', 'notes'].includes(contentType) ? '*' : '(Optional)'}
+                  </label>
                   <button
                     type="button"
                     onClick={() => setInlineModalType('subject')}
@@ -1083,77 +1139,131 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                   }}
                   className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
                 >
-                  <option value="">-- Choose Subject --</option>
+                  <option value="">
+                    {contentType === 'mock_test'
+                      ? '-- All Subjects / Full Syllabus Mock (All Sections) --'
+                      : contentType === 'pyq'
+                      ? '-- All Subjects / Full Paper Simulation --'
+                      : contentType === 'syllabus'
+                      ? '-- All Subjects (Comprehensive CBT Blueprint) --'
+                      : '-- Choose Subject * --'}
+                  </option>
                   {availableSubjects.map((s: any) => (
                     <option key={s._id || s.id} value={s._id || s.id}>
                       {s.name}
                     </option>
                   ))}
                 </select>
+                {contentType === 'mock_test' && (
+                  <p className="text-[10px] text-slate-400">
+                    {selectedSubjectId
+                      ? `Targeting sectional mock specifically for ${availableSubjects.find(s => s._id === selectedSubjectId)?.name || 'selected subject'}`
+                      : 'Default: Candidates test across all exam subjects with full sectional blueprints'}
+                  </p>
+                )}
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-300">Chapter</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedSubjectId) { alert('Choose a subject first.'); return; }
-                      setInlineModalType('chapter');
-                    }}
-                    className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
-                  >
-                    <Plus className="w-3 h-3" /> + New Chapter
-                  </button>
-                </div>
-                <select
-                  value={selectedChapterId}
-                  onChange={(e) => {
-                    setSelectedChapterId(e.target.value);
-                    setSelectedTopicId('');
-                  }}
-                  disabled={!selectedSubjectId}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
-                >
-                  <option value="">-- Choose Chapter --</option>
-                  {availableChapters.map((c: any) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* PYQ Year and Shift */}
+              {contentType === 'pyq' && (
+                <>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-300">Exam Year *</label>
+                    <select
+                      value={metaYear}
+                      onChange={(e) => setMetaYear(Number(e.target.value))}
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                    >
+                      {[2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015].map(yr => (
+                        <option key={yr} value={yr}>{yr} Official Paper</option>
+                      ))}
+                    </select>
+                  </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-300">Topic</label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!selectedChapterId) { alert('Choose a chapter first.'); return; }
-                      setInlineModalType('topic');
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-300">Shift / Session</label>
+                    <input
+                      type="text"
+                      value={metaShift}
+                      onChange={(e) => setMetaShift(e.target.value)}
+                      placeholder="e.g. Shift 1, Morning Shift, 12 Sept Shift 2"
+                      className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
+
+              {/* Chapter Selector (For Practice, Topic Drill, Notes) */}
+              {['practice', 'topic_drill', 'notes'].includes(contentType) && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-300">
+                      Chapter {contentType === 'topic_drill' ? '*' : '(Optional)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!selectedSubjectId) { alert('Choose a subject first.'); return; }
+                        setInlineModalType('chapter');
+                      }}
+                      className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" /> + New Chapter
+                    </button>
+                  </div>
+                  <select
+                    value={selectedChapterId}
+                    onChange={(e) => {
+                      setSelectedChapterId(e.target.value);
+                      setSelectedTopicId('');
                     }}
-                    className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                    disabled={!selectedSubjectId}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
                   >
-                    <Plus className="w-3 h-3" /> + New Topic
-                  </button>
+                    <option value="">-- Choose Chapter --</option>
+                    {availableChapters.map((c: any) => (
+                      <option key={c._id} value={c._id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  value={selectedTopicId}
-                  onChange={(e) => setSelectedTopicId(e.target.value)}
-                  disabled={!selectedChapterId}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
-                >
-                  <option value="">-- Choose Topic --</option>
-                  {availableTopics.map((t: any) => (
-                    <option key={t._id} value={t._id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              )}
+
+              {/* Topic Selector (For Practice, Topic Drill, Notes) */}
+              {['practice', 'topic_drill', 'notes'].includes(contentType) && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-300">
+                      Topic {contentType === 'topic_drill' ? '*' : '(Optional)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!selectedChapterId) { alert('Choose a chapter first.'); return; }
+                        setInlineModalType('topic');
+                      }}
+                      className="text-[11px] text-brand-400 hover:underline flex items-center gap-0.5 font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" /> + New Topic
+                    </button>
+                  </div>
+                  <select
+                    value={selectedTopicId}
+                    onChange={(e) => setSelectedTopicId(e.target.value)}
+                    disabled={!selectedChapterId}
+                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none disabled:opacity-50"
+                  >
+                    <option value="">-- Choose Topic --</option>
+                    {availableTopics.map((t: any) => (
+                      <option key={t._id} value={t._id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           {/* Test Specific Fields (Mock Tests, PYQ, Quiz, Live Arena) */}
           {['mock_test', 'pyq', 'quiz', 'live_test', 'practice', 'topic_drill'].includes(contentType) && (

@@ -49,6 +49,10 @@ const testSchema = new mongoose.Schema({
     default: 'medium'
   },
   isMegaMock: { type: Boolean, default: false },
+  isPyq: { type: Boolean, default: false },
+  isPYQ: { type: Boolean, default: false },
+  year: { type: Number },
+  shift: { type: String, default: '' },
   expectedCutoffs: {
     ur: { type: Number, default: 0 },
     obc: { type: Number, default: 0 },

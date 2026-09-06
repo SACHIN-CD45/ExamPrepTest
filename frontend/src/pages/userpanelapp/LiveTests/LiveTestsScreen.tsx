@@ -425,7 +425,7 @@ export const LiveTestsScreen: React.FC = () => {
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Participants</span>
                       <span className="text-sm font-black text-rose-600 dark:text-rose-400 flex items-center justify-end gap-1">
                         <Users className="h-3.5 w-3.5" />
-                        {formatNumber(test.attemptsCount || 1420)}
+                        {formatNumber(test.attemptsCount || 0)}
                       </span>
                     </div>
                   </div>
@@ -482,7 +482,7 @@ export const LiveTestsScreen: React.FC = () => {
               const testId = test._id || test.id;
               const isRegistered = registeredLiveTestIds.includes(testId) || test.registeredUserIds?.includes(user?.id);
               const countdownStr = getCountdownString(test.startAt || test.liveStartDate);
-              const enrolledCount = (test.registeredCandidatesCount || test.registeredUserIds?.length || 0) + (isRegistered ? 1 : 0) + 1250;
+              const enrolledCount = (test.registeredCandidatesCount || test.registeredUserIds?.length || 0) + (isRegistered ? 1 : 0);
 
               return (
                 <div

@@ -740,6 +740,17 @@ router.put('/topics/:id', protectAdmin, async (req, res) => {
   }
 });
 
+router.delete('/topics/:id', protectAdmin, async (req, res) => {
+  try {
+    const topic = await Topic.findByIdAndDelete(req.params.id);
+    if (!topic) return res.status(404).json({ success: false, message: 'Topic not found' });
+    purgeHierarchyCache();
+    res.json({ success: true, message: 'Topic permanently deleted from MongoDB' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ──────────────────────────────────────────────────────────────────
 // 9. CHAPTERS BY SUBJECT LOOKUP
 // GET /api/hierarchy/chapters-by-subject/:subjectId
@@ -966,6 +977,14 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
       const startAtDate = payload.startAt || payload.liveStartDate ? new Date(payload.startAt || payload.liveStartDate) : null;
       const endAtDate = payload.endAt || payload.liveEndDate ? new Date(payload.endAt || payload.liveEndDate) : null;
 
+      const exDoc = examId ? await Exam.findById(examId).select('categoryIds').lean() : null;
+      const allCatIds = Array.from(new Set([
+        ...(categoryId ? [String(categoryId)] : []),
+        ...(Array.isArray(exDoc?.categoryIds) ? exDoc.categoryIds.map(String) : [])
+      ])).filter(Boolean);
+
+      const isPyqTest = type === 'pyq' || payload.isPyq || payload.isPYQ || title?.toLowerCase().includes('pyq');
+
       const test = await Test.create({
         title,
         description: description || `Mock test for ${examName}`,
@@ -973,8 +992,10 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         subjectId: subjectId || null,
         chapterId: chapterId || null,
         topic: payload.topic || '',
-        categoryIds: categoryId ? [categoryId] : [],
-        type,
+        categoryIds: allCatIds,
+        type: isPyqTest ? 'pyq' : type,
+        isPyq: isPyqTest,
+        isPYQ: isPyqTest,
         difficulty,
         isMegaMock,
         duration: Number(duration) || 60,
@@ -990,10 +1011,18 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         isLive: isLiveTest,
         status: isLiveTest ? 'scheduled' : 'published',
         isFree: payload.isFree !== undefined ? payload.isFree : true,
+        year: payload.year || null,
+        shift: payload.shift || '',
         createdBy: req.user?._id || null
       });
 
+      if (examId && subjectId) {
+        await Exam.findByIdAndUpdate(examId, { $addToSet: { subjectIds: subjectId } }).exec().catch(() => {});
+      }
+
       cacheEngine.delPattern('hierarchy*');
+      cacheEngine.delPattern('subjects-with-topics*');
+      cacheEngine.invalidateByTag('subjects-with-topics');
       return res.status(201).json({
         success: true,
         message: `Successfully created test "${test.title}" with ${linkedQuestionIds.length} question(s)`,
