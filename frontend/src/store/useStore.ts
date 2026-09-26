@@ -409,49 +409,96 @@ export const useStore = create<AppStore>()(
       // Test Engine Implementation
       startTest: (test: MockTest, testQuestions?: any[]) => {
         const initialAnswers: Record<string, AttemptAnswer> = {};
+        const safeSections = Array.isArray(test?.sections) && test.sections.length > 0 
+          ? test.sections 
+          : [{ id: 'sec_1', name: 'General Section', questionIds: [], positiveMarks: test?.positiveMarks || 1, negativeMarks: test?.negativeMarks || 0 }];
         
         // Populate all question IDs across sections as unvisited
-        test.sections.forEach((sec) => {
-          sec.questionIds.forEach((qid) => {
-            initialAnswers[qid] = {
-              questionId: qid,
-              status: 'unvisited',
-              timeSpentSeconds: 0
-            };
+        safeSections.forEach((sec) => {
+          const qids = Array.isArray(sec?.questionIds) ? sec.questionIds : [];
+          qids.forEach((qid) => {
+            if (qid) {
+              initialAnswers[qid] = {
+                questionId: qid,
+                status: 'unvisited',
+                timeSpentSeconds: 0
+              };
+            }
           });
         });
 
         // Set the first question as not_answered (visited)
-        const firstSectionId = test.sections[0]?.id || '';
-        const firstQId = test.sections[0]?.questionIds[0];
+        const firstSectionId = safeSections[0]?.id || 'sec_1';
+        const firstQId = safeSections[0]?.questionIds?.[0];
         if (firstQId && initialAnswers[firstQId]) {
           initialAnswers[firstQId].status = 'not_answered';
         }
 
+        const safeDuration = Number(test?.durationMinutes) > 0 ? Number(test.durationMinutes) : 60;
+        const normalizedTest: MockTest = {
+          ...test,
+          sections: safeSections.map((s, idx) => ({
+            ...s,
+            id: s.id || `sec_${idx + 1}`,
+            name: s.name || `Section ${idx + 1}`,
+            questionIds: Array.isArray(s.questionIds) ? s.questionIds : []
+          }))
+        };
+
         // Register questions in store
-        if (testQuestions && testQuestions.length > 0) {
+        if (testQuestions && Array.isArray(testQuestions) && testQuestions.length > 0) {
           const timestamp = new Date().toISOString();
-          const formatted: Question[] = testQuestions.map((q, idx) => ({
-            ...q,
-            id: q.id || q._id || `q_${idx}`,
-            text: q.questionText || q.text || 'Question Prompt',
-            textHi: q.questionTextHi || q.textHi || '',
-            options: (q.options || []).map((opt: any, optIdx: number) => ({
-              id: opt.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
-              text: opt.text || '',
-              textHi: opt.textHi || opt.text || '',
-              imageUrl: opt.imageUrl || opt.image || ''
-            })),
-            correctOptionId: q.correctAnswer || q.correctOptionId || null,
-            explanation: q.explanation || '',
-            explanationHi: q.explanationHi || '',
-            subjectId: q.subjectId || 'general',
-            subjectName: q.subjectName || 'General Section',
-            difficulty: q.difficulty || 'medium',
-            examIds: q.examIds || [],
-            tags: q.tags || [],
-            createdAt: q.createdAt || timestamp
-          }));
+          const formatted: Question[] = testQuestions.map((q, idx) => {
+            const rawOpts = Array.isArray(q?.options) ? q.options : [];
+            const safeOpts = rawOpts.map((opt: any, optIdx: number) => {
+              if (typeof opt === 'string') {
+                return {
+                  id: ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                  text: opt,
+                  textHi: opt,
+                  imageUrl: ''
+                };
+              }
+              return {
+                id: opt?.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                text: opt?.text || '',
+                textHi: opt?.textHi || opt?.text || '',
+                imageUrl: opt?.imageUrl || opt?.image || ''
+              };
+            });
+
+            const stableId = q?.id || q?._id || `q_${idx}`;
+            if (!initialAnswers[stableId]) {
+              initialAnswers[stableId] = {
+                questionId: stableId,
+                status: idx === 0 ? 'not_answered' : 'unvisited',
+                timeSpentSeconds: 0
+              };
+            }
+
+            return {
+              ...q,
+              id: stableId,
+              text: q?.questionText || q?.text || 'Question Prompt',
+              textHi: q?.questionTextHi || q?.textHi || '',
+              options: safeOpts,
+              correctOptionId: q?.correctAnswer || q?.correctOptionId || null,
+              explanation: q?.explanation || '',
+              explanationHi: q?.explanationHi || '',
+              subjectId: q?.subjectId || 'general',
+              subjectName: q?.subjectName || 'General Section',
+              difficulty: q?.difficulty || 'medium',
+              examIds: Array.isArray(q?.examIds) ? q.examIds : [],
+              tags: Array.isArray(q?.tags) ? q.tags : [],
+              createdAt: q?.createdAt || timestamp
+            };
+          });
+
+          // Ensure first question in answers is set as not_answered
+          const firstFormattedQId = formatted[0]?.id;
+          if (firstFormattedQId && initialAnswers[firstFormattedQId]) {
+            initialAnswers[firstFormattedQId].status = 'not_answered';
+          }
 
           set((state) => {
             const existingMap = new Map(state.questions.map(q => [q.id, q]));
@@ -459,12 +506,12 @@ export const useStore = create<AppStore>()(
             return {
               questions: Array.from(existingMap.values()),
               activeTest: {
-                testId: test.id,
-                test,
+                testId: normalizedTest.id,
+                test: normalizedTest,
                 currentSectionId: firstSectionId,
                 currentQuestionIndex: 0,
                 answers: initialAnswers,
-                timeRemainingSeconds: test.durationMinutes * 60,
+                timeRemainingSeconds: safeDuration * 60,
                 isCompleted: false,
                 startedAt: new Date().toISOString(),
                 liveAnnouncement: null,
@@ -476,12 +523,12 @@ export const useStore = create<AppStore>()(
 
         set({
           activeTest: {
-            testId: test.id,
-            test,
+            testId: normalizedTest.id,
+            test: normalizedTest,
             currentSectionId: firstSectionId,
             currentQuestionIndex: 0,
             answers: initialAnswers,
-            timeRemainingSeconds: test.durationMinutes * 60,
+            timeRemainingSeconds: safeDuration * 60,
             isCompleted: false,
             startedAt: new Date().toISOString(),
             liveAnnouncement: null,

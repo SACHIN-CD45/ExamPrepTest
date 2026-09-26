@@ -31,6 +31,7 @@ import feedbackRoutes from './routes/feedbackRoutes.js';
 import settingRoutes from './routes/settingRoutes.js';
 import hierarchyRoutes from './routes/hierarchyRoutes.js';
 import stagingRoutes from './routes/stagingRoutes.js';
+import sitemapRoutes from './routes/sitemapRoutes.js';
 
 // ── ENTERPRISE PROCESS CRASH PREVENTER (Zero Downtime Standard) ──
 process.on('uncaughtException', (err) => {
@@ -205,10 +206,16 @@ app.get('/api/health', (req, res) => {
     platform: 'Examlyn Enterprise CBT Suite',
     version: '2.5.0-pro',
     environment: process.env.NODE_ENV || 'development',
-    timestamp: new Date().toISOString()
   });
-// Ensure search engines never index API endpoints
+});
+
+// Dynamic Live Sitemap for Googlebot & Search Engines (Public & Auto-Updated from MongoDB)
+app.use('/sitemap.xml', sitemapRoutes);
+app.use('/api/sitemap.xml', sitemapRoutes);
+
+// Ensure search engines never index private internal API endpoints
 app.use('/api', (req, res, next) => {
+  if (req.path === '/sitemap.xml') return next();
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   next();
 });

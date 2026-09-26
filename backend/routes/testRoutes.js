@@ -266,24 +266,35 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
     if (test.questionSnapshots && test.questionSnapshots.length > 0) {
       rawQuestions = test.questionSnapshots.map((snap, idx) => {
         const stableId = snap.id || (snap.questionId ? String(snap.questionId) : (snap._id ? String(snap._id) : `${test._id}_q_${idx}`));
+        const rawOpts = Array.isArray(snap.options) ? snap.options : [];
         return {
           id: stableId,
           sectionId: snap.sectionId,
           sectionName: snap.sectionName,
           questionBankId: snap.questionId ? String(snap.questionId) : undefined,
-          questionText: snap.questionText,
-          questionTextHi: snap.questionTextHi,
-          options: (snap.options || []).map((opt, oIdx) => ({
-            id: opt.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
-            text: opt.text || '',
-            textHi: opt.textHi || '',
-            image: opt.image || ''
-          })),
+          questionText: snap.questionText || '',
+          questionTextHi: snap.questionTextHi || '',
+          options: rawOpts.map((opt, oIdx) => {
+            if (typeof opt === 'string') {
+              return {
+                id: ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+                text: opt,
+                textHi: opt,
+                image: ''
+              };
+            }
+            return {
+              id: opt?.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+              text: opt?.text || '',
+              textHi: opt?.textHi || opt?.text || '',
+              image: opt?.image || opt?.imageUrl || ''
+            };
+          }),
           correctAnswer: snap.correctAnswer,
-          explanation: snap.explanation,
-          explanationHi: snap.explanationHi,
+          explanation: snap.explanation || '',
+          explanationHi: snap.explanationHi || '',
           subjectName: snap.subjectName || 'Quantitative Aptitude',
-          difficulty: snap.difficulty,
+          difficulty: snap.difficulty || 'medium',
           positiveMarks: snap.positiveMarks || test.positiveMarks || 1,
           negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks || 0.25)
         };
@@ -293,25 +304,38 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         .populate('subjectId', 'name')
         .lean();
 
-      rawQuestions = populatedQuestions.map((q, idx) => ({
-        id: String(q._id || `${test._id}_q_${idx}`),
-        questionBankId: String(q._id),
-        questionText: q.questionText,
-        questionTextHi: q.questionTextHi,
-        options: (q.options || []).map((opt, oIdx) => ({
-          id: opt.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
-          text: opt.text || '',
-          textHi: opt.textHi || '',
-          image: opt.image || ''
-        })),
-        correctAnswer: q.correctAnswer,
-        explanation: q.explanation,
-        explanationHi: q.explanationHi,
-        subjectName: q.subjectId?.name || 'General',
-        difficulty: q.difficulty,
-        positiveMarks: test.positiveMarks || 2,
-        negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.50
-      }));
+      rawQuestions = populatedQuestions.map((q, idx) => {
+        const rawOpts = Array.isArray(q.options) ? q.options : [];
+        return {
+          id: String(q._id || `${test._id}_q_${idx}`),
+          questionBankId: String(q._id),
+          questionText: q.questionText || '',
+          questionTextHi: q.questionTextHi || '',
+          options: rawOpts.map((opt, oIdx) => {
+            if (typeof opt === 'string') {
+              return {
+                id: ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+                text: opt,
+                textHi: opt,
+                image: ''
+              };
+            }
+            return {
+              id: opt?.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+              text: opt?.text || '',
+              textHi: opt?.textHi || opt?.text || '',
+              image: opt?.image || opt?.imageUrl || ''
+            };
+          }),
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation || '',
+          explanationHi: q.explanationHi || '',
+          subjectName: q.subjectId?.name || 'General',
+          difficulty: q.difficulty || 'medium',
+          positiveMarks: test.positiveMarks || 2,
+          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.50
+        };
+      });
     }
 
     // Preserve all full mock test questions
@@ -321,7 +345,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
     }));
 
     // Ensure test sections are fully resolved with matching question IDs
-    let finalSections = test.sections && test.sections.length > 0 ? test.sections : [];
+    let finalSections = Array.isArray(test.sections) && test.sections.length > 0 ? test.sections : [];
     
     if (!finalSections || finalSections.length === 0) {
       const secMap = {};
@@ -340,6 +364,23 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
         secMap[secId].questionIds.push(q.id);
       });
       finalSections = Object.values(secMap);
+
+      if (finalSections.length === 0) {
+        finalSections = [{
+          id: 'sec_1',
+          name: test.examId?.name ? `${test.examId.name} Main Section` : 'Paper Section 1',
+          questionIds: questions.map(q => q.id),
+          positiveMarks: test.positiveMarks || 1,
+          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.25
+        }];
+      }
+    } else {
+      finalSections = finalSections.map((sec, idx) => ({
+        ...sec,
+        id: sec.id || sec._id || `sec_${idx + 1}`,
+        name: sec.name || `Section ${idx + 1}`,
+        questionIds: Array.isArray(sec.questionIds) ? sec.questionIds : []
+      }));
     }
 
     res.json({

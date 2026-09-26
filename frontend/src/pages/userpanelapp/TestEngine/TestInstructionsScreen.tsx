@@ -70,15 +70,30 @@ export const TestInstructionsScreen: React.FC = () => {
 
   const rawTest = serverTest || mockTests.find((t) => t.id === id);
 
-  // Live Arena Schedule Calculation
+  // Live Arena Schedule Calculation with safe date parsing
   const now = new Date();
-  const effectiveStart = rawTest?.liveStartDate || rawTest?.startAt ? new Date(rawTest.liveStartDate || rawTest.startAt) : null;
-  const effectiveEnd = rawTest?.liveEndDate || rawTest?.endAt ? new Date(rawTest.liveEndDate || rawTest.endAt) : null;
+  const parseSafeDate = (val: any): Date | null => {
+    if (!val) return null;
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? null : d;
+  };
+
+  const effectiveStart = parseSafeDate(rawTest?.liveStartDate || rawTest?.startAt);
+  const effectiveEnd = parseSafeDate(rawTest?.liveEndDate || rawTest?.endAt);
   const isLiveType = rawTest?.type === 'live' || rawTest?.status === 'live' || rawTest?.isLive;
   
   const isUpcoming = Boolean(isLiveType && effectiveStart && now < effectiveStart);
   const isLiveNow = Boolean(isLiveType && effectiveStart && effectiveEnd && now >= effectiveStart && now <= effectiveEnd);
   const isCompleted = Boolean(isLiveType && effectiveEnd && now > effectiveEnd);
+
+  const formatExamDate = (d: Date | null, fallback: string = 'To Be Announced') => {
+    if (!d || isNaN(d.getTime())) return fallback;
+    try {
+      return d.toLocaleString(isHindi ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    } catch (e) {
+      return fallback;
+    }
+  };
 
   // Live countdown timer for upcoming tests
   useEffect(() => {
@@ -130,22 +145,30 @@ export const TestInstructionsScreen: React.FC = () => {
     );
   }
 
-  // Normalize server test schema vs mock schema
-  const questionItems = rawTest.questions || [];
-  const generatedSections = rawTest.sections && rawTest.sections.length > 0
-    ? rawTest.sections.map((sec: any, idx: number) => ({
-        id: sec.id || sec._id || `sec_${idx}`,
-        name: sec.name || `Section ${idx + 1}`,
-        questionIds: sec.questionIds || (questionItems.slice(idx * 10, (idx + 1) * 10).map((q: any) => q.id || q._id)),
-        positiveMarks: sec.positiveMarks || rawTest.positiveMarks || 2,
-        negativeMarks: sec.negativeMarks || rawTest.negativeMarks || 0.50,
-        timeLimitMinutes: sec.timeLimitMinutes || null
-      }))
+  // Normalize server test schema vs mock schema with comprehensive fallbacks
+  const questionItems: any[] = Array.isArray(rawTest.questions) ? rawTest.questions : [];
+  const rawSections: any[] = Array.isArray(rawTest.sections) && rawTest.sections.length > 0 ? rawTest.sections : [];
+
+  const generatedSections = rawSections.length > 0
+    ? rawSections.map((sec: any, idx: number) => {
+        const secQIds = (Array.isArray(sec?.questionIds) && sec.questionIds.length > 0)
+          ? sec.questionIds
+          : (questionItems.slice(idx * 10, (idx + 1) * 10).map((q: any) => q?.id || q?._id)).filter(Boolean);
+
+        return {
+          id: sec?.id || sec?._id || `sec_${idx + 1}`,
+          name: sec?.name || `Section ${idx + 1}`,
+          questionIds: Array.isArray(secQIds) ? secQIds : [],
+          positiveMarks: sec?.positiveMarks ?? rawTest.positiveMarks ?? 2,
+          negativeMarks: sec?.negativeMarks ?? rawTest.negativeMarks ?? 0.50,
+          timeLimitMinutes: sec?.timeLimitMinutes || null
+        };
+      })
     : [
         {
           id: 'sec_1',
           name: rawTest.examName ? `${rawTest.examName} Main Section` : 'Paper Section 1',
-          questionIds: questionItems.map((q: any) => q.id || q._id),
+          questionIds: questionItems.map((q: any) => q?.id || q?._id).filter(Boolean),
           positiveMarks: rawTest.positiveMarks || 2,
           negativeMarks: rawTest.negativeMarks || 0.50,
           timeLimitMinutes: null
@@ -154,14 +177,14 @@ export const TestInstructionsScreen: React.FC = () => {
 
   const test: any = {
     id: rawTest._id || rawTest.id,
-    title: rawTest.title,
+    title: rawTest.title || 'Competitive Mock Test',
     subtitle: rawTest.subtitle || `${rawTest.examName || 'Competitive Examination'} Practice Series`,
     examName: rawTest.examName || 'National Competitive Exam',
-    durationMinutes: rawTest.duration || (rawTest.type === 'daily_quiz' ? 10 : 60),
+    durationMinutes: Number(rawTest.duration) > 0 ? Number(rawTest.duration) : (rawTest.type === 'daily_quiz' ? 10 : 60),
     totalQuestions: questionItems.length || (rawTest.type === 'daily_quiz' ? 10 : (rawTest.type === 'topic_wise' ? 15 : 100)),
     totalMarks: rawTest.totalMarks || (rawTest.type === 'daily_quiz' ? 20 : 200),
-    positiveMarks: rawTest.positiveMarks || 2,
-    negativeMarks: rawTest.negativeMarks || 0.50,
+    positiveMarks: rawTest.positiveMarks ?? 2,
+    negativeMarks: rawTest.negativeMarks ?? 0.50,
     attemptsCount: rawTest.attemptsCount || 0,
     registeredCandidatesCount: rawTest.registeredCandidatesCount ?? (rawTest.registeredUserIds?.length || 0),
     status: (rawTest.status || 'live') as any,
@@ -171,7 +194,11 @@ export const TestInstructionsScreen: React.FC = () => {
   };
 
   const hasHindiAvailable = useMemo(() => {
-    return questionItems.some((q: any) => Boolean(q.textHi || q.questionTextHi || (q.options && q.options.some((o: any) => o.textHi))));
+    return questionItems.some((q: any) => {
+      if (!q) return false;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
+    });
   }, [questionItems]);
 
   const handleStartExam = () => {
@@ -181,38 +208,58 @@ export const TestInstructionsScreen: React.FC = () => {
     requireAuth(() => {
       triggerHaptic('heavy');
       
-      // Inject server test questions into store for engine
-      if (questionItems.length > 0) {
-        questionItems.forEach((q: any, idx: number) => {
-          addQuestion({
-            id: q.id || q._id || `q_${idx}`,
-            subjectId: 'general',
-            subjectName: q.subjectName || 'General Section',
-            text: q.questionText || q.text || 'Question Prompt',
-            textHi: q.questionTextHi || '',
-            options: (q.options || []).map((opt: any, optIdx: number) => ({
-              id: opt.id || String.fromCharCode(65 + optIdx),
-              text: opt.text || '',
-              textHi: opt.textHi || opt.text || ''
-            })),
-            correctOptionId: q.correctAnswer || q.correctOptionId || null,
-            explanation: q.explanation || 'Verified solution logic.',
-            explanationHi: q.explanationHi || '',
-            difficulty: q.difficulty || 'medium',
-            examIds: [],
-            tags: []
+      try {
+        // Inject server test questions into store for engine
+        if (questionItems.length > 0) {
+          questionItems.forEach((q: any, idx: number) => {
+            if (!q) return;
+            const rawOpts = Array.isArray(q.options) ? q.options : [];
+            const safeOpts = rawOpts.map((opt: any, optIdx: number) => {
+              if (typeof opt === 'string') {
+                return {
+                  id: ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                  text: opt,
+                  textHi: opt
+                };
+              }
+              return {
+                id: opt?.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                text: opt?.text || '',
+                textHi: opt?.textHi || opt?.text || ''
+              };
+            });
+
+            addQuestion({
+              id: q.id || q._id || `q_${idx}`,
+              subjectId: q.subjectId || 'general',
+              subjectName: q.subjectName || 'General Section',
+              text: q.questionText || q.text || 'Question Prompt',
+              textHi: q.questionTextHi || q.textHi || '',
+              options: safeOpts,
+              correctOptionId: q.correctAnswer || q.correctOptionId || null,
+              explanation: q.explanation || 'Verified solution logic.',
+              explanationHi: q.explanationHi || '',
+              difficulty: q.difficulty || 'medium',
+              examIds: Array.isArray(q.examIds) ? q.examIds : [],
+              tags: Array.isArray(q.tags) ? q.tags : []
+            });
           });
-        });
-      }
+        }
 
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
 
-      const langCode = isHindi ? 'hi' : 'en';
-      localStorage.setItem('examlyn_preferred_lang', langCode);
-      startTest(test, questionItems);
-      navigate(`/user/tests/${test.id}/engine?lang=${langCode}`);
+        const langCode = isHindi ? 'hi' : 'en';
+        localStorage.setItem('examlyn_preferred_lang', langCode);
+        startTest(test, questionItems);
+        navigate(`/user/tests/${test.id}/engine?lang=${langCode}`);
+      } catch (err) {
+        console.error('Safe Start Exam intercepted error:', err);
+        // Fallback navigation with initialized state
+        startTest(test, questionItems);
+        navigate(`/user/tests/${test.id}/engine`);
+      }
     });
   };
 
@@ -303,7 +350,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 <span className="text-[10px] text-slate-400 block uppercase font-bold">
                   {isHindi ? 'परीक्षा विंडो प्रारंभ' : 'Exam Window Starts'}
                 </span>
-                <span className="font-bold text-white">{effectiveStart.toLocaleString(isHindi ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                <span className="font-bold text-white">{formatExamDate(effectiveStart)}</span>
               </div>
             </div>
 
@@ -313,7 +360,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 <span className="text-[10px] text-slate-400 block uppercase font-bold">
                   {isHindi ? 'परीक्षा विंडो समाप्त' : 'Exam Window Closes'}
                 </span>
-                <span className="font-bold text-white">{effectiveEnd ? effectiveEnd.toLocaleString(isHindi ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Same Day'}</span>
+                <span className="font-bold text-white">{formatExamDate(effectiveEnd, 'Same Day')}</span>
               </div>
             </div>
           </div>
@@ -415,7 +462,7 @@ export const TestInstructionsScreen: React.FC = () => {
                       <span className="font-bold text-slate-900 dark:text-slate-100 block">{sec.name}</span>
                       <span className="text-[10px] text-slate-500 dark:text-slate-400">+{sec.positiveMarks || test.positiveMarks} / -{sec.negativeMarks || test.negativeMarks} per question</span>
                     </div>
-                    <Badge variant="brand" size="sm">{sec.questionIds.length} {isHindi ? 'प्रश्न' : 'Qs'}</Badge>
+                    <Badge variant="brand" size="sm">{(Array.isArray(sec.questionIds) ? sec.questionIds.length : 0)} {isHindi ? 'प्रश्न' : 'Qs'}</Badge>
                   </div>
                 ))}
               </div>

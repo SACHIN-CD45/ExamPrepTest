@@ -220,11 +220,60 @@ export const TestEngineScreen: React.FC = () => {
     activeTest.test?.examName?.toLowerCase().includes('rbi')
   );
 
-  const totalSectionsCount = activeTest.test?.sections?.length || 1;
+  const totalSectionsCount = (Array.isArray(activeTest.test?.sections) && activeTest.test.sections.length > 0) ? activeTest.test.sections.length : 1;
   const sectionDurationSec = Math.max(60, Math.floor((activeTest.test?.durationMinutes || 60) * 60 / totalSectionsCount));
   
   const [sectionTimerSeconds, setSectionTimerSeconds] = useState<number>(sectionDurationSec);
   const [completedSectionIds, setCompletedSectionIds] = useState<string[]>([]);
+
+  // Auto-recover questions if page was refreshed during active exam
+  useEffect(() => {
+    if (activeTest.test && activeTest.testId === id && (!questions || questions.length === 0)) {
+      studentApi.getTestById(id).then((serverTest) => {
+        if (serverTest && Array.isArray(serverTest.questions) && serverTest.questions.length > 0) {
+          const timestamp = new Date().toISOString();
+          const formatted = serverTest.questions.map((q: any, idx: number) => {
+            const rawOpts = Array.isArray(q?.options) ? q.options : [];
+            const safeOpts = rawOpts.map((opt: any, optIdx: number) => {
+              if (typeof opt === 'string') {
+                return {
+                  id: ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                  text: opt,
+                  textHi: opt,
+                  imageUrl: ''
+                };
+              }
+              return {
+                id: opt?.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
+                text: opt?.text || '',
+                textHi: opt?.textHi || opt?.text || '',
+                imageUrl: opt?.imageUrl || opt?.image || ''
+              };
+            });
+
+            return {
+              ...q,
+              id: q?.id || q?._id || `q_${idx}`,
+              text: q?.questionText || q?.text || 'Question Prompt',
+              textHi: q?.questionTextHi || q?.textHi || '',
+              options: safeOpts,
+              correctOptionId: q?.correctAnswer || q?.correctOptionId || null,
+              explanation: q?.explanation || '',
+              explanationHi: q?.explanationHi || '',
+              subjectId: q?.subjectId || 'general',
+              subjectName: q?.subjectName || 'General Section',
+              difficulty: q?.difficulty || 'medium',
+              examIds: Array.isArray(q?.examIds) ? q.examIds : [],
+              tags: Array.isArray(q?.tags) ? q.tags : [],
+              createdAt: q?.createdAt || timestamp
+            };
+          });
+
+          useStore.setState({ questions: formatted });
+        }
+      }).catch((err) => console.warn('Could not auto-recover questions:', err));
+    }
+  }, [activeTest.test, activeTest.testId, id, questions]);
 
   // If no active test initialized, redirect back to instructions
   useEffect(() => {
@@ -423,14 +472,24 @@ export const TestEngineScreen: React.FC = () => {
     }
   };
 
-  if (!activeTest.test) return null;
+  if (!activeTest.test || activeTest.testId !== id) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 select-none">
+        <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl p-8 text-center space-y-4 shadow-xl border border-slate-200 dark:border-slate-800 animate-fade-in">
+          <div className="h-10 w-10 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto" />
+          <h3 className="text-base font-black text-slate-900 dark:text-white">Connecting CBT Exam Session...</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Verifying hall ticket credentials and question blueprints...</p>
+        </div>
+      </div>
+    );
+  }
 
   const test = activeTest.test;
-  const currentSec = (test.sections && test.sections.length > 0)
+  const currentSec = (Array.isArray(test.sections) && test.sections.length > 0)
     ? (test.sections.find(s => s.id === activeTest.currentSectionId) || test.sections[0])
     : { id: 'sec_1', name: 'General Section', questionIds: [], positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1, negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0 };
 
-  const currentQId = (currentSec.questionIds && currentSec.questionIds.length > 0)
+  const currentQId = (Array.isArray(currentSec.questionIds) && currentSec.questionIds.length > 0)
     ? currentSec.questionIds[activeTest.currentQuestionIndex]
     : undefined;
 
@@ -439,16 +498,20 @@ export const TestEngineScreen: React.FC = () => {
     questions[activeTest.currentQuestionIndex] ||
     questions[0];
 
-  const currentAnswer = currentQId ? activeTest.answers[currentQId] : undefined;
+  const currentAnswer = currentQId ? activeTest.answers?.[currentQId] : undefined;
 
   const testHasAnyHindi = useMemo(() => {
-    return questions.some((q: any) => Boolean(q.textHi || q.questionTextHi || (q.options && q.options.some((o: any) => o.textHi))));
+    return questions.some((q: any) => {
+      if (!q) return false;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
+    });
   }, [questions]);
 
   const currentQHasHindi = Boolean(
     currentQuestion?.textHi || 
     (currentQuestion as any)?.questionTextHi || 
-    (currentQuestion?.options && currentQuestion.options.some((o: any) => o.textHi))
+    (currentQuestion?.options && Array.isArray(currentQuestion.options) && currentQuestion.options.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))))
   );
 
   // Status counts for CURRENT active section
@@ -457,8 +520,8 @@ export const TestEngineScreen: React.FC = () => {
   let notAnsweredCount = 0;
   let unvisitedCount = 0;
 
-  (currentSec.questionIds || []).forEach((qid) => {
-    const ans = activeTest.answers[qid];
+  (Array.isArray(currentSec.questionIds) ? currentSec.questionIds : []).forEach((qid) => {
+    const ans = activeTest.answers?.[qid];
     if (ans?.status === 'answered') answeredCount++;
     else if (ans?.status === 'marked_for_review' || ans?.status === 'answered_and_marked') markedCount++;
     else if (ans?.status === 'not_answered') notAnsweredCount++;
@@ -466,7 +529,7 @@ export const TestEngineScreen: React.FC = () => {
   });
 
   const isCurrentSecLastQuestion = activeTest.currentQuestionIndex >= (currentSec.questionIds?.length || 1) - 1;
-  const isOverallLastSection = test.sections.findIndex(s => s.id === currentSec.id) === test.sections.length - 1;
+  const isOverallLastSection = (Array.isArray(test.sections) ? test.sections : []).findIndex(s => s.id === currentSec.id) === (test.sections?.length || 1) - 1;
 
   const handleNext = () => {
     triggerHaptic('light');
@@ -537,9 +600,9 @@ export const TestEngineScreen: React.FC = () => {
         const timeSpent = Math.max(1, (test.durationMinutes * 60) - activeTest.timeRemainingSeconds);
         const serverRes = await studentApi.submitTest({
           testId: test.id,
-          userName: user.name || 'Candidate',
+          userName: user?.name || 'Candidate',
           timeSpentSeconds: timeSpent,
-          answers: activeTest.answers
+          answers: activeTest.answers || {}
         });
         if (serverRes?.attempt) {
           recordServerAttempt(serverRes.attempt);
@@ -597,7 +660,7 @@ export const TestEngineScreen: React.FC = () => {
             <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate flex items-center gap-2">
               <span>{test.title}</span>
               <span className="hidden xl:inline-block px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-mono font-bold border border-brand-500/20">
-                Roll: {user.rollNumber || (user.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')}
+                Roll: {user?.rollNumber || (user?.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')}
               </span>
             </h1>
             <p className="text-[11px] text-slate-400 font-medium truncate">
@@ -721,7 +784,7 @@ export const TestEngineScreen: React.FC = () => {
             >
               {isPastLocked && <Check className="h-3 w-3 text-emerald-500" />}
               {isLocked && <Lock className="h-3 w-3 text-slate-400" />}
-              <span>{sec.name} ({sec.questionIds.length})</span>
+              <span>{sec.name} ({(Array.isArray(sec.questionIds) ? sec.questionIds.length : 0)})</span>
             </button>
           );
         })}
@@ -743,7 +806,7 @@ export const TestEngineScreen: React.FC = () => {
               className="w-72 sm:w-[460px] max-w-[85%] opacity-[0.06] dark:opacity-[0.035] object-contain rotate-[-10deg] filter grayscale contrast-125" 
             />
             <div className="text-[10px] sm:text-xs font-mono font-bold tracking-widest text-slate-900/10 dark:text-white/10 uppercase rotate-[-10deg] mt-2 select-none">
-              EXAMLYN SECURE CBT • ROLL: {user.rollNumber || (user.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')} • {user.name || 'Candidate Aspirant'}
+              EXAMLYN SECURE CBT • ROLL: {user?.rollNumber || (user?.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')} • {user?.name || 'Candidate Aspirant'}
             </div>
           </div>
 
@@ -1003,11 +1066,11 @@ export const TestEngineScreen: React.FC = () => {
           {/* Current Section Questions Grid */}
           <div className="flex-1 space-y-2">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-              {currentSec.name} Questions ({currentSec.questionIds.length})
+              {currentSec.name} Questions ({(Array.isArray(currentSec.questionIds) ? currentSec.questionIds.length : 0)})
             </h3>
             <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto p-1">
               {(currentSec.questionIds || []).map((qid, idx) => {
-                const qAns = activeTest.answers[qid];
+                const qAns = activeTest.answers?.[qid];
                 const isCurrent = idx === activeTest.currentQuestionIndex;
                 return (
                   <button
@@ -1253,7 +1316,7 @@ export const TestEngineScreen: React.FC = () => {
           {/* Matrix of buttons */}
           <div className="grid grid-cols-5 gap-2 max-h-56 overflow-y-auto p-1">
             {(currentSec.questionIds || []).map((qid, idx) => {
-              const qAns = activeTest.answers[qid];
+              const qAns = activeTest.answers?.[qid];
               const isCurrent = idx === activeTest.currentQuestionIndex;
               return (
                 <button
@@ -1326,7 +1389,7 @@ export const TestEngineScreen: React.FC = () => {
             </div>
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
               <span className="text-slate-400 block text-[10px]">Unattempted</span>
-              <span className="font-bold text-rose-500 text-sm">{(currentSec.questionIds.length - answeredCount)} Qs</span>
+              <span className="font-bold text-rose-500 text-sm">{((Array.isArray(currentSec.questionIds) ? currentSec.questionIds.length : 0) - answeredCount)} Qs</span>
             </div>
           </div>
         </div>

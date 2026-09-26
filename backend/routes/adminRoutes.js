@@ -274,10 +274,11 @@ router.post('/categories', async (req, res) => {
       isActive: true
     });
 
-    // Clear caches so website updates instantly
+    // Clear caches so website and dynamic sitemap update instantly
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.del('sitemap_xml');
     cacheEngine.delPattern('*hierarchy*');
 
     await logAdminAction(req, 'CREATE_CATEGORY', 'CATEGORY', category._id, { name, slug: generatedSlug });
@@ -414,6 +415,7 @@ router.post('/categories/seed-school-ecosystem', async (req, res) => {
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.del('sitemap_xml');
 
     res.json({
       success: true,
@@ -438,6 +440,7 @@ router.patch('/categories/:id', async (req, res) => {
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.del('sitemap_xml');
     cacheEngine.delPattern('*hierarchy*');
 
     await logAdminAction(req, 'UPDATE_CATEGORY', 'CATEGORY', category._id, req.body);
@@ -491,10 +494,11 @@ router.delete('/categories/:id', async (req, res) => {
     // 5. Delete all collected categories
     const deleteResult = await Category.deleteMany({ _id: { $in: allIds } });
 
-    // 6. Invalidate all category and hierarchy caches
+    // 6. Invalidate all category and hierarchy caches including live sitemap
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.del('sitemap_xml');
     cacheEngine.delPattern('*categories*');
     cacheEngine.delPattern('*hierarchy*');
     cacheEngine.delPattern('*exams*');
