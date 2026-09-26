@@ -50,6 +50,11 @@ export const PaperUploadStudioScreen: React.FC = () => {
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all_levels'>('medium');
   const [testType, setTestType] = useState<'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'practice'>('full_mock');
+  const [mode, setMode] = useState<'hybrid' | 'online_cbt' | 'offline_omr'>('hybrid');
+  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [shift, setShift] = useState<string>('Shift 1');
+  const [liveStartDate, setLiveStartDate] = useState<string>('');
+  const [liveEndDate, setLiveEndDate] = useState<string>('');
   const [duration, setDuration] = useState<number>(60);
   const [positiveMarks, setPositiveMarks] = useState<number>(1);
   const [negativeMarks, setNegativeMarks] = useState<number>(0);
@@ -449,6 +454,9 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       return;
     }
 
+    const isLiveSelected = testType === 'live' || status === 'live';
+    const isPyqSelected = testType === 'pyq';
+
     const payload = {
       title,
       description,
@@ -456,6 +464,13 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       topic: topic.trim(),
       difficulty,
       type: testType,
+      mode,
+      isLive: isLiveSelected,
+      liveStartDate: isLiveSelected && liveStartDate ? new Date(liveStartDate) : undefined,
+      liveEndDate: isLiveSelected && liveEndDate ? new Date(liveEndDate) : undefined,
+      isPyq: isPyqSelected,
+      year: isPyqSelected && year ? Number(year) : undefined,
+      shift: isPyqSelected && shift ? shift.trim() : undefined,
       duration: Number(duration) || 60,
       totalMarks: totalTestMarks || (totalQuestions * 2),
       positiveMarks,
@@ -666,18 +681,28 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             </Select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <Select
-              label="Test Classification *"
+              label="Website Destination Section *"
               value={testType}
               onChange={(e) => setTestType(e.target.value as any)}
             >
-              <option value="full_mock">Full Length Mock Test (All Subjects)</option>
-              <option value="sectional">Subject-Wise Sectional Test</option>
-              <option value="topic_wise">Topic-Wise / Chapter Test</option>
-              <option value="pyq">Previous Year Paper (PYQ)</option>
-              <option value="live">Live Mega Mock Arena</option>
-              <option value="practice">Practice Drill</option>
+              <option value="full_mock">🏆 Full Length Mocks (/user/tests)</option>
+              <option value="topic_wise">🎯 Topic Drills & Practice (/user/tests)</option>
+              <option value="pyq">📚 Past 10 Yrs PYQ Shifts (/user/tests)</option>
+              <option value="sectional">📑 Subject Sectional Test</option>
+              <option value="live">🔴 Live Mega Mock Arena (/user/live-tests)</option>
+              <option value="practice">⚡ Quick Practice Set</option>
+            </Select>
+
+            <Select
+              label="Delivery & Attempt Mode *"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as any)}
+            >
+              <option value="hybrid">⚡ Hybrid (Online CBT + Printable OMR)</option>
+              <option value="online_cbt">💻 Online CBT Only</option>
+              <option value="offline_omr">📝 Offline Printable OMR Paper Only</option>
             </Select>
 
             <Input
@@ -689,15 +714,54 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             />
 
             <Select
-              label="Publish State"
+              label="Publish Status *"
               value={status}
               onChange={(e) => setStatus(e.target.value as any)}
             >
-              <option value="scheduled">Scheduled / Live for Candidates</option>
-              <option value="live">Currently Live Arena</option>
+              <option value="scheduled">Active / Live for All Candidates</option>
+              <option value="live">Live Mega Mock Arena</option>
               <option value="draft">Save as Draft (Hidden)</option>
             </Select>
           </div>
+
+          {/* Conditional PYQ Details */}
+          {testType === 'pyq' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30">
+              <Input
+                label="PYQ Examination Year *"
+                type="number"
+                value={year}
+                onChange={(e) => setYear(Number(e.target.value))}
+                placeholder="e.g. 2024 or 2025"
+                required
+              />
+              <Input
+                label="Examination Shift / Paper Shift *"
+                value={shift}
+                onChange={(e) => setShift(e.target.value)}
+                placeholder="e.g. Shift 1, Morning Shift, or 24 Feb Shift 2"
+                required
+              />
+            </div>
+          )}
+
+          {/* Conditional Live Arena Date/Time */}
+          {(testType === 'live' || status === 'live') && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-rose-950/30 border border-rose-500/30">
+              <Input
+                label="Live Window Starts (Date & Time)"
+                type="datetime-local"
+                value={liveStartDate}
+                onChange={(e) => setLiveStartDate(e.target.value)}
+              />
+              <Input
+                label="Live Window Ends (Date & Time)"
+                type="datetime-local"
+                value={liveEndDate}
+                onChange={(e) => setLiveEndDate(e.target.value)}
+              />
+            </div>
+          )}
 
           {testType === 'topic_wise' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">

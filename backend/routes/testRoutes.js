@@ -130,7 +130,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     }
 
     const tests = await Test.find(filter)
-      .select('title description examId subjectId topic type difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
+      .select('title description examId subjectId topic type mode isPyq isPYQ year shift targetAudience categoryIds difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
       .populate('examId', 'name shortName conductingBody totalMarks duration')
       .populate('subjectId', 'name slug icon')
       .sort({ createdAt: -1 })

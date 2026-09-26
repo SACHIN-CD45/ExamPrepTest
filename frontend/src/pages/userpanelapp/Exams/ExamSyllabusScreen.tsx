@@ -31,8 +31,79 @@ import { downloadSyllabusPDF } from '../../../lib/pdfExport';
 import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { Download } from 'lucide-react';
 
-// Comprehensive subject chapter bank for deep CBT blueprint
+// Comprehensive subject chapter bank for deep CBT & Board Examination blueprint
 export const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters: { name: string; weightage: string; description: string }[] }> = {
+  'mathematics': {
+    highYieldTopics: ['त्रिकोणमिति (Trigonometry)', 'द्विघात समीकरण (Quadratic Equations)', 'समांतर श्रेढ़ी (AP)', 'पृष्ठीय क्षेत्रफल व आयतन', 'सांख्यिकी एवं प्रायिकता'],
+    chapters: [
+      { name: 'वास्तविक संख्याएँ (Real Numbers)', weightage: '5-8 अंक', description: 'यूक्लिड विभाजन प्रमेयिका, अंकगणित की आधारभूत प्रमेय, अपरिमेय संख्याओं का पुनर्भ्रमण, दशमलव प्रसार।' },
+      { name: 'बहुपद (Polynomials)', weightage: '4-6 अंक', description: 'बहुपद के शून्यकों का ज्यामितीय अर्थ, शून्यकों और गुणांकों में संबंध, विभाजन एल्गोरिद्म।' },
+      { name: 'दो चर वाले रैखिक समीकरण युग्म (Linear Equations)', weightage: '6-8 अंक', description: 'ग्राफ़ीय विधि, प्रतिस्थापन, विलोपन एवं वज्र-गुणन विधि, अनुप्रयोगात्मक प्रश्न।' },
+      { name: 'द्विघात समीकरण (Quadratic Equations)', weightage: '6-8 अंक', description: 'गुणनखंडन विधि, पूर्ण वर्ग बनाने की विधि, द्विघाती सूत्र (विविक्तकर D = b²-4ac)।' },
+      { name: 'समांतर श्रेढ़ियाँ (Arithmetic Progressions)', weightage: '5-7 अंक', description: 'AP का n-वाँ पद, प्रथम n पदों का योग, व्यावहारिक अनुप्रयोग।' },
+      { name: 'त्रिभुज (Triangles)', weightage: '7-10 अंक', description: 'थेल्स प्रमेय (BPT), समरूप त्रिभुजों की कसौटियाँ (AAA, SSS, SAS), क्षेत्रफलों का अनुपात, पाइथागोरस प्रमेय।' },
+      { name: 'निर्देशांक ज्यामिति (Coordinate Geometry)', weightage: '5-7 अंक', description: 'दूरी सूत्र, विभाजन सूत्र, त्रिभुज का क्षेत्रफल।' },
+      { name: 'त्रिकोणमिति का परिचय एवं अनुप्रयोग (Trigonometry)', weightage: '10-15 अंक', description: 'त्रिकोणमितीय अनुपात, विशिष्ट कोणों के मान (0°, 30°, 45°, 60°, 90°), सर्वसमिकाएँ, ऊँचाई और दूरी।' },
+      { name: 'वृत्त एवं रचनाएँ (Circles & Constructions)', weightage: '6-8 अंक', description: 'स्पर्श रेखा की प्रमेय, स्पर्श रेखाओं की रचना, वृत्त खंड एवं त्रिज्यखंड का क्षेत्रफल।' },
+      { name: 'पृष्ठीय क्षेत्रफल और आयतन (Surface Areas & Volumes)', weightage: '6-8 अंक', description: 'ठोसों के संयोजन का आयतन व पृष्ठीय क्षेत्रफल, एक ठोस का दूसरे में रूपांतरण, शंकु का छिन्नक।' },
+      { name: 'सांख्यिकी एवं प्रायिकता (Statistics & Probability)', weightage: '8-10 अंक', description: 'माध्य, माध्यक और बहुलक (प्रत्यक्ष, कल्पित माध्य विधि), तोरण (ओजाइव), प्रायिकता के मूल सिद्धांत।' }
+    ]
+  },
+  'science': {
+    highYieldTopics: ['प्रकाश परावर्तन व अपवर्तन', 'मानव नेत्र व रंगबिरंगा संसार', 'विद्युत व चुंबकीय प्रभाव', 'अम्ल क्षार व लवण', 'जैव प्रक्रम व जनन'],
+    chapters: [
+      { name: 'रासायनिक अभिक्रियाएँ एवं समीकरण (Chemical Reactions)', weightage: '5-7 अंक', description: 'समीकरण संतुलन, संयोजन, वियोजन, विस्थापन, उपचयन-अपचयन (Redox), संक्षारण एवं विकृतगंधिता।' },
+      { name: 'अम्ल, क्षारक एवं लवण (Acids, Bases & Salts)', weightage: '6-8 अंक', description: 'pH पैमाना, विरंजक चूर्ण, बेकिंग सोडा, धावन सोडा, प्लास्टर ऑफ पेरिस का निर्माण व उपयोग।' },
+      { name: 'धातु एवं अधातु (Metals & Non-metals)', weightage: '5-7 अंक', description: 'भौतिक व रासायनिक गुणधर्म, सक्रियता श्रेणी, धातुकर्म (भर्जन व निस्तापन), संक्षारण से सुरक्षा।' },
+      { name: 'कार्बन एवं उसके यौगिक (Carbon & its Compounds)', weightage: '6-8 अंक', description: 'सहसंयोजी आबंधन, समजातीय श्रेणी, IUPAC नामकरण, एथेनॉल और एथेनॉइक अम्ल, साबुन एवं अपमार्जक।' },
+      { name: 'जैव प्रक्रम (Life Processes)', weightage: '8-10 अंक', description: 'पोषण (स्वपोषी व विषमपोषी), श्वसन, वहन तंत्र (मानव हृदय), उत्सर्जन (वृक्क व नेफ्रॉन की संरचना)।' },
+      { name: 'नियंत्रण एवं समन्वय (Control & Coordination)', weightage: '5-7 अंक', description: 'तंत्रिका कोशिका, प्रतिवर्ती क्रिया, मानव मस्तिष्क, पादप हार्मोन, अंतःस्रावी ग्रंथियाँ।' },
+      { name: 'जीव जनन कैसे करते हैं एवं आनुवंशिकता (Reproduction & Heredity)', weightage: '7-9 अंक', description: 'अलैंगिक व लैंगिक जनन, पुष्प की संरचना, मानव जनन तंत्र, मेंडल के आनुवंशिकता नियम, लिंग निर्धारण।' },
+      { name: 'प्रकाश - परावर्तन तथा अपवर्तन (Light Reflection & Refraction)', weightage: '8-10 अंक', description: 'गोलीय दर्पण, किरण आरेख, दर्पण व लेंस सूत्र, आवर्धन, लेंस की क्षमता।' },
+      { name: 'मानव नेत्र तथा रंगबिरंगा संसार (Human Eye)', weightage: '4-6 अंक', description: 'दृष्टि दोष (निकट, दूर, जरा-दृष्टि) व निवारण, प्रिज्म से अपवर्तन, वर्ण विक्षेपण, वायुमंडलीय अपवर्तन, प्रकीर्णन।' },
+      { name: 'विद्युत एवं इसके चुंबकीय प्रभाव (Electricity & Magnetism)', weightage: '8-11 अंक', description: 'ओम का नियम, प्रतिरोधों का श्रेणी व समांतर क्रम, विद्युत शक्ति, चुंबकीय क्षेत्र रेखाएँ, फ्लेमिंग के नियम, मोटर व जनित्र।' },
+      { name: 'हमारा पर्यावरण (Our Environment)', weightage: '3-5 अंक', description: 'पारितंत्र, आहार श्रृंखला व जाल, ओजोन परत का क्षय, कचरा प्रबंधन।' }
+    ]
+  },
+  'social science': {
+    highYieldTopics: ['यूरोप एवं भारत में राष्ट्रवाद', 'संसाधन एवं कृषि', 'सत्ता की साझेदारी व संघवाद', 'मुद्रा और साख'],
+    chapters: [
+      { name: 'इतिहास: यूरोप एवं भारत में राष्ट्रवाद', weightage: '12-15 अंक', description: 'फ्रांसीसी क्रांति, इटली व जर्मनी एकीकरण, भारत में असहयोग व सविनय अवज्ञा आंदोलन, औद्योगीकरण युग।' },
+      { name: 'भूगोल: संसाधन, वन, जल, कृषि एवं खनिज', weightage: '15-18 अंक', description: 'मृदा के प्रकार, जल संकट, बहुउद्देशीय परियोजनाएं, प्रमुख फसलें (चावल, गेहूं, नकदी फसलें), खनिज संसाधन, मानचित्र कार्य।' },
+      { name: 'राजनीति विज्ञान: लोकतंत्र, सत्ता की साझेदारी एवं संघवाद', weightage: '12-15 अंक', description: 'बेल्जियम व श्रीलंका मॉडल, भारतीय संघवाद, केंद्र-राज्य संबंध, राजनीतिक दल, लोकतंत्र के परिणाम।' },
+      { name: 'अर्थशास्त्र: विकास, मुद्रा, साख एवं वैश्वीकरण', weightage: '12-15 अंक', description: 'राष्ट्रीय आय, औपचारिक व अनौपचारिक साख, स्वयं सहायता समूह (SHG), बहुराष्ट्रीय कंपनियाँ, उपभोक्ता अधिकार।' },
+      { name: 'आपदा प्रबंधन: प्राकृतिक एवं मानवजनित आपदाएं', weightage: '6-8 अंक', description: 'बाढ़, सूखा, भूकंप, सुनामी के कारण व पूर्व तैयारी, संचार व्यवस्था।' }
+    ]
+  },
+  'hindi': {
+    highYieldTopics: ['अपठित गद्यांश', 'व्याकरण (संधि, समास, कारक)', 'निबंध एवं पत्र लेखन', 'गोधूलि एवं वर्णिका'],
+    chapters: [
+      { name: 'गद्य खण्ड (गोधूलि)', weightage: '15-20 अंक', description: 'श्रम विभाजन और जाति प्रथा, विष के दांत, भारत से हम क्या सीखें, नाखून क्यों बढ़ते हैं, नागरी लिपि, बहादुर, परंपरा का मूल्यांकन।' },
+      { name: 'काव्य खण्ड (गोधूलि)', weightage: '15-20 अंक', description: 'राम नाम बिनु बिरथे जगि जनमा, प्रेम अयनि श्री राधिका, अति सूधो सनेह को मारग है, स्वदेशी, भारतमाता, जनतंत्र का जन्म।' },
+      { name: 'वर्णिका (पूरक पाठ्यपुस्तक)', weightage: '10-12 अंक', description: 'दही वाली मंगम्मा, ढहते विश्वास, माँ, नगर, धरती कब तक घूमेगी।' },
+      { name: 'हिंदी व्याकरण एवं भाषा बोध', weightage: '20-25 अंक', description: 'वर्ण विचार, स्वर-व्यंजन संधि, समास (तत्पुरुष, कर्मधारय, द्वंद्व, द्विगु, बहुव्रीहि), उपसर्ग-प्रत्यय, कारक, पर्यायवाची, विलोम, मुहावरे।' },
+      { name: 'रचनात्मक लेखन (निबंध, पत्र व संवाद)', weightage: '15-20 अंक', description: 'समसामयिक एवं सामाजिक विषयों पर निबंध (250-300 शब्द), औपचारिक/अनौपचारिक पत्र, संवाद लेखन।' }
+    ]
+  },
+  'sanskrit': {
+    highYieldTopics: ['संधि एवं समास', 'कारक एवं विभक्ति', 'शब्द रूप व धातु रूप', 'पीयूषम् पाठ्यपुस्तक प्रश्न'],
+    chapters: [
+      { name: 'पीयूषम् (प्रथम भाग व द्वितीय भाग)', weightage: '30-40 अंक', description: 'मंगलम्, पाटलिपुत्रवैभवम्, अलसकथा, संस्कृतसाहित्ये लेखिकाः, भारतमहिमा, भारतीयसंस्काराः, स्वामी दयानन्दः, कर्मवीरकथा, व्याघ्रपथिककथा, कर्णस्य दानवीरता।' },
+      { name: 'संस्कृत व्याकरण (संधि, समास व कारक)', weightage: '25-30 अंक', description: 'स्वर संधि, व्यंजन संधि, विसर्ग संधि, अव्ययीभाव, तत्पुरुष, द्वंद्व, कारक विभक्ति नियम, अनुवाद नियम।' },
+      { name: 'शब्द रूप एवं धातु रूप', weightage: '15-20 अंक', description: 'बालक, लता, मुनि, फल, नदी, अस्मद्, युष्मद् शब्द रूप; पठ्, गम्, भू, कृ लट्, लङ्, लृट्, लोट्, विधिलिङ् लकार।' },
+      { name: 'रचनात्मक कार्य (पत्र, अनुच्छेद व अनुवाद)', weightage: '15-20 अंक', description: 'प्रधानाध्यापक को आवेदन पत्र, संस्कृत में लघु अनुच्छेद (7 वाक्य), हिंदी से संस्कृत में अनुवाद।' }
+    ]
+  },
+  'english': {
+    highYieldTopics: ['Reading Comprehension', 'Grammar (Tenses, Modals, Voice)', 'Formal Letter Writing', 'Prose & Poetry'],
+    chapters: [
+      { name: 'Reading Comprehension (Unseen Passages)', weightage: '15-20 Marks', description: 'Discursive & factual passages, inference questions, contextual vocabulary and synonyms.' },
+      { name: 'Literature: Prose & Short Stories', weightage: '25-30 Marks', description: 'The Pace for Living, Me and the Ecology Bit, Gillu, What is Wrong with Indian Films, Acceptance Speech.' },
+      { name: 'Literature: Poetry & Themes', weightage: '15-20 Marks', description: 'God Made the Country, Ode on Solitude, Polythene Bag, Thinner Than a Crescent, The Empty Heart.' },
+      { name: 'English Grammar in Context', weightage: '15-20 Marks', description: 'Subject-Verb Concord, Tenses, Modals, Active & Passive Voice, Direct & Indirect Speech, Prepositions.' },
+      { name: 'Writing Skills (Letter, Notice, Paragraph)', weightage: '15-20 Marks', description: 'Official and formal application letters, notices, descriptive paragraph writing.' }
+    ]
+  },
   'quantitative aptitude': {
     highYieldTopics: ['Arithmetic (Profit & Loss, SI/CI)', 'Data Interpretation (DI)', 'Time & Work', 'Mensuration 2D/3D'],
     chapters: [
@@ -118,7 +189,7 @@ export const ExamSyllabusScreen: React.FC = () => {
     ? (allExams.find((e: any) => e._id === targetGoal.examId || e.slug === targetGoal.examId || isGoalMatch(targetGoal, e)) || (targetGoal.examId === 'all' ? allExams[0] : null))
     : null;
 
-  const exam = serverExam || cachedExam || goalMatchedExam || {
+  const exam = serverExam || cachedExam || goalMatchedExam || allExams[0] || {
     id: effectiveId || (targetGoal.examId !== 'all' ? targetGoal.examId : 'exam_default'),
     name: targetGoal?.examName || 'Official Examination',
     title: targetGoal?.examName || 'Official Examination',
@@ -151,6 +222,8 @@ export const ExamSyllabusScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  const isSchoolOrBoard = /class|matric|board|bseb|cbse|upmsp|icse|10th|12th|school/i.test(exam.name || exam.title || '');
+
   const activeSubjects = dbSubjects.length > 0 
     ? dbSubjects 
     : (exam.subjectIds && exam.subjectIds.length > 0
@@ -160,7 +233,23 @@ export const ExamSyllabusScreen: React.FC = () => {
             chapters: [],
             directTopics: []
           })).filter((s: any) => Boolean(s.name))
-        : []);
+        : (Array.isArray(exam.sections) && exam.sections.length > 0
+            ? exam.sections.map((s: any) => ({
+                _id: s._id || s.id || s.name,
+                name: s.name,
+                chapters: [],
+                directTopics: []
+              }))
+            : (isSchoolOrBoard
+                ? [
+                    { _id: 'sub_math', name: 'Mathematics (गणित)', chapters: [], directTopics: [] },
+                    { _id: 'sub_sci', name: 'Science (विज्ञान)', chapters: [], directTopics: [] },
+                    { _id: 'sub_soc', name: 'Social Science (सामाजिक विज्ञान)', chapters: [], directTopics: [] },
+                    { _id: 'sub_hin', name: 'Hindi (हिंदी)', chapters: [], directTopics: [] },
+                    { _id: 'sub_eng', name: 'English (अंग्रेजी)', chapters: [], directTopics: [] },
+                    { _id: 'sub_san', name: 'Sanskrit (संस्कृत)', chapters: [], directTopics: [] }
+                  ]
+                : [])));
 
   const subjectNames = activeSubjects.map((s: any) => s.name);
 
@@ -424,7 +513,18 @@ export const ExamSyllabusScreen: React.FC = () => {
               const dbChapters = matchingSub?.chapters || [];
               const dbDirectTopics = matchingSub?.directTopics || [];
 
-              const fallbackData = SUBJECT_CHAPTER_BANK[sKey] || {
+              const bankKey = Object.keys(SUBJECT_CHAPTER_BANK).find(k => 
+                sKey.includes(k) || 
+                k.includes(sKey) || 
+                (sKey.includes('गणित') && k === 'mathematics') || 
+                (sKey.includes('विज्ञान') && k === 'science') || 
+                (sKey.includes('हिंदी') && k === 'hindi') || 
+                (sKey.includes('संस्कृत') && k === 'sanskrit') || 
+                (sKey.includes('सामाजिक') && k === 'social science') ||
+                (sKey.includes('अंग्रेजी') && k === 'english')
+              ) || sKey;
+
+              const fallbackData = SUBJECT_CHAPTER_BANK[bankKey] || {
                 highYieldTopics: [`${sName} Core Concepts`, 'Board & CBT Patterns', 'Formulae & Applications'],
                 chapters: [
                   { name: `${sName} Foundation & Theory`, weightage: 'Core Section', description: 'Fundamental definitions, rules, theorems, and syllabus structure.' },

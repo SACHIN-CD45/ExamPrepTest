@@ -1216,6 +1216,13 @@ router.post('/tests/with-questions', async (req, res) => {
       description,
       examId,
       type,
+      mode,
+      isLive,
+      liveStartDate,
+      liveEndDate,
+      isPyq,
+      year,
+      shift,
       duration,
       totalMarks,
       positiveMarks,
@@ -1228,6 +1235,12 @@ router.post('/tests/with-questions', async (req, res) => {
 
     const exam = await Exam.findById(examId);
     if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
+
+    // Determine derived flags
+    const effectiveType = type || 'full_mock';
+    const effectiveMode = mode || 'hybrid';
+    const isLiveArena = isLive === true || status === 'live' || effectiveType === 'live' || effectiveType === 'live_test';
+    const isPyqPaper = isPyq === true || effectiveType === 'pyq' || effectiveType === 'pyq_pattern' || /pyq|previous year/i.test(title);
 
     // Ensure we have a default subject fallback in database
     let defaultSubject = await Subject.findOne();
@@ -1414,6 +1427,17 @@ router.post('/tests/with-questions', async (req, res) => {
 
     if (test) {
       test.description = description || test.description;
+      test.type = effectiveType;
+      test.mode = effectiveMode;
+      test.isLive = isLiveArena;
+      if (isLiveArena) {
+        test.liveStartDate = liveStartDate ? new Date(liveStartDate) : (test.liveStartDate || new Date());
+        test.liveEndDate = liveEndDate ? new Date(liveEndDate) : (test.liveEndDate || new Date(Date.now() + 7 * 86400000));
+      }
+      test.isPyq = isPyqPaper;
+      test.isPYQ = isPyqPaper;
+      if (year) test.year = Number(year);
+      if (shift) test.shift = String(shift);
       test.sections = processedSections;
       test.questionIds = allCreatedQuestionIds;
       test.questionSnapshots = questionSnapshots;
@@ -1429,7 +1453,15 @@ router.post('/tests/with-questions', async (req, res) => {
         description: description || '',
         examId,
         categoryIds: exam.categoryIds || [],
-        type: type || 'full_mock',
+        type: effectiveType,
+        mode: effectiveMode,
+        isLive: isLiveArena,
+        liveStartDate: isLiveArena && liveStartDate ? new Date(liveStartDate) : (isLiveArena ? new Date() : null),
+        liveEndDate: isLiveArena && liveEndDate ? new Date(liveEndDate) : (isLiveArena ? new Date(Date.now() + 7 * 86400000) : null),
+        isPyq: isPyqPaper,
+        isPYQ: isPyqPaper,
+        year: year ? Number(year) : undefined,
+        shift: shift ? String(shift) : '',
         duration: duration || exam.duration || 60,
         totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
         positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : (exam?.positiveMarks || 1),

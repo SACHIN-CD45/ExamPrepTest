@@ -274,6 +274,15 @@ export const MockTestsScreen: React.FC = () => {
     topic: t.topic || '',
     difficulty: t.difficulty || 'medium',
     type: t.type || 'full_mock',
+    mode: t.mode || 'hybrid',
+    isLive: Boolean(t.isLive || t.status === 'live' || t.type === 'live' || t.type === 'live_test'),
+    status: t.status || 'published',
+    isPyq: Boolean(t.isPyq || t.isPYQ || t.type === 'pyq' || t.type === 'pyq_pattern'),
+    isPYQ: Boolean(t.isPyq || t.isPYQ || t.type === 'pyq' || t.type === 'pyq_pattern'),
+    year: t.year || null,
+    shift: t.shift || '',
+    liveStartDate: t.liveStartDate || t.startAt || null,
+    liveEndDate: t.liveEndDate || t.endAt || null,
     durationMinutes: t.duration || 60,
     totalQuestions: t.questionIds?.length || (t.questionSnapshots?.length || t.totalQuestions || 100),
     totalMarks: t.totalMarks || 200,
@@ -293,6 +302,12 @@ export const MockTestsScreen: React.FC = () => {
     return true;
   });
 
+  // Check if current active goal has any matching tests
+  const hasGoalMatches = useMemo(() => {
+    if (!targetGoal || targetGoal.examId === 'all') return true;
+    return tests.some((t: any) => isGoalMatch(targetGoal, t));
+  }, [tests, targetGoal]);
+
   // Extract available distinct topics for quick pills
   const availableTopics = Array.from(
     new Set(
@@ -310,8 +325,8 @@ export const MockTestsScreen: React.FC = () => {
       return false;
     }
 
-    // Goal Filter
-    if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
+    // Goal Filter: Only filter strictly if matching tests exist for this goal
+    if (filterByGoal && targetGoal && targetGoal.examId !== 'all' && hasGoalMatches) {
       if (!isGoalMatch(targetGoal, test)) return false;
     }
 
@@ -406,7 +421,7 @@ export const MockTestsScreen: React.FC = () => {
       if (test.type === 'daily_quiz' || test.type === 'quiz' || test.isDailyQuiz) {
         return false;
       }
-      if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
+      if (filterByGoal && targetGoal && targetGoal.examId !== 'all' && hasGoalMatches) {
         if (!isGoalMatch(targetGoal, test)) return false;
       }
       if (selectedExamId !== 'all') {
@@ -502,9 +517,14 @@ export const MockTestsScreen: React.FC = () => {
                 Aspirant Goal: <strong className="text-brand-700 dark:text-brand-300">{targetGoal.examName}</strong> ({targetGoal.state})
               </span>
             </div>
-            {filterByGoal && (
+            {filterByGoal && hasGoalMatches && (
               <span className="px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-600 dark:text-brand-400 font-bold text-[10px] border border-brand-500/20">
                 Goal Filter Active
+              </span>
+            )}
+            {filterByGoal && !hasGoalMatches && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[10px] border border-amber-500/20">
+                Showing all tests (No papers yet for this goal)
               </span>
             )}
           </div>
