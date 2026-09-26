@@ -34,7 +34,7 @@ import { AudioReadAloudPlayer } from '../../../components/Audio/AudioReadAloudPl
 export const TestSolutionsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, attempts: storeAttempts, mockTests, questions: storeQuestions } = useStore();
+  const { user, attempts: storeAttempts, mockTests, questions: storeQuestions, isAuthenticated, openAuthModal } = useStore();
 
   const [currentQIndex, setCurrentQIndex] = useState(0);
   const [selectedLang, setSelectedLang] = useState<'en' | 'hi'>(() => {
@@ -60,13 +60,58 @@ export const TestSolutionsScreen: React.FC = () => {
   const { data: serverAttemptData, isLoading } = useQuery({
     queryKey: ['student-attempt-solutions', id],
     queryFn: () => (id ? studentApi.getAttemptById(id) : null),
-    enabled: !!id,
+    enabled: Boolean(!!id && isAuthenticated),
     staleTime: 1000 * 60 * 10,
   });
 
   const serverAttempt = (serverAttemptData as any)?.attempt || serverAttemptData;
-  const localAttempt = storeAttempts.find(a => a.id === id || (a as any)._id === id);
-  const attempt = serverAttempt || localAttempt || (storeAttempts.length > 0 ? storeAttempts[0] : null);
+  const userAttempts = storeAttempts.filter((a) => a.userId && a.userId === user?.id);
+  const localAttempt = storeAttempts.find(a => (a.id === id || (a as any)._id === id) && (!a.userId || a.userId === user?.id));
+  const attempt = isAuthenticated ? (serverAttempt || localAttempt || (userAttempts.length > 0 ? userAttempts[0] : null)) : null;
+
+  // Strict EdTech Industry Guard: Unauthenticated students must log in to view solutions
+  if (!isAuthenticated) {
+    return (
+      <div className="w-full max-w-[700px] mx-auto py-16 px-4 animate-fade-in text-center space-y-6">
+        <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20 shadow-sm">
+            <BookOpen className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              Verified Solutions & Answer Key
+            </span>
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              Sign In to View Step-by-Step Solutions
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+              Step-by-step explanations, teacher tips, and personal mistake tagging are available for registered candidate accounts.
+            </p>
+          </div>
+
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => openAuthModal()}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg shadow-brand-500/25"
+            >
+              Sign In / Register ➔
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('/user/tests')}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-xs font-bold"
+            >
+              Back to Tests
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading && !attempt) {
     return (

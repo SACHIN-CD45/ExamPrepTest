@@ -19,7 +19,8 @@ import {
   Users,
   Calendar,
   Bell,
-  Lock
+  Lock,
+  AlertCircle
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
 import { Card, Button, Badge } from '../../../components/ui';
@@ -177,40 +178,42 @@ export const TestInstructionsScreen: React.FC = () => {
     if (!hasAgreed) return;
     if (isUpcoming) return;
 
-    triggerHaptic('heavy');
-    
-    // Inject server test questions into store for engine
-    if (questionItems.length > 0) {
-      questionItems.forEach((q: any, idx: number) => {
-        addQuestion({
-          id: q.id || q._id || `q_${idx}`,
-          subjectId: 'general',
-          subjectName: q.subjectName || 'General Section',
-          text: q.questionText || q.text || 'Question Prompt',
-          textHi: q.questionTextHi || '',
-          options: (q.options || []).map((opt: any, optIdx: number) => ({
-            id: opt.id || String.fromCharCode(65 + optIdx),
-            text: opt.text || '',
-            textHi: opt.textHi || opt.text || ''
-          })),
-          correctOptionId: q.correctAnswer || q.correctOptionId || null,
-          explanation: q.explanation || 'Verified solution logic.',
-          explanationHi: q.explanationHi || '',
-          difficulty: q.difficulty || 'medium',
-          examIds: [],
-          tags: []
+    requireAuth(() => {
+      triggerHaptic('heavy');
+      
+      // Inject server test questions into store for engine
+      if (questionItems.length > 0) {
+        questionItems.forEach((q: any, idx: number) => {
+          addQuestion({
+            id: q.id || q._id || `q_${idx}`,
+            subjectId: 'general',
+            subjectName: q.subjectName || 'General Section',
+            text: q.questionText || q.text || 'Question Prompt',
+            textHi: q.questionTextHi || '',
+            options: (q.options || []).map((opt: any, optIdx: number) => ({
+              id: opt.id || String.fromCharCode(65 + optIdx),
+              text: opt.text || '',
+              textHi: opt.textHi || opt.text || ''
+            })),
+            correctOptionId: q.correctAnswer || q.correctOptionId || null,
+            explanation: q.explanation || 'Verified solution logic.',
+            explanationHi: q.explanationHi || '',
+            difficulty: q.difficulty || 'medium',
+            examIds: [],
+            tags: []
+          });
         });
-      });
-    }
+      }
 
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    }
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
 
-    const langCode = isHindi ? 'hi' : 'en';
-    localStorage.setItem('examlyn_preferred_lang', langCode);
-    startTest(test, questionItems);
-    navigate(`/user/tests/${test.id}/engine?lang=${langCode}`);
+      const langCode = isHindi ? 'hi' : 'en';
+      localStorage.setItem('examlyn_preferred_lang', langCode);
+      startTest(test, questionItems);
+      navigate(`/user/tests/${test.id}/engine?lang=${langCode}`);
+    });
   };
 
   const handlePreRegister = () => {
@@ -601,16 +604,29 @@ export const TestInstructionsScreen: React.FC = () => {
               </span>
             </label>
 
+            {questionItems.length === 0 && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-400 text-xs font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-500" />
+                <span>
+                  {isHindi
+                    ? 'इस परीक्षा के प्रश्न सुपर एडमिन द्वारा संकलित किए जा रहे हैं। पब्लिश होते ही आप टेस्ट शुरू कर सकेंगे।'
+                    : 'Questions for this mock test are currently being finalized in Super Admin. You can begin immediately once published.'}
+                </span>
+              </div>
+            )}
+
             <Button
               variant="primary"
               size="lg"
-              disabled={!hasAgreed || isUpcoming}
+              disabled={!hasAgreed || isUpcoming || questionItems.length === 0}
               onClick={handleStartExam}
               className="w-full justify-center text-sm font-black py-4 rounded-2xl shadow-xl shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-98 transition-all"
               leftIcon={<Play className="h-4 w-4 fill-current" />}
             >
               {isUpcoming 
                 ? `⏳ ${isHindi ? 'परीक्षा प्रारंभ होगी' : 'Exam Starts In'} ${timeRemainingStr}` 
+                : questionItems.length === 0
+                ? (isHindi ? 'प्रश्न पत्र संकलन जारी है (0 प्रश्न)' : 'Paper In Preparation (0 Questions)')
                 : test.isLive 
                 ? (isHindi ? 'लाइव अरीना परीक्षा प्रारंभ करें' : 'Begin Live Arena Test') 
                 : (isHindi ? 'मैं परीक्षा प्रारंभ करने के लिए तैयार हूँ' : 'I am Ready to Begin')}

@@ -428,14 +428,14 @@ export const TestEngineScreen: React.FC = () => {
   const test = activeTest.test;
   const currentSec = (test.sections && test.sections.length > 0)
     ? (test.sections.find(s => s.id === activeTest.currentSectionId) || test.sections[0])
-    : { id: 'sec_1', name: 'General Section', questionIds: [], positiveMarks: 2, negativeMarks: 0.50 };
+    : { id: 'sec_1', name: 'General Section', questionIds: [], positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1, negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0 };
 
   const currentQId = (currentSec.questionIds && currentSec.questionIds.length > 0)
     ? currentSec.questionIds[activeTest.currentQuestionIndex]
     : undefined;
 
   const currentQuestion = 
-    (currentQId ? questions.find(q => q.id === currentQId) : undefined) ||
+    (currentQId ? questions.find(q => q.id === currentQId || (q as any)._id === currentQId || String((q as any)._id) === String(currentQId) || String(q.id) === String(currentQId)) : undefined) ||
     questions[activeTest.currentQuestionIndex] ||
     questions[0];
 
@@ -806,8 +806,12 @@ export const TestEngineScreen: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5 font-mono">
-                  <Badge variant="success" size="sm">+{currentSec.positiveMarks || 2}</Badge>
-                  <Badge variant="danger" size="sm">-{currentSec.negativeMarks || 0.50}</Badge>
+                  <Badge variant="success" size="sm">+{currentSec.positiveMarks !== undefined ? currentSec.positiveMarks : 1}</Badge>
+                  {currentSec.negativeMarks !== undefined && Number(currentSec.negativeMarks) === 0 ? (
+                    <Badge variant="default" size="sm">0 Neg</Badge>
+                  ) : (
+                    <Badge variant="danger" size="sm">-{currentSec.negativeMarks !== undefined ? currentSec.negativeMarks : 0.50}</Badge>
+                  )}
                 </div>
               </div>
             </div>

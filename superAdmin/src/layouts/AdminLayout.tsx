@@ -91,56 +91,55 @@ export const AdminLayout: React.FC = () => {
       ]
     },
     {
-      title: "Hierarchy & Structure",
+      title: "Curriculum & Hierarchy",
       items: [
-        { label: "Categories Tree", path: "/categories", icon: FolderTree },
-        { label: "States Master", path: "/states", icon: MapPin },
-        { label: "Qualifications", path: "/qualifications", icon: GraduationCap },
-        { label: "Subjects Master", path: "/subjects", icon: BookOpen },
+        { label: "Categories & Boards", path: "/categories", icon: FolderTree },
+        { label: "Exams & Syllabus", path: "/exams", icon: Award },
+        { label: "Subjects & Topics", path: "/subjects", icon: BookOpen },
+        { label: "Target States", path: "/states", icon: MapPin },
+        { label: "Qualifications", path: "/qualifications", icon: GraduationCap }
       ]
     },
     {
-      title: "Exams & Content",
+      title: "Content Management (CMS)",
       items: [
-        { label: "Publishing Wizard", path: "/publishing-wizard", icon: UploadCloud, badge: "PIPELINE" },
-        { label: "Universal Studio", path: "/universal-studio", icon: Sparkles, badge: "NEW" },
-        { label: "Exams Master", path: "/exams", icon: Award },
-        { label: "AI Paper Studio", path: "/ai-paper-studio", icon: Sparkles, badge: "AI 2.0" },
+        { label: "Universal Ingestion Studio", path: "/publishing-wizard", icon: UploadCloud, badge: "PUBLISHER" },
+        { label: "Mock Tests & PYQs", path: "/mock-tests", icon: FileCheck2 },
         { label: "Question Bank", path: "/questions", icon: HelpCircle },
-        { label: "Bulk CSV Import", path: "/questions/import", icon: FileSpreadsheet, badge: "CSV" },
-        { label: "Mock Tests", path: "/mock-tests", icon: FileCheck2 },
-        { label: "Paper Upload Studio", path: "/mock-tests/upload-studio", icon: FileCode, badge: "PRO" },
-        { label: "Live Test Control", path: "/live-tests", icon: Radio, badge: "Live" },
-        { label: "Current Affairs CMS", path: "/current-affairs", icon: Globe2, badge: "Daily" },
-        { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "Auto" },
+        { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" }
+      ]
+    },
+    {
+      title: "Live Arena & Quizzes",
+      items: [
+        { label: "Live Test Arenas", path: "/live-tests", icon: Radio, badge: "Live" },
+        { label: "Current Affairs & Quiz", path: "/current-affairs", icon: Globe2, badge: "Daily" }
+      ]
+    },
+    {
+      title: "Marketing & Portal CMS",
+      items: [
         { label: "SEO Blogs & Guides", path: "/blogs", icon: FileText, badge: "SEO" },
         { label: "Hero Banners & Ads", path: "/banners", icon: Sparkles, badge: "Hero" },
-        { label: "Landing Page Studio", path: "/landing-settings", icon: Palette, badge: "New" },
-        { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" },
+        { label: "Landing Page Studio", path: "/landing-settings", icon: Palette, badge: "New" }
       ]
     },
     {
-      title: "Monetization & Growth",
+      title: "Monetization & Plans",
       items: [
-        { label: "Subscription Passes", path: "/plans", icon: CreditCard, badge: "₹49-₹99" },
-        { label: "Discount Coupons", path: "/coupons", icon: Tag, badge: "Promo" },
+        { label: "Subscription Passes", path: "/plans", icon: CreditCard, badge: "Passes" },
+        { label: "Discount Coupons", path: "/coupons", icon: Tag, badge: "Promo" }
       ]
     },
     {
-      title: "Security & Support",
+      title: "Operations & Governance",
       items: [
-        { label: "Anti-Cheat Proctoring", path: "/proctoring", icon: ShieldAlert, badge: "Audit" },
+        { label: "Student Directory", path: "/users", icon: Users },
+        { label: "Results & Leaderboards", path: "/results", icon: Trophy },
         { label: "Candidate Doubts Desk", path: "/support-tickets", icon: MessageSquareQuote },
-        { label: "Candidate Reviews", path: "/feedbacks", icon: Star, badge: "Reviews" },
-      ]
-    },
-    {
-      title: "Users & Governance",
-      items: [
-        { label: "User Directory", path: "/users", icon: Users },
-        { label: "Results & Rank", path: "/results", icon: Trophy },
-        { label: "Push Notifications", path: "/notifications", icon: Bell },
-        { label: "Audit Logs & Config", path: "/settings", icon: Settings },
+        { label: "Anti-Cheat Proctoring", path: "/proctoring", icon: ShieldAlert, badge: "Audit" },
+        { label: "Push Broadcasts", path: "/notifications", icon: Bell },
+        { label: "Audit Logs & Settings", path: "/settings", icon: Settings }
       ]
     }
   ];

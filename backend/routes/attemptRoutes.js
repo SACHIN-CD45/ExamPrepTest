@@ -68,8 +68,8 @@ router.post('/submit', async (req, res) => {
 
     const testTitle = test.title || 'Competitive Mock Test';
     const examName = test.examId?.name || test.title || 'Government Competitive Examination';
-    const testPositiveMarks = test.positiveMarks || 2;
-    const testNegativeMarks = test.negativeMarks || 0.50;
+    const testPositiveMarks = test.positiveMarks !== undefined ? Number(test.positiveMarks) : 2;
+    const testNegativeMarks = test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0;
 
     const maxAllowedTime = ((test.duration || 60) * 60) + 300; // test duration + 5 min grace
     const sanitizedTimeSpent = Math.min(Math.max(1, Number(timeSpentSeconds) || 1), maxAllowedTime);
@@ -95,8 +95,8 @@ router.post('/submit', async (req, res) => {
           correct: 0,
           wrong: 0,
           skipped: 0,
-          positiveMarks: s.positiveMarks || testPositiveMarks,
-          negativeMarks: s.negativeMarks || testNegativeMarks
+          positiveMarks: s.positiveMarks !== undefined ? Number(s.positiveMarks) : testPositiveMarks,
+          negativeMarks: s.negativeMarks !== undefined ? Number(s.negativeMarks) : testNegativeMarks
         };
       });
     } else {
@@ -145,10 +145,33 @@ router.post('/submit', async (req, res) => {
 
         const qId = String(q.id || q.questionId || q._id || `${testId}_q_${idx}`);
 
-        // CRITICAL: Validate correctAnswer strictly without blind defaults
-        const rawCorrect = q.correctAnswer;
+        // CRITICAL: Validate and normalize correctAnswer resilience (supports A-F, 1-4, Hindi, option text)
+        const rawCorrect = q.correctAnswer || q.correct_option || q.correctOption;
+        let normalizedCorrect = rawCorrect ? String(rawCorrect).replace(/^[\s(\[{<"']+|[\s)\]}>"':.]+$/g, '').toUpperCase().trim() : null;
+
+        if (normalizedCorrect) {
+          if (/^[1-6]$/.test(normalizedCorrect)) {
+            normalizedCorrect = ['A', 'B', 'C', 'D', 'E', 'F'][parseInt(normalizedCorrect, 10) - 1];
+          } else if (['क', 'ख', 'ग', 'घ', 'ङ'].includes(normalizedCorrect)) {
+            const hMap = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D', 'ङ': 'E' };
+            normalizedCorrect = hMap[normalizedCorrect];
+          } else if (normalizedCorrect.startsWith('OPTION')) {
+            const num = normalizedCorrect.replace('OPTION', '').trim();
+            if (/^[1-6]$/.test(num)) {
+              normalizedCorrect = ['A', 'B', 'C', 'D', 'E', 'F'][parseInt(num, 10) - 1];
+            } else if (['A', 'B', 'C', 'D', 'E', 'F'].includes(num)) {
+              normalizedCorrect = num;
+            }
+          } else if (Array.isArray(q.options) && q.options.length > 0 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(normalizedCorrect)) {
+            // Check if rawCorrect matches an option's text
+            const matchOpt = q.options.find(o => String(o.text || '').trim().toLowerCase() === String(rawCorrect).trim().toLowerCase());
+            if (matchOpt && matchOpt.id) {
+              normalizedCorrect = String(matchOpt.id).toUpperCase().trim();
+            }
+          }
+        }
+
         const validAnswerLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
-        const normalizedCorrect = rawCorrect ? String(rawCorrect).toUpperCase().trim() : null;
         const hasValidCorrectAnswer = normalizedCorrect && validAnswerLetters.includes(normalizedCorrect);
 
         if (!hasValidCorrectAnswer) {
@@ -173,8 +196,8 @@ router.post('/submit', async (req, res) => {
         }
 
         const correctKey = normalizedCorrect;
-        const qPosMarks = q.positiveMarks || testPositiveMarks;
-        const qNegMarks = q.negativeMarks || testNegativeMarks;
+        const qPosMarks = q.positiveMarks !== undefined ? Number(q.positiveMarks) : testPositiveMarks;
+        const qNegMarks = q.negativeMarks !== undefined ? Number(q.negativeMarks) : testNegativeMarks;
 
         let isCorrect = false;
         let isSkipped = true;
@@ -192,9 +215,9 @@ router.post('/submit', async (req, res) => {
             marksAwarded = -qNegMarks;
             score -= qNegMarks;
 
-            // Auto-save to Mistake Vault for candidate error notebook
-            if (qId && q.questionText) {
-              const studentIdentifier = userId ? String(userId) : 'guest_student';
+            // Auto-save to Mistake Vault ONLY for authenticated candidates (never for guest)
+            if (userId && String(userId) !== 'guest_student' && qId && q.questionText) {
+              const studentIdentifier = String(userId);
               MistakeVault.findOneAndUpdate(
                 { userId: studentIdentifier, questionId: q.questionId || q._id || qId },
                 {
@@ -454,12 +477,24 @@ router.post('/evaluate-omr', async (req, res) => {
 
     for (let i = 1; i <= totalQuestions; i++) {
       const q = questions[i - 1];
-      const candidateAns = answers[i] ? String(answers[i]).trim().toUpperCase() : null;
-      let officialAns = q?.correctAnswer ? String(q.correctAnswer).trim().toUpperCase() : null;
+      const rawOfficial = q?.correctAnswer || q?.correct_option || q?.correctOption || q?.correctOptionId;
+      let officialAns = rawOfficial ? String(rawOfficial).replace(/^[\s(\[{<"']+|[\s)\]}>"':.]+$/g, '').trim().toUpperCase() : null;
       
-      // Normalize official answer
-      if (!officialAns || !['A', 'B', 'C', 'D'].includes(officialAns)) {
-        officialAns = q?.correctAnswer ? String(q.correctAnswer).trim().toUpperCase() : (q?.correctOptionId ? String(q.correctOptionId).trim().toUpperCase() : null);
+      // Normalize official answer (numeric 1-4, Hindi, Option prefixes)
+      if (officialAns) {
+        if (/^[1-6]$/.test(officialAns)) {
+          officialAns = ['A', 'B', 'C', 'D', 'E', 'F'][parseInt(officialAns, 10) - 1];
+        } else if (['क', 'ख', 'ग', 'घ', 'ङ'].includes(officialAns)) {
+          const hMap = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D', 'ङ': 'E' };
+          officialAns = hMap[officialAns];
+        } else if (officialAns.startsWith('OPTION')) {
+          const num = officialAns.replace('OPTION', '').trim();
+          if (/^[1-6]$/.test(num)) officialAns = ['A', 'B', 'C', 'D', 'E', 'F'][parseInt(num, 10) - 1];
+          else if (['A', 'B', 'C', 'D', 'E', 'F'].includes(num)) officialAns = num;
+        } else if (Array.isArray(q?.options) && q.options.length > 0 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(officialAns)) {
+          const matchOpt = q.options.find(o => String(o.text || '').trim().toLowerCase() === String(rawOfficial).trim().toLowerCase());
+          if (matchOpt && matchOpt.id) officialAns = String(matchOpt.id).toUpperCase().trim();
+        }
       }
 
       let status = 'unattempted';

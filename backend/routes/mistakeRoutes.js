@@ -2,15 +2,28 @@ import express from 'express';
 import { MistakeVault } from '../models/MistakeVault.js';
 import { Question } from '../models/Question.js';
 import { Test } from '../models/Test.js';
+import { optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // ── 1. GET USER MISTAKES ──
-router.get('/', async (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   try {
-    const { userId = 'guest_student', subject, status = 'unmastered' } = req.query;
+    const effectiveUserId = req.user ? req.user._id.toString() : req.query.userId;
+    const { subject, status = 'unmastered' } = req.query;
 
-    const filter = { userId };
+    // Strict access control: Guest or unauthenticated users must never receive fake or leaked mistakes
+    if (!effectiveUserId || effectiveUserId === 'guest_student' || effectiveUserId === 'null' || effectiveUserId === 'undefined') {
+      return res.json({
+        success: true,
+        totalMistakes: 0,
+        masteredCount: 0,
+        subjects: [],
+        mistakes: []
+      });
+    }
+
+    const filter = { userId: effectiveUserId };
     if (status === 'unmastered') {
       filter.isMastered = false;
     } else if (status === 'mastered') {
@@ -24,11 +37,11 @@ router.get('/', async (req, res) => {
     const mistakes = await MistakeVault.find(filter)
       .sort({ updatedAt: -1, reviewCount: -1 });
 
-    const totalMistakes = await MistakeVault.countDocuments({ userId, isMastered: false });
-    const masteredCount = await MistakeVault.countDocuments({ userId, isMastered: true });
+    const totalMistakes = await MistakeVault.countDocuments({ userId: effectiveUserId, isMastered: false });
+    const masteredCount = await MistakeVault.countDocuments({ userId: effectiveUserId, isMastered: true });
 
     // Extract subjects
-    const subjects = await MistakeVault.distinct('subjectName', { userId });
+    const subjects = await MistakeVault.distinct('subjectName', { userId: effectiveUserId });
 
     res.json({
       success: true,
@@ -43,17 +56,21 @@ router.get('/', async (req, res) => {
 });
 
 // ── 2. TOGGLE MASTERED STATUS ──
-router.post('/toggle-mastered', async (req, res) => {
+router.post('/toggle-mastered', optionalAuth, async (req, res) => {
   try {
     const { mistakeId, isMastered } = req.body;
-    const updated = await MistakeVault.findByIdAndUpdate(
-      mistakeId,
+    const query = { _id: mistakeId };
+    if (req.user && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
+      query.userId = req.user._id.toString();
+    }
+    const updated = await MistakeVault.findOneAndUpdate(
+      query,
       { isMastered: Boolean(isMastered) },
       { new: true }
     );
 
     if (!updated) {
-      return res.status(404).json({ success: false, error: 'Mistake record not found' });
+      return res.status(404).json({ success: false, error: 'Mistake record not found or unauthorized' });
     }
 
     res.json({ success: true, mistake: updated });
@@ -63,11 +80,19 @@ router.post('/toggle-mastered', async (req, res) => {
 });
 
 // ── 3. GENERATE 1-CLICK DRILL FROM MISTAKES ──
-router.post('/generate-drill', async (req, res) => {
+router.post('/generate-drill', optionalAuth, async (req, res) => {
   try {
-    const { userId = 'guest_student', subject, limit = 15 } = req.body;
+    const effectiveUserId = req.user ? req.user._id.toString() : req.body.userId;
+    const { subject, limit = 15 } = req.body;
 
-    const filter = { userId, isMastered: false };
+    if (!effectiveUserId || effectiveUserId === 'guest_student') {
+      return res.status(401).json({
+        success: false,
+        error: 'Please log in to generate a personalized mistake practice drill.'
+      });
+    }
+
+    const filter = { userId: effectiveUserId, isMastered: false };
     if (subject && subject !== 'all') {
       filter.subjectName = subject;
     }

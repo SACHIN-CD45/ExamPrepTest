@@ -44,8 +44,10 @@ const stagedPackageSchema = new mongoose.Schema({
     positiveMarks: { type: Number, default: 2 },
     negativeMarks: { type: Number, default: 0.50 },
     difficulty: { type: String, enum: ['easy', 'medium', 'hard', 'all_levels'], default: 'medium' },
+    mode: { type: String, enum: ['online_cbt', 'offline_omr', 'hybrid'], default: 'online_cbt' },
     isFree: { type: Boolean, default: true }
   },
+  mode: { type: String, enum: ['online_cbt', 'offline_omr', 'hybrid'], default: 'online_cbt' },
   sections: [stagedSectionSchema],
   status: {
     type: String,

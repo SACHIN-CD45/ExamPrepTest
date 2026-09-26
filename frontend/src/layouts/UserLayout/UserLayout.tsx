@@ -138,6 +138,19 @@ export const UserLayout: React.FC = () => {
   const greetingKey = hour < 12 ? 'good_morning' : hour < 17 ? 'good_afternoon' : 'good_evening';
   const greeting = t(greetingKey, language);
 
+  // Smart student greeting display name resolver (handles raw IDs, roll numbers, and names cleanly)
+  const studentDisplayName = React.useMemo(() => {
+    if (!isAuthenticated || !user?.name) return t('sign_in_register', language);
+    const raw = user.name.trim();
+    // Check if name is an auto-generated id like "zk6388502" or starts with "user_" or all lowercase with digits
+    const isGeneratedId = /^[a-z0-9_-]{5,}$/i.test(raw) && /\d{2,}/.test(raw);
+    if (isGeneratedId) {
+      return 'Aspirant';
+    }
+    const firstWord = raw.split(' ')[0];
+    return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+  }, [isAuthenticated, user?.name, language]);
+
   // ── 0. REMOTE PROFILE SYNC FOR RETURNING USERS (Auto-sync targetGoal from MongoDB) ──
   const { data: remoteProfile } = useQuery({
     queryKey: ['student-remote-profile', isAuthenticated],
@@ -833,7 +846,7 @@ export const UserLayout: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs sm:text-sm font-black text-white leading-tight flex items-center gap-1 mt-0.5">
-                    <span className="truncate max-w-[120px]">{isAuthenticated ? user.name.split(' ')[0] : t('sign_in_register', language)}</span>
+                    <span className="truncate max-w-[130px]">{studentDisplayName}</span>
                     <ChevronRight className="h-3 w-3 text-indigo-200 shrink-0" />
                   </div>
                 </button>
@@ -933,21 +946,21 @@ export const UserLayout: React.FC = () => {
                 </span>
               </button>
 
-              {/* Bottom Row: Working Quick Search Pill */}
+              {/* Bottom Row: Sleek Mobile Quick Search Pill */}
               <button
                 onClick={() => {
                   triggerHaptic('light');
                   setSearchModalOpen(true);
                 }}
-                className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
+                className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
               >
-                <div className="flex items-center gap-2">
-                  <Search className="h-3.5 w-3.5 text-white" />
-                  <span className="text-xs font-medium text-indigo-100">{t('search_placeholder', language)}</span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Search className="h-3.5 w-3.5 text-indigo-200 shrink-0" />
+                  <span className="text-xs font-medium text-indigo-100 truncate">{t('search_placeholder', language)}</span>
                 </div>
-                <span className="text-[10px] font-black text-white bg-white/25 hover:bg-white/35 border border-white/30 px-2 py-0.5 rounded-md shadow-2xs">
-                  {t('search', language)} 🔍
-                </span>
+                <kbd className="text-[10px] font-black text-indigo-100 bg-white/20 px-2 py-0.5 rounded-md border border-white/30 shrink-0">
+                  ⌘K
+                </kbd>
               </button>
             </div>
           </div>

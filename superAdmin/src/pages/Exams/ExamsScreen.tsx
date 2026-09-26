@@ -43,6 +43,7 @@ interface ExamItem {
   totalMarks: number;
   positiveMarks: number;
   negativeMarks: number;
+  mode?: 'online_cbt' | 'offline_omr' | 'hybrid';
   enabledModules?: any;
   levelDistributions?: any;
   status: 'draft' | 'published' | 'archived';
@@ -73,6 +74,7 @@ export const ExamsScreen: React.FC = () => {
   const [selectedQualificationIds, setSelectedQualificationIds] = useState<string[]>([]);
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
   const [subjectSearchFilter, setSubjectSearchFilter] = useState('');
+  const [mode, setMode] = useState<'online_cbt' | 'offline_omr' | 'hybrid'>('online_cbt');
   const [duration, setDuration] = useState<number>(60);
   const [totalQuestions, setTotalQuestions] = useState<number>(100);
   const [totalMarks, setTotalMarks] = useState<number>(200);
@@ -198,6 +200,7 @@ export const ExamsScreen: React.FC = () => {
     setTotalMarks(200);
     setPositiveMarks(2);
     setNegativeMarks(0.50);
+    setMode('online_cbt');
     setEligibility('');
     setDescription('');
     setSyllabus('');
@@ -233,6 +236,7 @@ export const ExamsScreen: React.FC = () => {
     setSelectedQualificationIds(eItem.qualificationIds?.map(q => typeof q === 'object' ? q._id : q) || []);
     setSelectedSubjectIds(eItem.subjectIds?.map(s => typeof s === 'object' ? (s._id || s.id) : s).filter(Boolean) || []);
     setSubjectSearchFilter('');
+    setMode(eItem.mode || 'online_cbt');
     setDuration(eItem.duration || 60);
     setTotalQuestions(eItem.totalQuestions || 100);
     setTotalMarks(eItem.totalMarks || 200);
@@ -283,6 +287,7 @@ export const ExamsScreen: React.FC = () => {
       stateId: selectedStateId || null,
       qualificationIds: selectedQualificationIds,
       subjectIds: selectedSubjectIds,
+      mode,
       duration: Number(duration) || 60,
       totalQuestions: Number(totalQuestions) || 100,
       totalMarks: Number(totalMarks) || 200,
@@ -399,9 +404,14 @@ export const ExamsScreen: React.FC = () => {
                       {eItem.name}
                     </h3>
                   </div>
-                  <Badge variant={eItem.status === 'published' ? 'success' : 'default'}>
-                    {eItem.status}
-                  </Badge>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Badge variant={eItem.mode === 'offline_omr' ? 'success' : (eItem.mode === 'hybrid' ? 'warning' : 'primary')} size="sm">
+                      {eItem.mode === 'offline_omr' ? '📝 Offline OMR' : (eItem.mode === 'hybrid' ? '🔄 Hybrid' : '💻 CBT Mode')}
+                    </Badge>
+                    <Badge variant={eItem.status === 'published' ? 'success' : 'default'} size="sm">
+                      {eItem.status}
+                    </Badge>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-950/60 p-3 rounded-xl border border-slate-800/60 font-mono">
@@ -858,39 +868,52 @@ export const ExamsScreen: React.FC = () => {
           </div>
 
           {/* Scheme of Examination */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-            <Input
-              label="Duration (Mins)"
-              type="number"
-              value={duration}
-              onChange={(e) => setDuration(Number(e.target.value))}
-            />
-            <Input
-              label="Total Questions"
-              type="number"
-              value={totalQuestions}
-              onChange={(e) => setTotalQuestions(Number(e.target.value))}
-            />
-            <Input
-              label="Total Marks"
-              type="number"
-              value={totalMarks}
-              onChange={(e) => setTotalMarks(Number(e.target.value))}
-            />
-            <Input
-              label="Marks / Correct (+)"
-              type="number"
-              step="0.25"
-              value={positiveMarks}
-              onChange={(e) => setPositiveMarks(Number(e.target.value))}
-            />
-            <Input
-              label="Negative Mark (-)"
-              type="number"
-              step="0.05"
-              value={negativeMarks}
-              onChange={(e) => setNegativeMarks(Number(e.target.value))}
-            />
+          <div className="space-y-3 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Select
+                label="Exam Delivery Mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as any)}
+              >
+                <option value="online_cbt">💻 Online CBT (Computer Based Test)</option>
+                <option value="offline_omr">📝 Offline (Pen & Paper OMR Sheet)</option>
+                <option value="hybrid">🔄 Hybrid (Both CBT & OMR)</option>
+              </Select>
+              <Input
+                label="Duration (Mins)"
+                type="number"
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+              />
+              <Input
+                label="Total Questions"
+                type="number"
+                value={totalQuestions}
+                onChange={(e) => setTotalQuestions(Number(e.target.value))}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Input
+                label="Total Marks"
+                type="number"
+                value={totalMarks}
+                onChange={(e) => setTotalMarks(Number(e.target.value))}
+              />
+              <Input
+                label="Marks / Correct (+)"
+                type="number"
+                step="0.25"
+                value={positiveMarks}
+                onChange={(e) => setPositiveMarks(Number(e.target.value))}
+              />
+              <Input
+                label="Negative Mark (-)"
+                type="number"
+                step="0.05"
+                value={negativeMarks}
+                onChange={(e) => setNegativeMarks(Number(e.target.value))}
+              />
+            </div>
           </div>
 
           <Textarea

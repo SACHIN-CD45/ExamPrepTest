@@ -53,6 +53,7 @@ import {
 import { Button, Card, Badge, Modal, Input } from '../../components/ui';
 import { 
   normalizeJsonToCanonicalPackage, 
+  detectAndNormalizeAnyContent,
   CanonicalTestPackage, 
   CanonicalQuestion 
 } from '../../lib/universalJsonAdapter';
@@ -110,6 +111,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   const [metaPositiveMarks, setMetaPositiveMarks] = useState<number>(2);
   const [metaNegativeMarks, setMetaNegativeMarks] = useState<number>(0.50);
   const [metaDifficulty, setMetaDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+  const [metaMode, setMetaMode] = useState<'online_cbt' | 'offline_omr' | 'hybrid'>('online_cbt');
   const [metaProgressionLevel, setMetaProgressionLevel] = useState<'level1' | 'level2' | 'level3'>('level2');
   const [metaIsFree, setMetaIsFree] = useState<boolean>(true);
   const [metaYear, setMetaYear] = useState<number>(new Date().getFullYear());
@@ -538,10 +540,12 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         positiveMarks: metaPositiveMarks,
         negativeMarks: metaNegativeMarks,
         difficulty: metaDifficulty,
+        mode: metaMode,
         isFree: metaIsFree,
         year: metaYear,
         shift: metaShift
       },
+      mode: metaMode,
       year: metaYear,
       shift: metaShift,
       notesContent: noteContentMarkdown,
@@ -604,6 +608,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       positiveMarks: metaPositiveMarks,
       negativeMarks: metaNegativeMarks,
       difficulty: metaDifficulty,
+      mode: metaMode,
       isFree: metaIsFree,
       year: metaYear,
       shift: metaShift
@@ -614,10 +619,11 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       reader.onload = (event) => {
         try {
           const content = event.target?.result as string;
-          const parsed = JSON.parse(content);
-          const canonical = normalizeJsonToCanonicalPackage(parsed, file.name, manualContext, allExamsList);
+          const canonical = detectAndNormalizeAnyContent(content, file.name, manualContext, allExamsList);
           canonical.contentType = contentType;
           canonical.subType = subType;
+          (canonical as any).mode = metaMode;
+          if (canonical.testMeta) (canonical.testMeta as any).mode = metaMode;
           if (manualContext.examId) {
             canonical.hierarchy.examId = manualContext.examId;
             canonical.hierarchyContext.examId = manualContext.examId;
@@ -635,7 +641,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             if (parsedPackages.length > 0) {
               ingestMutation.mutate(parsedPackages);
             } else {
-              alert('Could not parse any valid JSON files.');
+              alert('Could not parse any valid questions from the uploaded file(s). Please verify the format (JSON, CSV, or Text Paper).');
               setIsUploading(false);
             }
           }
@@ -645,15 +651,14 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     });
   };
 
-  // Paste JSON Ingest Handler
+  // Paste Content Ingest Handler (Auto-detects JSON, CSV, or Raw Text Exam Paper)
   const handlePasteIngest = () => {
     if (!pastedJsonText.trim()) {
-      alert('Please paste valid JSON text into the area.');
+      alert('Please paste questions in JSON, CSV, or Text format.');
       return;
     }
 
     try {
-      const parsed = JSON.parse(pastedJsonText);
       const targetExam = activeExam || allExamsList.find((e: any) => e._id === selectedExamId);
       const targetCategory = activeCategory || categories.find((c: any) => c._id === selectedCategoryId);
       const targetSubject = availableSubjects.find(s => s._id === selectedSubjectId);
@@ -682,37 +687,32 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         positiveMarks: metaPositiveMarks,
         negativeMarks: metaNegativeMarks,
         difficulty: metaDifficulty,
+        mode: metaMode,
         isFree: metaIsFree,
         year: metaYear,
         shift: metaShift
       };
 
-      // Support single package or array of packages
-      let rawPackages = Array.isArray(parsed) && parsed.length > 0 && (parsed[0].sections || parsed[0].testMeta)
-        ? parsed
-        : [parsed];
-
-      const canonicalPackages = rawPackages.map((p, idx) => {
-        const canonical = normalizeJsonToCanonicalPackage(p, `pasted_assessment_${idx + 1}.json`, manualContext, allExamsList);
-        canonical.contentType = contentType;
-        canonical.subType = subType;
-        if (manualContext.examId) {
-          canonical.hierarchy.examId = manualContext.examId;
-          canonical.hierarchyContext.examId = manualContext.examId;
-        }
-        if (manualContext.categoryId) {
-          canonical.hierarchy.categoryId = manualContext.categoryId;
-          canonical.hierarchyContext.categoryId = manualContext.categoryId;
-        }
-        return canonical;
-      });
+      const canonical = detectAndNormalizeAnyContent(pastedJsonText, 'pasted_exam_content.txt', manualContext, allExamsList);
+      canonical.contentType = contentType;
+      canonical.subType = subType;
+      (canonical as any).mode = metaMode;
+      if (canonical.testMeta) (canonical.testMeta as any).mode = metaMode;
+      if (manualContext.examId) {
+        canonical.hierarchy.examId = manualContext.examId;
+        canonical.hierarchyContext.examId = manualContext.examId;
+      }
+      if (manualContext.categoryId) {
+        canonical.hierarchy.categoryId = manualContext.categoryId;
+        canonical.hierarchyContext.categoryId = manualContext.categoryId;
+      }
 
       setIsUploading(true);
-      ingestMutation.mutate(canonicalPackages);
+      ingestMutation.mutate([canonical]);
       setPasteModalOpen(false);
       setPastedJsonText('');
     } catch (err: any) {
-      alert(`Invalid JSON format: ${err.message}. Please check your syntax.`);
+      alert(`Parsing failed: ${err.message}. Please check your question format.`);
     }
   };
 
@@ -1300,7 +1300,33 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-300">Negative Marks (-ve)</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-300">Negative Marks (-ve)</label>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setMetaNegativeMarks(0)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                      title="Zero negative marking (Class 9/10/11/12 Board Exams)"
+                    >
+                      0 (Boards)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMetaNegativeMarks(0.25)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.25 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                    >
+                      0.25
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMetaNegativeMarks(0.50)}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.50 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                    >
+                      0.50
+                    </button>
+                  </div>
+                </div>
                 <input
                   type="number"
                   step="0.05"
@@ -1333,6 +1359,19 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                   <option value="level1">Level 1 (Direct Speed)</option>
                   <option value="level2">Level 2 (Moderate Analytical)</option>
                   <option value="level3">Level 3 (Advanced Tough)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-300">Delivery Format</label>
+                <select
+                  value={metaMode}
+                  onChange={(e) => setMetaMode(e.target.value as any)}
+                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                >
+                  <option value="online_cbt">💻 Online CBT (Computer Based Test)</option>
+                  <option value="offline_omr">📝 Offline OMR (Pen & Paper Practice)</option>
+                  <option value="hybrid">🔄 Hybrid (CBT + Printable OMR)</option>
                 </select>
               </div>
 
@@ -1469,7 +1508,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                   : 'bg-slate-950/60 text-slate-400 hover:text-white'
               }`}
             >
-              Upload Single / Bulk JSON
+              Upload Any Format (JSON, CSV, Raw Text/Paper)
             </button>
             <button
               type="button"
@@ -1484,21 +1523,21 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             </button>
           </div>
 
-          {/* MODE A: JSON UPLOAD */}
+          {/* MODE A: UNIVERSAL FILE UPLOAD */}
           {contentSourceMode === 'upload_json' && (
             <div className="space-y-4">
               <div className="border-2 border-dashed border-slate-700 hover:border-brand-500 rounded-3xl p-8 text-center transition-all bg-slate-950/40">
                 <UploadCloud className="w-10 h-10 text-brand-400 mx-auto mb-3 animate-bounce" />
-                <h3 className="font-bold text-white text-sm">Upload Question / Assessment JSON</h3>
+                <h3 className="font-bold text-white text-sm">Upload Questions & Papers (Universal Format)</h3>
                 <p className="text-xs text-slate-400 max-w-md mx-auto mt-1">
-                  Drag and drop single or multiple `.json` test files. Our canonical adapter automatically normalizes schema differences.
+                  Drag and drop <strong className="text-white">.json</strong>, <strong className="text-white">.csv</strong>, <strong className="text-white">.txt</strong>, or raw paper files. Our Universal Engine auto-detects questions, bilingual text, options (A-E), and solutions.
                 </p>
                 <div className="mt-4 flex items-center justify-center gap-3">
-                  <label className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold cursor-pointer transition-colors">
-                    Browse JSON Files
+                  <label className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold cursor-pointer transition-colors shadow-sm">
+                    Browse File (.json, .csv, .txt)
                     <input
                       type="file"
-                      accept=".json"
+                      accept=".json,.csv,.txt,.text,.doc,.docx"
                       multiple
                       onChange={handleFileUpload}
                       className="hidden"
@@ -1509,7 +1548,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                     onClick={() => setPasteModalOpen(true)}
                     className="text-xs"
                   >
-                    Paste JSON Text
+                    Paste Questions (JSON, CSV, or Text Paper)
                   </Button>
                 </div>
               </div>
@@ -2059,18 +2098,18 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         </div>
       </Modal>
 
-      {/* 8. Paste JSON Modal */}
+      {/* 8. Universal Paste Questions Modal */}
       <Modal
         isOpen={pasteModalOpen}
         onClose={() => setPasteModalOpen(false)}
-        title="Paste JSON Assessment / Questions"
+        title="Paste Questions / Exam Paper (JSON, CSV, or Raw Text)"
       >
         <div className="space-y-4 max-w-2xl">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <p className="text-xs text-slate-400">
-              Paste raw JSON content (Array of questions or assessment package). All answer keys and bilingual fields are preserved.
+              Paste questions in any format. Our engine auto-detects JSON, CSV spreadsheet, or text question papers (e.g. Q1, options A-D, Answer).
             </p>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -2087,25 +2126,30 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                       "correct_option": "A",
                       "explanation": "Jaipur is the state capital and known as the Pink City.",
                       "explanation_hi": "जयपुर राजस्थान की राजधानी है और इसे गुलाबी नगरी भी कहा जाता है।"
-                    },
-                    {
-                      "question": "Which river flows through Kota city in Rajasthan?",
-                      "question_hi": "राजस्थान के कोटा शहर से कौन सी नदी बहती है?",
-                      "options": [
-                        { "id": "A", "text": "Banas", "text_hi": "बनास" },
-                        { "id": "B", "text": "Chambal", "text_hi": "चंबल" },
-                        { "id": "C", "text": "Luni", "text_hi": "लूनी" },
-                        { "id": "D", "text": "Mahi", "text_hi": "माही" }
-                      ],
-                      "correct_option": "B",
-                      "explanation": "Chambal river flows through Kota, famous for Kota Barrage.",
-                      "explanation_hi": "चंबल नदी कोटा शहर से होकर बहती है।"
                     }
                   ], null, 2));
                 }}
                 className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-brand-400 text-[11px] font-bold transition-colors cursor-pointer"
               >
-                + Sample Bilingual JSON
+                + JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPastedJsonText(`Question,Option A,Option B,Option C,Option D,Correct Answer,Explanation\n"Which river flows through Kota, Rajasthan?","Banas","Chambal","Luni","Mahi","B","Chambal river flows through Kota city."\n"What is the capital of Bihar?","Patna","Gaya","Muzaffarpur","Bhagalpur","A","Patna is the capital of Bihar state."`);
+                }}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-[11px] font-bold transition-colors cursor-pointer"
+              >
+                + CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPastedJsonText(`1. What is the real number representation of Pi?\nA) Rational\nB) Irrational\nC) Whole Number\nD) Negative Integer\nAnswer: B\nExplanation: Pi is an irrational number because it cannot be written as a simple fraction.\n\n2. Solve the quadratic equation x^2 - 5x + 6 = 0:\nA) x = 2, 3\nB) x = -2, -3\nC) x = 1, 6\nD) x = 0, 5\nAnswer: A\nExplanation: Factoring gives (x-2)(x-3) = 0, hence x = 2 and 3.`);
+                }}
+                className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-[11px] font-bold transition-colors cursor-pointer"
+              >
+                + Text Paper
               </button>
               {pastedJsonText && (
                 <button
@@ -2124,7 +2168,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               rows={14}
               value={pastedJsonText}
               onChange={(e) => setPastedJsonText(e.target.value)}
-              placeholder={`[\n  {\n    "question": "Sample Question?",\n    "question_hi": "सैंपल प्रश्न?",\n    "options": [\n      { "id": "A", "text": "Option 1" },\n      { "id": "B", "text": "Option 2" }\n    ],\n    "correct_option": "A",\n    "explanation": "Detailed explanation..."\n  }\n]`}
+              placeholder={`Paste any format:\n\n• JSON Array: [{ "question": "...", "options": [...] }]\n• CSV: Question,Option A,Option B,Option C,Option D,Correct Answer\n• Raw Paper:\n1. Question prompt...\nA) Option A\nB) Option B\nC) Option C\nD) Option D\nAnswer: B\nExplanation: Detailed solution...`}
               className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white font-mono leading-relaxed focus:border-brand-500 focus:outline-none scrollbar-thin"
             />
             {pastedJsonText && (
@@ -2134,27 +2178,21 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             )}
           </div>
 
-          {/* Real-time Syntax Helper */}
+          {/* Real-time Format Detection Helper */}
           {pastedJsonText.trim() && (() => {
-            try {
-              const parsed = JSON.parse(pastedJsonText);
-              const count = Array.isArray(parsed) ? parsed.length : (parsed.questions?.length || parsed.sections?.flatMap((s: any) => s.questions || []).length || 1);
-              return (
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-400">
-                  <span className="flex items-center gap-1.5 font-bold">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Valid JSON Syntax
-                  </span>
-                  <span>~{count} Question(s) Detected</span>
-                </div>
-              );
-            } catch (err: any) {
-              return (
-                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-1.5 text-xs text-rose-400 font-bold">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Syntax Error: {err.message}</span>
-                </div>
-              );
-            }
+            const trimmed = pastedJsonText.trim();
+            const isJson = trimmed.startsWith('[') || trimmed.startsWith('{');
+            const isCsv = !isJson && trimmed.includes(',') && /question|option/i.test(trimmed.split('\n')[0]);
+            const formatName = isJson ? 'JSON' : (isCsv ? 'CSV Spreadsheet' : 'Raw Text Exam Paper');
+
+            return (
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-400">
+                <span className="flex items-center gap-1.5 font-bold">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Auto-Detected Format: {formatName}
+                </span>
+                <span className="text-[11px] text-emerald-300">Ready to normalize & ingest</span>
+              </div>
+            );
           })()}
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">

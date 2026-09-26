@@ -172,6 +172,10 @@ router.post('/student/register', async (req, res) => {
       return res.status(400).json({ success: false, error: 'An account with this email/phone already exists. Please log in.' });
     }
 
+    if (password && password.length < 6) {
+      return res.status(400).json({ success: false, error: 'Password must be at least 6 characters.' });
+    }
+
     let passwordHash = '';
     if (password) {
       const salt = await bcrypt.genSalt(10);
@@ -240,6 +244,14 @@ router.post('/student/login', async (req, res) => {
       ]
     });
 
+    // Strict RBAC: Never allow administrative accounts to be accessed through student login
+    if (student && ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'].includes(student.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access Denied: Administrative accounts cannot sign in through the student interface.'
+      });
+    }
+
     // If candidate doesn't exist yet, auto-create student account smoothly (Instant Onboarding)
     if (!student) {
       student = await User.create({
@@ -270,6 +282,11 @@ router.post('/student/login', async (req, res) => {
       if (!isMatch) {
         return res.status(401).json({ success: false, error: 'Invalid password. Please try again.' });
       }
+    } else if (password) {
+      // First-time password set for auto-created user
+      const salt = await bcrypt.genSalt(10);
+      student.passwordHash = await bcrypt.hash(password, salt);
+      await student.save();
     }
 
     const token = jwt.sign(

@@ -2,7 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { Plan } from '../models/Plan.js';
 import { User } from '../models/User.js';
-import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+import { protectAdmin, requireRole, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -182,11 +182,12 @@ router.put('/admin/omr-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMI
 });
 
 // ── 7. CANDIDATE: SUBMIT 12-DIGIT UTR PAYMENT FOR APPROVAL ──
-router.post('/submit-utr', async (req, res) => {
+router.post('/submit-utr', optionalAuth, async (req, res) => {
   try {
     const { planId, userId, userName, userEmail, userPhone, finalAmount, baseAmount, discountAmount, couponCode, utrNumber } = req.body;
+    const effectiveUserId = req.user ? req.user._id : userId;
 
-    if (!planId || !userId || !utrNumber) {
+    if (!planId || !effectiveUserId || !utrNumber) {
       return res.status(400).json({ success: false, error: 'Plan ID, User ID, and 12-digit UTR number are required.' });
     }
 
@@ -209,7 +210,7 @@ router.post('/submit-utr', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Selected plan not found.' });
     }
 
-    const user = await User.findById(userId);
+    const user = await User.findById(effectiveUserId);
     if (!user) {
       return res.status(404).json({ success: false, error: 'User account not found. Please log in first.' });
     }
@@ -249,9 +250,13 @@ router.post('/submit-utr', async (req, res) => {
 });
 
 // ── 8. CANDIDATE: CHECK STATUS OF THEIR LATEST REQUEST ──
-router.get('/my-request/:userId', async (req, res) => {
+router.get('/my-request/:userId', optionalAuth, async (req, res) => {
   try {
-    const latestRequest = await SubscriptionRequest.findOne({ userId: req.params.userId }).sort({ createdAt: -1 });
+    const targetUserId = req.user ? req.user._id.toString() : req.params.userId;
+    if (req.user && req.params.userId !== req.user._id.toString() && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, error: 'Access denied.' });
+    }
+    const latestRequest = await SubscriptionRequest.findOne({ userId: targetUserId }).sort({ createdAt: -1 });
     res.json({ success: true, request: latestRequest });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

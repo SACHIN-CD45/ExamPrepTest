@@ -242,6 +242,7 @@ export const useStore = create<AppStore>()(
           user: GUEST_USER,
           token: null,
           isAuthenticated: false,
+          attempts: [],
           targetGoal: {
             examId: 'all',
             examName: 'All Govt & Academic Exams',

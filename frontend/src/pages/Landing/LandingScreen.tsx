@@ -294,9 +294,16 @@ export const LandingScreen: React.FC = () => {
   const verifiedReviews = feedbackData?.reviews || [];
   const reviewStats = feedbackData?.stats;
 
-  const totalExamsDisplay = landingSettings?.statStreamsCount || (dynamicStats?.totalExams ? `${dynamicStats.totalExams}+` : '25+');
-  const totalMockTestsDisplay = landingSettings?.statMocksCount || (dynamicStats?.totalMockTests ? `${dynamicStats.totalMockTests}+` : '260+');
-  const startingPriceDisplay = landingSettings?.statPassStartingPrice || (dynamicStats?.startingPrice ? `₹${dynamicStats.startingPrice}` : '₹49');
+  const totalExamsDisplay = dynamicStats?.totalExams 
+    ? `${dynamicStats.totalExams}+` 
+    : (landingSettings?.statStreamsCount || '30+');
+  const totalMockTestsDisplay = landingSettings?.statMocksCount 
+    || (dynamicStats?.totalMockTests ? `${dynamicStats.totalMockTests}+` : '260+');
+  const totalQuestionsDisplay = dynamicStats?.totalQuestions 
+    ? `${dynamicStats.totalQuestions}+` 
+    : '210+';
+  const startingPriceDisplay = landingSettings?.statPassStartingPrice 
+    || (dynamicStats?.startingPrice ? `₹${dynamicStats.startingPrice}` : '₹49');
   const patternAccuracyDisplay = landingSettings?.statPatternAccuracy || '100%';
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -340,49 +347,73 @@ export const LandingScreen: React.FC = () => {
       {/* ── TOP LOCKED HEADER (TESTBOOK-GRADE WITH MEGA DROPDOWN) ── */}
       <PublicHeader />
 
-      {/* ── HERO SECTION: MINIMAL, HIGH-TRUST & SEARCH-FIRST (LIGHT PURPLE & WHITE COMBINATION) ── */}
+      {/* ── HERO SECTION: MINIMAL BENTO EDTECH UI (100% REAL LIVE DB COUNTS & ADMIN CONTROLLED) ── */}
       <section 
-        className="relative pt-8 pb-14 lg:pt-14 lg:pb-20 border-b border-purple-100/80 dark:border-slate-800 bg-gradient-to-b from-purple-50/50 via-white to-slate-50/60 dark:from-slate-950 dark:via-purple-950/20 dark:to-slate-950 overflow-hidden"
+        className="relative pt-8 pb-14 lg:pt-12 lg:pb-16 border-b border-purple-100/80 dark:border-slate-800 bg-gradient-to-b from-purple-50/50 via-white to-slate-50/60 dark:from-slate-950 dark:via-purple-950/20 dark:to-slate-950 overflow-hidden"
         style={{ fontFamily: landingSettings?.fontFamily || 'Inter' }}
       >
         {/* Soft Ambient Purple & White Radial Glow Orbs */}
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[350px] bg-purple-200/35 dark:bg-purple-900/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-10 right-0 w-[450px] h-[450px] bg-indigo-200/25 dark:bg-indigo-950/25 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+        <div className="relative w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-8">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Top Bento Grid: Main Mission (7 cols) + Visual / Simulator Bento (5 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             
-            {/* Left Column: Clear Value & Interactive Search */}
-            <div className="lg:col-span-6 space-y-6 text-left">
+            {/* Bento Card 1: Core Mission, Search & Value Badges (7 cols) */}
+            <div className="lg:col-span-7 rounded-3xl p-6 sm:p-8 lg:p-10 bg-white/95 dark:bg-slate-900/90 border border-purple-100/90 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-6">
               
-              {/* Trust Badge Pill (Light Purple & White) */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-50/90 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800 text-purple-900 dark:text-purple-300 text-xs font-bold shadow-xs">
-                <span className="h-2 w-2 rounded-full bg-purple-600 animate-pulse" />
-                <span>{landingSettings?.heroBadgeText || '100% Authentic Exam-Hall Simulation & OMR Kits'}</span>
+              {/* Card Header Strip: Trust Badge Pill (Admin Controlled) */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-50/90 dark:bg-purple-950/60 border border-purple-200/80 dark:border-purple-800 text-purple-900 dark:text-purple-300 text-xs font-bold shadow-xs">
+                  <span className="h-2 w-2 rounded-full bg-purple-600 animate-pulse" />
+                  <span>{landingSettings?.heroBadgeText || '100% Authentic Exam-Hall Simulation & OMR Kits'}</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate(landingSettings?.heroCtaPrimaryLink || '/user/tests'); }}
+                    className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  >
+                    <Laptop className="h-3.5 w-3.5 text-purple-600" />
+                    <span>CBT Hall</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { triggerHaptic('light'); navigate(landingSettings?.heroCtaSecondaryLink || '/user/omr-portal'); }}
+                    className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-purple-600" />
+                    <span>OMR Portal</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Main Headline (Clean & Authoritative) */}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.15]">
-                {landingSettings?.heroTitle ? (
-                  <span>{landingSettings.heroTitle}</span>
-                ) : (
-                  <>
-                    Practice Like the Real Exam: <br className="hidden sm:inline" />
-                    <span className="bg-gradient-to-r from-purple-700 via-brand-600 to-indigo-600 bg-clip-text text-transparent">
-                      CBT Mocks & OMR Practice
-                    </span>
-                  </>
-                )}
-              </h1>
+              {/* Headline & Mission Description (Admin Controlled) */}
+              <div className="space-y-3">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+                  {landingSettings?.heroTitle ? (
+                    <span>{landingSettings.heroTitle}</span>
+                  ) : (
+                    <>
+                      Practice Like the Real Exam: <br className="hidden sm:inline" />
+                      <span className="bg-gradient-to-r from-purple-700 via-brand-600 to-indigo-600 dark:from-purple-400 dark:via-brand-300 dark:to-indigo-300 bg-clip-text text-transparent">
+                        CBT Mocks & OMR Practice
+                      </span>
+                    </>
+                  )}
+                </h1>
 
-              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
-                {landingSettings?.heroSubtitle || 'Official exam-pattern practice for Banking, State Police, SSC, Railways, Teaching, and Board Exams (Class 10th & 12th) with time-bound Computer-Based Test (CBT) halls, real-time All-India rank percentiles, and 1-click printable OMR kits.'}
-              </p>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
+                  {landingSettings?.heroSubtitle || 'Official exam-pattern practice for Banking, State Police, SSC, Railways, Teaching, and Board Exams (Class 10th & 12th) with time-bound Computer-Based Test (CBT) halls, real-time All-India rank percentiles, and 1-click printable OMR kits.'}
+                </p>
+              </div>
 
-              {/* ── THE TESTBOOK-GRADE HERO SEARCH BAR ── */}
+              {/* Testbook-Grade Interactive Search */}
               <form onSubmit={handleSearchSubmit} className="space-y-3">
-                <div className="relative flex items-center shadow-sm rounded-2xl border border-purple-200/80 dark:border-slate-700 bg-white dark:bg-slate-800/90 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all p-1.5">
+                <div className="relative flex items-center shadow-xs rounded-2xl border border-purple-200/80 dark:border-slate-700 bg-white dark:bg-slate-800/90 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20 transition-all p-1.5">
                   <div className="pl-3 text-slate-400">
                     <Search className="h-5 w-5" />
                   </div>
@@ -397,13 +428,13 @@ export const LandingScreen: React.FC = () => {
                     type="submit"
                     variant="primary"
                     size="sm"
-                    className="shrink-0 px-5 py-2.5 rounded-xl font-extrabold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-xs"
+                    className="shrink-0 px-5 py-2.5 rounded-xl font-extrabold text-xs bg-brand-600 hover:bg-brand-700 text-white shadow-xs cursor-pointer"
                   >
                     Explore Mocks
                   </Button>
                 </div>
 
-                {/* Trending Exam Shortcut Pills (Dynamic from SuperAdmin) */}
+                {/* Popular Tags (Admin Controlled) */}
                 <div className="flex items-center flex-wrap gap-1.5 pt-1">
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                     Popular:
@@ -420,7 +451,7 @@ export const LandingScreen: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => navigate(`/user/tests?search=${encodeURIComponent(tag)}`)}
-                      className="px-2.5 py-1 rounded-lg bg-purple-50/70 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 text-purple-900 dark:text-purple-200 border border-purple-200/60 dark:border-purple-800/40 text-xs font-semibold transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-purple-50/80 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 text-purple-900 dark:text-purple-200 border border-purple-200/60 dark:border-purple-800/40 text-xs font-semibold transition-colors cursor-pointer"
                     >
                       {tag}
                     </button>
@@ -429,39 +460,40 @@ export const LandingScreen: React.FC = () => {
               </form>
 
               {/* Core Feature Value Checkpoints */}
-              <div className="grid grid-cols-2 gap-3 pt-2 text-xs font-bold text-slate-700 dark:text-slate-300">
+              <div className="grid grid-cols-2 gap-3 pt-1 text-xs font-bold text-slate-700 dark:text-slate-300">
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center shrink-0">
                     <Check className="h-3 w-3" />
                   </div>
                   <span>Official Exam-Hall CBT Interface</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
+                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center shrink-0">
                     <Check className="h-3 w-3" />
                   </div>
                   <span>1-Click Printable OMR Kits</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+                  <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center shrink-0">
                     <Check className="h-3 w-3" />
                   </div>
                   <span>100% Bilingual (हिन्दी & English)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center">
+                  <div className="h-5 w-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center shrink-0">
                     <Check className="h-3 w-3" />
                   </div>
                   <span>Instant All-India Percentiles</span>
                 </div>
               </div>
+
             </div>
 
-            {/* Right Column: ADVANCED EDTECH HERO VISUAL & INTERACTIVE SIMULATOR */}
-            <div className="lg:col-span-6 flex flex-col items-center">
+            {/* Bento Card 2: ADVANCED VISUAL / INTERACTIVE SIMULATOR BENTO (5 cols) */}
+            <div className="lg:col-span-5 flex flex-col justify-between">
               
-              {/* Perspective Switcher Tabs (Light Purple & White Styled) */}
-              <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-purple-50/80 dark:bg-slate-800/80 border border-purple-200/80 dark:border-slate-700 shadow-xs self-center lg:self-end text-xs font-black">
+              {/* Perspective Switcher Tabs */}
+              <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-purple-50/90 dark:bg-slate-800/90 border border-purple-200/80 dark:border-slate-700 shadow-xs self-start lg:self-end text-xs font-black mb-3">
                 <button
                   type="button"
                   onClick={() => { triggerHaptic('light'); setHeroActiveView('photo'); }}
@@ -490,124 +522,101 @@ export const LandingScreen: React.FC = () => {
               </div>
 
               {heroActiveView === 'photo' ? (
-                /* VIEW 1: COMMERCIAL HIGH-END EDTECH PHOTOGRAPHY (LIGHT PURPLE & CRISP WHITE FRAME) */
-                <div className="relative w-full max-w-[580px] rounded-3xl overflow-hidden shadow-2xl shadow-purple-900/10 border-2 border-purple-200/90 dark:border-purple-800/40 bg-white dark:bg-slate-950 p-2 group animate-fade-in">
+                /* VIEW 1: COMMERCIAL HIGH-END EDTECH PHOTOGRAPHY IN CLEAN BENTO FRAME */
+                <div className="relative w-full rounded-3xl overflow-hidden shadow-lg shadow-purple-900/5 border-2 border-purple-200/80 dark:border-purple-800/40 bg-white dark:bg-slate-900 p-2 group animate-fade-in flex-1 flex flex-col justify-between">
                   
-                  {/* Real Photography of Indian Aspirants with Purple & White Ambient Frame */}
-                  <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-purple-100/60 via-white to-purple-50/40">
-                    <div className="relative aspect-[16/10] w-full overflow-hidden">
-                      <img 
-                        src="/images/hero-edtech-aspirants.jpg" 
-                        alt="Dedicated Indian Aspirants preparing for competitive exams" 
-                        className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-700"
-                        loading="eager"
-                      />
-                      {/* Rich Gradient Overlays */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent pointer-events-none" />
-                      <div className="absolute inset-0 bg-gradient-to-r from-purple-950/25 via-transparent to-transparent pointer-events-none" />
-                    </div>
-
-                    {/* Floating Badge: Top-Right (Live All-India Arena Pulse) */}
-                    <div className="absolute top-3.5 right-3.5 p-2 sm:p-2.5 rounded-2xl bg-slate-900/90 backdrop-blur-md text-white border border-white/15 shadow-xl flex items-center gap-2">
-                      <span className="relative flex h-2.5 w-2.5">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                      </span>
-                      <div>
-                        <div className="text-[10px] font-black tracking-wide text-white flex items-center gap-1">
-                          <span>All-India Live Arena</span>
-                          <span className="px-1.5 py-0.2 rounded bg-emerald-500/30 text-emerald-300 text-[8px]">LIVE</span>
-                        </div>
-                        <span className="text-[9px] text-emerald-400 font-bold block">14,250+ Aspirants Attempting</span>
-                      </div>
-                    </div>
-
-                    {/* Floating Badge: Top-Left (100% Commission Syllabus Blueprint) */}
-                    <div className="absolute top-3.5 left-3.5 p-2 rounded-2xl bg-purple-950/85 backdrop-blur-md text-white border border-purple-500/30 shadow-xl hidden sm:flex items-center gap-1.5">
+                  <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-purple-100/60 via-white to-purple-50/40 flex-1 min-h-[360px] sm:min-h-[400px]">
+                    <img 
+                      src="/images/hero-edtech-aspirants.jpg" 
+                      alt="Dedicated Indian Aspirants preparing for competitive exams" 
+                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700 absolute inset-0"
+                      loading="eager"
+                    />
+                    
+                    {/* Soft Bottom & Top Contrast Scrims */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent pointer-events-none" />
+                    
+                    {/* Top Floating Badge: Commission Blueprint */}
+                    <div className="absolute top-3.5 left-3.5 p-2 rounded-2xl bg-purple-950/85 backdrop-blur-md text-white border border-purple-500/30 shadow-md flex items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 text-purple-300 shrink-0" />
                       <span className="text-[10px] font-extrabold text-purple-100">
                         100% Commission Blueprint
                       </span>
                     </div>
 
-                    {/* Bottom Overlay Strip: Live AIR Topper & Quick Action CTAs */}
-                    <div className="absolute bottom-3.5 inset-x-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pointer-events-auto">
-                      
-                      {/* Topper Badge */}
-                      <div className="p-2 sm:p-2.5 rounded-2xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-purple-100 dark:border-slate-700/80 shadow-lg flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                          <Trophy className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="text-[11px] font-black text-slate-900 dark:text-white flex items-center gap-1">
-                            <span>AIR #01 • 98.6%</span>
-                            <span className="text-[9px] text-emerald-600 font-extrabold">Verified</span>
-                          </div>
-                          <span className="text-[9px] text-slate-500 block font-semibold">BPSC Civil Services Topper</span>
-                        </div>
-                      </div>
+                    {/* Top Right: Bilingual Exam Engine Tag */}
+                    <div className="absolute top-3.5 right-3.5 p-2 rounded-2xl bg-slate-900/85 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="text-[10px] font-extrabold text-slate-100">
+                        Live Simulation Engine
+                      </span>
+                    </div>
 
-                      {/* 1-Click Action Buttons */}
-                      <div className="flex items-center gap-2">
+                    {/* Bottom Action Bar: Admin Configured CTAs */}
+                    <div className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-between gap-2.5 pointer-events-auto">
+                      <div className="text-white text-xs font-bold drop-shadow-sm hidden sm:block">
+                        Exam-Hall CBT & OMR Simulation
+                      </div>
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
                         <button
                           type="button"
-                          onClick={() => navigate('/user/tests')}
-                          className="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-black text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                          onClick={() => navigate(landingSettings?.heroCtaPrimaryLink || '/user/tests')}
+                          className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
                         >
                           <Laptop className="h-3.5 w-3.5" />
-                          <span>CBT Hall</span>
+                          <span>{landingSettings?.heroCtaPrimaryText || 'CBT Hall'}</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => navigate('/user/omr-portal')}
-                          className="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white font-black text-xs border border-white/20 shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                          onClick={() => navigate(landingSettings?.heroCtaSecondaryLink || '/user/omr-portal')}
+                          className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white font-extrabold text-xs border border-white/20 shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all"
                         >
                           <Printer className="h-3.5 w-3.5 text-purple-300" />
-                          <span>OMR Portal</span>
+                          <span>{landingSettings?.heroCtaSecondaryText || 'OMR Portal'}</span>
                         </button>
                       </div>
-
                     </div>
                   </div>
 
                 </div>
               ) : (
-                /* VIEW 2: REAL INTERACTIVE CBT TEST ENGINE PREVIEW */
-                <div className="w-full max-w-[580px] rounded-3xl border-2 border-purple-200/90 dark:border-purple-800/40 bg-white dark:bg-slate-900 shadow-2xl shadow-purple-900/10 overflow-hidden animate-fade-in">
+                /* VIEW 2: REAL INTERACTIVE CBT TEST ENGINE PREVIEW IN CLEAN LIGHT FRAME */
+                <div className="w-full rounded-3xl border-2 border-purple-200/80 dark:border-purple-800/40 bg-white dark:bg-slate-900 shadow-lg shadow-purple-900/5 overflow-hidden animate-fade-in flex-1 flex flex-col justify-between">
                   
                   {/* CBT Screen Header Bar */}
-                  <div className="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between text-xs border-b border-slate-800">
+                  <div className="bg-slate-900 text-white px-5 py-3 flex items-center justify-between text-xs border-b border-slate-800">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                       <span className="font-extrabold tracking-wide">Examlyn CBT Engine: CSBC Simulation</span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-emerald-400 font-bold">
+                    <div className="flex items-center gap-2 font-mono text-emerald-400 font-bold bg-slate-950/60 px-2.5 py-1 rounded-lg border border-emerald-500/30">
                       <Clock className="h-3.5 w-3.5" />
                       <span>01:45:20</span>
                     </div>
                   </div>
 
-                  {/* Sub-Header Bar: Subject & Language Toggle */}
-                  <div className="bg-purple-50/70 dark:bg-slate-800/60 px-4 py-2 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300 border-b border-purple-100 dark:border-slate-800">
+                  {/* Sub-Header Bar: Subject & Bilingual Switcher */}
+                  <div className="bg-purple-50/80 dark:bg-slate-800/70 px-4 py-2 flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300 border-b border-purple-100 dark:border-slate-800">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200/80">
+                      <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border border-purple-200/80 font-bold">
                         Section 1: General Studies & GK
                       </span>
                       <span className="text-slate-400">•</span>
-                      <span>Q. 04 of 100</span>
+                      <span>Q. 04/100</span>
                     </div>
 
-                    {/* Language Toggle */}
                     <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-purple-200 dark:border-slate-700 text-[10px]">
                       <button 
-                        onClick={() => setSelectedPreviewLanguage('hi')}
-                        className={`px-2 py-0.5 rounded font-bold transition-colors ${selectedPreviewLanguage === 'hi' ? 'bg-purple-600 text-white' : 'text-slate-500'}`}
+                        type="button"
+                        onClick={() => { triggerHaptic('light'); setSelectedPreviewLanguage('hi'); }}
+                        className={`px-2 py-0.5 rounded font-bold transition-colors cursor-pointer ${selectedPreviewLanguage === 'hi' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                       >
                         हिन्दी
                       </button>
                       <button 
-                        onClick={() => setSelectedPreviewLanguage('en')}
-                        className={`px-2 py-0.5 rounded font-bold transition-colors ${selectedPreviewLanguage === 'en' ? 'bg-purple-600 text-white' : 'text-slate-500'}`}
+                        type="button"
+                        onClick={() => { triggerHaptic('light'); setSelectedPreviewLanguage('en'); }}
+                        className={`px-2 py-0.5 rounded font-bold transition-colors cursor-pointer ${selectedPreviewLanguage === 'en' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                       >
                         English
                       </button>
@@ -615,53 +624,72 @@ export const LandingScreen: React.FC = () => {
                   </div>
 
                   {/* Interactive Question Body */}
-                  <div className="p-4 space-y-3">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                      <span>Marks: <strong className="text-emerald-600">+1.0</strong>, <strong className="text-rose-600">-0.00</strong></span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold text-[10px]">
-                        Authentic Question
-                      </span>
+                  <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        <span>Marks: <strong className="text-emerald-600 dark:text-emerald-400">+1.0</strong>, <strong className="text-rose-600 dark:text-rose-400">-0.00</strong></span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-extrabold text-[10px] border border-emerald-200 dark:border-emerald-800">
+                          Authentic Commission Question
+                        </span>
+                      </div>
+
+                      <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed pt-1">
+                        {selectedPreviewLanguage === 'hi' ? (
+                          <p>भारतीय संविधान के किस अनुच्छेद के तहत राज्य में विधान परिषद के गठन या समाप्ति का प्रावधान है?</p>
+                        ) : (
+                          <p>Under which Article of the Constitution of India is the creation or abolition of Legislative Councils in states provided?</p>
+                        )}
+                      </div>
+
+                      {/* Radio Options Grid */}
+                      <div className="space-y-1.5 pt-1">
+                        {[
+                          { id: 1, label: 'A', textHi: 'अनुच्छेद 168 (Article 168)', textEn: 'Article 168 (Constitution of India)' },
+                          { id: 2, label: 'B', textHi: 'अनुच्छेद 169 (Article 169)', textEn: 'Article 169 (Constitution of India)' },
+                          { id: 3, label: 'C', textHi: 'अनुच्छेद 170 (Article 170)', textEn: 'Article 170 (Constitution of India)' },
+                          { id: 4, label: 'D', textHi: 'अनुच्छेद 171 (Article 171)', textEn: 'Article 171 (Constitution of India)' },
+                        ].map((opt) => {
+                          const isSelected = selectedPreviewOption === opt.id;
+                          return (
+                            <div 
+                              key={opt.id}
+                              onClick={() => { triggerHaptic('light'); setSelectedPreviewOption(opt.id); }}
+                              className={`flex items-center gap-3 p-2 rounded-xl border transition-all cursor-pointer text-xs font-bold ${
+                                isSelected
+                                  ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 shadow-xs'
+                                  : 'border-purple-100 hover:border-purple-300 dark:border-slate-800 dark:hover:border-purple-700 bg-purple-50/20 hover:bg-purple-50/50 dark:hover:bg-purple-950/20 text-slate-800 dark:text-slate-200'
+                              }`}
+                            >
+                              <span className={`h-5 w-5 rounded-full border flex items-center justify-center text-[10px] font-black transition-colors ${
+                                isSelected
+                                  ? 'border-purple-600 bg-purple-600 text-white'
+                                  : 'border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300'
+                              }`}>
+                                {opt.label}
+                              </span>
+                              <span className="flex-1">{selectedPreviewLanguage === 'hi' ? opt.textHi : opt.textEn}</span>
+                              {isSelected && (
+                                <span className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-md">
+                                  Selected
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-relaxed">
-                      {selectedPreviewLanguage === 'hi' ? (
-                        <p>भारतीय संविधान के किस अनुच्छेद के तहत राज्य में विधान परिषद के गठन या समाप्ति का प्रावधान है?</p>
-                      ) : (
-                        <p>Under which Article of the Constitution of India is the creation or abolition of Legislative Councils in states provided?</p>
-                      )}
-                    </div>
-
-                    {/* Radio Options Grid */}
-                    <div className="space-y-2 pt-1">
-                      {[
-                        { id: 'A', text: 'अनुच्छेद 168 (Article 168)' },
-                        { id: 'B', text: 'अनुच्छेद 169 (Article 169)', isAnswer: true },
-                        { id: 'C', text: 'अनुच्छेद 170 (Article 170)' },
-                        { id: 'D', text: 'अनुच्छेद 171 (Article 171)' },
-                      ].map((opt) => (
-                        <label 
-                          key={opt.id}
-                          className="flex items-center gap-3 p-2.5 rounded-xl border border-purple-100 hover:border-purple-300 dark:border-slate-800 dark:hover:border-purple-700 bg-purple-50/20 hover:bg-purple-50/60 dark:hover:bg-purple-950/20 transition-all cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200"
-                        >
-                          <span className="h-5 w-5 rounded-full border border-purple-300 dark:border-purple-700 flex items-center justify-center text-[10px] font-black text-purple-700 dark:text-purple-300">
-                            {opt.id}
-                          </span>
-                          <span>{opt.text}</span>
-                        </label>
-                      ))}
-                    </div>
-
-                    {/* Official Question Palette Pills */}
-                    <div className="pt-2 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <span className="text-[10px] font-bold text-slate-400">Status:</span>
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                    {/* Question Palette Status Badges */}
+                    <div className="pt-2 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between text-[10px]">
+                      <span className="font-bold text-slate-400">Palette Status:</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold">
                           Answered (12)
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-extrabold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 font-extrabold">
                           Review (3)
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-extrabold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 font-extrabold">
                           Not Visited (85)
                         </span>
                       </div>
@@ -669,19 +697,21 @@ export const LandingScreen: React.FC = () => {
                   </div>
 
                   {/* Bottom Card Action Bar */}
-                  <div className="bg-purple-50/50 dark:bg-slate-800/80 px-4 py-3 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between">
-                    <div className="text-[11px] font-semibold text-slate-500">
-                      Ready for full exam hall simulation?
+                  <div className="bg-purple-50/70 dark:bg-slate-800/80 px-4 py-2.5 border-t border-purple-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      Full exam hall simulation?
                     </div>
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => navigate('/user/tests?exam=bihar-police-constable')}
-                      className="text-xs font-black bg-purple-700 hover:bg-purple-800 text-white rounded-xl shadow-xs"
+                      onClick={() => { triggerHaptic('light'); navigate('/user/tests?exam=bihar-police-constable'); }}
+                      className="text-xs font-black bg-purple-700 hover:bg-purple-800 text-white rounded-xl shadow-xs cursor-pointer flex items-center gap-1.5"
                     >
-                      Start Free Mock ➔
+                      <span>Start Free Mock</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                   </div>
+
                 </div>
               )}
 
@@ -689,27 +719,61 @@ export const LandingScreen: React.FC = () => {
 
           </div>
 
-          {/* ── METRICS STRIP: 100% REAL DATA, HIGH CONTRAST (LIGHT PURPLE & WHITE THEMED) ── */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6 mt-12 w-full">
-            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{totalExamsDisplay}</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Official Exam Streams</div>
+          {/* ── METRICS BENTO STRIP: 100% REAL LIVE DATABASE COUNTS & ADMIN CONTROLLED ── */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 w-full pt-2">
+            
+            {/* Metric Card 1: Official Exam Streams */}
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-sm text-center hover:border-purple-300 dark:hover:border-purple-700 transition-all">
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+                {totalExamsDisplay}
+              </div>
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">
+                Official Exam Streams
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
+                {dynamicStats?.totalCategories ? `${dynamicStats.totalCategories} Categories Active` : 'Official Commission Syllabi'}
+              </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">{totalMockTestsDisplay}</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Full-Length CBT Mocks</div>
+            {/* Metric Card 2: Full-Length CBT Mocks */}
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-sm text-center hover:border-purple-300 dark:hover:border-purple-700 transition-all">
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
+                {totalMockTestsDisplay}
+              </div>
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">
+                Full-Length CBT Mocks
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
+                Official Exam-Hall Blueprint
+              </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">{startingPriceDisplay}</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Starting Pass Subscription</div>
+            {/* Metric Card 3: Curated Practice Questions */}
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-sm text-center hover:border-purple-300 dark:hover:border-purple-700 transition-all">
+              <div className="text-2xl sm:text-3xl font-black text-brand-600 dark:text-brand-400">
+                {totalQuestionsDisplay}
+              </div>
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">
+                Curated Practice Questions
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
+                Bilingual Question Bank
+              </div>
             </div>
 
-            <div className="p-4 sm:p-5 rounded-2xl bg-white/90 dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-xs text-center">
-              <div className="text-2xl sm:text-3xl font-black text-purple-700 dark:text-purple-400">{patternAccuracyDisplay}</div>
-              <div className="text-xs font-semibold text-slate-500 mt-1">Official Marking & Pattern Match</div>
+            {/* Metric Card 4: Starting Pass Subscription */}
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-purple-100 dark:border-slate-800 shadow-sm text-center hover:border-purple-300 dark:hover:border-purple-700 transition-all">
+              <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">
+                {startingPriceDisplay}
+              </div>
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-1">
+                Starting Pass Subscription
+              </div>
+              <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
+                {patternAccuracyDisplay} Official Pattern Match
+              </div>
             </div>
+
           </div>
 
         </div>

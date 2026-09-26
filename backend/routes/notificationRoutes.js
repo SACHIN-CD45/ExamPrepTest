@@ -1,5 +1,6 @@
 import express from 'express';
 import { Notification } from '../models/Notification.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -14,7 +15,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST send / broadcast notification (from SuperAdmin or System)
-router.post('/', async (req, res) => {
+router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const notif = new Notification(req.body);
     await notif.save();
@@ -24,8 +25,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// POST broadcast alias
-router.post('/broadcast', async (req, res) => {
+// POST broadcast alias (Admin Only)
+router.post('/broadcast', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const notif = new Notification(req.body);
     await notif.save();
@@ -35,8 +36,8 @@ router.post('/broadcast', async (req, res) => {
   }
 });
 
-// DELETE notification by ID
-router.delete('/:id', async (req, res) => {
+// DELETE notification by ID (Admin Only)
+router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const deleted = await Notification.findByIdAndDelete(req.params.id);
     if (!deleted) {

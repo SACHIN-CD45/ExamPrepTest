@@ -128,22 +128,24 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── ENTERPRISE SECURITY: NOSQL INJECTION & OPERATOR SANITIZATION ──
-const sanitizeNoSql = (obj) => {
+// ── ENTERPRISE SECURITY: NOSQL INJECTION, OPERATOR SANITIZATION & PROTOTYPE POLLUTION DEFENSE ──
+const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype'];
+
+const sanitizeInput = (obj) => {
   if (!obj || typeof obj !== 'object') return;
   for (const key of Object.keys(obj)) {
-    if (key.startsWith('$') || key.includes('.')) {
+    if (key.startsWith('$') || key.includes('.') || DANGEROUS_KEYS.includes(key.toLowerCase())) {
       delete obj[key];
     } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-      sanitizeNoSql(obj[key]);
+      sanitizeInput(obj[key]);
     }
   }
 };
 
 app.use((req, res, next) => {
-  if (req.body) sanitizeNoSql(req.body);
-  if (req.query) sanitizeNoSql(req.query);
-  if (req.params) sanitizeNoSql(req.params);
+  if (req.body) sanitizeInput(req.body);
+  if (req.query) sanitizeInput(req.query);
+  if (req.params) sanitizeInput(req.params);
   next();
 });
 
@@ -174,6 +176,7 @@ const authRateLimiter = (req, res, next) => {
 
 app.use('/api/auth/login', authRateLimiter);
 app.use('/api/auth/student/login', authRateLimiter);
+app.use('/api/auth/student/register', authRateLimiter);
 app.use('/api/auth/setup-superadmin', authRateLimiter);
 
 // Root Gateway Status Endpoint

@@ -54,7 +54,7 @@ api.interceptors.response.use(
 
 export const studentApi = {
   // Categories
-  getCategories: () => api.get('/categories').then((r: any) => r.data.categories || []),
+  getCategories: () => api.get('/categories', { params: { activeOnly: 'true' } }).then((r: any) => r.data.categories || []),
   getCategoryTree: () => api.get('/categories/tree').then((r: any) => r.data.tree || []),
   getCategoryRoots: () => api.get('/categories/roots').then((r: any) => r.data.categories || []),
   getCategoryBySlug: (slug: string) => api.get(`/categories/by-slug/${slug}`).then((r: any) => r.data),

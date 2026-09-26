@@ -237,15 +237,34 @@ export const printDocument = (htmlContent: string, title: string) => {
           color: #94a3b8;
         }
         @media print {
-          body { padding: 0; }
-          .no-print { display: none; }
+          body { 
+            padding: 0; 
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .no-print { display: none !important; }
+          .watermark-overlay {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            opacity: 0.045 !important;
+            z-index: 0 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .q-item, .page-break-avoid {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
         }
       </style>
     </head>
     <body>
       <div class="watermark-overlay">
         <img src="/weblogoexamlyn.webp" class="watermark-img" alt="Examlyn" />
-        <div class="watermark-sub">EXAMLYN OFFICIAL CERTIFIED REPORT</div>
+        <div class="watermark-sub">EXAMLYN NATIONAL ASSESSMENT SUITE • OFFICIAL PAPER</div>
       </div>
       <div class="content-wrap">
         ${htmlContent}
@@ -692,47 +711,128 @@ export const buildQuestionBookletHtml = (
 ): string => {
   const coachingName = options.coachingName || '';
   const bookletSet = options.bookletSet || 'A';
+  const effectiveTotal = questions.length || totalQuestions || 100;
+  const posMarks = questions[0]?.positiveMarks || 1;
+  const negMarks = questions[0]?.negativeMarks !== undefined ? questions[0].negativeMarks : 0.25;
 
   return `
-    <div style="font-family: system-ui, -apple-system, sans-serif; padding: 10px;">
-      <div style="border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <h3 style="margin: 0; font-size: 15px; font-weight: 900; color: #1e3a8a;">
-            ${coachingName ? `${coachingName} • ` : ''}${testTitle}
-          </h3>
-          <span style="font-size: 10px; color: #64748b; font-weight: 600;">Booklet Set: ${bookletSet} • Bilingual Question Paper Booklet</span>
+    <div style="font-family: system-ui, -apple-system, sans-serif; padding: 4px 8px; color: #0f172a;">
+      <!-- ── OFFICIAL BOOKLET COVER & HEADER STRIP ── -->
+      <div style="border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto;" alt="Examlyn" />
+            <div>
+              <div style="font-size: 11px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">
+                ${coachingName ? `${coachingName} • ` : ''}EXAMLYN NATIONAL ASSESSMENT SUITE
+              </div>
+              <h2 style="margin: 2px 0 0 0; font-size: 17px; font-weight: 900; color: #0f172a;">
+                ${testTitle}
+              </h2>
+              <div style="font-size: 11px; color: #475569; font-weight: 600;">
+                ${examName} • Official Bilingual Question Paper Booklet
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <div style="border: 2px solid #1e3a8a; padding: 2px 10px; font-family: monospace; font-size: 9px; font-weight: 900; background: #eff6ff; border-radius: 4px;">
+              BOOKLET SET: <strong style="font-size: 15px; color: #1e3a8a;">${bookletSet}</strong>
+            </div>
+            <div style="font-size: 10px; font-weight: 800; color: #0f172a; margin-top: 2px;">
+              Questions: ${effectiveTotal} • Max Marks: ${effectiveTotal * posMarks}
+            </div>
+            <div style="font-size: 9.5px; font-weight: 600; color: #dc2626;">
+              Marking: +${posMarks} / -${negMarks}
+            </div>
+          </div>
         </div>
-        <div style="text-align: right;">
-          <span style="font-size: 11px; font-weight: 800; color: #0f172a; display: block;">
-            Total Questions: ${questions.length || totalQuestions}
-          </span>
-          <span style="font-size: 10px; font-weight: 600; color: #16a34a;">
-            Max Marks: ${(questions.length || totalQuestions) * 1}
-          </span>
+
+        <!-- Candidate Identification Strip -->
+        <div style="margin-top: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; font-size: 9.5px; background: #f8fafc; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px;">
+          <div>
+            <span style="color: #64748b; font-weight: 700; display: block; margin-bottom: 2px;">Candidate Roll Number:</span>
+            <div style="display: flex; gap: 2px;">
+              ${Array.from({ length: 10 }).map(() => '<div style="width: 16px; height: 16px; border: 1px solid #64748b; background: #fff;"></div>').join('')}
+            </div>
+          </div>
+          <div>
+            <span style="color: #64748b; font-weight: 700; display: block; margin-bottom: 2px;">Candidate Name:</span>
+            <div style="border-bottom: 1px dashed #64748b; height: 16px;"></div>
+          </div>
+          <div>
+            <span style="color: #64748b; font-weight: 700; display: block; margin-bottom: 2px;">Invigilator Sign:</span>
+            <div style="border-bottom: 1px dashed #64748b; height: 16px;"></div>
+          </div>
+        </div>
+
+        <!-- Bilingual Instructions Notice -->
+        <div style="margin-top: 8px; padding: 6px 10px; background: #f1f5f9; border-left: 3px solid #1e3a8a; border-radius: 4px; font-size: 9px; line-height: 1.4; color: #334155;">
+          <strong>IMPORTANT INSTRUCTIONS / महत्वपूर्ण निर्देश:</strong><br />
+          1. Use Blue or Black Ballpoint Pen only to darken circles on the OMR Response Sheet. / ओएमआर उत्तर पुस्तिका पर केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें।<br />
+          2. Each question has four alternative options (A, B, C, D). There is negative marking of ${negMarks} marks for each incorrect response.<br />
+          3. In case of any linguistic ambiguity in the Hindi version, the English formulation shall be deemed authentic and final.
         </div>
       </div>
 
-      ${questions.length > 0 ? questions.map((q, idx) => `
-        <div style="margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0; page-break-inside: avoid;">
-          <div style="font-weight: 800; font-size: 11px; margin-bottom: 2px; color: #0f172a;">
-            <span style="color: #2563eb; font-weight: 900;">Q${idx + 1}.</span> ${q.questionText}
-          </div>
-          ${q.questionTextHi ? `<div style="font-weight: 600; font-size: 10.5px; color: #475569; margin-bottom: 4px;">${q.questionTextHi}</div>` : ''}
+      <!-- ── QUESTIONS LIST ── -->
+      <div style="margin-top: 8px;">
+        ${questions.length > 0 ? questions.map((q, idx) => `
+          <div class="page-break-avoid" style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px;">
+              <div style="font-weight: 800; font-size: 11.5px; color: #0f172a;">
+                <span style="color: #2563eb; font-weight: 900; margin-right: 4px;">Q${idx + 1}.</span>${q.questionText}
+              </div>
+              ${q.subjectName ? `<span style="font-size: 9px; font-weight: 700; color: #64748b; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; white-space: nowrap; margin-left: 6px;">${q.subjectName}</span>` : ''}
+            </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 10.5px; margin-left: 10px;">
-            ${(q.options || []).map(opt => `
-              <div>
-                <strong style="color: #1e3a8a;">(${opt.id})</strong> ${opt.text}
-                ${opt.textHi && opt.textHi !== opt.text ? `<span style="color: #64748b; font-size: 9.5px;"> / ${opt.textHi}</span>` : ''}
+            ${q.questionTextHi ? `
+              <div style="font-weight: 600; font-size: 11px; color: #475569; margin-bottom: 6px; padding-left: 18px; line-height: 1.4;">
+                ${q.questionTextHi}
+              </div>
+            ` : ''}
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 10.5px; margin-left: 18px; margin-top: 4px;">
+              ${(q.options || []).map(opt => `
+                <div style="display: flex; align-items: baseline; gap: 4px;">
+                  <strong style="color: #1e3a8a; font-size: 10.5px; width: 20px; shrink: 0;">(${opt.id})</strong>
+                  <span style="color: #1e293b; font-weight: 500;">${opt.text}</span>
+                  ${opt.textHi && opt.textHi !== opt.text ? `<span style="color: #64748b; font-size: 9.5px; margin-left: 3px;">/ ${opt.textHi}</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('') : `
+          <p style="text-align: center; color: #64748b; padding: 40px; font-size: 12px;">
+            Question booklet generated. Complete questions are mapped with official commission curriculum.
+          </p>
+        `}
+      </div>
+
+      <!-- ── OFFICIAL MASTER ANSWER KEY / EVALUATION MATRIX ── -->
+      ${questions.some(q => q.correctAnswer) ? `
+        <div class="page-break-avoid" style="margin-top: 24px; padding-top: 14px; border-top: 2px dashed #0f172a; break-inside: avoid; page-break-inside: avoid;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="font-size: 12px; font-weight: 900; color: #1e3a8a; text-transform: uppercase;">
+              OFFICIAL MASTER ANSWER KEY & EVALUATION MATRIX (SET ${bookletSet})
+            </div>
+            <div style="font-size: 9.5px; color: #64748b; font-weight: 600;">
+              Self-Evaluation & OMR Verification Guide
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-family: monospace; font-size: 9.5px;">
+            ${questions.map((q, idx) => `
+              <div style="display: flex; justify-content: space-between; padding: 2px 6px; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 3px;">
+                <span style="font-weight: 700; color: #64748b;">Q${idx + 1 < 10 ? '0' + (idx + 1) : idx + 1}</span>
+                <strong style="color: ${q.correctAnswer ? '#047857' : '#94a3b8'}; font-weight: 900;">
+                  ${q.correctAnswer || '-'}
+                </strong>
               </div>
             `).join('')}
           </div>
         </div>
-      `).join('') : `
-        <p style="text-align: center; color: #64748b; padding: 40px;">
-          Question booklet generated. Complete questions are mapped with official commission curriculum.
-        </p>
-      `}
+      ` : ''}
     </div>
   `;
 };

@@ -65,6 +65,7 @@ export const CategoriesScreen: React.FC = () => {
   const [board, setBoard] = useState('');
   const [classStandard, setClassStandard] = useState('');
   const [stream, setStream] = useState('');
+  const [isActive, setIsActive] = useState<boolean>(true);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-categories'],
@@ -99,15 +100,27 @@ export const CategoriesScreen: React.FC = () => {
     }
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => categoriesApi.update(id, { isActive }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
+    },
+    onError: (err: any) => {
+      alert(err?.response?.data?.error || 'Failed to toggle category active status');
+    }
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => categoriesApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
       queryClient.invalidateQueries({ queryKey: ['hierarchy-tree'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-exams'] });
       setDeleteError(null);
     },
     onError: (err: any) => {
-      setDeleteError(err?.response?.data?.error || 'Cannot delete category due to active dependencies.');
+      setDeleteError(err?.response?.data?.error || 'Failed to delete category.');
     }
   });
 
@@ -122,6 +135,7 @@ export const CategoriesScreen: React.FC = () => {
     setBoard('');
     setClassStandard('');
     setStream('');
+    setIsActive(true);
   };
 
   const handleOpenCreate = (parentCatId?: string) => {
@@ -157,6 +171,7 @@ export const CategoriesScreen: React.FC = () => {
     setBoard(cat.board || '');
     setClassStandard(cat.classStandard || '');
     setStream(cat.stream || '');
+    setIsActive(cat.isActive !== false);
     setIsModalOpen(true);
   };
 
@@ -177,7 +192,8 @@ export const CategoriesScreen: React.FC = () => {
       description: description.trim(),
       board: board || undefined,
       classStandard: classStandard || undefined,
-      stream: stream || undefined
+      stream: stream || undefined,
+      isActive
     };
 
     if (editingCategory) {
@@ -314,6 +330,21 @@ export const CategoriesScreen: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0 ml-3">
+            {/* 1-Click Active / Inactive Web Status Toggle */}
+            <button
+              type="button"
+              onClick={() => toggleActiveMutation.mutate({ id: cat._id, isActive: cat.isActive === false ? true : false })}
+              className={`px-2.5 py-1 rounded-xl text-[10px] font-black border transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                cat.isActive !== false
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
+              }`}
+              title={cat.isActive !== false ? "Active on Website. Click to Hide." : "Hidden from Website. Click to Activate."}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${cat.isActive !== false ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+              <span>{cat.isActive !== false ? 'Active' : 'Hidden'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => navigate(`/publishing-wizard?categoryId=${cat._id}&domain=${cat.type}`)}
@@ -356,7 +387,7 @@ export const CategoriesScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (confirm(`Are you sure you want to delete "${cat.name}"?`)) {
+                if (confirm(`Are you sure you want to delete "${cat.name}"?\n\nThis will also recursively delete any child sub-categories and cleanly unlink all assigned exams and tests.`)) {
                   deleteMutation.mutate(cat._id);
                 }
               }}
@@ -687,6 +718,20 @@ export const CategoriesScreen: React.FC = () => {
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
             />
+          </div>
+
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-800/40 border border-slate-700/60">
+            <input
+              type="checkbox"
+              id="catIsActive"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700 cursor-pointer"
+            />
+            <label htmlFor="catIsActive" className="text-xs font-bold text-slate-200 cursor-pointer flex items-center gap-1.5">
+              <span>Show on Public Website & Student App (Active)</span>
+              <span className="text-[10px] text-slate-400 font-normal">Uncheck to temporarily hide this board/category from students</span>
+            </label>
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

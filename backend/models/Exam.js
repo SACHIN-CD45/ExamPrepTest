@@ -64,6 +64,12 @@ const examSchema = new mongoose.Schema({
     }
   },
 
+  mode: {
+    type: String,
+    enum: ['online_cbt', 'offline_omr', 'hybrid'],
+    default: 'online_cbt'
+  },
+
   status: { 
     type: String, 
     enum: ['draft', 'published', 'archived'], 

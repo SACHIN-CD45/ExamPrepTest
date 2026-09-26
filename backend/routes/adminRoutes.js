@@ -450,30 +450,66 @@ router.patch('/categories/:id', async (req, res) => {
 router.delete('/categories/:id', async (req, res) => {
   try {
     const categoryId = req.params.id;
-    const childCount = await Category.countDocuments({ parentId: categoryId });
-    if (childCount > 0) {
-      return res.status(400).json({
-        success: false,
-        error: `Cannot delete category. ${childCount} child sub-categories depend on it. Reassign or delete sub-categories first.`
-      });
-    }
 
-    const examCount = await Exam.countDocuments({ categoryIds: categoryId });
-    if (examCount > 0) {
-      return res.status(400).json({
-        success: false,
-        error: `Cannot delete category. ${examCount} active exams are assigned to this category.`
-      });
-    }
+    // Recursively collect target category and all descendant child categories
+    const collectDescendants = async (parentId) => {
+      const children = await Category.find({ parentId }).lean();
+      let ids = [parentId];
+      for (const child of children) {
+        const childDescendants = await collectDescendants(child._id);
+        ids = ids.concat(childDescendants);
+      }
+      return ids;
+    };
 
-    await Category.findByIdAndDelete(categoryId);
+    const allIds = await collectDescendants(categoryId);
+
+    // 1. Cleanly unlink these category IDs from all Exams
+    const examUpdate = await Exam.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 2. Cleanly unlink from all Tests
+    const testUpdate = await Test.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 3. Cleanly unlink from all Questions
+    const questionUpdate = await Question.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 4. Cleanly unlink from all Notes
+    const noteUpdate = await Note.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 5. Delete all collected categories
+    const deleteResult = await Category.deleteMany({ _id: { $in: allIds } });
+
+    // 6. Invalidate all category and hierarchy caches
     cacheEngine.del('categories');
     cacheEngine.del('categories-tree');
     cacheEngine.del('categories-roots');
+    cacheEngine.delPattern('*categories*');
     cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exams*');
 
-    await logAdminAction(req, 'DELETE_CATEGORY', 'CATEGORY', categoryId);
-    res.json({ success: true, message: 'Category removed successfully' });
+    await logAdminAction(req, 'DELETE_CATEGORY_CASCADE', 'CATEGORY', categoryId, {
+      deletedCategoriesCount: allIds.length,
+      unlinkedExamsCount: examUpdate.modifiedCount,
+      unlinkedTestsCount: testUpdate.modifiedCount
+    });
+
+    res.json({
+      success: true,
+      message: `Category and ${allIds.length - 1} sub-categories deleted successfully. Cleanly unlinked ${examUpdate.modifiedCount} exams.`,
+      deletedCount: allIds.length
+    });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -828,8 +864,8 @@ router.post('/exams', async (req, res) => {
       duration: duration || 60,
       totalQuestions: totalQuestions !== undefined ? Number(totalQuestions) : 100,
       totalMarks: totalMarks || 200,
-      positiveMarks: positiveMarks || 2,
-      negativeMarks: negativeMarks || 0.50,
+      positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : 1,
+      negativeMarks: negativeMarks !== undefined ? Number(negativeMarks) : 0,
       sections: sections || [],
       enabledModules: enabledModules || undefined,
       levelDistributions: levelDistributions || undefined,
@@ -1206,8 +1242,8 @@ router.post('/tests/with-questions', async (req, res) => {
     // Process each section and its questions
     if (Array.isArray(sections)) {
       for (const sec of sections) {
-        const secPos = Number(sec.positiveMarks || positiveMarks || 2);
-        const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (negativeMarks !== undefined ? negativeMarks : 0.50)));
+        const secPos = Number(sec.positiveMarks !== undefined ? sec.positiveMarks : (positiveMarks !== undefined ? positiveMarks : (exam?.positiveMarks || 1)));
+        const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (negativeMarks !== undefined ? negativeMarks : (exam?.negativeMarks !== undefined ? exam.negativeMarks : 0))));
         let secQuestionIds = [];
 
         // If raw questions were passed for this section, bulk insert them
@@ -1216,19 +1252,21 @@ router.post('/tests/with-questions', async (req, res) => {
 
           const formattedQuestions = sec.questions.map((q, qIdx) => {
             let safeOpts = [];
-            if (q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
-              safeOpts = Object.entries(q.options).map(([key, val]) => ({
+            const rawOpts = q.options || q.choices || q.answers;
+            if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
+              safeOpts = Object.entries(rawOpts).map(([key, val]) => ({
                 id: String(key).toUpperCase().trim(),
-                text: String(val || '').trim()
+                text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : (val || '')).trim(),
+                textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : '').trim()
               })).sort((a, b) => a.id.localeCompare(b.id));
-            } else if (Array.isArray(q.options) && q.options.length >= 2) {
-              safeOpts = q.options.map((opt, oIdx) => {
+            } else if (Array.isArray(rawOpts) && rawOpts.length >= 2) {
+              safeOpts = rawOpts.map((opt, oIdx) => {
                 const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
                 if (typeof opt === 'object' && opt !== null) {
                   return {
                     id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
                     text: String(opt.text || opt.value || opt.optionText || '').trim(),
-                    textHi: String(opt.textHi || '').trim()
+                    textHi: String(opt.textHi || opt.text_hi || opt.option_hi || opt.hindi || '').trim()
                   };
                 }
                 return {
@@ -1237,12 +1275,29 @@ router.post('/tests/with-questions', async (req, res) => {
                 };
               });
             } else {
-              safeOpts = [
-                { id: 'A', text: 'Option A' },
-                { id: 'B', text: 'Option B' },
-                { id: 'C', text: 'Option C' },
-                { id: 'D', text: 'Option D' }
+              // Check flat options
+              const flatKeys = [
+                ['A', q.option_a || q.optionA || q.option1 || q.opt_a || q.optA || q.A || q.op1],
+                ['B', q.option_b || q.optionB || q.option2 || q.opt_b || q.optB || q.B || q.op2],
+                ['C', q.option_c || q.optionC || q.option3 || q.opt_c || q.optC || q.C || q.op3],
+                ['D', q.option_d || q.optionD || q.option4 || q.opt_d || q.optD || q.D || q.op4],
+                ['E', q.option_e || q.optionE || q.option5 || q.opt_e || q.optE || q.E || q.op5]
               ];
+              const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
+              if (flatOpts.length >= 2) {
+                safeOpts = flatOpts.map(([id, val]) => ({
+                  id,
+                  text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim(),
+                  textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : (q[`option_${id.toLowerCase()}_hi`] || q[`option${id.toLowerCase()}_hi`] || '')).trim()
+                }));
+              } else {
+                safeOpts = [
+                  { id: 'A', text: 'Option A' },
+                  { id: 'B', text: 'Option B' },
+                  { id: 'C', text: 'Option C' },
+                  { id: 'D', text: 'Option D' }
+                ];
+              }
             }
 
             let fullPrompt = String(q.questionText || q.question || q.prompt || `Question ${qIdx + 1}`).trim();
@@ -1252,10 +1307,27 @@ router.post('/tests/with-questions', async (req, res) => {
               fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
             }
 
-            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || null;
-            const normAns = rawAns ? String(rawAns).toUpperCase().trim() : null;
-            if (!normAns || !['A','B','C','D','E','F'].includes(normAns)) {
-              console.warn(`[IMPORT] Question ${qIdx + 1} has missing/invalid correctAnswer: "${rawAns}" — will be stored as null`);
+            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || q.correct || null;
+            let normAns = rawAns ? String(rawAns).trim() : null;
+            const cleanId = normAns ? normAns.replace(/[.)]+$/, '').trim().toUpperCase() : null;
+
+            const hindiMap = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D' };
+            if (cleanId && hindiMap[cleanId]) {
+              normAns = hindiMap[cleanId];
+            } else if (cleanId && safeOpts.some(o => o.id.toUpperCase() === cleanId)) {
+              normAns = cleanId;
+            } else if (cleanId && /^[1-6]$/.test(cleanId)) {
+              const numIdx = parseInt(cleanId, 10) - 1;
+              if (numIdx >= 0 && numIdx < safeOpts.length) {
+                normAns = safeOpts[numIdx].id;
+              }
+            } else if (cleanId) {
+              const exactMatch = safeOpts.find(o => o.text.trim().toLowerCase() === normAns.toLowerCase());
+              if (exactMatch) {
+                normAns = exactMatch.id;
+              } else {
+                normAns = cleanId;
+              }
             }
 
             return {
@@ -1342,8 +1414,8 @@ router.post('/tests/with-questions', async (req, res) => {
       test.questionIds = allCreatedQuestionIds;
       test.questionSnapshots = questionSnapshots;
       test.totalMarks = totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2));
-      test.positiveMarks = positiveMarks || 2;
-      test.negativeMarks = negativeMarks || 0.50;
+      test.positiveMarks = positiveMarks !== undefined ? Number(positiveMarks) : (exam?.positiveMarks || 1);
+      test.negativeMarks = negativeMarks !== undefined ? Number(negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0);
       test.duration = duration || test.duration || 60;
       test.status = status || 'published';
       await test.save();
@@ -1356,8 +1428,8 @@ router.post('/tests/with-questions', async (req, res) => {
         type: type || 'full_mock',
         duration: duration || exam.duration || 60,
         totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
-        positiveMarks: positiveMarks || 2,
-        negativeMarks: negativeMarks || 0.50,
+        positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : (exam?.positiveMarks || 1),
+        negativeMarks: negativeMarks !== undefined ? Number(negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0),
         sections: processedSections,
         questionIds: allCreatedQuestionIds,
         questionSnapshots,
@@ -1653,8 +1725,8 @@ router.post('/exams/:id/provision-15-mocks', async (req, res) => {
       explanationHi: q.explanationHi || '',
       subjectName: q.subjectId?.name || 'General Section',
       difficulty: q.difficulty || 'medium',
-      positiveMarks: exam.positiveMarks || 2,
-      negativeMarks: exam.negativeMarks || 0.50
+      positiveMarks: exam.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1,
+      negativeMarks: exam.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0
     }));
 
     // Safe Category IDs
@@ -1679,14 +1751,14 @@ router.post('/exams/:id/provision-15-mocks', async (req, res) => {
           difficulty: i <= 5 ? 'easy' : (i <= 10 ? 'medium' : 'hard'),
           duration: exam.duration || 60,
           totalMarks: exam.totalMarks || (questionIds.length * (exam.positiveMarks || 2)),
-          positiveMarks: exam.positiveMarks || 2,
-          negativeMarks: exam.negativeMarks || 0.50,
+          positiveMarks: exam.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1,
+          negativeMarks: exam.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0,
           sections: [{
             id: 'sec_1',
             name: 'General Section',
             questionIds: questionIds,
-            positiveMarks: exam.positiveMarks || 2,
-            negativeMarks: exam.negativeMarks || 0.50
+            positiveMarks: exam.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1,
+            negativeMarks: exam.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0
           }],
           questionIds,
           questionSnapshots,
@@ -1838,8 +1910,8 @@ router.post('/tests', async (req, res) => {
         explanation: q.explanation,
         subjectName: q.subjectId?.name || 'General',
         difficulty: q.difficulty,
-        positiveMarks: positiveMarks || 2,
-        negativeMarks: negativeMarks || 0.50
+        positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : 1,
+        negativeMarks: negativeMarks !== undefined ? Number(negativeMarks) : 0
       }));
     }
 
@@ -1875,8 +1947,8 @@ router.post('/tests', async (req, res) => {
       type: type || 'full_mock',
       duration: duration || 60,
       totalMarks: totalMarks || 200,
-      positiveMarks: positiveMarks || 2,
-      negativeMarks: negativeMarks || 0.50,
+      positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : 1,
+      negativeMarks: negativeMarks !== undefined ? Number(negativeMarks) : 0,
       sections: sections || [],
       questionIds: allQIds,
       questionSnapshots,

@@ -2,7 +2,12 @@ import express from 'express';
 import { Category } from '../models/Category.js';
 import { Exam } from '../models/Exam.js';
 import { Test } from '../models/Test.js';
+import { Question } from '../models/Question.js';
+import { Note } from '../models/Note.js';
 import { cacheEngine } from '../utils/cache.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+
+const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const router = express.Router();
 
@@ -11,7 +16,12 @@ const router = express.Router();
 // ──────────────────────────────────────────────────────────────────
 router.get('/', cacheEngine.middleware(120, 'categories'), async (req, res) => {
   try {
-    const categories = await Category.find().sort({ sortOrder: 1, name: 1 }).lean();
+    const { activeOnly } = req.query;
+    const filter = {};
+    if (activeOnly === 'true') {
+      filter.isActive = true;
+    }
+    const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
     res.json({ success: true, count: categories.length, categories });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -261,9 +271,9 @@ router.get('/by-slug/:slug', cacheEngine.middleware(60, 'categories'), async (re
 });
 
 // ──────────────────────────────────────────────────────────────────
-// POST /categories — Create category
+// POST /categories — Create category (Admin Only)
 // ──────────────────────────────────────────────────────────────────
-router.post('/', async (req, res) => {
+router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const { name, slug, parentId } = req.body;
     const cleanName = (name || '').trim();
@@ -307,9 +317,9 @@ router.post('/', async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────────
-// PUT /categories/:id — Update category
+// PUT /categories/:id — Update category (Admin Only)
 // ──────────────────────────────────────────────────────────────────
-router.put('/:id', async (req, res) => {
+router.put('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const updated = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
     cacheEngine.invalidateByTag('categories');
@@ -322,10 +332,12 @@ router.put('/:id', async (req, res) => {
 });
 
 // ──────────────────────────────────────────────────────────────────
-// DELETE /categories/:id — Delete category (+ recursive children)
+// DELETE /categories/:id — Delete category (+ recursive children) (Admin Only)
 // ──────────────────────────────────────────────────────────────────
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
+    const categoryId = req.params.id;
+
     // Recursively find all descendant IDs
     const collectDescendants = async (parentId) => {
       const children = await Category.find({ parentId }).lean();
@@ -337,13 +349,43 @@ router.delete('/:id', async (req, res) => {
       return ids;
     };
 
-    const allIds = await collectDescendants(req.params.id);
+    const allIds = await collectDescendants(categoryId);
+
+    // 1. Cleanly unlink from Exams
+    await Exam.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 2. Cleanly unlink from Tests
+    await Test.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 3. Cleanly unlink from Questions
+    await Question.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 4. Cleanly unlink from Notes
+    await Note.updateMany(
+      { categoryIds: { $in: allIds } },
+      { $pull: { categoryIds: { $in: allIds } } }
+    );
+
+    // 5. Delete all collected categories
     await Category.deleteMany({ _id: { $in: allIds } });
     
     cacheEngine.invalidateByTag('categories');
     cacheEngine.invalidateByTag('categories-tree');
     cacheEngine.invalidateByTag('categories-roots');
-    res.json({ success: true, message: `Deleted ${allIds.length} categories (incl. children)` });
+    cacheEngine.delPattern('*categories*');
+    cacheEngine.delPattern('*hierarchy*');
+    cacheEngine.delPattern('*exams*');
+
+    res.json({ success: true, message: `Deleted ${allIds.length} categories (incl. children) and unlinked all dependent items cleanly.` });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

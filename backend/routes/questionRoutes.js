@@ -1,5 +1,6 @@
 import express from 'express';
 import { Question } from '../models/Question.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -18,8 +19,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Add question
-router.post('/', async (req, res) => {
+// Add question (Admin Only)
+router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const newQ = new Question(req.body);
     await newQ.save();
@@ -29,8 +30,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Bulk Import Questions
-router.post('/bulk', async (req, res) => {
+// Bulk Import Questions (Admin Only)
+router.post('/bulk', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const { questions } = req.body;
     if (!Array.isArray(questions)) {
@@ -55,7 +56,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Update / Edit Question (SuperAdmin Control)
-router.put('/:id', async (req, res) => {
+router.put('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const updated = await Question.findByIdAndUpdate(
       req.params.id,
@@ -69,8 +70,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Delete question
-router.delete('/:id', async (req, res) => {
+// Delete question (Admin Only)
+router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     await Question.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Question deleted successfully' });

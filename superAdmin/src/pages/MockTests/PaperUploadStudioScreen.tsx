@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { examsApi, subjectsApi, testsApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Card, BentoCard, Badge, Modal } from '../../components/ui';
-import { parseRawExamPaper, ParsedQuestion } from '../../lib/paperParser';
+import { parseRawExamPaper, parseJsonQuestions, ParsedQuestion } from '../../lib/paperParser';
 
 interface SectionDraft {
   id: string;
@@ -51,48 +51,21 @@ export const PaperUploadStudioScreen: React.FC = () => {
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all_levels'>('medium');
   const [testType, setTestType] = useState<'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'practice'>('full_mock');
   const [duration, setDuration] = useState<number>(60);
-  const [positiveMarks, setPositiveMarks] = useState<number>(2);
-  const [negativeMarks, setNegativeMarks] = useState<number>(0.50);
+  const [positiveMarks, setPositiveMarks] = useState<number>(1);
+  const [negativeMarks, setNegativeMarks] = useState<number>(0);
   const [status, setStatus] = useState<'scheduled' | 'live' | 'draft'>('scheduled');
 
   // Active section tab in Step 2
   const [activeSectionIndex, setActiveSectionIndex] = useState(0);
 
-  // Sections list with independent raw papers
+  // Sections list with independent raw papers - dynamically populated from selected exam
   const [sections, setSections] = useState<SectionDraft[]>([
     {
       id: 'sec_1',
-      name: 'Quantitative Aptitude',
+      name: 'General Section',
       subjectId: '',
-      positiveMarks: 2,
-      negativeMarks: 0.50,
-      rawText: '',
-      parsedQuestions: []
-    },
-    {
-      id: 'sec_2',
-      name: 'General Intelligence & Reasoning',
-      subjectId: '',
-      positiveMarks: 2,
-      negativeMarks: 0.50,
-      rawText: '',
-      parsedQuestions: []
-    },
-    {
-      id: 'sec_3',
-      name: 'General Awareness',
-      subjectId: '',
-      positiveMarks: 2,
-      negativeMarks: 0.50,
-      rawText: '',
-      parsedQuestions: []
-    },
-    {
-      id: 'sec_4',
-      name: 'English Comprehension',
-      subjectId: '',
-      positiveMarks: 2,
-      negativeMarks: 0.50,
+      positiveMarks: 1,
+      negativeMarks: 0,
       rawText: '',
       parsedQuestions: []
     }
@@ -110,6 +83,61 @@ export const PaperUploadStudioScreen: React.FC = () => {
 
   const exams = examsData?.exams || [];
   const subjects = subjectsData?.subjects || [];
+
+  // Dynamic Exam Synchronization: Auto-adapts blueprint, marking scheme, and sections from MongoDB
+  const handleExamChange = (selectedId: string) => {
+    setExamId(selectedId);
+    const selectedExam = exams.find((ex: any) => ex._id === selectedId);
+    if (!selectedExam) return;
+
+    if (selectedExam.duration) setDuration(selectedExam.duration);
+    if (selectedExam.positiveMarks !== undefined) setPositiveMarks(selectedExam.positiveMarks);
+    if (selectedExam.negativeMarks !== undefined) setNegativeMarks(selectedExam.negativeMarks);
+
+    if (Array.isArray(selectedExam.sections) && selectedExam.sections.length > 0) {
+      const dynamicSections: SectionDraft[] = selectedExam.sections.map((s: any, idx: number) => ({
+        id: s._id || `sec_${idx + 1}`,
+        name: s.name,
+        subjectId: s.subjectId || '',
+        positiveMarks: s.positiveMarks !== undefined ? s.positiveMarks : (selectedExam.positiveMarks || 1),
+        negativeMarks: s.negativeMarks !== undefined ? s.negativeMarks : (selectedExam.negativeMarks || 0),
+        rawText: '',
+        parsedQuestions: []
+      }));
+      setSections(dynamicSections);
+      setActiveSectionIndex(0);
+    } else if (Array.isArray(selectedExam.subjectIds) && selectedExam.subjectIds.length > 0) {
+      const dynamicSections: SectionDraft[] = selectedExam.subjectIds.map((sub: any, idx: number) => {
+        const subObj = typeof sub === 'object' ? sub : subjects.find((s: any) => s._id === sub);
+        const subName = subObj?.name || `Subject ${idx + 1}`;
+        const subId = subObj?._id || (typeof sub === 'string' ? sub : '');
+        return {
+          id: `sec_${idx + 1}`,
+          name: subName,
+          subjectId: subId,
+          positiveMarks: selectedExam.positiveMarks || 1,
+          negativeMarks: selectedExam.negativeMarks !== undefined ? selectedExam.negativeMarks : 0,
+          rawText: '',
+          parsedQuestions: []
+        };
+      });
+      setSections(dynamicSections);
+      setActiveSectionIndex(0);
+    } else {
+      setSections([
+        {
+          id: 'sec_1',
+          name: `${selectedExam.name} Section 1`,
+          subjectId: '',
+          positiveMarks: selectedExam.positiveMarks || 1,
+          negativeMarks: selectedExam.negativeMarks !== undefined ? selectedExam.negativeMarks : 0,
+          rawText: '',
+          parsedQuestions: []
+        }
+      ]);
+      setActiveSectionIndex(0);
+    }
+  };
 
   const createTestMutation = useMutation({
     mutationFn: (payload: any) => testsApi.createWithQuestions(payload),
@@ -157,7 +185,7 @@ export const PaperUploadStudioScreen: React.FC = () => {
     if (Array.isArray(data.sections) && data.sections.length > 0) {
       const mappedSections: SectionDraft[] = data.sections.map((sec: any, sIdx: number) => {
         const rawQs = Array.isArray(sec.questions) ? sec.questions : [];
-        const parsedQuestions = parseRawExamPaper(JSON.stringify(rawQs), sec.section_name || sec.name || `Section ${sIdx + 1}`);
+        const parsedQuestions = parseJsonQuestions(rawQs, sec.section_name || sec.name || `Section ${sIdx + 1}`);
         const posM = Number(data.marking_scheme?.correct ?? sec.positiveMarks ?? positiveMarks ?? 1);
         const negM = Math.abs(Number(data.marking_scheme?.incorrect ?? sec.negativeMarks ?? negativeMarks ?? 0.25));
 
@@ -178,23 +206,34 @@ export const PaperUploadStudioScreen: React.FC = () => {
       const totalParsed = mappedSections.reduce((a, s) => a + s.parsedQuestions.filter(q => q.isValid).length, 0);
       alert(`🎉 Successfully parsed test paper with ${mappedSections.length} sections and ${totalParsed} questions!`);
       return true;
-    } else if (Array.isArray(data.questions) && data.questions.length > 0) {
-      const parsedQuestions = parseRawExamPaper(JSON.stringify(data.questions), 'General');
-      setSections([
-        {
-          id: 'sec_1',
-          name: 'Section 1',
-          subjectId: '',
-          positiveMarks: positiveMarks || 2,
-          negativeMarks: negativeMarks || 0.5,
-          rawText: JSON.stringify(data.questions, null, 2),
-          parsedQuestions
-        }
-      ]);
-      setActiveSectionIndex(0);
-      setCurrentStep(2);
-      alert(`🎉 Successfully parsed test paper with ${parsedQuestions.length} questions!`);
-      return true;
+    } else {
+      const directQs = Array.isArray(data.questions) ? data.questions :
+        (Array.isArray(data.items) ? data.items :
+        (Array.isArray(data.data) ? data.data :
+        (Array.isArray(data.mcqs) ? data.mcqs :
+        (Array.isArray(data.questionBank) ? data.questionBank :
+        (Array.isArray(data.paper?.questions) ? data.paper.questions :
+        (Array.isArray(data.test?.questions) ? data.test.questions :
+        (Array.isArray(data) ? data : null)))))));
+
+      if (Array.isArray(directQs) && directQs.length > 0) {
+        const parsedQuestions = parseJsonQuestions(directQs, 'General');
+        setSections([
+          {
+            id: 'sec_1',
+            name: 'Section 1',
+            subjectId: '',
+            positiveMarks: positiveMarks || 2,
+            negativeMarks: negativeMarks || 0.5,
+            rawText: JSON.stringify(directQs, null, 2),
+            parsedQuestions
+          }
+        ]);
+        setActiveSectionIndex(0);
+        setCurrentStep(2);
+        alert(`🎉 Successfully parsed test paper with ${parsedQuestions.length} questions!`);
+        return true;
+      }
     }
     return false;
   };
@@ -617,7 +656,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             <Select
               label="Target Competitive Exam *"
               value={examId}
-              onChange={(e) => setExamId(e.target.value)}
+              onChange={(e) => handleExamChange(e.target.value)}
               required
             >
               <option value="">Select Exam</option>

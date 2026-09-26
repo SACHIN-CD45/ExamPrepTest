@@ -1,6 +1,7 @@
 import express from 'express';
 import Blog from '../models/Blog.js';
-import { protectAdmin } from '../middleware/authMiddleware.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+import { cacheEngine } from '../utils/cache.js';
 
 const router = express.Router();
 
@@ -134,7 +135,7 @@ Railway Recruitment Boards (RRB) maintain a high question recycling index for Ge
  * 1. PUBLIC GET /api/blogs (List with Category Filter & Search)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get('/', async (req, res) => {
+router.get('/', cacheEngine.middleware(60, 'blogs'), async (req, res) => {
   try {
     const { category, search, page = 1, limit = 12, featured } = req.query;
 
@@ -260,7 +261,7 @@ router.get('/:slug', async (req, res) => {
  * 3. ADMIN GET /api/blogs/admin/all (All Blogs including Drafts)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get('/admin/all', async (req, res) => {
+router.get('/admin/all', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     let blogs = [];
     try {
@@ -287,7 +288,7 @@ router.get('/admin/all', async (req, res) => {
  * 4. ADMIN POST /api/blogs (Create New SEO Article)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.post('/', async (req, res) => {
+router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const {
       title,
@@ -341,6 +342,8 @@ router.post('/', async (req, res) => {
     });
 
     const saved = await blog.save();
+    cacheEngine.invalidateByTag('blogs');
+    cacheEngine.delPattern('*blog*');
 
     res.status(201).json({
       success: true,
@@ -358,7 +361,7 @@ router.post('/', async (req, res) => {
  * 5. ADMIN PUT /api/blogs/:id (Update Blog Post)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     const updateData = { ...req.body };
@@ -371,6 +374,8 @@ router.put('/:id', async (req, res) => {
     }
 
     const updated = await Blog.findByIdAndUpdate(id, updateData, { new: true });
+    cacheEngine.invalidateByTag('blogs');
+    cacheEngine.delPattern('*blog*');
 
     res.json({
       success: true,
@@ -388,10 +393,12 @@ router.put('/:id', async (req, res) => {
  * 6. ADMIN DELETE /api/blogs/:id (Delete Blog Post)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const { id } = req.params;
     await Blog.findByIdAndDelete(id);
+    cacheEngine.invalidateByTag('blogs');
+    cacheEngine.delPattern('*blog*');
 
     res.json({
       success: true,

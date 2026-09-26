@@ -43,6 +43,11 @@ const testSchema = new mongoose.Schema({
     ], 
     default: 'full_mock' 
   },
+  mode: {
+    type: String,
+    enum: ['online_cbt', 'offline_omr', 'hybrid'],
+    default: 'online_cbt'
+  },
   difficulty: {
     type: String,
     enum: ['easy', 'medium', 'hard', 'all_levels'],

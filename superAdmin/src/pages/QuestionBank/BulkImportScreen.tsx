@@ -87,8 +87,22 @@ export const BulkImportScreen: React.FC = () => {
         rawList = parsed;
       } else if (Array.isArray(parsed.questions)) {
         rawList = parsed.questions;
+      } else if (Array.isArray(parsed.items)) {
+        rawList = parsed.items;
+      } else if (Array.isArray(parsed.data)) {
+        rawList = parsed.data;
+      } else if (Array.isArray(parsed.mcqs)) {
+        rawList = parsed.mcqs;
+      } else if (Array.isArray(parsed.questionBank)) {
+        rawList = parsed.questionBank;
       } else if (Array.isArray(parsed.sections)) {
         rawList = parsed.sections.flatMap((s: any) => (s.questions || []).map((q: any) => ({ ...q, subjectName: q.subjectName || s.name })));
+      } else if (parsed.paper && Array.isArray(parsed.paper.questions)) {
+        rawList = parsed.paper.questions;
+      } else if (parsed.test && Array.isArray(parsed.test.questions)) {
+        rawList = parsed.test.questions;
+      } else if (parsed.question || parsed.questionText || parsed.prompt) {
+        rawList = [parsed];
       } else {
         alert('Invalid JSON structure. Expected an array of questions or an object with "questions" array.');
         setIsProcessing(false);
@@ -107,26 +121,68 @@ export const BulkImportScreen: React.FC = () => {
         }
 
         let options: Array<{ id: string; text: string }> = [];
+        const rawOpts = item.options || item.choices || item.answers;
 
-        if (item.options && typeof item.options === 'object' && !Array.isArray(item.options)) {
-          options = Object.entries(item.options).map(([k, val]) => ({
-            id: String(k).toUpperCase().trim(),
-            text: String(val || '').trim()
-          })).sort((a, b) => a.id.localeCompare(b.id));
-        } else if (Array.isArray(item.options)) {
-          options = item.options.map((opt: any, optIdx: number) => {
+        if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
+          options = Object.entries(rawOpts).map(([k, val]) => {
+            const valObj = val as any;
+            return {
+              id: String(k).toUpperCase().trim(),
+              text: String(typeof val === 'object' && val !== null ? (valObj.text || valObj.value || '') : (val || '')).trim()
+            };
+          }).sort((a, b) => a.id.localeCompare(b.id));
+        } else if (Array.isArray(rawOpts) && rawOpts.length > 0) {
+          options = rawOpts.map((opt: any, optIdx: number) => {
             const fallbackId = validKeys[optIdx] || String(optIdx + 1);
             if (typeof opt === 'string') {
               return { id: fallbackId, text: opt.trim() };
             }
             return { id: String(opt.id || opt.option || opt.key || fallbackId).toUpperCase().trim(), text: String(opt.text || opt.value || opt.optionText || '').trim() };
           });
+        } else {
+          // Check for flat options
+          const flatKeys = [
+            ['A', item.option_a || item.optionA || item.option1 || item.opt_a || item.optA || item.A || item.op1],
+            ['B', item.option_b || item.optionB || item.option2 || item.opt_b || item.optB || item.B || item.op2],
+            ['C', item.option_c || item.optionC || item.option3 || item.opt_c || item.optC || item.C || item.op3],
+            ['D', item.option_d || item.optionD || item.option4 || item.opt_d || item.optD || item.D || item.op4],
+            ['E', item.option_e || item.optionE || item.option5 || item.opt_e || item.optE || item.E || item.op5]
+          ];
+          const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
+          if (flatOpts.length >= 2) {
+            options = flatOpts.map(([id, val]) => ({
+              id,
+              text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim()
+            }));
+          }
         }
 
-        const rawCorrect = String(
+        const rawAns = String(
           item.correctAnswer || item.correct_option || item.correctOption || 
-          item.correct_answer || item.answer || item.ans || item.correct || 'A'
-        ).trim().toUpperCase();
+          item.correct_answer || item.answer || item.ans || item.correct || item.key || ''
+        ).trim();
+
+        let resolvedCorrect = rawAns;
+        const cleanId = rawAns.replace(/[.)]+$/, '').trim().toUpperCase();
+        const hindiMap: Record<string, string> = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D', 'ङ': 'E' };
+
+        if (hindiMap[cleanId]) {
+          resolvedCorrect = hindiMap[cleanId];
+        } else if (options.some(o => o.id.toUpperCase() === cleanId)) {
+          resolvedCorrect = cleanId;
+        } else if (/^[1-6]$/.test(cleanId)) {
+          const idxVal = parseInt(cleanId, 10) - 1;
+          if (idxVal >= 0 && idxVal < options.length) {
+            resolvedCorrect = options[idxVal].id;
+          }
+        } else if (cleanId === '0' && options.length > 0) {
+          resolvedCorrect = options[0].id;
+        } else {
+          const exactMatch = options.find(o => o.text.trim().toLowerCase() === rawAns.toLowerCase());
+          if (exactMatch) {
+            resolvedCorrect = exactMatch.id;
+          }
+        }
 
         const explanation = item.explanation || item.solution || item.exp || 'Official detailed solution logic';
         const subjectName = item.subjectName || item.subject || 'General';
@@ -140,17 +196,17 @@ export const BulkImportScreen: React.FC = () => {
           error = `Question #${idx + 1}: Empty question text`;
         } else if (options.length < 2) {
           isValid = false;
-          error = `Question #${idx + 1}: Must provide at least 2 options`;
-        } else if (!validKeys.includes(rawCorrect) && !options.some(o => o.id === rawCorrect)) {
+          error = `Question #${idx + 1}: Must provide at least 2 options (found ${options.length})`;
+        } else if (!options.some(o => o.id.toUpperCase() === resolvedCorrect.toUpperCase())) {
           isValid = false;
-          error = `Question #${idx + 1}: Invalid correct option '${rawCorrect}'`;
+          error = `Question #${idx + 1}: Invalid correct option '${resolvedCorrect}'`;
         }
 
         rows.push({
           questionText,
           questionTextHi: item.questionTextHi || '',
           options,
-          correctAnswer: rawCorrect,
+          correctAnswer: resolvedCorrect,
           explanation,
           explanationHi: item.explanationHi || '',
           subjectName,

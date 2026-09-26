@@ -71,9 +71,21 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
   } else if (typeof data === 'object') {
     if (Array.isArray(data.questions)) {
       qArray = data.questions;
+    } else if (Array.isArray(data.items)) {
+      qArray = data.items;
+    } else if (Array.isArray(data.data)) {
+      qArray = data.data;
+    } else if (Array.isArray(data.mcqs)) {
+      qArray = data.mcqs;
+    } else if (Array.isArray(data.questionBank)) {
+      qArray = data.questionBank;
     } else if (Array.isArray(data.sections)) {
       qArray = data.sections.flatMap((s: any) => s.questions || []);
-    } else if (data.question || data.questionText || data.question_text) {
+    } else if (data.paper && Array.isArray(data.paper.questions)) {
+      qArray = data.paper.questions;
+    } else if (data.test && Array.isArray(data.test.questions)) {
+      qArray = data.test.questions;
+    } else if (data.question || data.questionText || data.question_text || data.prompt) {
       qArray = [data];
     }
   }
@@ -82,7 +94,7 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
 
   return qArray.map((q: any, idx: number) => {
     const qNum = Number(q.question_number || q.questionNumber || q.qNum || idx + 1);
-    const rawPrompt = String(q.question || q.questionText || q.question_text || q.prompt || '').trim();
+    const rawPrompt = String(q.question || q.questionText || q.question_text || q.prompt || q.title || '').trim();
 
     // Attach reading comprehension passage or puzzle info if provided
     let fullQuestionText = rawPrompt;
@@ -92,16 +104,20 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
       fullQuestionText = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullQuestionText}`;
     }
 
-    // Extract options (support both { A: '...', B: '...' } and [ { id: 'A', text: '...' } ] and [ 'opt 1', 'opt 2' ])
+    // Extract options
     let options: Array<{ id: string; text: string }> = [];
+    const rawOpts = q.options || q.choices || q.answers;
 
-    if (q.options && typeof q.options === 'object' && !Array.isArray(q.options)) {
-      options = Object.entries(q.options).map(([key, val]) => ({
-        id: String(key).toUpperCase().trim(),
-        text: String(val).trim()
-      })).sort((a, b) => a.id.localeCompare(b.id));
-    } else if (Array.isArray(q.options)) {
-      options = q.options.map((opt: any, oIdx: number) => {
+    if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
+      options = Object.entries(rawOpts).map(([key, val]) => {
+        const valObj = val as any;
+        return {
+          id: String(key).toUpperCase().trim(),
+          text: String(typeof val === 'object' && val !== null ? (valObj.text || valObj.value || '') : (val || '')).trim()
+        };
+      }).sort((a, b) => a.id.localeCompare(b.id));
+    } else if (Array.isArray(rawOpts) && rawOpts.length > 0) {
+      options = rawOpts.map((opt: any, oIdx: number) => {
         const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
         if (typeof opt === 'object' && opt !== null) {
           return {
@@ -111,23 +127,64 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
         }
         return {
           id: fallbackLetter,
-          text: String(opt).trim()
+          text: String(opt || '').trim()
         };
       });
+    } else {
+      // Check for flat options
+      const flatKeys = [
+        ['A', q.option_a || q.optionA || q.option1 || q.opt_a || q.optA || q.A || q.op1],
+        ['B', q.option_b || q.optionB || q.option2 || q.opt_b || q.optB || q.B || q.op2],
+        ['C', q.option_c || q.optionC || q.option3 || q.opt_c || q.optC || q.C || q.op3],
+        ['D', q.option_d || q.optionD || q.option4 || q.opt_d || q.optD || q.D || q.op4],
+        ['E', q.option_e || q.optionE || q.option5 || q.opt_e || q.optE || q.E || q.op5]
+      ];
+      const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
+      if (flatOpts.length >= 2) {
+        options = flatOpts.map(([id, val]) => ({
+          id,
+          text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim()
+        }));
+      }
     }
 
     // Extract correct answer
-    const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || '';
-    let correctAnswer = String(rawAns).toUpperCase().trim();
+    const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || q.correct || q.key || '';
+    let correctAnswer = String(rawAns).trim();
+    const cleanId = correctAnswer.replace(/[.)]+$/, '').trim().toUpperCase();
 
-    // In case correct answer was given as full text instead of letter, match it to option id
-    if (correctAnswer.length > 1 && !['A', 'B', 'C', 'D', 'E', 'F'].includes(correctAnswer)) {
-      const match = options.find(o => o.text.toLowerCase() === correctAnswer.toLowerCase());
-      if (match) correctAnswer = match.id;
+    const hindiMap: Record<string, string> = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D', 'ङ': 'E' };
+    if (hindiMap[cleanId]) {
+      correctAnswer = hindiMap[cleanId];
+    } else if (options.some(o => o.id.toUpperCase() === cleanId)) {
+      correctAnswer = cleanId;
+    } else if (/^[1-6]$/.test(cleanId)) {
+      const idx = parseInt(cleanId, 10) - 1;
+      if (idx >= 0 && idx < options.length) {
+        correctAnswer = options[idx].id;
+      }
+    } else if (cleanId === '0' && options.length > 0) {
+      correctAnswer = options[0].id;
+    } else {
+      const optPrefix = cleanId.match(/^(?:OPTION|ANS|ANSWER)?\s*[:.\-]?\s*([A-F1-6])$/i);
+      if (optPrefix) {
+        const val = optPrefix[1].toUpperCase();
+        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(val) && options.some(o => o.id === val)) {
+          correctAnswer = val;
+        } else if (/^[1-6]$/.test(val)) {
+          const idx = parseInt(val, 10) - 1;
+          if (idx >= 0 && idx < options.length) {
+            correctAnswer = options[idx].id;
+          }
+        }
+      } else {
+        const match = options.find(o => o.text.toLowerCase() === correctAnswer.toLowerCase());
+        if (match) correctAnswer = match.id;
+      }
     }
 
     // Extract explanation
-    const explanation = String(q.explanation || q.solution || q.soln || q.exp || 'Analytical step-by-step logic provided.').trim();
+    const explanation = String(q.explanation || q.solution || q.soln || q.exp || 'Official detailed solution logic provided.').trim();
 
     // Extract difficulty
     const rawDiff = String(q.difficulty || q.level || '').toLowerCase();

@@ -336,11 +336,19 @@ export const MockTestsScreen: React.FC = () => {
 
     if (!matchesSearch) return false;
 
+    // Mode filter if selected
+    if (activeTypeTab === 'online_cbt') {
+      if (test.mode && test.mode !== 'online_cbt' && test.mode !== 'hybrid') return false;
+    }
+    if (activeTypeTab === 'offline_omr') {
+      if (test.mode && test.mode !== 'offline_omr' && test.mode !== 'hybrid') return false;
+    }
+
     // Type Tab filter
     if (activeTypeTab === 'live' && !test.isLive && test.type !== 'live' && test.type !== 'live_test') return false;
-    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock' && test.type !== 'mock') return false;
-    if (activeTypeTab === 'sectional' && test.type !== 'sectional' && test.type !== 'subject_test' && test.type !== 'chapter_test' && test.type !== 'subject') return false;
-    if (activeTypeTab === 'topic_wise' && test.type !== 'topic_wise' && test.type !== 'topic_test' && test.type !== 'chapter_test' && test.type !== 'drill' && test.type !== 'topic' && test.type !== 'practice' && test.type !== 'topic_practice') return false;
+    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock' && test.type !== 'mock' && test.type !== 'full') return false;
+    if (activeTypeTab === 'sectional' && test.type !== 'sectional' && test.type !== 'subject_test' && test.type !== 'subject') return false;
+    if (activeTypeTab === 'topic_wise' && !['topic_wise', 'topic_test', 'topic_drill', 'chapter_test', 'chapter_practice', 'practice', 'practice_set', 'practice_test', 'drill', 'topic'].includes(test.type)) return false;
     if (activeTypeTab === 'pyq') {
       const isPyqMatch = test.type === 'pyq' || test.type === 'previous_year' || test.isPyq || test.isPYQ ||
         test.title?.toLowerCase().includes('pyq') ||
@@ -416,6 +424,8 @@ export const MockTestsScreen: React.FC = () => {
 
   const typeTabs = useMemo(() => [
     { id: 'all', label: `All Tests (${scopedTests.length})` },
+    { id: 'online_cbt', label: `💻 Online CBT` },
+    { id: 'offline_omr', label: `📝 Offline OMR Paper` },
     { id: 'full_mock', label: `🏆 Full Length Mocks` },
     { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts` },
     { id: 'topic_wise', label: `🎯 Topic Drills` },
@@ -847,6 +857,19 @@ export const MockTestsScreen: React.FC = () => {
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 border border-brand-200/60 dark:border-brand-900/40">
                         {test.examName}
                       </span>
+                      {test.mode === 'offline_omr' ? (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
+                          📝 Pen & Paper (OMR)
+                        </span>
+                      ) : test.mode === 'hybrid' ? (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200/60 dark:border-sky-900/40">
+                          🔄 CBT + OMR
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900/40">
+                          💻 Online CBT
+                        </span>
+                      )}
                       {test.topic && (
                         <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                           {test.topic}

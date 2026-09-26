@@ -4,6 +4,8 @@ import { Question } from '../models/Question.js';
 import { Category } from '../models/Category.js';
 import { Exam } from '../models/Exam.js';
 import { Plan } from '../models/Plan.js';
+import { User } from '../models/User.js';
+import { TestAttempt } from '../models/TestAttempt.js';
 import { cacheEngine } from '../utils/cache.js';
 
 const router = express.Router();
@@ -11,12 +13,14 @@ const router = express.Router();
 // Public Dynamic Platform Stats (100% Real Live MongoDB Atlas Counts - Controlled by SuperAdmin)
 router.get('/public-stats', async (req, res) => {
   try {
-    const [totalExams, totalMockTests, totalQuestions, activePlans, totalCategories] = await Promise.all([
+    const [totalExams, totalMockTests, totalQuestions, activePlans, totalCategories, totalStudents, totalAttempts] = await Promise.all([
       Exam.countDocuments({ status: { $ne: 'archived' } }),
       Test.countDocuments({ status: { $in: ['published', 'live', 'scheduled'] } }),
       Question.countDocuments({ status: { $ne: 'archived' } }),
       Plan.find({ isActive: true }).sort({ price: 1 }).lean(),
-      Category.countDocuments({ isActive: true })
+      Category.countDocuments({ isActive: true }),
+      User.countDocuments({ role: { $in: ['STUDENT', 'student'] } }),
+      TestAttempt.countDocuments()
     ]);
 
     const minPrice = activePlans.length > 0 ? activePlans[0].price : 49;
@@ -29,7 +33,9 @@ router.get('/public-stats', async (req, res) => {
         totalQuestions: totalQuestions || 0,
         startingPrice: minPrice,
         totalCategories: totalCategories || 0,
-        plansCount: activePlans.length
+        plansCount: activePlans.length,
+        totalStudents: totalStudents || 0,
+        totalAttempts: totalAttempts || 0
       }
     });
   } catch (err) {

@@ -201,9 +201,24 @@ export const ExamDetailScreen: React.FC = () => {
               </div>
             </div>
 
-            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
-              🎓 {getExamEligibility(exam)}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold">
+                🎓 {getExamEligibility(exam)}
+              </span>
+              {exam.mode === 'offline_omr' ? (
+                <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-extrabold">
+                  📝 Pen & Paper (OMR)
+                </span>
+              ) : exam.mode === 'hybrid' ? (
+                <span className="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-extrabold">
+                  🔄 Online CBT + Offline OMR
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-xs font-extrabold">
+                  💻 Online CBT Mode
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="text-xs sm:text-sm text-indigo-200/80 max-w-2xl leading-relaxed">
@@ -358,13 +373,28 @@ export const ExamDetailScreen: React.FC = () => {
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                          test.type === 'live' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' :
-                          test.type === 'full_mock' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
-                          'bg-slate-100 dark:bg-slate-800 text-slate-500'
-                        }`}>
-                          {test.type === 'live' ? '🔴 LIVE ARENA' : test.type?.replace('_', ' ') || 'MOCK'}
-                        </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                            test.type === 'live' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' :
+                            test.type === 'full_mock' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
+                            'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                          }`}>
+                            {test.type === 'live' ? '🔴 LIVE ARENA' : test.type?.replace('_', ' ') || 'MOCK'}
+                          </span>
+                          {test.mode === 'offline_omr' ? (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                              📝 OMR
+                            </span>
+                          ) : test.mode === 'hybrid' ? (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                              🔄 Hybrid
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                              💻 CBT
+                            </span>
+                          )}
+                        </div>
 
                         {isFree ? (
                           <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">

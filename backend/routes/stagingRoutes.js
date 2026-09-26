@@ -16,7 +16,7 @@ import { logAdminAction } from '../utils/auditLogger.js';
 
 // ── HELPER: Normalize raw question from any JSON format into canonical structure ──
 function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 0.50, defaultSubject = 'General') {
-  const prompt = String(rawQ.questionText || rawQ.question || rawQ.question_text || rawQ.prompt || '').trim();
+  const prompt = String(rawQ.questionText || rawQ.question || rawQ.question_text || rawQ.prompt || rawQ.title || '').trim();
   const promptHi = String(rawQ.questionTextHi || rawQ.question_hi || rawQ.questionHi || rawQ.hindi || rawQ.hindi_question || rawQ.prompt_hi || rawQ.text_hi || rawQ.textHi || '').trim();
   const passage = rawQ.passage || rawQ.context || rawQ.reading_comprehension || '';
   const puzzle = rawQ.puzzle_info || rawQ.puzzle || rawQ.seating_arrangement || '';
@@ -28,9 +28,10 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
     fullPrompt = `[Information / Puzzle]\n${String(puzzle).trim()}\n\n${fullPrompt}`;
   }
 
-  // Options normalization (handles object { "A": "...", "B": "..." }, array of strings, array of objects)
+  // Options normalization (handles object { "A": "...", "B": "..." }, array of strings, array of objects, or flat properties)
   let normalizedOptions = [];
-  const rawOpts = rawQ.options;
+  const rawOpts = rawQ.options || rawQ.choices || rawQ.answers;
+
   if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
     normalizedOptions = Object.entries(rawOpts).map(([key, val]) => ({
       id: String(key).toUpperCase().trim(),
@@ -38,7 +39,7 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
       textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : '').trim(),
       image: (typeof val === 'object' && val !== null ? (val.image || val.imageUrl || '') : '')
     })).sort((a, b) => a.id.localeCompare(b.id));
-  } else if (Array.isArray(rawOpts)) {
+  } else if (Array.isArray(rawOpts) && rawOpts.length > 0) {
     normalizedOptions = rawOpts.map((opt, oIdx) => {
       const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
       if (typeof opt === 'object' && opt !== null) {
@@ -55,19 +56,43 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
         textHi: ''
       };
     });
+  } else {
+    // Check for flat options: option_a, option1, optA, A, etc.
+    const flatKeys = [
+      ['A', rawQ.option_a || rawQ.optionA || rawQ.option1 || rawQ.opt_a || rawQ.optA || rawQ.A || rawQ.op1],
+      ['B', rawQ.option_b || rawQ.optionB || rawQ.option2 || rawQ.opt_b || rawQ.optB || rawQ.B || rawQ.op2],
+      ['C', rawQ.option_c || rawQ.optionC || rawQ.option3 || rawQ.opt_c || rawQ.optC || rawQ.C || rawQ.op3],
+      ['D', rawQ.option_d || rawQ.optionD || rawQ.option4 || rawQ.opt_d || rawQ.optD || rawQ.D || rawQ.op4],
+      ['E', rawQ.option_e || rawQ.optionE || rawQ.option5 || rawQ.opt_e || rawQ.optE || rawQ.E || rawQ.op5]
+    ];
+    const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
+    if (flatOpts.length >= 2) {
+      normalizedOptions = flatOpts.map(([id, val]) => ({
+        id,
+        text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim(),
+        textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : (rawQ[`option_${id.toLowerCase()}_hi`] || rawQ[`option${id.toLowerCase()}_hi`] || '')).trim()
+      }));
+    }
   }
 
-  const rawAns = rawQ.correctAnswer || rawQ.correct_option || rawQ.correctOption || rawQ.correct_answer || rawQ.answer || rawQ.ans || rawQ.correct || '';
+  const rawAns = rawQ.correct_option ?? rawQ.correctOption ?? rawQ.correct_answer ?? rawQ.correctAnswer ?? 
+                 rawQ.answer ?? rawQ.ans ?? rawQ.correct ?? rawQ.key ?? rawQ.answerKey ?? rawQ.ansKey ?? 
+                 rawQ.right_option ?? rawQ.right_answer ?? rawQ.rightAns ?? rawQ.solution_key ?? rawQ.correctOpt ?? '';
   const trimmedAns = String(rawAns).trim();
 
   // ── STRICT JSON ANSWER RESOLUTION (ZERO ARBITRARY GUESSWORK) ──
-  // User Requirement: Exact answer in JSON must be honored without system inventing or shifting answers
   let correctAnswer = trimmedAns;
-  const cleanId = trimmedAns.replace(/[.)]+$/, '').trim().toUpperCase();
+  const cleanId = trimmedAns.replace(/^[\s(\[{<"']+|[\s)\]}>"':.]+$/g, '').trim().toUpperCase();
+
+  // Hindi letters mapping
+  const hindiToLetter = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D', 'ङ': 'E' };
+  const mappedHindi = hindiToLetter[cleanId];
 
   // Priority 1: Direct match to an Option ID (e.g. "A", "B", "C", "D", "a", "b", "A.", "B)")
   if (normalizedOptions.some(o => o.id.toUpperCase() === cleanId)) {
     correctAnswer = cleanId;
+  } else if (mappedHindi && normalizedOptions.some(o => o.id === mappedHindi)) {
+    correctAnswer = mappedHindi;
   } else if (normalizedOptions.length > 0) {
     // Priority 2: Exact match to an Option's text (e.g. JSON has answer "1" and Option B has text "1")
     const cleanAnsLower = trimmedAns.toLowerCase();
@@ -75,28 +100,37 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
     if (exactTextMatch) {
       correctAnswer = exactTextMatch.id;
     } else {
-      // Priority 3: Explicit "Option X" prefix (e.g. "Option A", "Option B")
-      const optPrefixMatch = trimmedAns.match(/^Option\s*([A-Fa-f1-6])$/i);
-      if (optPrefixMatch) {
-        const val = optPrefixMatch[1].toUpperCase();
-        if (['A', 'B', 'C', 'D', 'E', 'F'].includes(val) && normalizedOptions.some(o => o.id === val)) {
-          correctAnswer = val;
-        } else if (/^[1-6]$/.test(val)) {
-          const idx = parseInt(val) - 1;
-          if (idx >= 0 && idx < normalizedOptions.length) {
-            correctAnswer = normalizedOptions[idx].id;
+      // Priority 3: Numeric 1-based index (e.g. answer "1" -> "A", "2" -> "B")
+      if (/^[1-6]$/.test(cleanId)) {
+        const numIdx = parseInt(cleanId, 10) - 1;
+        if (numIdx >= 0 && numIdx < normalizedOptions.length) {
+          correctAnswer = normalizedOptions[numIdx].id;
+        }
+      } else if (cleanId === '0' && normalizedOptions.length > 0) {
+        correctAnswer = normalizedOptions[0].id;
+      } else {
+        // Priority 4: Explicit "Option X" prefix (e.g. "Option A", "Option 1")
+        const optPrefixMatch = trimmedAns.match(/^(?:Option|Ans|Answer)?\s*[:.\-]?\s*([A-Fa-f1-6])$/i);
+        if (optPrefixMatch) {
+          const val = optPrefixMatch[1].toUpperCase();
+          if (['A', 'B', 'C', 'D', 'E', 'F'].includes(val) && normalizedOptions.some(o => o.id === val)) {
+            correctAnswer = val;
+          } else if (/^[1-6]$/.test(val)) {
+            const idx = parseInt(val, 10) - 1;
+            if (idx >= 0 && idx < normalizedOptions.length) {
+              correctAnswer = normalizedOptions[idx].id;
+            }
           }
         }
       }
     }
   }
-  // If still unresolved, keep cleanId/trimmedAns as-is. Ingestion validation will strictly catch it!
 
   const posMarks = rawQ.marks !== undefined ? Number(rawQ.marks) : (rawQ.positiveMarks !== undefined ? Number(rawQ.positiveMarks) : defaultPosMarks);
   const negMarks = rawQ.negativeMarks !== undefined ? Math.abs(Number(rawQ.negativeMarks)) : defaultNegMarks;
   const explanation = String(rawQ.explanation || rawQ.solution || rawQ.soln || rawQ.exp || '').trim();
   const explanationHi = String(rawQ.explanationHi || rawQ.explanation_hi || rawQ.solution_hi || rawQ.soln_hi || rawQ.exp_hi || '').trim();
-  const topic = String(rawQ.topic || rawQ.type || '').trim();
+  const topic = String(rawQ.topic || rawQ.chapter || rawQ.chapterName || rawQ.type || '').trim();
 
   return {
     ...rawQ,
@@ -210,9 +244,34 @@ const router = express.Router();
 // ── 1. CREATE / INGEST ONE OR MULTIPLE STAGED PACKAGES ──
 router.post('/packages', protectAdmin, async (req, res) => {
   try {
-    const rawPackages = Array.isArray(req.body.packages) 
-      ? req.body.packages 
-      : (req.body ? [req.body] : []);
+    let rawPackages = [];
+    if (Array.isArray(req.body.packages)) {
+      rawPackages = req.body.packages;
+    } else if (Array.isArray(req.body)) {
+      const first = req.body[0];
+      if (first && (first.questionText || first.question || first.prompt || first.title || first.options || first.option_a || first.option1)) {
+        // Direct array of raw questions — wrap into a canonical package
+        rawPackages = [{
+          fileName: 'uploaded_questions.json',
+          contentType: 'questions',
+          subType: 'questions',
+          sections: [{ section_name: 'General Section', questions: req.body }]
+        }];
+      } else {
+        rawPackages = req.body;
+      }
+    } else if (req.body && typeof req.body === 'object') {
+      const potentialQuestions = req.body.questions || req.body.items || req.body.data || req.body.mcqs || req.body.questionBank || req.body.paper?.questions || req.body.test?.questions;
+      if (Array.isArray(potentialQuestions) && !req.body.sections) {
+        rawPackages = [{
+          ...req.body,
+          fileName: req.body.fileName || 'uploaded_content.json',
+          sections: [{ section_name: req.body.title || 'General Section', questions: potentialQuestions }]
+        }];
+      } else {
+        rawPackages = [req.body];
+      }
+    }
 
     if (rawPackages.length === 0) {
       return res.status(400).json({ success: false, error: 'At least one package is required' });
@@ -229,11 +288,18 @@ router.post('/packages', protectAdmin, async (req, res) => {
       const errors = [];
       const warnings = [];
 
-      // Extract sections or wrap root questions
+      // Extract sections or wrap root questions (flexible format unwrapper)
       let rawSections = pkg.sections;
       if (!Array.isArray(rawSections) || rawSections.length === 0) {
-        if (Array.isArray(pkg.questions)) {
-          rawSections = [{ section_name: 'General Section', questions: pkg.questions }];
+        const rootQs = Array.isArray(pkg.questions) ? pkg.questions :
+          (Array.isArray(pkg.items) ? pkg.items :
+          (Array.isArray(pkg.data) ? pkg.data :
+          (Array.isArray(pkg.mcqs) ? pkg.mcqs :
+          (Array.isArray(pkg.questionBank) ? pkg.questionBank :
+          (Array.isArray(pkg.paper?.questions) ? pkg.paper.questions :
+          (Array.isArray(pkg.test?.questions) ? pkg.test.questions : []))))));
+        if (rootQs.length > 0) {
+          rawSections = [{ section_name: pkg.title || 'General Section', questions: rootQs }];
         }
       }
 
@@ -368,12 +434,14 @@ router.post('/packages', protectAdmin, async (req, res) => {
       const effectiveDuration = Number(pkg.testMeta?.durationMinutes || pkg.durationMinutes || pkg.total_time_minutes || pkg.duration || 60);
       const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks || pkg.totalMarks || pkg.total_marks || (totalQuestions * defaultPkgPos));
       const effectiveIsFree = pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : (pkg.isFree !== undefined ? Boolean(pkg.isFree) : true);
+      const effectiveMode = pkg.mode || pkg.testMeta?.mode || 'online_cbt';
 
       const stagedDoc = await StagedPackage.create({
         batchId,
         fileName: pkg.fileName || 'imported_paper.json',
         contentType: pkg.contentType || 'test',
         subType: pkg.subType || 'full_mock',
+        mode: effectiveMode,
         hierarchy: {
           categoryId: resolvedCategoryId || null,
           categoryName: customCategoryName || '',
@@ -396,6 +464,7 @@ router.post('/packages', protectAdmin, async (req, res) => {
           positiveMarks: defaultPkgPos,
           negativeMarks: defaultPkgNeg,
           difficulty: pkg.testMeta?.difficulty || pkg.difficulty || 'medium',
+          mode: effectiveMode,
           isFree: effectiveIsFree
         },
         sections: processedSections,
@@ -867,8 +936,8 @@ async function executePublishPackage(pkg, userId) {
 
   try {
     for (const sec of pkg.sections) {
-      const secPos = Number(sec.positiveMarks || pkg.testMeta?.positiveMarks || 2);
-      const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta?.negativeMarks || 0.50)));
+      const secPos = Number(sec.positiveMarks !== undefined ? sec.positiveMarks : (pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : 1));
+      const secNeg = Math.abs(Number(sec.negativeMarks !== undefined ? sec.negativeMarks : (pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : 0)));
       const secQuestionIds = [];
 
       // Section-level subject resolution
@@ -973,6 +1042,7 @@ async function executePublishPackage(pkg, userId) {
       testType = 'pyq';
     }
 
+    const effectiveMode = pkg.mode || pkg.testMeta?.mode || 'online_cbt';
     const testData = {
       title: pkg.testMeta.title.trim(),
       description: pkg.testMeta.description || '',
@@ -983,15 +1053,16 @@ async function executePublishPackage(pkg, userId) {
       topicId: globalTopic?._id || null,
       topic: effectiveTestTopic,
       type: testType,
+      mode: effectiveMode,
       isPyq: isPyq,
       isPYQ: isPyq,
       year: pkg.testMeta?.year || pkg.year || null,
       shift: pkg.testMeta?.shift || pkg.shift || '',
       difficulty: pkg.testMeta.difficulty || 'medium',
       duration: pkg.testMeta.durationMinutes || 60,
-      totalMarks: pkg.testMeta.totalMarks || (allTestQuestionIds.length * (pkg.testMeta.positiveMarks || 2)),
-      positiveMarks: pkg.testMeta.positiveMarks || 2,
-      negativeMarks: pkg.testMeta.negativeMarks || 0.50,
+      totalMarks: pkg.testMeta?.totalMarks || (allTestQuestionIds.length * (pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : 1)),
+      positiveMarks: pkg.testMeta?.positiveMarks !== undefined ? Number(pkg.testMeta.positiveMarks) : 1,
+      negativeMarks: pkg.testMeta?.negativeMarks !== undefined ? Number(pkg.testMeta.negativeMarks) : 0,
       totalQuestions: allTestQuestionIds.length,
       isFree,
       requiresPass: !isFree,

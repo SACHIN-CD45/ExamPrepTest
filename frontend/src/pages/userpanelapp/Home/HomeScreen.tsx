@@ -195,7 +195,8 @@ export const HomeScreen: React.FC = () => {
 
   const { data: mistakesData } = useQuery({
     queryKey: ['student-home-mistakes', user?.id],
-    queryFn: () => studentApi.getMistakes({ userId: user?.id || 'guest_student' }),
+    queryFn: () => studentApi.getMistakes({ userId: user?.id || '' }),
+    enabled: Boolean(isAuthenticated && user?.id),
     staleTime: 1000 * 60 * 2,
   });
 
@@ -491,8 +492,8 @@ export const HomeScreen: React.FC = () => {
       conductingBody: org,
       durationMinutes: activeExamContext?.duration || 60,
       totalMarks: activeExamContext?.totalMarks || 200,
-      positiveMarks: activeExamContext?.positiveMarks || 2,
-      negativeMarks: activeExamContext?.negativeMarks || 0.50,
+      positiveMarks: activeExamContext?.positiveMarks !== undefined ? activeExamContext.positiveMarks : 1,
+      negativeMarks: activeExamContext?.negativeMarks !== undefined ? activeExamContext.negativeMarks : 0,
       sections: effectiveSubjects.map((s: any) => ({
         name: s.name,
         questionsCount: 25,
@@ -914,9 +915,11 @@ export const HomeScreen: React.FC = () => {
                         triggerHaptic('light');
                         openGoalModal();
                       }}
-                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer active:scale-95"
+                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                      title="Switch active target exam"
                     >
-                      Switch Goal ▾
+                      <Target className="w-3.5 h-3.5 text-indigo-300" />
+                      <span>Switch Goal</span>
                     </button>
                   </div>
                 </div>
@@ -933,7 +936,12 @@ export const HomeScreen: React.FC = () => {
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
-                    <span>+{activeExamContext?.positiveMarks || 2} / -{activeExamContext?.negativeMarks || 0.50} Marking</span>
+                    <span>
+                      +{activeExamContext?.positiveMarks !== undefined ? activeExamContext.positiveMarks : 1}
+                      {activeExamContext?.negativeMarks !== undefined && Number(activeExamContext.negativeMarks) === 0
+                        ? ' / No Negative Marking'
+                        : ` / -${activeExamContext?.negativeMarks !== undefined ? activeExamContext.negativeMarks : 0.50} Marking`}
+                    </span>
                   </span>
                   <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                     <Brain className="w-3.5 h-3.5 text-purple-300" />
@@ -941,19 +949,23 @@ export const HomeScreen: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Goal Metric Benchmark Cards */}
+                {/* Goal Metric Benchmark Cards (Personalized Progress & Official Curriculum) */}
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Exam Format</span>
-                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">{activeExamContext?.duration ? `${activeExamContext.duration} Mins CBT` : 'Online CBT'}</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">My Progress</span>
+                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">
+                      {user?.testsAttempted > 0 ? `${user.testsAttempted} Taken` : '0 Attempted'}
+                    </span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Curriculum</span>
-                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">{activeExamContext?.subjects ? activeExamContext.subjects.length : effectiveSubjects.length} Core Subjects</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Accuracy</span>
+                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">
+                      {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : 'Pending'}
+                    </span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Available Series</span>
-                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Mock Tests</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mock Series</span>
+                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
                   </div>
                 </div>
               </div>
@@ -1136,8 +1148,8 @@ export const HomeScreen: React.FC = () => {
                               correctAnswer: q.correctAnswer || null,
                               explanation: q.explanation,
                               explanationHi: q.explanationHi,
-                              positiveMarks: q.marks || 2,
-                              negativeMarks: test.negativeMarks || 0.5
+                              positiveMarks: q.marks !== undefined ? q.marks : (test.positiveMarks !== undefined ? test.positiveMarks : 1),
+                              negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0
                             }));
 
                             return (
@@ -1251,13 +1263,72 @@ export const HomeScreen: React.FC = () => {
                   <div className="space-y-5">
 
                   
+                  {/* DAILY MISSION / STUDY HABIT CHECKLIST (MOBILE & TABLET) */}
+                  <div className="xl:hidden p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-white to-brand-50/80 dark:from-slate-900 dark:via-slate-900/90 dark:to-indigo-950/40 border border-indigo-100 dark:border-slate-800 shadow-xs space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                          <Flame className="w-3.5 h-3.5 fill-amber-500" />
+                        </div>
+                        <div>
+                          <span className="text-xs font-black text-slate-900 dark:text-white">Daily Study Mission</span>
+                          <span className="text-[10px] text-slate-500 block">3 essential daily habits to crack {activeTargetGoal}</span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                        Streak: {user?.streakDays || 0}d 🔥
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      <button
+                        onClick={handleStartDailyQuiz}
+                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-amber-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">1. Speed Drill</span>
+                          <Zap className="w-3 h-3 text-amber-500" />
+                        </div>
+                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1 block">10 Qs Quiz ➔</span>
+                      </button>
+
+                      <button
+                        onClick={() => setActiveGoalTab('practice')}
+                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">2. Chapters</span>
+                          <BookOpen className="w-3 h-3 text-indigo-500" />
+                        </div>
+                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-1 block">Practice ➔</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          if (recommendedMockTest) {
+                            navigate(`/user/tests/${recommendedMockTest._id || recommendedMockTest.id}/instructions`);
+                          } else {
+                            setActiveGoalTab('mocks');
+                          }
+                        }}
+                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">3. Full Mock</span>
+                          <Target className="w-3 h-3 text-emerald-500" />
+                        </div>
+                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">Start Mock ➔</span>
+                      </button>
+                    </div>
+                  </div>
+
                   {/* MOBILE PERFORMANCE & ACTION STRIP (< xl screens) */}
                   <div className="xl:hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     
                     {/* Card 1: AI Readiness Benchmark */}
                     <div 
                       onClick={() => navigate(user?.testsAttempted > 0 ? '/user/profile' : '/user/tests')}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-all"
+                      className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
@@ -1267,19 +1338,24 @@ export const HomeScreen: React.FC = () => {
                       </div>
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
-                          {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '0%'}
+                          {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '--'}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400">Accuracy</span>
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {user?.testsAttempted > 0 ? 'Accuracy' : 'Benchmark'}
+                        </span>
                       </div>
                       <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-0.5">
-                        {user?.testsAttempted > 0 ? 'Evaluated ➔' : 'Take First Mock ➔'}
+                        {user?.testsAttempted > 0 ? `${user.testsAttempted} Mock${user.testsAttempted > 1 ? 's' : ''} Done ➔` : 'Take Benchmark ➔'}
                       </span>
                     </div>
 
                     {/* Card 2: AI Mistakes Notebook */}
                     <div 
-                      onClick={() => navigate('/user/mistakes')}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/50 dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-purple-400 dark:hover:border-purple-600 transition-all"
+                      onClick={() => {
+                        if (isAuthenticated) navigate('/user/mistakes');
+                        else openAuthModal();
+                      }}
+                      className="p-3 rounded-2xl bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/50 dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-purple-400 dark:hover:border-purple-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-300">
@@ -1289,24 +1365,25 @@ export const HomeScreen: React.FC = () => {
                       </div>
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-black text-purple-600 dark:text-purple-400 font-mono">
-                          {mistakesData?.mistakes?.length || 0}
+                          {isAuthenticated ? (mistakesData?.mistakes?.length || 0) : '--'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400">Errors</span>
                       </div>
                       <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold flex items-center gap-0.5">
-                        Practice Drill ➔
+                        {!isAuthenticated ? 'Sign In to Track ➔' : (mistakesData?.mistakes?.length || 0) > 0 ? 'Practice Drill ➔' : 'All Clear ✨'}
                       </span>
                     </div>
 
                     {/* Card 3: Daily Speed Drill */}
                     <div 
                       onClick={handleStartDailyQuiz}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-amber-400 dark:hover:border-amber-600 transition-all"
+                      className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-amber-400 dark:hover:border-amber-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
                           <Flame className="w-3 h-3 text-amber-500 fill-amber-500" /> Speed Drill
                         </span>
+                        <Zap className="w-3.5 h-3.5 text-amber-500" />
                       </div>
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono">10</span>
@@ -1320,7 +1397,7 @@ export const HomeScreen: React.FC = () => {
                     {/* Card 4: AIR Leaderboard Preview */}
                     <div 
                       onClick={() => navigate('/user/leaderboard')}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all"
+                      className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-0.5">
@@ -1329,11 +1406,18 @@ export const HomeScreen: React.FC = () => {
                       </div>
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                          {serverLeaderboard[0] ? `#1 ${serverLeaderboard[0].score}p` : 'Podium'}
+                          {user?.bestRank && user.bestRank > 0 
+                            ? `#${user.bestRank}` 
+                            : (serverLeaderboard[0] ? `#1 AIR` : 'Podium')}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-400 truncate">
+                          {user?.bestRank && user.bestRank > 0 
+                            ? 'My Rank' 
+                            : (serverLeaderboard[0]?.score != null ? `${serverLeaderboard[0].score} pts` : 'Top Scorer')}
                         </span>
                       </div>
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
-                        View Rankings ➔
+                        {user?.bestRank && user.bestRank > 0 ? 'My Standing ➔' : 'Rank Board ➔'}
                       </span>
                     </div>
 
@@ -2348,20 +2432,22 @@ export const HomeScreen: React.FC = () => {
                         <p className="text-xs text-slate-500">Auto-saved incorrect questions from your mock attempts</p>
                       </div>
                       <span className="text-xs font-mono font-black text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-xl">
-                        {mistakesData?.mistakes?.length || 0} Bookmarked
+                        {isAuthenticated ? `${mistakesData?.mistakes?.length || 0} Bookmarked` : 'Sign In Required'}
                       </span>
                     </div>
 
                     <p className="text-xs text-slate-600 dark:text-slate-300">
-                      Re-attempt tricky questions and convert negative marks into guaranteed scoring chapters.
+                      {isAuthenticated 
+                        ? 'Re-attempt tricky questions and convert negative marks into guaranteed scoring chapters.' 
+                        : 'Sign in to auto-capture every incorrect answer from your tests and run 1-click mastery drills.'}
                     </p>
 
                     <button
-                      onClick={() => navigate('/user/mistakes')}
+                      onClick={() => requireAuth(() => navigate('/user/mistakes'))}
                       className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Launch Mistakes Re-Test Drill</span>
+                      <span>{isAuthenticated ? 'Launch Mistakes Re-Test Drill' : 'Sign In to Access Vault ➔'}</span>
                     </button>
                   </div>
 

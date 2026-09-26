@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Building2, 
   Landmark, 
@@ -12,6 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { triggerHaptic } from '../../lib/utils';
+import { studentApi } from '../../lib/api';
 
 interface ChooseGoalStepProps {
   selectedCategories: string[];
@@ -19,16 +21,29 @@ interface ChooseGoalStepProps {
   onNext: () => void;
 }
 
+const getGoalIcon = (name: string, type?: string) => {
+  const n = (name || '').toLowerCase();
+  if (n.includes('bank') || n.includes('insur')) return <Landmark className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />;
+  if (n.includes('rail') || n.includes('rrb')) return <Train className="h-6 w-6 text-rose-500" />;
+  if (n.includes('school') || n.includes('board') || n.includes('cbse') || n.includes('bseb') || n.includes('matric')) return <School className="h-6 w-6 text-indigo-500" />;
+  if (n.includes('police') || n.includes('defen') || n.includes('constable') || n.includes('army')) return <ShieldCheck className="h-6 w-6 text-teal-500" />;
+  if (n.includes('college') || n.includes('degree') || n.includes('b.tech') || n.includes('gate')) return <GraduationCap className="h-6 w-6 text-emerald-500" />;
+  if (n.includes('state') || n.includes('psc') || n.includes('bpsc') || n.includes('uppsc') || n.includes('tet')) return <Award className="h-6 w-6 text-blue-500" />;
+  return <Building2 className="h-6 w-6 text-purple-600 dark:text-purple-400" />;
+};
+
 export const ChooseGoalStep: React.FC<ChooseGoalStepProps> = ({
   selectedCategories,
   onSelectCategories,
   onNext
 }) => {
-  const [selected, setSelected] = useState<string[]>(
-    selectedCategories.length > 0 ? selectedCategories : ['SSC', 'Banking']
-  );
+  const { data: dbRoots = [] } = useQuery({
+    queryKey: ['onboarding-roots'],
+    queryFn: () => studentApi.getCategoryRoots(),
+    staleTime: 1000 * 60 * 5,
+  });
 
-  const categories = [
+  const fallbackCategories = [
     {
       id: 'SSC',
       name: 'SSC & Central Govt',
@@ -66,6 +81,19 @@ export const ChooseGoalStep: React.FC<ChooseGoalStepProps> = ({
       icon: <School className="h-6 w-6 text-indigo-500" />
     }
   ];
+
+  const categories = dbRoots.length > 0
+    ? dbRoots.map((r: any) => ({
+        id: r.slug || r.name,
+        name: r.name,
+        sub: r.description || (r.childrenCount ? `${r.childrenCount} Sub-categories` : 'Comprehensive Exam Prep'),
+        icon: getGoalIcon(r.name, r.type)
+      }))
+    : fallbackCategories;
+
+  const [selected, setSelected] = useState<string[]>(
+    selectedCategories.length > 0 ? selectedCategories : [categories[0]?.id || 'SSC']
+  );
 
   const handleToggle = (id: string) => {
     triggerHaptic('light');

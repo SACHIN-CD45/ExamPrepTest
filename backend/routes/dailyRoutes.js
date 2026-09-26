@@ -135,7 +135,7 @@ router.get('/auto-pilot/status', async (req, res) => {
 });
 
 // ── 4C. MANUAL TRIGGER DAILY QUIZ ROTATION (Admin Only) ──
-router.post('/auto-pilot/rotate', async (req, res) => {
+router.post('/auto-pilot/rotate', protectAdmin, async (req, res) => {
   try {
     const result = await runDailyQuizRotation(true);
     res.json(result);

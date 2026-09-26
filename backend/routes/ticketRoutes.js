@@ -1,18 +1,21 @@
 import express from 'express';
 import { SupportTicket } from '../models/SupportTicket.js';
-import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+import { protectAdmin, requireRole, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // ── 1. STUDENT: SUBMIT REPORT / DOUBT / QUESTION ISSUE (Public/Student) ──
-router.post('/', async (req, res) => {
+router.post('/', optionalAuth, async (req, res) => {
   try {
     const { userId, userName, userEmail, questionId, questionText, testId, testTitle, issueType, subject, description } = req.body;
+    const effectiveUserId = req.user ? req.user._id.toString() : (userId || 'guest_student');
+    const effectiveUserName = req.user?.name || userName || 'Aspirant';
+    const effectiveEmail = req.user?.email || userEmail || '';
 
     const ticket = await SupportTicket.create({
-      userId: userId || 'guest_student',
-      userName: userName || 'Aspirant',
-      userEmail: userEmail || '',
+      userId: effectiveUserId,
+      userName: effectiveUserName,
+      userEmail: effectiveEmail,
       questionId,
       questionText: questionText || '',
       testId,
@@ -35,9 +38,13 @@ router.post('/', async (req, res) => {
 });
 
 // ── 1.5 STUDENT: GET MY TICKETS (Public/Student by userId) ──
-router.get('/user/:userId', async (req, res) => {
+router.get('/user/:userId', optionalAuth, async (req, res) => {
   try {
-    const tickets = await SupportTicket.find({ userId: req.params.userId }).sort({ createdAt: -1 });
+    const targetUserId = req.user ? req.user._id.toString() : req.params.userId;
+    if (req.user && req.params.userId !== req.user._id.toString() && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
+      return res.status(403).json({ success: false, error: 'Access denied.' });
+    }
+    const tickets = await SupportTicket.find({ userId: targetUserId }).sort({ createdAt: -1 });
     res.json({ success: true, count: tickets.length, tickets });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

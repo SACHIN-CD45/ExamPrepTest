@@ -1,9 +1,11 @@
 import express from 'express';
 import { Note } from '../models/Note.js';
+import { cacheEngine } from '../utils/cache.js';
+import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+router.get('/', cacheEngine.middleware(60, 'notes'), async (req, res) => {
   try {
     const filter = { status: { $ne: 'archived' } };
     if (req.query.categoryId) filter.categoryId = req.query.categoryId;
@@ -38,29 +40,35 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const note = new Note(req.body);
     await note.save();
+    cacheEngine.invalidateByTag('notes');
+    cacheEngine.delPattern('*note*');
     res.status(201).json({ success: true, note });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const note = await Note.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!note) return res.status(404).json({ success: false, error: 'Note not found' });
+    cacheEngine.invalidateByTag('notes');
+    cacheEngine.delPattern('*note*');
     res.json({ success: true, note });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     await Note.findByIdAndDelete(req.params.id);
+    cacheEngine.invalidateByTag('notes');
+    cacheEngine.delPattern('*note*');
     res.json({ success: true, message: 'Note permanently removed from MongoDB database' });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });

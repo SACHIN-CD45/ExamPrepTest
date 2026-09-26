@@ -44,14 +44,19 @@ import { studentApi } from '../../../lib/api';
 export const ResultScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { attempts, questions, mockTests, user, recordServerAttempt } = useStore();
+  const { attempts, questions, mockTests, user, isAuthenticated, openAuthModal, recordServerAttempt } = useStore();
 
-  const storeAttempt = id ? attempts.find((a) => a.id === id || (a as any)._id === id) : (attempts.length > 0 ? attempts[0] : null);
+  // If not authenticated, do not leak any past or cached attempt
+  const userAttempts = attempts.filter((a) => a.userId && a.userId === user?.id);
+  const storeAttempt = id 
+    ? attempts.find((a) => (a.id === id || (a as any)._id === id) && (!a.userId || a.userId === user?.id))
+    : (userAttempts.length > 0 ? userAttempts[0] : null);
+
   const [serverAttempt, setServerAttempt] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (id && (!storeAttempt || !storeAttempt.answers || Object.keys(storeAttempt.answers).length === 0)) {
+    if (id && isAuthenticated && (!storeAttempt || !storeAttempt.answers || Object.keys(storeAttempt.answers).length === 0)) {
       setLoading(true);
       studentApi.getAttemptById(id)
         .then((res: any) => {
@@ -63,9 +68,9 @@ export const ResultScreen: React.FC = () => {
         .catch((err) => console.warn('Attempt fetch note:', err))
         .finally(() => setLoading(false));
     }
-  }, [id, storeAttempt, recordServerAttempt]);
+  }, [id, isAuthenticated, storeAttempt, recordServerAttempt]);
 
-  const attempt = storeAttempt || serverAttempt;
+  const attempt = isAuthenticated ? (storeAttempt || serverAttempt) : null;
   const [solutionFilter, setSolutionFilter] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [solutionLang, setSolutionLang] = useState<'en' | 'hi'>('en');
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
@@ -77,7 +82,7 @@ export const ResultScreen: React.FC = () => {
   const isLivePending = Boolean((attempt as any)?.isLive && (attempt as any)?.isLiveResultPending) || Boolean((attempt as any)?.isResultLocked);
 
   useEffect(() => {
-    if (!isLivePending) {
+    if (attempt && !isLivePending) {
       triggerConfetti();
       // Gently prompt candidate for post-exam review after 3.5s
       const timer = setTimeout(() => {
@@ -85,7 +90,51 @@ export const ResultScreen: React.FC = () => {
       }, 3500);
       return () => clearTimeout(timer);
     }
-  }, [isLivePending]);
+  }, [attempt, isLivePending]);
+
+  // Strict EdTech Industry Guard: Unauthenticated students must log in to view scorecard
+  if (!isAuthenticated) {
+    return (
+      <div className="w-full max-w-[700px] mx-auto py-16 px-4 animate-fade-in text-center space-y-6">
+        <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
+          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto border border-brand-500/20 shadow-sm">
+            <Lock className="w-8 h-8 text-brand-600 dark:text-brand-400" />
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              Official Examination Result Verification
+            </span>
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+              Sign In to View Examination Results
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+              Your scorecard, All-India Rank, question-wise error detection, and step-by-step solutions are linked to your registered candidate profile.
+            </p>
+          </div>
+
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={() => openAuthModal()}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg shadow-brand-500/25"
+            >
+              Sign In / Register to View Result ➔
+            </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => navigate('/user/tests')}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-xs font-bold"
+            >
+              Explore Mock Tests
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading && !attempt) {
     return (
