@@ -349,30 +349,51 @@
 
   <url>
     <loc>https://www.examlyn.in/user/explore/bihar-board-bseb-class-10th</loc>
-    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.92</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bseb-class-10</loc>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
   </url>
 
   <url>
     <loc>https://www.examlyn.in/user/explore/bihar-board-bseb-class-12th</loc>
-    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.92</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/explore/bseb-class-12</loc>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+
+  <url>
+    <loc>https://www.examlyn.in/user/omr-portal</loc>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
   </url>
 
   <url>
     <loc>https://www.examlyn.in/user/explore/up-board-upmsp-class-10th</loc>
-    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.90</priority>
   </url>
 
   <url>
     <loc>https://www.examlyn.in/user/explore/up-board-upmsp-class-12th</loc>
-    <lastmod>2026-09-02T00:00:00+00:00</lastmod>
+    <lastmod>2026-09-26T00:00:00+00:00</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.90</priority>
   </url>
 
   <!-- ── 8. COLLEGE DEGREES & SEMESTER (B.TECH, BCA, B.SC) ── -->

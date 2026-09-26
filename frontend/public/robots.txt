@@ -1,85 +1,108 @@
 # ==============================================================================
-# EXAMLYN ENTERPRISE SEARCH DIRECTIVE (SEO + AEO + GEO)
-# https://www.examlyn.in | India's Premier Govt, School & College Exam Prep Platform
+# EXAMLYN ENTERPRISE SEARCH & AI DIRECTIVES (SEO + AEO + GEO)
+# Website: https://www.examlyn.in | India's Premier Govt & Board Exam Prep Platform
 # ==============================================================================
 
 User-agent: *
+# Allow Core Public Crawlable Index & Landing
 Allow: /
 Allow: /landing
 Allow: /blog
 Allow: /blog/*
+Allow: /privacy-policy
+Allow: /terms-and-conditions
+Allow: /refund-policy
+
+# Allow Public Candidate Preparation Hubs
 Allow: /user/home
 Allow: /user/explore
 Allow: /user/explore/*
 Allow: /user/exams
 Allow: /user/exams/*
+Allow: /user/exam/*
 Allow: /user/tests
 Allow: /user/live-arena
 Allow: /user/live-tests
 Allow: /user/daily-quiz
 Allow: /user/current-affairs
+Allow: /user/current-affairs/*
 Allow: /user/notes
+Allow: /user/notes/*
 Allow: /user/flashcards
 Allow: /user/pass
 Allow: /user/leaderboard
 Allow: /user/syllabus
-Allow: /privacy-policy
-Allow: /terms-and-conditions
-Allow: /refund-policy
+Allow: /user/omr-portal
 Allow: /user/support
 
-# Disallow private user-specific and examination engine sessions
+# ── STRICT DISALLOW: ADMINISTRATIVE & PRIVATE CONTROL PANELS ──
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/*
+Disallow: /superadmin
+Disallow: /superadmin/
+Disallow: /superadmin/*
+Disallow: /super-admin
+Disallow: /super-admin/*
+Disallow: /api/
+Disallow: /api/*
+
+# ── STRICT DISALLOW: LIVE TEST SESSIONS, PRIVATE CHECKOUT & USER DATA ──
 Disallow: /user/tests/*/engine
 Disallow: /user/test/*/engine
+Disallow: /user/tests/*/instructions
+Disallow: /user/results/*
 Disallow: /user/profile
 Disallow: /user/checkout
 Disallow: /user/checkout/*
 Disallow: /user/mistakes
 Disallow: /user/bookmarks
 Disallow: /user/notifications
-Disallow: /user/results/*
-Disallow: /admin
-Disallow: /api/
+Disallow: /*?*token=
+Disallow: /*?*userId=
+Disallow: /*?*attemptId=
 
-# Explicit Allow for Major Search Engine Crawlers
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Applebot
-Allow: /
-
-# Explicit Allow for AI Overviews & Answer Engines (AEO & GEO)
+# ── EXPLICIT RULES FOR AI SEARCH & OVERVIEW BOTS ──
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /user/tests/*/engine
+Disallow: /user/profile
 
 User-agent: ChatGPT-User
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /user/tests/*/engine
 
 User-agent: PerplexityBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /user/tests/*/engine
 
 User-agent: ClaudeBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /user/tests/*/engine
 
 User-agent: Google-Extended
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /user/tests/*/engine
 
-# LLM Specification Documentation
-# https://www.examlyn.in/llms.txt
-# https://www.examlyn.in/llms-full.txt
-
-# Canonical Global XML Sitemap
+# ── SITEMAP DECLARATION ──
 Sitemap: https://www.examlyn.in/sitemap.xml

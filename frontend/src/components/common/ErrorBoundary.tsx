@@ -26,6 +26,16 @@ export class ErrorBoundary extends Component<Props, State> {
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('🛡️ [Examlyn Safe Boundary Caught Render Error]:', error, errorInfo);
     this.setState({ errorInfo });
+    try {
+      let meta = document.querySelector('meta[name="robots"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'robots');
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute('content', 'noindex, nofollow, noarchive');
+      document.title = 'Page Error | Examlyn';
+    } catch (e) {}
   }
 
   private handleReload = () => {
