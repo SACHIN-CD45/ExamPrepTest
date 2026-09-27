@@ -334,6 +334,34 @@ export const MockTestsScreen: React.FC = () => {
     )
   );
 
+  // ── INTELLIGENT SUBJECT SYNONYM MAP (Handles Math, Mathematics, Quant, Ganit, etc.) ──
+  const SUBJECT_SYNONYMS: Record<string, string[]> = {
+    mathematics: ['math', 'maths', 'mathematics', 'quantitative', 'quant', 'numerical', 'arithmetic', 'algebra', 'geometry', 'calculus', 'trigonometry', 'ganit', 'अंकगणित', 'गणित', 'बीजगणित', 'त्रिकोणमिति'],
+    reasoning: ['reasoning', 'logical reasoning', 'general intelligence', 'mental ability', 'tarkshakti', 'analytical', 'non-verbal', 'verbal reasoning', 'रीजनिंग', 'तर्कशक्ति', 'मानसिक योग्यता'],
+    science: ['science', 'general science', 'vigyan', 'विज्ञान', 'physics', 'chemistry', 'biology', 'botany', 'zoology', 'भौतिकी', 'रसायन', 'जीव विज्ञान', 'प्राकृतिक विज्ञान'],
+    english: ['english', 'english language', 'general english', 'comprehension', 'verbal ability', 'grammar', 'अंग्रेजी', 'अंग्रेज़ी'],
+    hindi: ['hindi', 'hindi language', 'general hindi', 'हिंदी', 'हिन्दी', 'व्याकरण', 'साहित्य'],
+    general_awareness: ['gk', 'general knowledge', 'general awareness', 'general studies', 'current affairs', 'samanya gyan', 'samanya adhyayan', 'सामान्य ज्ञान', 'सामान्य अध्ययन', 'समसामयिकी'],
+    social_science: ['social science', 'social studies', 'samajik vigyan', 'सामाजिक विज्ञान', 'history', 'geography', 'polity', 'economics', 'civics', 'इतिहास', 'भूगोल', 'नागरिक शास्त्र', 'अर्थशास्त्र']
+  };
+
+  const isSubjectEquivalent = (testValue: string, targetValue: string): boolean => {
+    if (!testValue || !targetValue) return false;
+    const a = testValue.toLowerCase().trim();
+    const b = targetValue.toLowerCase().trim();
+    if (a === b || a.includes(b) || b.includes(a)) return true;
+
+    // Check synonym groups
+    for (const group of Object.values(SUBJECT_SYNONYMS)) {
+      const targetMatches = group.some(term => b.includes(term) || term.includes(b));
+      if (targetMatches) {
+        const testMatches = group.some(term => a.includes(term) || term.includes(a));
+        if (testMatches) return true;
+      }
+    }
+    return false;
+  };
+
   // ── FILTERING PIPELINE ──
   const filteredTests = tests.filter((test: any) => {
     // 1. Daily Quiz strictly isolated to Current Affairs & Daily Habit section
@@ -341,9 +369,57 @@ export const MockTestsScreen: React.FC = () => {
       return false;
     }
 
-    // Goal Filter: Only filter strictly if matching tests exist for this goal
+    const isSubjectFiltered = selectedSubjectId !== 'all';
+    const targetSub = selectedSubjectId.toLowerCase().trim();
+    const testSubId = String(test.subjectId || '').toLowerCase().trim();
+    const testSubName = String(test.subjectName || '').toLowerCase().trim();
+    const testTitle = String(test.title || '').toLowerCase().trim();
+
+    const activeSubObj = effectiveSubjects.find(
+      (s: any) => String(s._id || s.id) === selectedSubjectId || String(s.name || '').toLowerCase() === targetSub || String(s.slug || '').toLowerCase() === targetSub
+    );
+    const targetSubName = (activeSubObj?.name || activeSubObj?.slug || selectedSubjectId).toLowerCase().trim();
+
+    // Check if test has a section matching the active subject
+    const hasSectionMatch = Array.isArray(test.sections) && test.sections.some((sec: any) => {
+      const secSubId = String(sec.subjectId?._id || sec.subjectId || '').toLowerCase().trim();
+      const secName = String(sec.name || sec.title || '').toLowerCase().trim();
+      return (
+        secSubId === targetSub ||
+        isSubjectEquivalent(secName, targetSub) ||
+        (targetSubName && isSubjectEquivalent(secName, targetSubName))
+      );
+    });
+
+    const matchesThisSubject = !isSubjectFiltered || (
+      testSubId === targetSub ||
+      isSubjectEquivalent(testSubName, targetSub) ||
+      isSubjectEquivalent(testSubName, targetSubName) ||
+      isSubjectEquivalent(testTitle, targetSub) ||
+      isSubjectEquivalent(testTitle, targetSubName) ||
+      hasSectionMatch
+    );
+
+    // Subject Filter Guard
+    if (isSubjectFiltered && !matchesThisSubject) {
+      return false;
+    }
+
+    // Goal Filter: Only filter strictly if matching tests exist for this goal,
+    // but if the candidate specifically clicked on a subject, ensure available subject tests are visible!
     if (filterByGoal && targetGoal && targetGoal.examId !== 'all' && hasGoalMatches) {
-      if (!isGoalMatch(targetGoal, test)) return false;
+      if (isSubjectFiltered) {
+        const goalHasMatchingSubjectTests = tests.some((t: any) => isGoalMatch(targetGoal, t) && (
+          String(t.subjectId || '').toLowerCase() === targetSub ||
+          isSubjectEquivalent(String(t.subjectName || ''), targetSubName) ||
+          isSubjectEquivalent(String(t.title || ''), targetSubName)
+        ));
+        if (goalHasMatchingSubjectTests && !isGoalMatch(targetGoal, test)) {
+          return false;
+        }
+      } else {
+        if (!isGoalMatch(targetGoal, test)) return false;
+      }
     }
 
     // Exam Filter
@@ -375,11 +451,18 @@ export const MockTestsScreen: React.FC = () => {
       if (test.mode && test.mode !== 'offline_omr' && test.mode !== 'hybrid') return false;
     }
 
-    // Type Tab filter
+    // Type Tab filter - When a subject is selected, be permissive so mock tests for that subject are visible
     if (activeTypeTab === 'live' && !test.isLive && test.type !== 'live' && test.type !== 'live_test') return false;
-    if (activeTypeTab === 'full_mock' && test.type !== 'full_mock' && test.type !== 'mock' && test.type !== 'full') return false;
-    if (activeTypeTab === 'sectional' && test.type !== 'sectional' && test.type !== 'subject_test' && test.type !== 'subject') return false;
-    if (activeTypeTab === 'topic_wise' && !['topic_wise', 'topic_test', 'topic_drill', 'chapter_test', 'chapter_practice', 'practice', 'practice_set', 'practice_test', 'drill', 'topic'].includes(test.type)) return false;
+    if (activeTypeTab === 'full_mock') {
+      if (test.type !== 'full_mock' && test.type !== 'mock' && test.type !== 'full') return false;
+    }
+    if (activeTypeTab === 'sectional') {
+      const isSecMatch = test.type === 'sectional' || test.type === 'subject_test' || test.type === 'subject' || hasSectionMatch;
+      if (!isSecMatch) return false;
+    }
+    if (activeTypeTab === 'topic_wise' && !['topic_wise', 'topic_test', 'topic_drill', 'chapter_test', 'chapter_practice', 'practice', 'practice_set', 'practice_test', 'drill', 'topic'].includes(test.type)) {
+      if (!isSubjectFiltered) return false;
+    }
     if (activeTypeTab === 'pyq') {
       const isPyqMatch = test.type === 'pyq' || test.type === 'previous_year' || test.isPyq || test.isPYQ ||
         test.title?.toLowerCase().includes('pyq') ||
@@ -388,46 +471,6 @@ export const MockTestsScreen: React.FC = () => {
         test.title?.toLowerCase().includes('solved paper') ||
         test.title?.toLowerCase().includes('official paper');
       if (!isPyqMatch) return false;
-    }
-
-    // Subject Filter (Flexible Matching for ID, Name, Sections, and Title)
-    if (selectedSubjectId !== 'all') {
-      const targetSub = selectedSubjectId.toLowerCase().trim();
-      const testSubId = String(test.subjectId || '').toLowerCase().trim();
-      const testSubName = String(test.subjectName || '').toLowerCase().trim();
-      const testTitle = String(test.title || '').toLowerCase().trim();
-
-      const activeSubObj = effectiveSubjects.find(
-        (s: any) => String(s._id || s.id) === selectedSubjectId || String(s.name || '').toLowerCase() === targetSub
-      );
-      const targetSubName = (activeSubObj?.name || '').toLowerCase().trim();
-
-      const hasSectionMatch = Array.isArray(test.sections) && test.sections.some((sec: any) => {
-        const secSubId = String(sec.subjectId?._id || sec.subjectId || '').toLowerCase().trim();
-        const secName = String(sec.name || sec.title || '').toLowerCase().trim();
-        return (
-          secSubId === targetSub ||
-          secName === targetSub ||
-          secName.includes(targetSub) ||
-          targetSub.includes(secName) ||
-          (targetSubName && (secName.includes(targetSubName) || targetSubName.includes(secName)))
-        );
-      });
-
-      const isMatch = 
-        testSubId === targetSub || 
-        testSubName === targetSub ||
-        testSubName.includes(targetSub) ||
-        targetSub.includes(testSubName) ||
-        testSubName.replace(/[^a-z0-9]/g, '-') === targetSub ||
-        targetSub.replace(/[^a-z0-9]/g, '-') === testSubName ||
-        hasSectionMatch ||
-        (targetSubName && (testTitle.includes(targetSubName) || testSubName.includes(targetSubName))) ||
-        testTitle.includes(targetSub);
-
-      if (!isMatch) {
-        return false;
-      }
     }
 
     // Topic Filter

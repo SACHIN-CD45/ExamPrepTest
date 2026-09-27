@@ -435,17 +435,17 @@ export const UserLayout: React.FC = () => {
       items: goalSubjects.length > 0 
         ? goalSubjects.map((sub: any) => ({
             label: sub.name,
-            path: `/user/tests?type=topic_wise&subject=${encodeURIComponent(sub.id || sub.slug || sub.name)}`,
+            path: `/user/tests?subject=${encodeURIComponent(sub.id || sub.slug || sub.name)}`,
             icon: getSubjectSidebarIcon(sub.name, sub.slug),
-            badge: sub.chaptersCount > 0 ? `${sub.chaptersCount} Chaps` : 'Drills',
+            badge: sub.chaptersCount > 0 ? `${sub.chaptersCount} Chaps` : 'Papers',
             badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
           }))
         : [
             {
               label: 'Subject & Topic Practice',
-              path: '/user/tests?type=topic_wise',
+              path: '/user/tests',
               icon: <Target className="h-4 w-4 text-emerald-500" />,
-              badge: 'Drills',
+              badge: 'Tests',
               badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
             }
           ]
