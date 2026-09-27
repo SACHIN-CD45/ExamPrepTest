@@ -502,6 +502,50 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     });
   };
 
+  const handleAutoGenerateInstructions = (presetType: 'standard' | 'bilingual' | 'sectional' | 'drill' = 'standard') => {
+    const examName = activeExam?.name || 'Competitive Examination';
+    const subName = selectedSubjectId ? availableSubjects.find(s => s._id === selectedSubjectId)?.name : '';
+    const duration = metaDuration || 60;
+    const totalQ = metaTotalMarks ? Math.round(metaTotalMarks / (metaPositiveMarks || 1)) : 50;
+    const posMarks = metaPositiveMarks || 1;
+    const negMarks = Number(metaNegativeMarks) || 0;
+    const negText = negMarks === 0 ? 'कोई नकारात्मक अंकन नहीं (No Negative Marking)' : `-${negMarks} penalty per incorrect answer`;
+
+    if (presetType === 'bilingual') {
+      setMetaDescription(
+        `आधिकारिक परीक्षा दिशानिर्देश एवं पैटर्न निर्देश (${examName}${subName ? ` - ${subName}` : ''}):\n` +
+        `1. परीक्षा संरचना: यह प्रश्न पत्र सम्पूर्ण नवीनतम पाठ्यक्रम पर आधारित है। कुल ${totalQ} वस्तुनिष्ठ प्रश्न (MCQs) सम्मिलित हैं (कुल ${metaTotalMarks || (totalQ * posMarks)} अंक)।\n` +
+        `2. परीक्षा समय: कुल अवधि ${duration} मिनट है।\n` +
+        `3. अंक योजना: प्रत्येक सही उत्तर के लिए +${posMarks} अंक, ${negText}।\n` +
+        `4. नेविगेशन एवं समीक्षा: उम्मीदवार किसी भी प्रश्न पर जा सकते हैं अथवा 'Mark for Review' कर सकते हैं।\n` +
+        `5. परिणाम: परीक्षा समाप्त होने पर All-India Rank, पर्सेंटाइल और विस्तृत समाधान तुरंत उपलब्ध होंगे।`
+      );
+    } else if (presetType === 'sectional') {
+      setMetaDescription(
+        `Sectional Assessment Guidelines (${examName} - ${subName || 'Subject Paper'}):\n` +
+        `1. In-depth subject syllabus coverage strictly aligned with official exam blueprints.\n` +
+        `2. Contains ${totalQ} MCQs to be completed within ${duration} minutes.\n` +
+        `3. Marking: +${posMarks} for correct answers, ${negMarks > 0 ? `-${negMarks}` : '0'} for incorrect answers.\n` +
+        `4. Comprehensive conceptual explanations provided for all questions upon submission.`
+      );
+    } else if (presetType === 'drill') {
+      setMetaDescription(
+        `Speed & Accuracy Drill (${examName}):\n` +
+        `1. Rapid-fire practice session covering high-weightage topics.\n` +
+        `2. Target: Complete all ${totalQ} questions with maximum accuracy in ${duration} minutes.\n` +
+        `3. Instant diagnostic breakdown of weak areas and solution walkthroughs.`
+      );
+    } else {
+      setMetaDescription(
+        `Official Examination Blueprint & Guidelines (${examName}${subName ? ` - ${subName}` : ''}):\n` +
+        `1. Structure: Comprehensive ${totalQ}-question assessment covering official syllabus standards.\n` +
+        `2. Duration: ${duration} minutes timer with automatic submission upon completion.\n` +
+        `3. Marking Scheme: +${posMarks} marks for correct responses; ${negMarks > 0 ? `-${negMarks} penalty` : 'NO negative marking'}.\n` +
+        `4. Real-time CBT interface with Question Palette, Review Flagging, and All-India Percentile analysis.`
+      );
+    }
+  };
+
   // Submit Manual Content
   const handleSubmitManualContent = () => {
     if (!metaTitle.trim()) {
@@ -512,6 +556,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
     const targetSubject = availableSubjects.find(s => s._id === selectedSubjectId);
     const targetChapter = availableChapters.find((c: any) => c._id === selectedChapterId);
     const targetTopic = availableTopics.find((t: any) => t._id === selectedTopicId);
+
+    const effectiveDesc = metaDescription.trim() || `Official Examination Paper & Instructions (${activeExam?.name || 'Competitive Examination'}${targetSubject ? ` - ${targetSubject.name}` : ''}): Strictly adheres to latest exam syllabus with step-by-step solutions and All-India percentile rank.`;
 
     const manualPackage: any = {
       batchId: currentBatchId,
@@ -534,7 +580,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       },
       testMeta: {
         title: metaTitle,
-        description: metaDescription,
+        description: effectiveDesc,
         durationMinutes: metaDuration,
         totalMarks: metaTotalMarks,
         positiveMarks: metaPositiveMarks,
@@ -602,7 +648,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       contentType,
       subType,
       title: metaTitle,
-      description: metaDescription,
+      description: metaDescription.trim() || `Official Examination Paper & Instructions (${targetExam?.name || activeExam?.name || 'Competitive Examination'}${targetSubject ? ` - ${targetSubject.name}` : ''}): Strictly adheres to latest exam syllabus with step-by-step solutions and All-India percentile rank.`,
       durationMinutes: metaDuration,
       totalMarks: metaTotalMarks,
       positiveMarks: metaPositiveMarks,
@@ -681,7 +727,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
         contentType,
         subType,
         title: metaTitle,
-        description: metaDescription,
+        description: metaDescription.trim() || `Official Examination Paper & Instructions (${targetExam?.name || activeExam?.name || 'Competitive Examination'}${targetSubject ? ` - ${targetSubject.name}` : ''}): Strictly adheres to latest exam syllabus with step-by-step solutions and All-India percentile rank.`,
         durationMinutes: metaDuration,
         totalMarks: metaTotalMarks,
         positiveMarks: metaPositiveMarks,
@@ -1060,8 +1106,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
             </div>
           </div>
 
-          {/* Common Title & Description */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Common Title & Instructions */}
+          <div className="space-y-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300">Title *</label>
               <input
@@ -1077,15 +1123,56 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
               />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300">Description / Subtitle</label>
-              <input
-                type="text"
+            
+            <div className="space-y-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-brand-400" />
+                  Description / Candidate Instructions (Optional — Auto-Generates if left empty)
+                </label>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Quick Presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleAutoGenerateInstructions('standard')}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-brand-500/20 text-brand-300 hover:bg-brand-500/30 rounded-lg border border-brand-500/30 transition-colors flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3 h-3 text-brand-400" /> Auto-Blueprint
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAutoGenerateInstructions('bilingual')}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 rounded-lg border border-emerald-500/30 transition-colors"
+                  >
+                    🇮🇳 Bilingual (Hindi+Eng)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAutoGenerateInstructions('sectional')}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 rounded-lg border border-indigo-500/30 transition-colors"
+                  >
+                    Sectional
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAutoGenerateInstructions('drill')}
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 rounded-lg border border-amber-500/30 transition-colors"
+                  >
+                    Speed Drill
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={3}
                 value={metaDescription}
                 onChange={(e) => setMetaDescription(e.target.value)}
-                placeholder="Detailed guidance, sectional division, or coverage topics"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none"
+                placeholder="Candidate instructions shown before exam starts... Click any preset above or leave empty for auto-generation."
+                className="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:border-brand-500 focus:outline-none resize-y leading-relaxed font-mono"
               />
+              <p className="text-[10px] text-slate-400 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-brand-400" />
+                Leaving this empty will automatically bind the verified examination rules and marking criteria upon upload.
+              </p>
             </div>
           </div>
 

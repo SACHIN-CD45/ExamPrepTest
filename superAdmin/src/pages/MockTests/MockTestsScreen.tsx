@@ -254,19 +254,35 @@ export const MockTestsScreen: React.FC = () => {
   const handleSave = () => {
     if (!title.trim() || !examId) return;
 
+    // Auto-generate instructions if left blank
+    let finalDesc = description.trim();
+    if (!finalDesc) {
+      const selectedExam = exams.find((ex: any) => ex._id === examId);
+      const selectedSub = subjects.find((s: any) => s._id === subjectId);
+      const examName = selectedExam?.name || 'Competitive Examination';
+      const subName = selectedSub?.name || topic || '';
+      const negText = Number(negativeMarks) === 0 ? 'NO Negative Marking (0 penalty)' : `-${negativeMarks} marks deducted per wrong answer`;
+      finalDesc = `Official Guidelines for ${title} (${examName}${subName ? ` - ${subName}` : ''}):\n` +
+        `1. Contains ${selectedQuestionIds.length || 50} MCQs carrying ${totalMarks || 50} total marks.\n` +
+        `2. Total duration: ${duration} minutes.\n` +
+        `3. Marking: +${positiveMarks} correct, ${negText}.\n` +
+        `4. Free navigation across questions and sections with verified solutions upon submission.`;
+    }
+
     const payload = {
       title,
-      description,
+      description: finalDesc,
       examId,
       subjectId: subjectId || null,
       topic: topic.trim(),
       difficulty,
       type: testType,
-      duration: Number(duration) || 60,
-      totalMarks: Number(totalMarks) || 200,
-      positiveMarks: Number(positiveMarks) || 2,
-      negativeMarks: Number(negativeMarks) || 0.50,
+      duration: Number(duration) > 0 ? Number(duration) : 60,
+      totalMarks: Number(totalMarks) > 0 ? Number(totalMarks) : (selectedQuestionIds.length * Number(positiveMarks) || 50),
+      positiveMarks: positiveMarks !== undefined && positiveMarks !== null && !isNaN(Number(positiveMarks)) ? Number(positiveMarks) : 1,
+      negativeMarks: negativeMarks !== undefined && negativeMarks !== null && !isNaN(Number(negativeMarks)) ? Number(negativeMarks) : 0,
       questionIds: selectedQuestionIds,
+      totalQuestions: selectedQuestionIds.length,
       status,
       isFree,
       requiresPass: !isFree,
@@ -1358,6 +1374,46 @@ export const MockTestsScreen: React.FC = () => {
                   <option value="live">Live Arena (Pinned on Home)</option>
                   <option value="draft">Draft (Hidden)</option>
                 </Select>
+              </div>
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between pb-0.5">
+                  <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                    Official Examination Guidelines & Instructions
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const selectedExam = exams.find((ex: any) => ex._id === examId);
+                      const selectedSub = subjects.find((s: any) => s._id === subjectId);
+                      const examName = selectedExam?.name || 'Competitive Examination';
+                      const subName = selectedSub?.name || topic || '';
+                      const qCount = selectedQuestionIds.length > 0 ? selectedQuestionIds.length : 50;
+                      const tMarks = totalMarks > 0 ? totalMarks : (qCount * (positiveMarks || 1));
+                      const isZeroPenalty = Number(negativeMarks) === 0;
+                      const negText = isZeroPenalty ? 'NO Negative Marking (0 penalty)' : `-${negativeMarks} marks deducted per wrong answer`;
+                      setDescription(
+                        `Official Blueprint & Instructions for ${title || examName} (${examName}${subName ? ` - ${subName}` : ''}):\n` +
+                        `1. Pattern: ${qCount} Multiple Choice Questions (MCQs), Total ${tMarks} Marks.\n` +
+                        `2. Duration: ${duration} minutes. Server-synchronized countdown clock.\n` +
+                        `3. Marking Scheme: +${positiveMarks} correct response, ${negText}.\n` +
+                        `4. Candidates can navigate freely and mark questions for review before submission.\n` +
+                        `5. Detailed step-by-step solutions, accuracy, and All-India Rank generated instantly on submission.`
+                      );
+                    }}
+                    className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1.5 transition-colors bg-indigo-950/60 hover:bg-indigo-900/60 px-2.5 py-1 rounded-lg border border-indigo-500/30"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                    Auto-Generate Guidelines
+                  </button>
+                </div>
+                <Textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Official instructions shown to candidates before starting... (or click Auto-Generate above)"
+                  rows={4}
+                />
               </div>
 
               <div className="flex justify-end pt-2">

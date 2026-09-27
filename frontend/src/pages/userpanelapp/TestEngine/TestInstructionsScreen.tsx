@@ -146,8 +146,16 @@ export const TestInstructionsScreen: React.FC = () => {
   }
 
   // Normalize server test schema vs mock schema with comprehensive fallbacks
-  const questionItems: any[] = Array.isArray(rawTest.questions) ? rawTest.questions : [];
+  const questionItems: any[] = Array.isArray(rawTest.questions) && rawTest.questions.length > 0
+    ? rawTest.questions
+    : (Array.isArray(rawTest.questionSnapshots) && rawTest.questionSnapshots.length > 0
+      ? rawTest.questionSnapshots
+      : []);
   const rawSections: any[] = Array.isArray(rawTest.sections) && rawTest.sections.length > 0 ? rawTest.sections : [];
+
+  const testPositiveMarks = rawTest.positiveMarks !== undefined && rawTest.positiveMarks !== null ? Number(rawTest.positiveMarks) : 1;
+  const testNegativeMarks = rawTest.negativeMarks !== undefined && rawTest.negativeMarks !== null ? Number(rawTest.negativeMarks) : 0;
+  const resolvedExamName = rawTest.examName || (typeof rawTest.examId === 'object' && rawTest.examId !== null ? rawTest.examId.name : '') || 'Competitive Exam';
 
   const generatedSections = rawSections.length > 0
     ? rawSections.map((sec: any, idx: number) => {
@@ -159,34 +167,47 @@ export const TestInstructionsScreen: React.FC = () => {
           id: sec?.id || sec?._id || `sec_${idx + 1}`,
           name: sec?.name || `Section ${idx + 1}`,
           questionIds: Array.isArray(secQIds) ? secQIds : [],
-          positiveMarks: sec?.positiveMarks ?? rawTest.positiveMarks ?? 2,
-          negativeMarks: sec?.negativeMarks ?? rawTest.negativeMarks ?? 0.50,
+          positiveMarks: sec?.positiveMarks !== undefined && sec?.positiveMarks !== null ? Number(sec.positiveMarks) : testPositiveMarks,
+          negativeMarks: sec?.negativeMarks !== undefined && sec?.negativeMarks !== null ? Number(sec.negativeMarks) : testNegativeMarks,
           timeLimitMinutes: sec?.timeLimitMinutes || null
         };
       })
     : [
         {
           id: 'sec_1',
-          name: rawTest.examName ? `${rawTest.examName} Main Section` : 'Paper Section 1',
+          name: `${resolvedExamName} Main Section`,
           questionIds: questionItems.map((q: any) => q?.id || q?._id).filter(Boolean),
-          positiveMarks: rawTest.positiveMarks || 2,
-          negativeMarks: rawTest.negativeMarks || 0.50,
+          positiveMarks: testPositiveMarks,
+          negativeMarks: testNegativeMarks,
           timeLimitMinutes: null
         }
       ];
 
+  // Auto-generate official exam instructions if missing or raw import text
+  const rawDesc = String(rawTest.description || '').trim();
+  const isRawFileDesc = !rawDesc || rawDesc.includes('imported from') || rawDesc.toLowerCase().includes('.json') || rawDesc.length < 25;
+  const officialInstructions = !isRawFileDesc 
+    ? rawDesc 
+    : `आधिकारिक परीक्षा दिशानिर्देश एवं पैटर्न निर्देश (${resolvedExamName}):\n` +
+      `1. परीक्षा का प्रारूप: यह प्रश्न पत्र ${rawTest.title || 'मॉक टेस्ट'} के अंतर्गत आधिकारिक परीक्षा पाठ्यक्रम के अनुसार तैयार किया गया है।\n` +
+      `2. प्रश्नों की संख्या एवं कुल अंक: इस प्रश्न पत्र में कुल ${questionItems.length || rawTest.totalQuestions || 50} बहुविकल्पीय प्रश्न हैं, जिनका कुल पूर्णांक ${rawTest.totalMarks || ((questionItems.length || 50) * testPositiveMarks)} अंक है।\n` +
+      `3. समय सीमा: इस परीक्षा के लिए कुल समय अवधि ${rawTest.duration || 60} मिनट निर्धारित है।\n` +
+      `4. अंकन योजना: प्रत्येक सही उत्तर के लिए +${testPositiveMarks} अंक निर्धारित हैं। ${testNegativeMarks > 0 ? `प्रत्येक गलत उत्तर के लिए -${testNegativeMarks} अंक काटा जाएगा।` : 'कोई नकारात्मक अंकन नहीं (NO Negative Marking)।'}\n` +
+      `5. विस्तृत हल: परीक्षा सबमिट करते ही ऑल-इंडिया रैंक, परसेंटाइल एवं सभी प्रश्नों का विस्तृत स्टेप-बाय-स्टेप हल उपलब्ध होगा।`;
+
   const test: any = {
     id: rawTest._id || rawTest.id,
     title: rawTest.title || 'Competitive Mock Test',
-    subtitle: rawTest.subtitle || `${rawTest.examName || 'Competitive Examination'} Practice Series`,
-    examName: rawTest.examName || 'National Competitive Exam',
+    subtitle: rawTest.subtitle || `${resolvedExamName} Official Practice Series`,
+    examName: resolvedExamName,
     durationMinutes: Number(rawTest.duration) > 0 ? Number(rawTest.duration) : (rawTest.type === 'daily_quiz' ? 10 : 60),
-    totalQuestions: questionItems.length || (rawTest.type === 'daily_quiz' ? 10 : (rawTest.type === 'topic_wise' ? 15 : 100)),
-    totalMarks: rawTest.totalMarks || (rawTest.type === 'daily_quiz' ? 20 : 200),
-    positiveMarks: rawTest.positiveMarks ?? 2,
-    negativeMarks: rawTest.negativeMarks ?? 0.50,
+    totalQuestions: questionItems.length || (rawTest.type === 'daily_quiz' ? 10 : (rawTest.type === 'topic_wise' ? 15 : 50)),
+    totalMarks: rawTest.totalMarks !== undefined && rawTest.totalMarks !== null ? Number(rawTest.totalMarks) : (questionItems.length ? questionItems.length * testPositiveMarks : 50),
+    positiveMarks: testPositiveMarks,
+    negativeMarks: testNegativeMarks,
+    description: officialInstructions,
     attemptsCount: rawTest.attemptsCount || 0,
-    registeredCandidatesCount: rawTest.registeredCandidatesCount ?? (rawTest.registeredUserIds?.length || 0),
+    registeredCandidatesCount: Number(rawTest.registeredCandidatesCount) || (Array.isArray(rawTest.registeredUserIds) ? rawTest.registeredUserIds.length : 0),
     status: (rawTest.status || 'live') as any,
     createdAt: rawTest.createdAt || new Date().toISOString(),
     isLive: isLiveType,
@@ -201,17 +222,28 @@ export const TestInstructionsScreen: React.FC = () => {
     });
   }, [questionItems]);
 
+  const [isStartingExam, setIsStartingExam] = useState(false);
+
   const handleStartExam = () => {
     if (!hasAgreed) return;
     if (isUpcoming) return;
 
-    requireAuth(() => {
+    requireAuth(async () => {
       triggerHaptic('heavy');
+      setIsStartingExam(true);
       
       try {
+        let activeQuestions = questionItems;
+        if (!activeQuestions || activeQuestions.length === 0) {
+          const freshData = await studentApi.getTestById(test.id);
+          if (freshData && Array.isArray(freshData.questions) && freshData.questions.length > 0) {
+            activeQuestions = freshData.questions;
+          }
+        }
+
         // Inject server test questions into store for engine
-        if (questionItems.length > 0) {
-          questionItems.forEach((q: any, idx: number) => {
+        if (activeQuestions && activeQuestions.length > 0) {
+          activeQuestions.forEach((q: any, idx: number) => {
             if (!q) return;
             const rawOpts = Array.isArray(q.options) ? q.options : [];
             const safeOpts = rawOpts.map((opt: any, optIdx: number) => {
@@ -252,13 +284,15 @@ export const TestInstructionsScreen: React.FC = () => {
 
         const langCode = isHindi ? 'hi' : 'en';
         localStorage.setItem('examlyn_preferred_lang', langCode);
-        startTest(test, questionItems);
+        startTest(test, activeQuestions);
         navigate(`/user/tests/${test.id}/engine?lang=${langCode}`);
       } catch (err) {
         console.error('Safe Start Exam intercepted error:', err);
         // Fallback navigation with initialized state
         startTest(test, questionItems);
         navigate(`/user/tests/${test.id}/engine`);
+      } finally {
+        setIsStartingExam(false);
       }
     });
   };
@@ -469,6 +503,24 @@ export const TestInstructionsScreen: React.FC = () => {
             </Card>
           )}
 
+          {/* 2B. OFFICIAL SYLLABUS GUIDELINES & BLUEPRINT (Dynamic from DB / Auto-Generated) */}
+          {Boolean(test.description || rawTest.description) && (
+            <Card className="p-5 sm:p-6 space-y-3.5 border-l-4 border-l-brand-500 bg-brand-50/20 dark:bg-brand-950/10">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-brand-600 dark:text-brand-400" />
+                  {isHindi ? 'आधिकारिक पाठ्यक्रम एवं परीक्षा निर्देश' : 'Official Syllabus Guidelines & Paper Blueprint'}
+                </h3>
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                  Verified Blueprint
+                </span>
+              </div>
+              <div className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed font-sans bg-white/70 dark:bg-slate-900/70 p-4 rounded-xl border border-slate-200/60 dark:border-slate-800/60 max-h-72 overflow-y-auto">
+                {test.description || rawTest.description}
+              </div>
+            </Card>
+          )}
+
           {/* 3. GENERAL EXAMINATION GUIDELINES */}
           <Card className="p-6 space-y-5 relative overflow-hidden">
             {/* Brand Watermark */}
@@ -500,9 +552,17 @@ export const TestInstructionsScreen: React.FC = () => {
                   <span className="h-6 w-6 rounded-xl bg-emerald-500/10 text-emerald-600 font-black flex items-center justify-center shrink-0 text-xs">2</span>
                   <p>
                     {isHindi ? (
-                      <>प्रत्येक सही उत्तर के लिए <strong>+{test.positiveMarks} अंक</strong> मिलेंगे। प्रत्येक गलत उत्तर के लिए <strong>{test.negativeMarks} अंक</strong> काटे जाएंगे।</>
+                      test.negativeMarks > 0 ? (
+                        <>प्रत्येक सही उत्तर के लिए <strong>+{test.positiveMarks} अंक</strong> मिलेंगे। प्रत्येक गलत उत्तर के लिए <strong>-{test.negativeMarks} अंक</strong> काटे जाएंगे।</>
+                      ) : (
+                        <>प्रत्येक सही उत्तर के लिए <strong>+{test.positiveMarks} अंक</strong> मिलेंगे। <strong>कोई नकारात्मक अंकन नहीं (0 Penalty)</strong> है।</>
+                      )
                     ) : (
-                      <>Each correct response awards <strong>+{test.positiveMarks} marks</strong>. Each incorrect answer deducts <strong>-{test.negativeMarks} marks</strong>.</>
+                      test.negativeMarks > 0 ? (
+                        <>Each correct response awards <strong>+{test.positiveMarks} marks</strong>. Each incorrect answer deducts <strong>-{test.negativeMarks} marks</strong>.</>
+                      ) : (
+                        <>Each correct response awards <strong>+{test.positiveMarks} marks</strong>. <strong>No negative marking penalty (0 Penalty)</strong>.</>
+                      )
                     )}
                   </p>
                 </div>
@@ -665,7 +725,8 @@ export const TestInstructionsScreen: React.FC = () => {
             <Button
               variant="primary"
               size="lg"
-              disabled={!hasAgreed || isUpcoming || questionItems.length === 0}
+              disabled={!hasAgreed || isUpcoming || isStartingExam}
+              isLoading={isStartingExam}
               onClick={handleStartExam}
               className="w-full justify-center text-sm font-black py-4 rounded-2xl shadow-xl shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-98 transition-all"
               leftIcon={<Play className="h-4 w-4 fill-current" />}

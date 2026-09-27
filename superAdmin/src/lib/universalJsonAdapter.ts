@@ -17,9 +17,17 @@ export interface CanonicalQuestion {
   questionTextHi?: string;
   passage?: string;
   puzzleInfo?: string;
-  questionType: 'single_choice' | 'multiple_choice' | 'numerical' | 'subjective';
+  questionType: 'single_choice' | 'multiple_choice' | 'numerical' | 'fill_blank' | 'match_the_following' | 'matrix_match' | 'diagram_based' | 'subjective' | 'descriptive';
+  image?: string;
+  imageUrl?: string;
+  diagramUrl?: string;
+  columnA?: any[];
+  columnB?: any[];
+  matchPairs?: any[];
+  blankAnswer?: string;
+  numericalRange?: { min: number; max: number };
   options: CanonicalOption[];
-  correctAnswer: string; // 'A' | 'B' | 'C' | 'D' | 'E'
+  correctAnswer: string;
   explanation: string;
   explanationHi?: string;
   difficulty: 'easy' | 'medium' | 'hard';
@@ -293,13 +301,46 @@ export function normalizeSingleQuestion(
   const marks = Number(rawQ.marks !== undefined ? rawQ.marks : (rawQ.positiveMarks !== undefined ? rawQ.positiveMarks : defaultPosMarks));
   const negativeMarks = Math.abs(Number(rawQ.negativeMarks !== undefined ? rawQ.negativeMarks : defaultNegMarks));
 
+  // Extract Diagram / Figure image
+  let diagramUrl = String(rawQ.imageUrl || rawQ.diagramUrl || rawQ.figureUrl || rawQ.image || rawQ.figure || '').trim();
+  if (!diagramUrl) {
+    const mdImg = fullPrompt.match(/!\[.*?\]\((https?:\/\/[^\s\)]+|\/[^\s\)]+)\)/i);
+    if (mdImg) diagramUrl = mdImg[1];
+  }
+
+  // Auto-detect question type
+  let detectedType = String(rawQ.type || rawQ.questionType || '').toLowerCase().trim();
+  if (!detectedType) {
+    if (rawQ.columnA || rawQ.columnB || rawQ.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(fullPrompt)) {
+      detectedType = 'match_the_following';
+    } else if (rawQ.numericalRange || rawQ.tolerance !== undefined || (options.length === 0 && /^[+-]?\d+(?:\.\d+)?$/.test(String(rawAns || '')))) {
+      detectedType = 'numerical';
+    } else if (options.length === 0 && (rawQ.blankAnswer || rawAns)) {
+      detectedType = 'fill_blank';
+    } else if (diagramUrl && options.length >= 2) {
+      detectedType = 'diagram_based';
+    } else {
+      detectedType = 'single_choice';
+    }
+  }
+
   // Validation
   const errors: string[] = [];
   const warnings: string[] = [];
 
   if (!fullPrompt) errors.push('Missing question prompt text');
-  if (options.length < 2) errors.push(`Must have at least 2 options (found ${options.length})`);
-  if (!correctAnswer) {
+
+  if (detectedType === 'numerical' || detectedType === 'fill_blank') {
+    if (!correctAnswer && !rawQ.blankAnswer) {
+      errors.push('Missing numerical / blank answer');
+    }
+  } else if (detectedType === 'match_the_following') {
+    if (!rawQ.columnA && options.length < 2) {
+      errors.push('Match the following requires Column A/B or option choices');
+    }
+  } else if (options.length < 2) {
+    errors.push(`Must have at least 2 options for MCQs (found ${options.length})`);
+  } else if (!correctAnswer) {
     errors.push('Missing correct answer key');
   } else if (options.length >= 2 && !options.some(o => o.id === correctAnswer)) {
     // If answer doesn't match option id directly, test text matching
@@ -318,8 +359,16 @@ export function normalizeSingleQuestion(
     questionTextHi: promptHi,
     passage: passage ? String(passage) : undefined,
     puzzleInfo: puzzleInfo ? String(puzzleInfo) : undefined,
-    questionType: (rawQ.type === 'numerical' || rawQ.questionType === 'numerical') ? 'numerical' : 'single_choice',
+    questionType: detectedType as any,
+    image: diagramUrl || undefined,
+    imageUrl: diagramUrl || undefined,
+    diagramUrl: diagramUrl || undefined,
     options,
+    columnA: rawQ.columnA || undefined,
+    columnB: rawQ.columnB || undefined,
+    matchPairs: rawQ.matchPairs || undefined,
+    blankAnswer: rawQ.blankAnswer || (detectedType === 'numerical' || detectedType === 'fill_blank' ? correctAnswer : undefined),
+    numericalRange: rawQ.numericalRange || undefined,
     correctAnswer,
     explanation,
     explanationHi,

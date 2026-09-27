@@ -36,7 +36,10 @@ import {
   GripHorizontal,
   WifiOff,
   Wifi,
-  RefreshCw
+  RefreshCw,
+  ZoomIn,
+  ZoomOut,
+  Hash
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
 import { Button, Badge, Modal, BottomSheet } from '../../../components/ui';
@@ -80,6 +83,22 @@ export const TestEngineScreen: React.FC = () => {
   const [pipMinimized, setPipMinimized] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState<{ message: string; timestamp?: string } | null>(null);
   const [timeExtensionNotice, setTimeExtensionNotice] = useState<string | null>(null);
+  const [zoomedDiagramUrl, setZoomedDiagramUrl] = useState<string | null>(null);
+  const [diagramZoom, setDiagramZoom] = useState<number>(1);
+
+  const handleKeypadPress = (val: string) => {
+    triggerHaptic('light');
+    const curr = String(currentAnswer?.selectedOptionId || '');
+    if (val === 'Clear') {
+      clearAnswer(currentQId || currentQuestion?.id);
+    } else if (val === '⌫') {
+      selectOption(currentQId || currentQuestion?.id, curr.slice(0, -1));
+    } else {
+      if (val === '.' && curr.includes('.')) return;
+      if (val === '-' && curr.length > 0) return;
+      selectOption(currentQId || currentQuestion?.id, curr + val);
+    }
+  };
 
   // ── DRAGGABLE PIP BOX POSITION ──
   const [pipPos, setPipPos] = useState<{ x: number; y: number }>(() => ({
@@ -472,7 +491,7 @@ export const TestEngineScreen: React.FC = () => {
     }
   };
 
-  if (!activeTest.test || activeTest.testId !== id) {
+  if (!activeTest.test || activeTest.testId !== id || (!questions || questions.length === 0)) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 select-none">
         <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl p-8 text-center space-y-4 shadow-xl border border-slate-200 dark:border-slate-800 animate-fade-in">
@@ -906,105 +925,272 @@ export const TestEngineScreen: React.FC = () => {
                   </div>
                 )}
 
-                {currentQuestion.imageUrl && (
-                  <img
-                    src={currentQuestion.imageUrl}
-                    alt="Question Diagram"
-                    className="max-h-64 rounded-xl border border-slate-200 dark:border-slate-700"
-                  />
-                )}
+                {/* ── QUESTION DIAGRAM / FIGURE LIGHTBOX VIEWER ── */}
+                {(() => {
+                  const figureUrl = currentQuestion.imageUrl || (currentQuestion as any).image || (currentQuestion as any).diagramUrl;
+                  if (!figureUrl) return null;
+                  return (
+                    <div className="relative group my-3 inline-block max-w-full">
+                      <div className="overflow-hidden rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-sm inline-block">
+                        <img
+                          src={figureUrl}
+                          alt="Question Diagram"
+                          className="max-h-72 max-w-full rounded-xl object-contain cursor-zoom-in hover:opacity-95 transition-opacity"
+                          onClick={() => {
+                            setZoomedDiagramUrl(figureUrl);
+                            setDiagramZoom(1);
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setZoomedDiagramUrl(figureUrl);
+                          setDiagramZoom(1);
+                        }}
+                        className="mt-1.5 px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-600 text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5 text-brand-400" />
+                        <span>Click to Enlarge / Zoom Figure 🔍</span>
+                      </button>
+                    </div>
+                  );
+                })()}
 
-                {/* ── HYBRID ENGINE: OBJECTIVE MCQS VS SUBJECTIVE DESCRIPTIVE ── */}
-                {((currentQuestion as any).questionType === 'subjective' || (currentQuestion as any).questionType === 'descriptive' || (!currentQuestion.options || currentQuestion.options.length === 0)) ? (
-                  /* ── SUBJECTIVE / DESCRIPTIVE ESSAY TYPING STUDIO ── */
-                  <div className="space-y-3 pt-2">
-                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
-                          <Sparkles className="h-4 w-4" />
-                          Descriptive / Subjective Answer Studio
-                        </span>
-                        <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-slate-500">
-                          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                            Words: {currentAnswer?.selectedOptionId?.trim() ? currentAnswer.selectedOptionId.trim().split(/\s+/).length : 0}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                            Chars: {currentAnswer?.selectedOptionId?.length || 0}
-                          </span>
-                          {currentAnswer?.selectedOptionId && (
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                              ✓ Auto-Saved
+                {/* ── MATCH THE FOLLOWING DUAL COLUMN TABLE ── */}
+                {(() => {
+                  if (!currentQuestion) return null;
+                  const qType = (currentQuestion as any)?.questionType;
+                  const colA = (currentQuestion as any)?.columnA;
+                  const colB = (currentQuestion as any)?.columnB;
+                  if ((qType === 'match_the_following' || qType === 'matrix_match') && Array.isArray(colA) && colA.length > 0) {
+                    const maxRows = Math.max(colA.length, (Array.isArray(colB) ? colB.length : 0));
+                    return (
+                      <div className="my-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-850/80 shadow-xs max-w-2xl">
+                        <div className="grid grid-cols-2 bg-slate-200/80 dark:bg-slate-800 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-brand-500"></span>
+                            <span>List I (Column A)</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 border-l border-slate-300 dark:border-slate-700 pl-3">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span>List II (Column B)</span>
+                          </div>
+                        </div>
+                        <div className="divide-y divide-slate-200 dark:divide-slate-700/60 text-xs sm:text-sm">
+                          {Array.from({ length: maxRows }).map((_, rIdx) => {
+                            const itemA = colA[rIdx];
+                            const itemB = Array.isArray(colB) ? colB[rIdx] : null;
+                            return (
+                              <div key={rIdx} className="grid grid-cols-2 p-3 gap-3 hover:bg-white/60 dark:hover:bg-slate-800/40 transition-colors">
+                                <div className="font-medium text-slate-900 dark:text-white flex items-start gap-2">
+                                  {itemA && (
+                                    <>
+                                      <span className="font-black text-brand-600 dark:text-brand-400 shrink-0">({itemA.id || String.fromCharCode(65 + rIdx)})</span>
+                                      <span>{itemA.text}</span>
+                                    </>
+                                  )}
+                                </div>
+                                <div className="font-medium text-slate-900 dark:text-white flex items-start gap-2 border-l border-slate-200 dark:border-slate-700/40 pl-3">
+                                  {itemB && (
+                                    <>
+                                      <span className="font-black text-emerald-600 dark:text-emerald-400 shrink-0">({itemB.id || `${rIdx + 1}`})</span>
+                                      <span>{itemB.text}</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
+
+                {/* ── HYBRID ENGINE: OBJECTIVE MCQS VS NUMERICAL VS SUBJECTIVE ── */}
+                {(() => {
+                  if (!currentQuestion) return null;
+                  const qType = (currentQuestion as any)?.questionType;
+                  const isNumerical = qType === 'numerical' || (currentQuestion as any)?.numericalRange || ((!currentQuestion?.options || currentQuestion.options.length === 0) && /^[+-]?\d+(?:\.\d+)?$/.test(String((currentQuestion as any)?.correctAnswer || currentQuestion?.correctOptionId || (currentQuestion as any)?.blankAnswer || '')));
+                  const isFillBlank = qType === 'fill_blank' || (!isNumerical && (!currentQuestion?.options || currentQuestion.options.length === 0) && (currentQuestion as any)?.blankAnswer);
+                  const isSubjective = qType === 'subjective' || qType === 'descriptive' || (!isNumerical && !isFillBlank && (!currentQuestion?.options || currentQuestion.options.length === 0));
+
+                  if (isNumerical || isFillBlank) {
+                    return (
+                      <div className="space-y-4 pt-3 max-w-md">
+                        <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border-2 border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+                              <Hash className="w-4 h-4" />
+                              {isNumerical ? 'CBT Numerical Value Input' : 'Fill in the Blank Answer'}
                             </span>
+                            <span className="text-[10px] font-bold text-slate-400 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
+                              NTA / TCS Keypad
+                            </span>
+                          </div>
+
+                          <div className="relative">
+                            <input
+                              type="text"
+                              value={currentAnswer?.selectedOptionId || ''}
+                              onChange={(e) => selectOption(currentQId || currentQuestion?.id, e.target.value)}
+                              placeholder={isNumerical ? "Enter numerical value (e.g. 42 or 3.14)" : "Type your answer..."}
+                              className="w-full text-center text-xl sm:text-2xl font-mono font-black py-3 px-4 rounded-xl border-2 border-brand-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-inner focus:outline-none focus:ring-4 focus:ring-brand-500/20"
+                            />
+                            {currentAnswer?.selectedOptionId && (
+                              <button
+                                type="button"
+                                onClick={() => clearAnswer(currentQId || currentQuestion?.id)}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-rose-500 hover:text-rose-600 px-2 py-1 rounded-md bg-rose-50 dark:bg-rose-950/40"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+
+                          {/* CBT On-Screen Numerical Keypad */}
+                          {isNumerical && (
+                            <div className="pt-2">
+                              <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                                Official Virtual CBT Keypad:
+                              </div>
+                              <div className="grid grid-cols-4 gap-2">
+                                {['7', '8', '9', '⌫', '4', '5', '6', 'Clear', '1', '2', '3', '.', '0', '-'].map((key) => (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => handleKeypadPress(key)}
+                                    className={cn(
+                                      "h-11 rounded-xl text-base font-black flex items-center justify-center transition-all active:scale-95 shadow-xs cursor-pointer select-none",
+                                      key === 'Clear'
+                                        ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30"
+                                        : key === '⌫'
+                                        ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                                        : "bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700",
+                                      key === '0' ? "col-span-2" : ""
+                                    )}
+                                  >
+                                    {key}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                           )}
                         </div>
                       </div>
+                    );
+                  }
 
-                      <textarea
-                        value={currentAnswer?.selectedOptionId || ''}
-                        onChange={(e) => {
-                          selectOption(currentQId || currentQuestion.id, e.target.value);
-                        }}
-                        onPaste={(e) => {
-                          e.preventDefault();
-                          triggerHaptic('heavy');
-                          alert('🚫 Anti-Cheating Guard: External text pasting is blocked to preserve examination integrity. Please compose your answer directly.');
-                        }}
-                        placeholder="Type your comprehensive explanation, essay, or numerical solution here... (Anti-Bot paste guard active)"
-                        rows={8}
-                        className="w-full p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-y leading-relaxed font-sans"
-                      />
+                  if (isSubjective) {
+                    return (
+                      <div className="space-y-3 pt-2">
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+                              <Sparkles className="h-4 w-4" />
+                              Descriptive / Subjective Answer Studio
+                            </span>
+                            <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-slate-500">
+                              <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                Words: {currentAnswer?.selectedOptionId?.trim() ? currentAnswer.selectedOptionId.trim().split(/\s+/).length : 0}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                Chars: {currentAnswer?.selectedOptionId?.length || 0}
+                              </span>
+                              {currentAnswer?.selectedOptionId && (
+                                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                                  ✓ Auto-Saved
+                                </span>
+                              )}
+                            </div>
+                          </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-400">
-                        <span className="flex items-center gap-1">
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                          Anti-Bot Keystroke Monitor Active
-                        </span>
-                        <span>Structure: Introduction ➔ Key Points ➔ Conclusion</span>
+                          <textarea
+                            value={currentAnswer?.selectedOptionId || ''}
+                            onChange={(e) => {
+                              selectOption(currentQId || currentQuestion.id, e.target.value);
+                            }}
+                            onPaste={(e) => {
+                              e.preventDefault();
+                              triggerHaptic('heavy');
+                              alert('🚫 Anti-Cheating Guard: External text pasting is blocked to preserve examination integrity. Please compose your answer directly.');
+                            }}
+                            placeholder="Type your comprehensive explanation, essay, or numerical solution here... (Anti-Bot paste guard active)"
+                            rows={8}
+                            className="w-full p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-y leading-relaxed font-sans"
+                          />
+
+                          <div className="flex items-center justify-between text-[11px] text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                              Anti-Bot Keystroke Monitor Active
+                            </span>
+                            <span>Structure: Introduction ➔ Key Points ➔ Conclusion</span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ) : (
-                  /* ── 4 OPTIONS OBJECTIVE GRID ── */
-                  <div className="space-y-3 pt-2">
-                    {(currentQuestion.options || []).map((opt) => {
-                      const isSelected = currentAnswer?.selectedOptionId === opt.id;
-                      const optText = (activeLang === 'hi' && (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text]))
-                        ? (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text])
-                        : opt.text;
+                    );
+                  }
 
-                      return (
-                        <button
-                          key={opt.id}
-                          onClick={() => {
-                            triggerHaptic('medium');
-                            selectOption(currentQId || currentQuestion.id, opt.id);
-                          }}
-                          className={cn(
-                            "touch-target w-full p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all duration-150 active:scale-[0.99]",
-                            isSelected
-                              ? "bg-brand-50 dark:bg-brand-950/60 border-brand-500 text-brand-950 dark:text-brand-100 shadow-sm ring-2 ring-brand-500/30"
-                              : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200"
-                          )}
-                        >
-                          <div className={cn(
-                            "h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 transition-colors mt-0.5",
-                            isSelected
-                              ? "bg-brand-600 border-brand-600 text-white"
-                              : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400"
-                          )}>
-                            {opt.id}
-                          </div>
-                          <div className={cn(
-                            "text-sm sm:text-base font-medium flex-1 pt-0.5 leading-snug",
-                            activeLang === 'hi' && "font-hindi text-base sm:text-lg leading-relaxed"
-                          )}>
-                            {optText}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                  return (
+                    /* ── 4 OPTIONS OBJECTIVE GRID WITH OPTION FIGURES ── */
+                    <div className="space-y-3 pt-2">
+                      {(currentQuestion?.options || []).map((opt) => {
+                        const isSelected = currentAnswer?.selectedOptionId === opt.id;
+                        const optText = (activeLang === 'hi' && (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text]))
+                          ? (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text])
+                          : opt.text;
+                        const optImg = (opt as any).image || (opt as any).imageUrl;
+
+                        return (
+                          <button
+                            key={opt.id}
+                            onClick={() => {
+                              triggerHaptic('medium');
+                              selectOption(currentQId || currentQuestion?.id, opt.id);
+                            }}
+                            className={cn(
+                              "touch-target w-full p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all duration-150 active:scale-[0.99]",
+                              isSelected
+                                ? "bg-brand-50 dark:bg-brand-950/60 border-brand-500 text-brand-950 dark:text-brand-100 shadow-sm ring-2 ring-brand-500/30"
+                                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200"
+                            )}
+                          >
+                            <div className={cn(
+                              "h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 transition-colors mt-0.5",
+                              isSelected
+                                ? "bg-brand-600 border-brand-600 text-white"
+                                : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400"
+                            )}>
+                              {opt.id}
+                            </div>
+                            <div className="flex-1 space-y-2">
+                              {optText && (
+                                <div className={cn(
+                                  "text-sm sm:text-base font-medium leading-snug",
+                                  activeLang === 'hi' && "font-hindi text-base sm:text-lg leading-relaxed"
+                                )}>
+                                  {optText}
+                                </div>
+                              )}
+                              {optImg && (
+                                <div className="mt-2">
+                                  <img
+                                    src={optImg}
+                                    alt={`Option ${opt.id} figure`}
+                                    className="max-h-36 max-w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white p-1.5 object-contain"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <div className="text-center py-12 text-slate-500">
@@ -1670,6 +1856,59 @@ export const TestEngineScreen: React.FC = () => {
           </Button>
         </div>
       </Modal>
+
+      {/* ── HIGH-RESOLUTION DIAGRAM ZOOM LIGHTBOX MODAL ── */}
+      {zoomedDiagramUrl && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4">
+          <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
+            {/* Header Toolbar */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
+              <span className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Maximize2 className="w-4 h-4 text-brand-500" />
+                High-Resolution Question Figure
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setDiagramZoom(z => Math.min(3, z + 0.25))}
+                  className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-brand-500 cursor-pointer"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setDiagramZoom(z => Math.max(0.5, z - 0.25))}
+                  className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-brand-500 cursor-pointer"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setDiagramZoom(1)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                >
+                  Reset
+                </button>
+                <button
+                  onClick={() => setZoomedDiagramUrl(null)}
+                  className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 cursor-pointer"
+                  title="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            {/* Image Canvas */}
+            <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-slate-100 dark:bg-slate-950/80">
+              <img
+                src={zoomedDiagramUrl}
+                alt="Enlarged Diagram"
+                style={{ transform: `scale(${diagramZoom})`, transition: 'transform 0.15s ease-out' }}
+                className="max-h-[70vh] object-contain rounded-xl shadow-md select-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

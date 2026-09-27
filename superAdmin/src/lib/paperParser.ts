@@ -1,9 +1,20 @@
 export interface ParsedQuestion {
   questionNumber?: number;
   questionText: string;
-  options: Array<{ id: string; text: string }>;
+  questionTextHi?: string;
+  questionType?: string;
+  image?: string;
+  imageUrl?: string;
+  diagramUrl?: string;
+  options: Array<{ id: string; text: string; textHi?: string; image?: string; imageUrl?: string }>;
+  columnA?: Array<{ id: string; text: string }>;
+  columnB?: Array<{ id: string; text: string }>;
+  matchPairs?: Array<{ left: string; right: string }>;
+  blankAnswer?: string;
+  numericalRange?: { min: number; max: number };
   correctAnswer: string;
   explanation: string;
+  explanationHi?: string;
   subjectName?: string;
   difficulty: 'easy' | 'medium' | 'hard';
   isValid: boolean;
@@ -104,25 +115,40 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
       fullQuestionText = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullQuestionText}`;
     }
 
+    // Extract Diagram / Figure image
+    let diagramUrl = String(q.imageUrl || q.diagramUrl || q.figureUrl || q.image || q.figure || '').trim();
+    if (!diagramUrl) {
+      const mdImg = fullQuestionText.match(/!\[.*?\]\((https?:\/\/[^\s\)]+|\/[^\s\)]+)\)/i);
+      if (mdImg) diagramUrl = mdImg[1];
+    }
+
     // Extract options
-    let options: Array<{ id: string; text: string }> = [];
+    let options: Array<{ id: string; text: string; textHi?: string; image?: string; imageUrl?: string }> = [];
     const rawOpts = q.options || q.choices || q.answers;
 
     if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
       options = Object.entries(rawOpts).map(([key, val]) => {
         const valObj = val as any;
+        const optImg = (typeof val === 'object' && val !== null ? (valObj.image || valObj.imageUrl || valObj.img) : '') || '';
         return {
           id: String(key).toUpperCase().trim(),
-          text: String(typeof val === 'object' && val !== null ? (valObj.text || valObj.value || '') : (val || '')).trim()
+          text: String(typeof val === 'object' && val !== null ? (valObj.text || valObj.value || '') : (val || '')).trim(),
+          textHi: String(typeof val === 'object' && val !== null ? (valObj.textHi || valObj.text_hi || valObj.hindi || '') : '').trim(),
+          image: optImg,
+          imageUrl: optImg
         };
       }).sort((a, b) => a.id.localeCompare(b.id));
     } else if (Array.isArray(rawOpts) && rawOpts.length > 0) {
       options = rawOpts.map((opt: any, oIdx: number) => {
         const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
         if (typeof opt === 'object' && opt !== null) {
+          const optImg = opt.image || opt.imageUrl || opt.img || '';
           return {
             id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
-            text: String(opt.text || opt.value || opt.optionText || '').trim()
+            text: String(opt.text || opt.value || opt.optionText || '').trim(),
+            textHi: String(opt.textHi || opt.text_hi || opt.option_hi || opt.hindi || '').trim(),
+            image: optImg,
+            imageUrl: optImg
           };
         }
         return {
@@ -133,23 +159,64 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
     } else {
       // Check for flat options
       const flatKeys = [
-        ['A', q.option_a || q.optionA || q.option1 || q.opt_a || q.optA || q.A || q.op1],
-        ['B', q.option_b || q.optionB || q.option2 || q.opt_b || q.optB || q.B || q.op2],
-        ['C', q.option_c || q.optionC || q.option3 || q.opt_c || q.optC || q.C || q.op3],
-        ['D', q.option_d || q.optionD || q.option4 || q.opt_d || q.optD || q.D || q.op4],
-        ['E', q.option_e || q.optionE || q.option5 || q.opt_e || q.optE || q.E || q.op5]
+        ['A', q.option_a || q.optionA || q.option1 || q.opt_a || q.optA || q.A || q.op1, q.option_a_image || q.optionAImage],
+        ['B', q.option_b || q.optionB || q.option2 || q.opt_b || q.optB || q.B || q.op2, q.option_b_image || q.optionBImage],
+        ['C', q.option_c || q.optionC || q.option3 || q.opt_c || q.optC || q.C || q.op3, q.option_c_image || q.optionCImage],
+        ['D', q.option_d || q.optionD || q.option4 || q.opt_d || q.optD || q.D || q.op4, q.option_d_image || q.optionDImage],
+        ['E', q.option_e || q.optionE || q.option5 || q.opt_e || q.optE || q.E || q.op5, q.option_e_image || q.optionEImage]
       ];
       const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
       if (flatOpts.length >= 2) {
-        options = flatOpts.map(([id, val]) => ({
+        options = flatOpts.map(([id, val, img]) => ({
           id,
-          text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim()
+          text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim(),
+          textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : (q[`option_${id.toLowerCase()}_hi`] || q[`option${id.toLowerCase()}_hi`] || '')).trim(),
+          image: img || (typeof val === 'object' && val !== null ? (val.image || val.imageUrl) : '') || '',
+          imageUrl: img || (typeof val === 'object' && val !== null ? (val.image || val.imageUrl) : '') || ''
         }));
       }
     }
 
+    // Auto-detect question type
+    let questionType = String(q.questionType || q.type || '').toLowerCase().trim();
+    if (!questionType) {
+      if (q.columnA || q.columnB || q.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(fullQuestionText)) {
+        questionType = 'match_the_following';
+      } else if (q.numericalRange || q.tolerance !== undefined || (options.length === 0 && /^[+-]?\d+(?:\.\d+)?$/.test(String(q.correctAnswer || q.answer || '')))) {
+        questionType = 'numerical';
+      } else if (options.length === 0 && (q.blankAnswer || q.correctAnswer)) {
+        questionType = 'fill_blank';
+      } else if (diagramUrl && options.length >= 2) {
+        questionType = 'diagram_based';
+      } else {
+        questionType = 'single_choice';
+      }
+    }
+
+    // Extract Match the following columns
+    let columnA: Array<{ id: string; text: string }> = [];
+    let columnB: Array<{ id: string; text: string }> = [];
+    let matchPairs: Array<{ left: string; right: string }> = [];
+    const rawColA = q.columnA || q.listI || q.list1;
+    if (Array.isArray(rawColA)) {
+      columnA = rawColA.map((item: any, cIdx: number) => ({
+        id: String(typeof item === 'object' && item !== null ? (item.id || ['A', 'B', 'C', 'D'][cIdx]) : ['A', 'B', 'C', 'D'][cIdx]).toUpperCase(),
+        text: String(typeof item === 'object' && item !== null ? (item.text || item.value || '') : item)
+      }));
+    }
+    const rawColB = q.columnB || q.listII || q.list2;
+    if (Array.isArray(rawColB)) {
+      columnB = rawColB.map((item: any, cIdx: number) => ({
+        id: String(typeof item === 'object' && item !== null ? (item.id || ['1', '2', '3', '4'][cIdx]) : ['1', '2', '3', '4'][cIdx]),
+        text: String(typeof item === 'object' && item !== null ? (item.text || item.value || '') : item)
+      }));
+    }
+    if (Array.isArray(q.matchPairs)) {
+      matchPairs = q.matchPairs.map((p: any) => ({ left: String(p.left || ''), right: String(p.right || '') }));
+    }
+
     // Extract correct answer
-    const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || q.correct || q.key || '';
+    const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || q.correct || q.key || q.blankAnswer || '';
     let correctAnswer = String(rawAns).trim();
     const cleanId = correctAnswer.replace(/[.)]+$/, '').trim().toUpperCase();
 
@@ -165,7 +232,7 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
       }
     } else if (cleanId === '0' && options.length > 0) {
       correctAnswer = options[0].id;
-    } else {
+    } else if (options.length > 0) {
       const optPrefix = cleanId.match(/^(?:OPTION|ANS|ANSWER)?\s*[:.\-]?\s*([A-F1-6])$/i);
       if (optPrefix) {
         const val = optPrefix[1].toUpperCase();
@@ -202,9 +269,19 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
     if (!fullQuestionText) {
       isValid = false;
       error = 'Question prompt text is missing';
+    } else if (questionType === 'numerical' || questionType === 'fill_blank') {
+      if (!correctAnswer && !q.blankAnswer) {
+        isValid = false;
+        error = 'Correct numerical/blank answer is missing';
+      }
+    } else if (questionType === 'match_the_following') {
+      if (columnA.length === 0 && options.length < 2) {
+        isValid = false;
+        error = 'Match the following requires Column A/B or match options';
+      }
     } else if (options.length < 2) {
       isValid = false;
-      error = `Only ${options.length} options found. At least 2 options required.`;
+      error = `Only ${options.length} options found. At least 2 options required for MCQs.`;
     } else if (!correctAnswer) {
       isValid = false;
       error = 'Correct answer key (correct_option: A/B/C/D/E) missing';
@@ -216,9 +293,20 @@ export function parseJsonQuestions(data: any, defaultSubject: string = 'General'
     return {
       questionNumber: qNum,
       questionText: fullQuestionText,
+      questionTextHi: q.questionTextHi || '',
+      questionType,
+      image: diagramUrl,
+      imageUrl: diagramUrl,
+      diagramUrl: diagramUrl,
       options,
+      columnA: columnA.length > 0 ? columnA : undefined,
+      columnB: columnB.length > 0 ? columnB : undefined,
+      matchPairs: matchPairs.length > 0 ? matchPairs : undefined,
+      blankAnswer: q.blankAnswer || (questionType === 'numerical' || questionType === 'fill_blank' ? correctAnswer : undefined),
+      numericalRange: q.numericalRange || undefined,
       correctAnswer,
       explanation,
+      explanationHi: q.explanationHi || '',
       subjectName,
       difficulty,
       isValid,

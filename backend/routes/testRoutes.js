@@ -7,6 +7,7 @@ import { Plan } from '../models/Plan.js';
 import { User } from '../models/User.js';
 import { TestAttempt } from '../models/TestAttempt.js';
 import { cacheEngine } from '../utils/cache.js';
+import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
 
 const router = express.Router();
 
@@ -184,6 +185,8 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
         id: String(t._id),
         examName,
         durationMinutes: t.duration || 60,
+        positiveMarks: t.positiveMarks !== undefined && t.positiveMarks !== null ? Number(t.positiveMarks) : 1,
+        negativeMarks: t.negativeMarks !== undefined && t.negativeMarks !== null ? Number(t.negativeMarks) : 0,
         totalQuestions: qCount,
         sections,
         isSectionalTiming: Boolean(t.isSectionalTiming),
@@ -255,7 +258,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           liveEndDate: effectiveEnd,
           isUpcoming: true,
           isLiveNow: false,
-          registeredCandidatesCount: test.registeredCandidatesCount || test.registeredUserIds?.length || 1420,
+          registeredCandidatesCount: test.registeredCandidatesCount || (Array.isArray(test.registeredUserIds) ? test.registeredUserIds.length : 0),
           questions: [] // Intentionally blank until start time
         }
       });
@@ -267,6 +270,7 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
       rawQuestions = test.questionSnapshots.map((snap, idx) => {
         const stableId = snap.id || (snap.questionId ? String(snap.questionId) : (snap._id ? String(snap._id) : `${test._id}_q_${idx}`));
         const rawOpts = Array.isArray(snap.options) ? snap.options : [];
+        const imgUrl = snap.imageUrl || snap.diagramUrl || snap.image || '';
         return {
           id: stableId,
           sectionId: snap.sectionId,
@@ -274,20 +278,32 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           questionBankId: snap.questionId ? String(snap.questionId) : undefined,
           questionText: snap.questionText || '',
           questionTextHi: snap.questionTextHi || '',
+          questionType: snap.questionType || 'single_choice',
+          image: imgUrl,
+          imageUrl: imgUrl,
+          diagramUrl: imgUrl,
+          columnA: Array.isArray(snap.columnA) ? snap.columnA : [],
+          columnB: Array.isArray(snap.columnB) ? snap.columnB : [],
+          matchPairs: Array.isArray(snap.matchPairs) ? snap.matchPairs : [],
+          blankAnswer: snap.blankAnswer || '',
+          numericalRange: snap.numericalRange || null,
           options: rawOpts.map((opt, oIdx) => {
             if (typeof opt === 'string') {
               return {
                 id: ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
                 text: opt,
                 textHi: opt,
-                image: ''
+                image: '',
+                imageUrl: ''
               };
             }
+            const optImg = opt?.image || opt?.imageUrl || '';
             return {
               id: opt?.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
               text: opt?.text || '',
               textHi: opt?.textHi || opt?.text || '',
-              image: opt?.image || opt?.imageUrl || ''
+              image: optImg,
+              imageUrl: optImg
             };
           }),
           correctAnswer: snap.correctAnswer,
@@ -295,8 +311,8 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           explanationHi: snap.explanationHi || '',
           subjectName: snap.subjectName || 'Quantitative Aptitude',
           difficulty: snap.difficulty || 'medium',
-          positiveMarks: snap.positiveMarks || test.positiveMarks || 1,
-          negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks || 0.25)
+          positiveMarks: snap.positiveMarks !== undefined ? snap.positiveMarks : (test.positiveMarks !== undefined ? test.positiveMarks : 1),
+          negativeMarks: snap.negativeMarks !== undefined ? snap.negativeMarks : (test.negativeMarks !== undefined ? test.negativeMarks : 0)
         };
       });
     } else if (test.questionIds && test.questionIds.length > 0) {
@@ -306,25 +322,38 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
 
       rawQuestions = populatedQuestions.map((q, idx) => {
         const rawOpts = Array.isArray(q.options) ? q.options : [];
+        const imgUrl = q.imageUrl || q.diagramUrl || q.image || '';
         return {
           id: String(q._id || `${test._id}_q_${idx}`),
           questionBankId: String(q._id),
           questionText: q.questionText || '',
           questionTextHi: q.questionTextHi || '',
+          questionType: q.questionType || 'single_choice',
+          image: imgUrl,
+          imageUrl: imgUrl,
+          diagramUrl: imgUrl,
+          columnA: Array.isArray(q.columnA) ? q.columnA : [],
+          columnB: Array.isArray(q.columnB) ? q.columnB : [],
+          matchPairs: Array.isArray(q.matchPairs) ? q.matchPairs : [],
+          blankAnswer: q.blankAnswer || '',
+          numericalRange: q.numericalRange || null,
           options: rawOpts.map((opt, oIdx) => {
             if (typeof opt === 'string') {
               return {
                 id: ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
                 text: opt,
                 textHi: opt,
-                image: ''
+                image: '',
+                imageUrl: ''
               };
             }
+            const optImg = opt?.image || opt?.imageUrl || '';
             return {
               id: opt?.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
               text: opt?.text || '',
               textHi: opt?.textHi || opt?.text || '',
-              image: opt?.image || opt?.imageUrl || ''
+              image: optImg,
+              imageUrl: optImg
             };
           }),
           correctAnswer: q.correctAnswer,
@@ -332,8 +361,8 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           explanationHi: q.explanationHi || '',
           subjectName: q.subjectId?.name || 'General',
           difficulty: q.difficulty || 'medium',
-          positiveMarks: test.positiveMarks || 2,
-          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.50
+          positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1,
+          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0
         };
       });
     }
@@ -357,8 +386,8 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
             id: secId,
             name: secName,
             questionIds: [],
-            positiveMarks: q.positiveMarks || test.positiveMarks || 1,
-            negativeMarks: q.negativeMarks !== undefined ? q.negativeMarks : 0.25
+            positiveMarks: q.positiveMarks !== undefined ? q.positiveMarks : (test.positiveMarks !== undefined ? test.positiveMarks : 1),
+            negativeMarks: q.negativeMarks !== undefined ? q.negativeMarks : (test.negativeMarks !== undefined ? test.negativeMarks : 0)
           };
         }
         secMap[secId].questionIds.push(q.id);
@@ -370,8 +399,8 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           id: 'sec_1',
           name: test.examId?.name ? `${test.examId.name} Main Section` : 'Paper Section 1',
           questionIds: questions.map(q => q.id),
-          positiveMarks: test.positiveMarks || 1,
-          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0.25
+          positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1,
+          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0
         }];
       }
     } else {
@@ -391,11 +420,25 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
       isTestOpen: true,
       test: {
         ...test,
+        description: (test.description && test.description.trim().length >= 15 && !test.description.includes('imported from') && !test.description.includes('.json')) ? test.description : generateDefaultInstructions({
+          examName: test.examId?.name || test.title,
+          title: test.title,
+          duration: test.duration || 60,
+          totalQuestions: questions.length || test.totalQuestions || 50,
+          totalMarks: test.totalMarks || (questions.length * (test.positiveMarks || 1)),
+          positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1,
+          negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0,
+          type: test.type,
+          conductingBody: test.examId?.conductingBody
+        }),
         startAt: effectiveStart,
         endAt: effectiveEnd,
         liveStartDate: effectiveStart,
         liveEndDate: effectiveEnd,
-        registeredCandidatesCount: test.registeredCandidatesCount || test.registeredUserIds?.length || 1420,
+        registeredCandidatesCount: test.registeredCandidatesCount || (Array.isArray(test.registeredUserIds) ? test.registeredUserIds.length : 0),
+        durationMinutes: test.duration || 60,
+        positiveMarks: test.positiveMarks !== undefined ? test.positiveMarks : 1,
+        negativeMarks: test.negativeMarks !== undefined ? test.negativeMarks : 0,
         totalQuestions: questions.length,
         sections: finalSections,
         isSectionalTiming: Boolean(test.isSectionalTiming),

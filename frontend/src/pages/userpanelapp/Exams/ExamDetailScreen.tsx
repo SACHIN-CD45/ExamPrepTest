@@ -262,55 +262,42 @@ export const ExamDetailScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* ── INTERACTIVE NAVIGATION TABS ── */}
+      {/* ── INTERACTIVE NAVIGATION TABS (Strictly Obeying Super Admin enabledModules) ── */}
       <div className="flex items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-1 overflow-x-auto no-scrollbar">
-        <button
-          onClick={() => { triggerHaptic('light'); setActiveTab('tests'); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
-            activeTab === 'tests'
-              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <FileText className="h-4 w-4" />
-          <span>Test Series ({tests.length})</span>
-        </button>
+        {(() => {
+          const isModEnabled = (mod: any, fallback = true): boolean => {
+            if (mod === undefined || mod === null) return fallback;
+            if (typeof mod === 'boolean') return mod;
+            if (typeof mod === 'object' && typeof mod.enabled === 'boolean') return mod.enabled;
+            return fallback;
+          };
+          const rawMods = exam?.enabledModules;
+          const showTests = isModEnabled(rawMods?.mockTests, true) || isModEnabled(rawMods?.testSeries, true);
+          const showSyllabus = isModEnabled(rawMods?.syllabus, true);
+          const showCutoffs = isModEnabled(rawMods?.analytics, true);
 
-        <button
-          onClick={() => { triggerHaptic('light'); setActiveTab('pattern'); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
-            activeTab === 'pattern'
-              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <ShieldCheck className="h-4 w-4" />
-          <span>Exam Pattern & Blueprint</span>
-        </button>
+          const navList = [
+            ...(showTests ? [{ id: 'tests' as const, label: `Test Series (${tests.length})`, icon: <FileText className="h-4 w-4" /> }] : []),
+            { id: 'pattern' as const, label: 'Exam Pattern & Blueprint', icon: <ShieldCheck className="h-4 w-4" /> },
+            ...(showSyllabus ? [{ id: 'syllabus' as const, label: 'Syllabus Breakdown', icon: <BookOpen className="h-4 w-4" /> }] : []),
+            ...(showCutoffs ? [{ id: 'cutoffs' as const, label: 'Cutoff Trends', icon: <BarChart3 className="h-4 w-4" /> }] : []),
+          ];
 
-        <button
-          onClick={() => { triggerHaptic('light'); setActiveTab('syllabus'); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
-            activeTab === 'syllabus'
-              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <BookOpen className="h-4 w-4" />
-          <span>Syllabus Breakdown</span>
-        </button>
-
-        <button
-          onClick={() => { triggerHaptic('light'); setActiveTab('cutoffs'); }}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
-            activeTab === 'cutoffs'
-              ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
-              : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <BarChart3 className="h-4 w-4" />
-          <span>Cutoff Trends</span>
-        </button>
+          return navList.map(tabItem => (
+            <button
+              key={tabItem.id}
+              onClick={() => { triggerHaptic('light'); setActiveTab(tabItem.id); }}
+              className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+                activeTab === tabItem.id
+                  ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {tabItem.icon}
+              <span>{tabItem.label}</span>
+            </button>
+          ));
+        })()}
       </div>
 
       {/* ─────────────────────────────────────────────────────────────

@@ -4,7 +4,8 @@ const questionOptionSchema = new mongoose.Schema({
   id: { type: String, required: true }, // 'A' | 'B' | 'C' | 'D'
   text: { type: String, required: true },
   textHi: { type: String, default: '' },
-  image: { type: String, default: '' }
+  image: { type: String, default: '' },
+  imageUrl: { type: String, default: '' }
 }, { _id: false });
 
 const questionSchema = new mongoose.Schema({
@@ -12,15 +13,55 @@ const questionSchema = new mongoose.Schema({
   questionTextHi: { type: String, default: '', trim: true },
   questionType: { 
     type: String, 
-    enum: ['single_choice', 'multiple_choice', 'numerical', 'subjective', 'descriptive'], 
+    enum: [
+      'single_choice', 
+      'multiple_choice', 
+      'numerical', 
+      'fill_blank', 
+      'match_the_following', 
+      'matrix_match', 
+      'diagram_based', 
+      'subjective', 
+      'descriptive'
+    ], 
     default: 'single_choice' 
   },
   options: [questionOptionSchema],
-  correctAnswer: { type: String, required: true }, // e.g. 'A' | 'B' | 'C' | 'D'
+  correctAnswer: { type: String, required: true }, // e.g. 'A' | 'B' | 'C' | 'D' | '45.5' | 'A-2, B-4'
   explanation: { type: String, required: true, trim: true },
   explanationHi: { type: String, default: '', trim: true },
+  
+  // High-Definition Figures & Diagrams
   image: { type: String, default: '' },
-  subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', required: true, index: true },
+  imageUrl: { type: String, default: '' },
+  diagramUrl: { type: String, default: '' },
+
+  // Match the Following (List-I / Column A & List-II / Column B)
+  columnA: [{
+    id: { type: String },
+    text: { type: String },
+    textHi: { type: String, default: '' },
+    image: { type: String, default: '' }
+  }],
+  columnB: [{
+    id: { type: String },
+    text: { type: String },
+    textHi: { type: String, default: '' },
+    image: { type: String, default: '' }
+  }],
+  matchPairs: [{
+    leftId: { type: String },
+    rightId: { type: String }
+  }],
+
+  // Fill in the Blank & Numerical Inputs
+  blankAnswer: { type: String, default: '' },
+  numericalRange: {
+    min: { type: Number },
+    max: { type: Number }
+  },
+
+  subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'Subject', default: null, index: true },
   chapterId: { type: mongoose.Schema.Types.ObjectId, ref: 'Chapter', default: null, index: true },
   topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'Topic', default: null, index: true },
   topic: { type: String, default: '', trim: true },
@@ -28,11 +69,6 @@ const questionSchema = new mongoose.Schema({
   examIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Exam' }],
   categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium', index: true },
-  questionType: { 
-    type: String, 
-    enum: ['single_choice', 'multiple_choice', 'numerical', 'subjective', 'descriptive'], 
-    default: 'single_choice' 
-  },
   examLanguage: { type: String, enum: ['en', 'hi', 'both'], default: 'both' },
   marks: { type: Number, default: 2 },
   negativeMarks: { type: Number, default: 0.50 },

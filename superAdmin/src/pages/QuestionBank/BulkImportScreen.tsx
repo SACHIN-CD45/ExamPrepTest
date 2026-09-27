@@ -23,7 +23,16 @@ import { Button, Card, BentoCard, Badge } from '../../components/ui';
 interface ParsedRow {
   questionText: string;
   questionTextHi?: string;
-  options: Array<{ id: string; text: string; textHi?: string }>;
+  questionType?: string;
+  image?: string;
+  imageUrl?: string;
+  diagramUrl?: string;
+  options: Array<{ id: string; text: string; textHi?: string; image?: string; imageUrl?: string }>;
+  columnA?: Array<{ id: string; text: string }>;
+  columnB?: Array<{ id: string; text: string }>;
+  matchPairs?: Array<{ left: string; right: string }>;
+  blankAnswer?: string;
+  numericalRange?: { min: number; max: number };
   correctAnswer: string;
   explanation: string;
   explanationHi?: string;
@@ -177,10 +186,32 @@ export const BulkImportScreen: React.FC = () => {
           }
         } else if (cleanId === '0' && options.length > 0) {
           resolvedCorrect = options[0].id;
-        } else {
+        } else if (options.length > 0) {
           const exactMatch = options.find(o => o.text.trim().toLowerCase() === rawAns.toLowerCase());
           if (exactMatch) {
             resolvedCorrect = exactMatch.id;
+          }
+        }
+
+        // Auto-detect question type & diagram
+        let diagramUrl = String(item.imageUrl || item.diagramUrl || item.figureUrl || item.image || item.figure || '').trim();
+        if (!diagramUrl) {
+          const mdImg = questionText.match(/!\[.*?\]\((https?:\/\/[^\s\)]+|\/[^\s\)]+)\)/i);
+          if (mdImg) diagramUrl = mdImg[1];
+        }
+
+        let questionType = String(item.questionType || item.type || '').toLowerCase().trim();
+        if (!questionType) {
+          if (item.columnA || item.columnB || item.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(questionText)) {
+            questionType = 'match_the_following';
+          } else if (item.numericalRange || item.tolerance !== undefined || (options.length === 0 && /^[+-]?\d+(?:\.\d+)?$/.test(rawAns))) {
+            questionType = 'numerical';
+          } else if (options.length === 0 && (item.blankAnswer || rawAns)) {
+            questionType = 'fill_blank';
+          } else if (diagramUrl && options.length >= 2) {
+            questionType = 'diagram_based';
+          } else {
+            questionType = 'single_choice';
           }
         }
 
@@ -194,9 +225,19 @@ export const BulkImportScreen: React.FC = () => {
         if (!questionText) {
           isValid = false;
           error = `Question #${idx + 1}: Empty question text`;
+        } else if (questionType === 'numerical' || questionType === 'fill_blank') {
+          if (!resolvedCorrect && !item.blankAnswer) {
+            isValid = false;
+            error = `Question #${idx + 1}: Numerical / Fill in the blank must have an answer`;
+          }
+        } else if (questionType === 'match_the_following') {
+          if (!item.columnA && options.length < 2) {
+            isValid = false;
+            error = `Question #${idx + 1}: Match the following requires Column A/B or match options`;
+          }
         } else if (options.length < 2) {
           isValid = false;
-          error = `Question #${idx + 1}: Must provide at least 2 options (found ${options.length})`;
+          error = `Question #${idx + 1}: Must provide at least 2 options for MCQs (found ${options.length})`;
         } else if (!options.some(o => o.id.toUpperCase() === resolvedCorrect.toUpperCase())) {
           isValid = false;
           error = `Question #${idx + 1}: Invalid correct option '${resolvedCorrect}'`;
@@ -205,7 +246,16 @@ export const BulkImportScreen: React.FC = () => {
         rows.push({
           questionText,
           questionTextHi: item.questionTextHi || '',
+          questionType,
+          image: diagramUrl,
+          imageUrl: diagramUrl,
+          diagramUrl: diagramUrl,
           options,
+          columnA: item.columnA || undefined,
+          columnB: item.columnB || undefined,
+          matchPairs: item.matchPairs || undefined,
+          blankAnswer: item.blankAnswer || (questionType === 'numerical' || questionType === 'fill_blank' ? resolvedCorrect : undefined),
+          numericalRange: item.numericalRange || undefined,
           correctAnswer: resolvedCorrect,
           explanation,
           explanationHi: item.explanationHi || '',

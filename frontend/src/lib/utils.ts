@@ -41,5 +41,6 @@ export function triggerHaptic(type: 'light' | 'medium' | 'heavy' | 'success' | '
 }
 
 export function formatNumber(num: number): string {
-  return new Intl.NumberFormat('en-IN').format(num);
+  const val = Number(num);
+  return new Intl.NumberFormat('en-IN').format(isNaN(val) ? 0 : val);
 }

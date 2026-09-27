@@ -172,9 +172,11 @@ export const MockTestsScreen: React.FC = () => {
   const isExamSelected = selectedExamId !== 'all';
   const isGoalActive = Boolean(filterByGoal && targetGoal && targetGoal.examId !== 'all');
   const effectiveSubjects = useMemo(() => {
-    // If an exam or target goal is active, strictly respect dynamic subjects for this exam
+    // If an exam or target goal is active, respect dynamic subjects for this exam, or fallback to serverSubjects
     if (isExamSelected || isGoalActive) {
-      return dynamicSubjectsWithTopics || [];
+      if (dynamicSubjectsWithTopics && dynamicSubjectsWithTopics.length > 0) {
+        return dynamicSubjectsWithTopics;
+      }
     }
     // If no specific exam is selected, only show subjects that actually belong to available tests
     if (serverSubjects && serverSubjects.length > 0 && serverTests && serverTests.length > 0) {
@@ -263,16 +265,28 @@ export const MockTestsScreen: React.FC = () => {
   };
 
   // Map server tests to UI format & DEDUPLICATE BY UNIQUE ID (Preserves all mocks across exams)
-  const rawMappedTests = serverTests.length > 0 ? serverTests.map((t: any) => ({
-    id: t._id || t.id,
-    title: t.title,
-    subtitle: t.description || 'Official computer-based test simulation with national rank percentiles',
-    examId: t.examId?._id || t.examId || null,
-    examName: t.examId?.name || t.examName || 'Competitive Exam',
-    subjectId: t.subjectId?._id || t.subjectId || null,
-    subjectName: t.subjectId?.name || null,
-    topic: t.topic || '',
-    difficulty: t.difficulty || 'medium',
+  const rawMappedTests = serverTests.length > 0 ? serverTests.map((t: any) => {
+    const rawDesc = String(t.description || '').trim();
+    const isRawFileDesc = !rawDesc || rawDesc.includes('imported from') || rawDesc.toLowerCase().includes('.json') || rawDesc.length < 25;
+    const examLabel = t.examId?.name || t.examName || 'Official Examination';
+    const cleanSubtitle = !isRawFileDesc
+      ? rawDesc
+      : `${examLabel} full syllabus mock test with step-by-step analytical solutions and all-India percentile ranking.`;
+
+    const isFullTest = t.type === 'full_mock' || t.type === 'mock' || t.type === 'full';
+    const displayTopic = isFullTest ? '' : (t.topic || '');
+
+    return {
+      id: t._id || t.id,
+      title: t.title,
+      subtitle: cleanSubtitle,
+      examId: t.examId?._id || t.examId || null,
+      examName: examLabel,
+      subjectId: t.subjectId?._id || t.subjectId || null,
+      subjectName: t.subjectId?.name || t.subjectName || null,
+      sections: Array.isArray(t.sections) ? t.sections : [],
+      topic: displayTopic,
+      difficulty: t.difficulty || 'medium',
     type: t.type || 'full_mock',
     mode: t.mode || 'hybrid',
     isLive: Boolean(t.isLive || t.status === 'live' || t.type === 'live' || t.type === 'live_test'),
@@ -283,15 +297,17 @@ export const MockTestsScreen: React.FC = () => {
     shift: t.shift || '',
     liveStartDate: t.liveStartDate || t.startAt || null,
     liveEndDate: t.liveEndDate || t.endAt || null,
-    durationMinutes: t.duration || 60,
+    durationMinutes: t.duration ? Number(t.duration) : 60,
     totalQuestions: t.questionIds?.length || (t.questionSnapshots?.length || t.totalQuestions || 100),
-    totalMarks: t.totalMarks || 200,
-    positiveMarks: t.positiveMarks || 2,
-    negativeMarks: t.negativeMarks || 0.50,
+    totalMarks: t.totalMarks !== undefined && t.totalMarks !== null ? Number(t.totalMarks) : 200,
+    positiveMarks: t.positiveMarks !== undefined && t.positiveMarks !== null ? Number(t.positiveMarks) : 1,
+    negativeMarks: t.negativeMarks !== undefined && t.negativeMarks !== null ? Number(t.negativeMarks) : 0,
     attemptsCount: t.attemptsCount || 0,
     isFree: t.isFree === true || t.accessType === 'free',
     requiresPass: t.isFree === true || t.accessType === 'free' ? false : true,
-  })) : [];
+    rawTest: t,
+  };
+}) : [];
 
   // Deduplicate tests strictly by Unique ID
   const seenIds = new Set<string>();
@@ -374,18 +390,41 @@ export const MockTestsScreen: React.FC = () => {
       if (!isPyqMatch) return false;
     }
 
-    // Subject Filter (Flexible Matching for ID, Name, and Slug)
+    // Subject Filter (Flexible Matching for ID, Name, Sections, and Title)
     if (selectedSubjectId !== 'all') {
       const targetSub = selectedSubjectId.toLowerCase().trim();
       const testSubId = String(test.subjectId || '').toLowerCase().trim();
       const testSubName = String(test.subjectName || '').toLowerCase().trim();
+      const testTitle = String(test.title || '').toLowerCase().trim();
+
+      const activeSubObj = effectiveSubjects.find(
+        (s: any) => String(s._id || s.id) === selectedSubjectId || String(s.name || '').toLowerCase() === targetSub
+      );
+      const targetSubName = (activeSubObj?.name || '').toLowerCase().trim();
+
+      const hasSectionMatch = Array.isArray(test.sections) && test.sections.some((sec: any) => {
+        const secSubId = String(sec.subjectId?._id || sec.subjectId || '').toLowerCase().trim();
+        const secName = String(sec.name || sec.title || '').toLowerCase().trim();
+        return (
+          secSubId === targetSub ||
+          secName === targetSub ||
+          secName.includes(targetSub) ||
+          targetSub.includes(secName) ||
+          (targetSubName && (secName.includes(targetSubName) || targetSubName.includes(secName)))
+        );
+      });
+
       const isMatch = 
         testSubId === targetSub || 
         testSubName === targetSub ||
         testSubName.includes(targetSub) ||
         targetSub.includes(testSubName) ||
         testSubName.replace(/[^a-z0-9]/g, '-') === targetSub ||
-        targetSub.replace(/[^a-z0-9]/g, '-') === testSubName;
+        targetSub.replace(/[^a-z0-9]/g, '-') === testSubName ||
+        hasSectionMatch ||
+        (targetSubName && (testTitle.includes(targetSubName) || testSubName.includes(targetSubName))) ||
+        testTitle.includes(targetSub);
+
       if (!isMatch) {
         return false;
       }
@@ -437,15 +476,44 @@ export const MockTestsScreen: React.FC = () => {
     });
   }, [tests, filterByGoal, targetGoal, selectedExamId]);
 
-  const typeTabs = useMemo(() => [
-    { id: 'all', label: `All Tests (${scopedTests.length})` },
-    { id: 'online_cbt', label: `💻 Online CBT` },
-    { id: 'offline_omr', label: `📝 Offline OMR Paper` },
-    { id: 'full_mock', label: `🏆 Full Length Mocks` },
-    { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts` },
-    { id: 'topic_wise', label: `🎯 Topic Drills` },
-    { id: 'live', label: `🔴 Live Arena` },
-  ], [scopedTests.length]);
+  const currentExam = useMemo(() => {
+    if (selectedExamId !== 'all') {
+      return serverExams.find((e: any) => String(e._id || e.id) === String(selectedExamId));
+    }
+    if (targetGoal && targetGoal.examId !== 'all') {
+      return serverExams.find((e: any) => String(e._id || e.id) === String(targetGoal.examId) || e.name?.toLowerCase() === targetGoal.examName?.toLowerCase());
+    }
+    return null;
+  }, [serverExams, selectedExamId, targetGoal]);
+
+  const isModEnabled = (mod: any, fallback = true): boolean => {
+    if (mod === undefined || mod === null) return fallback;
+    if (typeof mod === 'boolean') return mod;
+    if (typeof mod === 'object' && typeof mod.enabled === 'boolean') return mod.enabled;
+    return fallback;
+  };
+
+  const rawMods = currentExam?.enabledModules;
+  const examModules = useMemo(() => ({
+    mockTests: isModEnabled(rawMods?.mockTests, true),
+    testSeries: isModEnabled(rawMods?.testSeries, true),
+    pyq: isModEnabled(rawMods?.pyq, true),
+    topicPractice: isModEnabled(rawMods?.topicPractice, true) || isModEnabled(rawMods?.practice, true),
+    liveTests: isModEnabled(rawMods?.liveTests, false),
+  }), [rawMods]);
+
+  const typeTabs = useMemo(() => {
+    const tabs = [
+      { id: 'all', label: `All Tests (${scopedTests.length})`, show: true },
+      { id: 'online_cbt', label: `💻 Online CBT`, show: true },
+      { id: 'offline_omr', label: `📝 Offline OMR Paper`, show: true },
+      { id: 'full_mock', label: `🏆 Full Length Mocks`, show: examModules.mockTests || examModules.testSeries },
+      { id: 'pyq', label: `📚 Past 10 Yrs PYQ Shifts`, show: examModules.pyq },
+      { id: 'topic_wise', label: `🎯 Topic Drills`, show: examModules.topicPractice },
+      { id: 'live', label: `🔴 Live Arena`, show: examModules.liveTests },
+    ];
+    return tabs.filter(t => t.show);
+  }, [scopedTests.length, examModules]);
 
   return (
     <div className="space-y-6 pb-20">

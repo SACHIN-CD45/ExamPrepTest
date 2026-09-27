@@ -58,6 +58,7 @@ export const PaperUploadStudioScreen: React.FC = () => {
   const [duration, setDuration] = useState<number>(60);
   const [positiveMarks, setPositiveMarks] = useState<number>(1);
   const [negativeMarks, setNegativeMarks] = useState<number>(0);
+  const [subjectId, setSubjectId] = useState<string>('');
   const [status, setStatus] = useState<'scheduled' | 'live' | 'draft'>('scheduled');
 
   // Active section tab in Step 2
@@ -99,13 +100,19 @@ export const PaperUploadStudioScreen: React.FC = () => {
     if (selectedExam.positiveMarks !== undefined) setPositiveMarks(selectedExam.positiveMarks);
     if (selectedExam.negativeMarks !== undefined) setNegativeMarks(selectedExam.negativeMarks);
 
+    if (Array.isArray(selectedExam.subjectIds) && selectedExam.subjectIds.length > 0) {
+      const firstSub = selectedExam.subjectIds[0];
+      const firstSubId = typeof firstSub === 'object' ? firstSub._id : firstSub;
+      if (firstSubId) setSubjectId(firstSubId);
+    }
+
     if (Array.isArray(selectedExam.sections) && selectedExam.sections.length > 0) {
       const dynamicSections: SectionDraft[] = selectedExam.sections.map((s: any, idx: number) => ({
         id: s._id || `sec_${idx + 1}`,
         name: s.name,
         subjectId: s.subjectId || '',
         positiveMarks: s.positiveMarks !== undefined ? s.positiveMarks : (selectedExam.positiveMarks || 1),
-        negativeMarks: s.negativeMarks !== undefined ? s.negativeMarks : (selectedExam.negativeMarks || 0),
+        negativeMarks: s.negativeMarks !== undefined ? s.negativeMarks : (selectedExam.negativeMarks !== undefined ? selectedExam.negativeMarks : 0),
         rawText: '',
         parsedQuestions: []
       }));
@@ -142,6 +149,34 @@ export const PaperUploadStudioScreen: React.FC = () => {
       ]);
       setActiveSectionIndex(0);
     }
+  };
+
+  const handleAutoGenerateInstructions = () => {
+    const selectedExam = exams.find((ex: any) => ex._id === examId);
+    const selectedSub = subjects.find((s: any) => s._id === subjectId);
+    const examName = selectedExam?.name || 'Competitive Examination';
+    const subName = selectedSub?.name || sections[activeSectionIndex]?.name || '';
+    const qCount = totalQuestions > 0 ? totalQuestions : 50;
+    const tMarks = totalTestMarks > 0 ? totalTestMarks : (qCount * (positiveMarks || 1));
+    const isZeroPenalty = Number(negativeMarks) === 0;
+
+    const negText = isZeroPenalty
+      ? 'NO Negative Marking (0 penalty for incorrect responses)'
+      : `-${negativeMarks} marks deducted for every incorrect response`;
+
+    const instructionsText = `Official Examination Blueprint & Pattern Instructions (${examName}${subName ? ` - ${subName}` : ''}):
+1. Pattern & Structure: This paper contains ${qCount} Multiple Choice Questions (MCQs) carrying a total of ${tMarks} marks.
+2. Examination Duration: Overall test timer is set to ${duration} minutes. The countdown starts as soon as you begin the test.
+3. Marking Scheme:
+   • Correct Answer: +${positiveMarks} mark(s) per question.
+   • Negative Penalty: ${negText}.
+   • Unattempted: 0 marks.
+4. Navigation: Candidates can freely jump between questions using the standard CBT Question Palette.
+5. Review Feature: Any doubtful question can be Marked for Review (Violet status) and revisited before final submission.
+6. Live Analytics & Results: Test auto-submits when the timer reaches 00:00. Detailed All-India Rank, percentile score, accuracy metrics, and step-by-step verified solutions will be generated instantly.
+7. Conduct Rules: Switching browser tabs or minimizing the test window will log proctoring warnings.`;
+
+    setDescription(instructionsText);
   };
 
   const createTestMutation = useMutation({
@@ -457,10 +492,26 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
     const isLiveSelected = testType === 'live' || status === 'live';
     const isPyqSelected = testType === 'pyq';
 
+    // Auto-generate instructions if description was left empty
+    let finalDesc = description.trim();
+    if (!finalDesc) {
+      const selectedExam = exams.find((ex: any) => ex._id === examId);
+      const selectedSub = subjects.find((s: any) => s._id === subjectId);
+      const examName = selectedExam?.name || 'Competitive Examination';
+      const subName = selectedSub?.name || sections[0]?.name || '';
+      const negText = Number(negativeMarks) === 0 ? 'NO Negative Marking (0 penalty)' : `-${negativeMarks} marks deducted per wrong answer`;
+      finalDesc = `Official Guidelines for ${title} (${examName}${subName ? ` - ${subName}` : ''}):\n` +
+        `1. Contains ${totalQuestions} MCQs carrying ${totalTestMarks || (totalQuestions * positiveMarks)} total marks.\n` +
+        `2. Total duration: ${duration} minutes.\n` +
+        `3. Marking: +${positiveMarks} correct, ${negText}.\n` +
+        `4. Free navigation across questions and sections with verified solutions upon submission.`;
+    }
+
     const payload = {
       title,
-      description,
+      description: finalDesc,
       examId,
+      subjectId: subjectId || sections[0]?.subjectId || undefined,
       topic: topic.trim(),
       difficulty,
       type: testType,
@@ -472,15 +523,15 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       year: isPyqSelected && year ? Number(year) : undefined,
       shift: isPyqSelected && shift ? shift.trim() : undefined,
       duration: Number(duration) || 60,
-      totalMarks: totalTestMarks || (totalQuestions * 2),
-      positiveMarks,
-      negativeMarks,
+      totalMarks: totalTestMarks || (totalQuestions * positiveMarks) || 50,
+      positiveMarks: Number(positiveMarks),
+      negativeMarks: Number(negativeMarks),
       sections: sections.map(sec => ({
         id: sec.id,
         name: sec.name,
-        subjectId: sec.subjectId || undefined,
-        positiveMarks: sec.positiveMarks,
-        negativeMarks: sec.negativeMarks,
+        subjectId: sec.subjectId || subjectId || undefined,
+        positiveMarks: Number(sec.positiveMarks),
+        negativeMarks: Number(sec.negativeMarks),
         questions: sec.parsedQuestions.filter(q => q.isValid).map(q => ({
           questionText: q.questionText,
           options: q.options,
@@ -659,12 +710,12 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             <Badge variant="primary">Phase 1</Badge>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Input
               label="Test Paper Title *"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. SSC CGL 2026 Tier-1 Official Full Length Mock - 01"
+              placeholder="e.g. BSEB Class 10 - Mathematics - Mock Paper 01"
               required
             />
 
@@ -679,37 +730,92 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                 <option key={e._id} value={e._id}>{e.name} ({e.conductingBody})</option>
               ))}
             </Select>
+
+            <Select
+              label="Target Primary Subject"
+              value={subjectId}
+              onChange={(e) => {
+                setSubjectId(e.target.value);
+                // Also update default subjectId for Section 1 if unset
+                if (sections.length > 0 && !sections[0].subjectId) {
+                  const updated = [...sections];
+                  updated[0].subjectId = e.target.value;
+                  setSections(updated);
+                }
+              }}
+            >
+              <option value="">Auto-Detect from Sections / Exam</option>
+              {subjects.map((s: any) => (
+                <option key={s._id} value={s._id}>{s.name}</option>
+              ))}
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
             <Select
-              label="Website Destination Section *"
+              label="Destination Section *"
               value={testType}
               onChange={(e) => setTestType(e.target.value as any)}
             >
               <option value="full_mock">🏆 Full Length Mocks (/user/tests)</option>
-              <option value="topic_wise">🎯 Topic Drills & Practice (/user/tests)</option>
-              <option value="pyq">📚 Past 10 Yrs PYQ Shifts (/user/tests)</option>
               <option value="sectional">📑 Subject Sectional Test</option>
-              <option value="live">🔴 Live Mega Mock Arena (/user/live-tests)</option>
+              <option value="topic_wise">🎯 Topic Drills & Practice</option>
+              <option value="pyq">📚 Past 10 Yrs PYQ Shifts</option>
+              <option value="live">🔴 Live Mega Mock Arena</option>
               <option value="practice">⚡ Quick Practice Set</option>
             </Select>
 
             <Select
-              label="Delivery & Attempt Mode *"
+              label="Attempt Mode *"
               value={mode}
               onChange={(e) => setMode(e.target.value as any)}
             >
-              <option value="hybrid">⚡ Hybrid (Online CBT + Printable OMR)</option>
+              <option value="hybrid">⚡ Hybrid (Online CBT + OMR)</option>
               <option value="online_cbt">💻 Online CBT Only</option>
-              <option value="offline_omr">📝 Offline Printable OMR Paper Only</option>
+              <option value="offline_omr">📝 Printable OMR Only</option>
             </Select>
 
             <Input
-              label="Overall Duration (Minutes) *"
+              label="Duration (Mins) *"
               type="number"
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
+              required
+            />
+
+            <Input
+              label="Positive Mark (+) *"
+              type="number"
+              step="0.25"
+              value={positiveMarks}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setPositiveMarks(val);
+                // Sync section positive marks if standard
+                if (sections.length === 1) {
+                  const updated = [...sections];
+                  updated[0].positiveMarks = val;
+                  setSections(updated);
+                }
+              }}
+              required
+            />
+
+            <Input
+              label="Negative Penalty (-) *"
+              type="number"
+              step="0.05"
+              value={negativeMarks}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setNegativeMarks(val);
+                // Sync section negative marks if standard
+                if (sections.length === 1) {
+                  const updated = [...sections];
+                  updated[0].negativeMarks = val;
+                  setSections(updated);
+                }
+              }}
               required
             />
 
@@ -786,12 +892,28 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             </div>
           )}
 
-          <Textarea
-            label="Examination Guidelines & Pattern Instructions"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Official instructions shown to candidates before starting..."
-          />
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between pb-1">
+              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                Examination Guidelines & Pattern Instructions
+              </label>
+              <button
+                type="button"
+                onClick={handleAutoGenerateInstructions}
+                className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1.5 transition-colors bg-indigo-950/60 hover:bg-indigo-900/60 px-3 py-1 rounded-lg border border-indigo-500/30"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                Auto-Generate Syllabus Instructions
+              </button>
+            </div>
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Official instructions shown to candidates before starting... (or click Auto-Generate above)"
+              rows={4}
+            />
+          </div>
 
           <div className="flex justify-end pt-4 border-t border-slate-800">
             <Button onClick={() => setCurrentStep(2)} rightIcon={<ArrowRight className="w-4 h-4" />}>
@@ -863,7 +985,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <Input
                       label="Section Name"
                       value={sections[activeSectionIndex].name}
@@ -873,6 +995,20 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                         setSections(updated);
                       }}
                     />
+                    <Select
+                      label="Section Subject"
+                      value={sections[activeSectionIndex].subjectId || subjectId || ''}
+                      onChange={(e) => {
+                        const updated = [...sections];
+                        updated[activeSectionIndex].subjectId = e.target.value;
+                        setSections(updated);
+                      }}
+                    >
+                      <option value="">Match Test Subject</option>
+                      {subjects.map((s: any) => (
+                        <option key={s._id} value={s._id}>{s.name}</option>
+                      ))}
+                    </Select>
                     <Input
                       label="Marks / Correct"
                       type="number"
@@ -885,7 +1021,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                       }}
                     />
                     <Input
-                      label="Negative Mark"
+                      label="Negative Penalty"
                       type="number"
                       step="0.05"
                       value={sections[activeSectionIndex].negativeMarks}

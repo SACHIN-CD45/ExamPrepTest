@@ -22,8 +22,11 @@ import { SubscriptionRequest } from '../models/SubscriptionRequest.js';
 import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
 import { io } from '../server.js';
+import { PreparationGroup } from '../models/PreparationGroup.js';
+import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
 import { generateAIPaper } from '../utils/aiPaperSetterEngine.js';
 import { cacheEngine } from '../utils/cache.js';
+import { normalizeSingleQuestion } from '../utils/questionNormalizer.js';
 
 const router = express.Router();
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB limit
@@ -491,7 +494,10 @@ router.delete('/categories/:id', async (req, res) => {
       { $pull: { categoryIds: { $in: allIds } } }
     );
 
-    // 5. Delete all collected categories
+    // 5. Delete orphaned Preparation Groups linked to these categories
+    await PreparationGroup.deleteMany({ categoryId: { $in: allIds } });
+
+    // 6. Delete all collected categories
     const deleteResult = await Category.deleteMany({ _id: { $in: allIds } });
 
     // 6. Invalidate all category and hierarchy caches including live sitemap
@@ -1049,67 +1055,6 @@ router.post('/questions/import', async (req, res) => {
       const row = questions[i];
       const rowNum = i + 1;
 
-      // Extract raw question text & attach passage/puzzle context if present
-      let rawQText = String(row.questionText || row.question || row.title || row.prompt || '').trim();
-      if (row.passage && !rawQText.includes(String(row.passage).substring(0, 30))) {
-        rawQText = `[Reading Comprehension / Passage]\n${String(row.passage).trim()}\n\n${rawQText}`;
-      } else if (row.puzzle_info && !rawQText.includes(String(row.puzzle_info).substring(0, 30))) {
-        rawQText = `[Information / Puzzle]\n${String(row.puzzle_info).trim()}\n\n${rawQText}`;
-      }
-
-      // Normalize options: support object { A: '...', B: '...' }, array of strings, array of objects
-      let rawOptions = [];
-      if (row.options && typeof row.options === 'object' && !Array.isArray(row.options)) {
-        rawOptions = Object.entries(row.options).map(([k, val]) => ({
-          id: String(k).toUpperCase().trim(),
-          text: String(val || '').trim()
-        })).sort((a, b) => a.id.localeCompare(b.id));
-      } else if (Array.isArray(row.options)) {
-        rawOptions = row.options.map((opt, oIdx) => {
-          const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
-          if (typeof opt === 'object' && opt !== null) {
-            return {
-              id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
-              text: String(opt.text || opt.value || opt.optionText || '').trim(),
-              textHi: String(opt.textHi || '').trim()
-            };
-          }
-          return {
-            id: fallbackLetter,
-            text: String(opt || '').trim(),
-            textHi: ''
-          };
-        });
-      }
-
-      // Normalize correct answer alias
-      const rawCorrect = String(
-        row.correctAnswer || row.correct_option || row.correctOption || 
-        row.correct_answer || row.answer || row.ans || row.correct || ''
-      ).toUpperCase().trim();
-
-      if (!rawQText || !rawCorrect || rawOptions.length < 2) {
-        errorReport.push({
-          rowNumber: rowNum,
-          field: 'required_fields',
-          message: 'Missing question text, correct answer, or at least 2 options',
-          rowData: row
-        });
-        continue;
-      }
-
-      const validOptions = ['A', 'B', 'C', 'D', 'E', 'F'];
-      const hasMatchingOption = validOptions.includes(rawCorrect) || rawOptions.some(o => o.id === rawCorrect);
-      if (!hasMatchingOption) {
-        errorReport.push({
-          rowNumber: rowNum,
-          field: 'correctAnswer',
-          message: `Correct option '${rawCorrect}' is invalid. Must match an option id (A, B, C, D, E).`,
-          rowData: row
-        });
-        continue;
-      }
-
       let rowSubjectId = defaultSubject ? defaultSubject._id : null;
       if (row.subjectId) {
         rowSubjectId = row.subjectId;
@@ -1120,7 +1065,57 @@ router.post('/questions/import', async (req, res) => {
         if (foundSub) rowSubjectId = foundSub._id;
       }
 
-      const finalTopic = (row.topic || topTopic || '').trim();
+      const normMarks = Number(row.marks) || 2;
+      const normNegativeMarks = Math.abs(Number(row.negativeMarks !== undefined ? row.negativeMarks : 0.50));
+
+      const normalized = normalizeSingleQuestion(row, i, rowSubjectId, normMarks, normNegativeMarks);
+
+      // Validation logic:
+      if (!normalized.questionText) {
+        errorReport.push({
+          rowNumber: rowNum,
+          field: 'questionText',
+          message: 'Missing question text',
+          rowData: row
+        });
+        continue;
+      }
+
+      // If MCQ (single choice or diagram based) with options, ensure at least 2 options and valid key
+      if (normalized.questionType === 'single_choice' || normalized.questionType === 'diagram_based') {
+        if (!normalized.options || normalized.options.length < 2) {
+          errorReport.push({
+            rowNumber: rowNum,
+            field: 'options',
+            message: `Only ${normalized.options?.length || 0} options found. At least 2 options required for MCQs.`,
+            rowData: row
+          });
+          continue;
+        }
+
+        const hasMatchingOption = normalized.options.some(o => o.id === normalized.correctAnswer);
+        if (!hasMatchingOption) {
+          errorReport.push({
+            rowNumber: rowNum,
+            field: 'correctAnswer',
+            message: `Correct option '${normalized.correctAnswer}' is invalid. Must match an option id (${normalized.options.map(o => o.id).join(', ')}).`,
+            rowData: row
+          });
+          continue;
+        }
+      } else if (normalized.questionType === 'numerical' || normalized.questionType === 'fill_blank') {
+        if (!normalized.correctAnswer && !normalized.blankAnswer) {
+          errorReport.push({
+            rowNumber: rowNum,
+            field: 'correctAnswer',
+            message: 'Numerical / Fill in the blank question must have a correct answer value.',
+            rowData: row
+          });
+          continue;
+        }
+      }
+
+      const finalTopic = (row.topic || topTopic || normalized.topic || '').trim();
       const finalExamIds = [];
       if (row.examId) finalExamIds.push(row.examId);
       if (Array.isArray(row.examIds)) finalExamIds.push(...row.examIds);
@@ -1128,23 +1123,10 @@ router.post('/questions/import', async (req, res) => {
         finalExamIds.push(examId);
       }
 
-      const normMarks = Number(row.marks) || 2;
-      const normNegativeMarks = Math.abs(Number(row.negativeMarks !== undefined ? row.negativeMarks : 0.50));
-
       validQuestions.push({
-        questionText: rawQText,
-        questionTextHi: row.questionTextHi || '',
-        options: rawOptions,
-        correctAnswer: rawCorrect,
-        explanation: row.explanation || row.solution || 'Step-by-step solution provided.',
-        explanationHi: row.explanationHi || '',
-        subjectId: rowSubjectId,
+        ...normalized,
         topic: finalTopic,
         examIds: finalExamIds,
-        difficulty: row.difficulty || 'medium',
-        marks: normMarks,
-        negativeMarks: normNegativeMarks,
-        status: 'published',
         createdBy: req.user._id
       });
     }
@@ -1268,98 +1250,12 @@ router.post('/tests/with-questions', async (req, res) => {
           const resolvedSubId = sec.subjectId || exam.subjectIds?.[0] || defaultSubject._id;
 
           const formattedQuestions = sec.questions.map((q, qIdx) => {
-            let safeOpts = [];
-            const rawOpts = q.options || q.choices || q.answers;
-            if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
-              safeOpts = Object.entries(rawOpts).map(([key, val]) => ({
-                id: String(key).toUpperCase().trim(),
-                text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : (val || '')).trim(),
-                textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : '').trim()
-              })).sort((a, b) => a.id.localeCompare(b.id));
-            } else if (Array.isArray(rawOpts) && rawOpts.length >= 2) {
-              safeOpts = rawOpts.map((opt, oIdx) => {
-                const fallbackLetter = ['A', 'B', 'C', 'D', 'E', 'F'][oIdx] || 'A';
-                if (typeof opt === 'object' && opt !== null) {
-                  return {
-                    id: String(opt.id || opt.option || opt.key || fallbackLetter).toUpperCase().trim(),
-                    text: String(opt.text || opt.value || opt.optionText || '').trim(),
-                    textHi: String(opt.textHi || opt.text_hi || opt.option_hi || opt.hindi || '').trim()
-                  };
-                }
-                return {
-                  id: fallbackLetter,
-                  text: String(opt || '').trim()
-                };
-              });
-            } else {
-              // Check flat options
-              const flatKeys = [
-                ['A', q.option_a || q.optionA || q.option1 || q.opt_a || q.optA || q.A || q.op1],
-                ['B', q.option_b || q.optionB || q.option2 || q.opt_b || q.optB || q.B || q.op2],
-                ['C', q.option_c || q.optionC || q.option3 || q.opt_c || q.optC || q.C || q.op3],
-                ['D', q.option_d || q.optionD || q.option4 || q.opt_d || q.optD || q.D || q.op4],
-                ['E', q.option_e || q.optionE || q.option5 || q.opt_e || q.optE || q.E || q.op5]
-              ];
-              const flatOpts = flatKeys.filter(([_, val]) => val !== undefined && val !== null && String(val).trim().length > 0);
-              if (flatOpts.length >= 2) {
-                safeOpts = flatOpts.map(([id, val]) => ({
-                  id,
-                  text: String(typeof val === 'object' && val !== null ? (val.text || val.value || '') : val).trim(),
-                  textHi: String(typeof val === 'object' && val !== null ? (val.textHi || val.text_hi || val.hindi || '') : (q[`option_${id.toLowerCase()}_hi`] || q[`option${id.toLowerCase()}_hi`] || '')).trim()
-                }));
-              } else {
-                safeOpts = [
-                  { id: 'A', text: 'Option A' },
-                  { id: 'B', text: 'Option B' },
-                  { id: 'C', text: 'Option C' },
-                  { id: 'D', text: 'Option D' }
-                ];
-              }
-            }
-
-            let fullPrompt = String(q.questionText || q.question || q.prompt || `Question ${qIdx + 1}`).trim();
-            if (q.passage && !fullPrompt.includes(String(q.passage).substring(0, 30))) {
-              fullPrompt = `[Reading Comprehension / Passage]\n${String(q.passage).trim()}\n\n${fullPrompt}`;
-            } else if (q.puzzle_info && !fullPrompt.includes(String(q.puzzle_info).substring(0, 30))) {
-              fullPrompt = `[Information / Puzzle]\n${String(q.puzzle_info).trim()}\n\n${fullPrompt}`;
-            }
-
-            const rawAns = q.correct_option || q.correctOption || q.correct_answer || q.correctAnswer || q.answer || q.ans || q.correct || null;
-            let normAns = rawAns ? String(rawAns).trim() : null;
-            const cleanId = normAns ? normAns.replace(/[.)]+$/, '').trim().toUpperCase() : null;
-
-            const hindiMap = { 'क': 'A', 'ख': 'B', 'ग': 'C', 'घ': 'D' };
-            if (cleanId && hindiMap[cleanId]) {
-              normAns = hindiMap[cleanId];
-            } else if (cleanId && safeOpts.some(o => o.id.toUpperCase() === cleanId)) {
-              normAns = cleanId;
-            } else if (cleanId && /^[1-6]$/.test(cleanId)) {
-              const numIdx = parseInt(cleanId, 10) - 1;
-              if (numIdx >= 0 && numIdx < safeOpts.length) {
-                normAns = safeOpts[numIdx].id;
-              }
-            } else if (cleanId) {
-              const exactMatch = safeOpts.find(o => o.text.trim().toLowerCase() === normAns.toLowerCase());
-              if (exactMatch) {
-                normAns = exactMatch.id;
-              } else {
-                normAns = cleanId;
-              }
-            }
-
+            const normalized = normalizeSingleQuestion(q, qIdx, resolvedSubId, secPos, secNeg);
             return {
-              questionText: fullPrompt,
-              questionTextHi: q.questionTextHi || '',
-              options: safeOpts,
-              correctAnswer: normAns,
-              explanation: q.explanation || q.solution || 'Official verified step-by-step solution logic.',
-              explanationHi: q.explanationHi || '',
-              subjectId: resolvedSubId,
-              topic: q.topic || topic || '',
-              difficulty: q.difficulty || difficulty || 'medium',
-              marks: Number(q.marks) || secPos,
-              negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
-              status: 'published',
+              ...normalized,
+              topic: q.topic || topic || normalized.topic || '',
+              difficulty: q.difficulty || difficulty || normalized.difficulty || 'medium',
+              examIds: [exam._id],
               createdBy: req.user?._id || null
             };
           });
@@ -1368,14 +1264,23 @@ router.post('/tests/with-questions', async (req, res) => {
           secQuestionIds = insertedQuestions.map(q => q._id);
           allCreatedQuestionIds.push(...secQuestionIds);
 
-          // Build snapshot
+          // Build rich snapshot
           insertedQuestions.forEach(q => {
             questionSnapshots.push({
               id: String(q._id),
               questionId: q._id,
               questionText: q.questionText,
               questionTextHi: q.questionTextHi,
-              options: q.options,
+              questionType: q.questionType || 'single_choice',
+              image: q.image || q.imageUrl || '',
+              imageUrl: q.imageUrl || q.image || '',
+              diagramUrl: q.diagramUrl || q.imageUrl || '',
+              options: q.options || [],
+              columnA: q.columnA || [],
+              columnB: q.columnB || [],
+              matchPairs: q.matchPairs || [],
+              blankAnswer: q.blankAnswer || '',
+              numericalRange: q.numericalRange || null,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
               explanationHi: q.explanationHi,
@@ -1396,7 +1301,16 @@ router.post('/tests/with-questions', async (req, res) => {
               questionId: q._id,
               questionText: q.questionText,
               questionTextHi: q.questionTextHi,
-              options: q.options,
+              questionType: q.questionType || 'single_choice',
+              image: q.image || q.imageUrl || '',
+              imageUrl: q.imageUrl || q.image || '',
+              diagramUrl: q.diagramUrl || q.imageUrl || '',
+              options: q.options || [],
+              columnA: q.columnA || [],
+              columnB: q.columnB || [],
+              matchPairs: q.matchPairs || [],
+              blankAnswer: q.blankAnswer || '',
+              numericalRange: q.numericalRange || null,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
               explanationHi: q.explanationHi,
@@ -1419,6 +1333,60 @@ router.post('/tests/with-questions', async (req, res) => {
       }
     }
 
+    // Resolve final Subject ID cleanly
+    let finalSubjectId = subjectId || null;
+    if (!finalSubjectId && processedSections.length > 0 && processedSections[0].subjectId) {
+      finalSubjectId = processedSections[0].subjectId;
+    }
+    if (!finalSubjectId) {
+      // Auto-match subject by test title or section name
+      const allSubjects = await Subject.find().lean();
+      for (const sub of allSubjects) {
+        const cleanSubName = sub.name.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+        if (cleanSubName.length >= 3) {
+          const subRegex = new RegExp(`\\b${cleanSubName}\\b`, 'i');
+          if (subRegex.test(title) || (processedSections[0]?.name && subRegex.test(processedSections[0].name))) {
+            finalSubjectId = sub._id;
+            break;
+          }
+        }
+      }
+    }
+    if (!finalSubjectId && exam.subjectIds?.length > 0) {
+      finalSubjectId = exam.subjectIds[0];
+    }
+
+    // Exact marking scheme resolution (strictly preserving 0 without falsy override)
+    const finalPositiveMarks = positiveMarks !== undefined && positiveMarks !== null && !isNaN(Number(positiveMarks))
+      ? Number(positiveMarks)
+      : (processedSections[0]?.positiveMarks !== undefined ? Number(processedSections[0].positiveMarks) : (exam?.positiveMarks || 1));
+
+    const finalNegativeMarks = negativeMarks !== undefined && negativeMarks !== null && !isNaN(Number(negativeMarks))
+      ? Number(negativeMarks)
+      : (processedSections[0]?.negativeMarks !== undefined ? Number(processedSections[0].negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0));
+
+    const finalDuration = Number(duration) > 0 ? Number(duration) : (exam?.duration || 60);
+    const finalTotalQuestions = allCreatedQuestionIds.length || questionSnapshots.length || 0;
+    const finalTotalMarks = (totalMarks !== undefined && totalMarks !== null && Number(totalMarks) > 0)
+      ? Number(totalMarks)
+      : (finalTotalQuestions * finalPositiveMarks || (exam?.totalMarks || 100));
+
+    // Auto-generate syllabus-aligned instructions if description is empty or too short
+    let finalDescription = (description || '').trim();
+    if (!finalDescription || finalDescription.length < 15) {
+      finalDescription = generateDefaultInstructions({
+        examName: exam.name,
+        title: title.trim(),
+        duration: finalDuration,
+        totalQuestions: finalTotalQuestions,
+        totalMarks: finalTotalMarks,
+        positiveMarks: finalPositiveMarks,
+        negativeMarks: finalNegativeMarks,
+        type: effectiveType,
+        conductingBody: exam.conductingBody
+      });
+    }
+
     // Check if test exists -> update or create cleanly
     let test = await Test.findOne({
       examId,
@@ -1426,7 +1394,7 @@ router.post('/tests/with-questions', async (req, res) => {
     });
 
     if (test) {
-      test.description = description || test.description;
+      test.description = finalDescription;
       test.type = effectiveType;
       test.mode = effectiveMode;
       test.isLive = isLiveArena;
@@ -1441,16 +1409,18 @@ router.post('/tests/with-questions', async (req, res) => {
       test.sections = processedSections;
       test.questionIds = allCreatedQuestionIds;
       test.questionSnapshots = questionSnapshots;
-      test.totalMarks = totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2));
-      test.positiveMarks = positiveMarks !== undefined ? Number(positiveMarks) : (exam?.positiveMarks || 1);
-      test.negativeMarks = negativeMarks !== undefined ? Number(negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0);
-      test.duration = duration || test.duration || 60;
+      test.totalQuestions = finalTotalQuestions;
+      test.totalMarks = finalTotalMarks;
+      test.positiveMarks = finalPositiveMarks;
+      test.negativeMarks = finalNegativeMarks;
+      test.duration = finalDuration;
+      test.subjectId = finalSubjectId;
       test.status = status || 'published';
       await test.save();
     } else {
       test = await Test.create({
         title: title.trim(),
-        description: description || '',
+        description: finalDescription,
         examId,
         categoryIds: exam.categoryIds || [],
         type: effectiveType,
@@ -1462,14 +1432,15 @@ router.post('/tests/with-questions', async (req, res) => {
         isPYQ: isPyqPaper,
         year: year ? Number(year) : undefined,
         shift: shift ? String(shift) : '',
-        duration: duration || exam.duration || 60,
-        totalMarks: totalMarks || (allCreatedQuestionIds.length * (positiveMarks || 2)),
-        positiveMarks: positiveMarks !== undefined ? Number(positiveMarks) : (exam?.positiveMarks || 1),
-        negativeMarks: negativeMarks !== undefined ? Number(negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0),
+        duration: finalDuration,
+        totalQuestions: finalTotalQuestions,
+        totalMarks: finalTotalMarks,
+        positiveMarks: finalPositiveMarks,
+        negativeMarks: finalNegativeMarks,
         sections: processedSections,
         questionIds: allCreatedQuestionIds,
         questionSnapshots,
-        subjectId: subjectId || null,
+        subjectId: finalSubjectId,
         topic: topic || '',
         status: status || 'published',
         createdBy: req.user?._id || null
@@ -1479,7 +1450,11 @@ router.post('/tests/with-questions', async (req, res) => {
     await logAdminAction(req, 'CREATE_ADVANCED_TEST_PAPER', 'TEST', test._id, {
       title,
       sectionsCount: processedSections.length,
-      totalQuestions: allCreatedQuestionIds.length
+      totalQuestions: finalTotalQuestions,
+      subjectId: finalSubjectId,
+      positiveMarks: finalPositiveMarks,
+      negativeMarks: finalNegativeMarks,
+      duration: finalDuration
     });
 
     // Invalidate caches across public student endpoints
@@ -2054,6 +2029,39 @@ const handleUpdateTest = async (req, res) => {
       if (parentExam && parentExam.categoryIds?.length > 0) {
         req.body.categoryIds = parentExam.categoryIds;
       }
+    }
+
+    // Ensure exact numerical values for marking scheme (strictly preserving 0)
+    if (req.body.positiveMarks !== undefined && req.body.positiveMarks !== null) {
+      req.body.positiveMarks = Number(req.body.positiveMarks);
+    }
+    if (req.body.negativeMarks !== undefined && req.body.negativeMarks !== null) {
+      req.body.negativeMarks = Number(req.body.negativeMarks);
+    }
+    if (req.body.duration !== undefined && req.body.duration !== null) {
+      req.body.duration = Number(req.body.duration);
+    }
+    if (req.body.totalMarks !== undefined && req.body.totalMarks !== null) {
+      req.body.totalMarks = Number(req.body.totalMarks);
+    }
+    if (req.body.questionIds && Array.isArray(req.body.questionIds) && !req.body.totalQuestions) {
+      req.body.totalQuestions = req.body.questionIds.length;
+    }
+
+    // Auto-generate instructions if description is empty
+    if (!req.body.description && !test.description) {
+      const parentExam = await Exam.findById(req.body.examId || test.examId).select('name conductingBody');
+      req.body.description = generateDefaultInstructions({
+        examName: parentExam?.name || 'Competitive Exam',
+        title: req.body.title || test.title,
+        duration: req.body.duration || test.duration || 60,
+        totalQuestions: req.body.totalQuestions || test.totalQuestions || 50,
+        totalMarks: req.body.totalMarks || test.totalMarks || 50,
+        positiveMarks: req.body.positiveMarks !== undefined ? req.body.positiveMarks : (test.positiveMarks || 1),
+        negativeMarks: req.body.negativeMarks !== undefined ? req.body.negativeMarks : (test.negativeMarks || 0),
+        type: req.body.type || test.type || 'full_mock',
+        conductingBody: parentExam?.conductingBody
+      });
     }
 
     const updated = await Test.findByIdAndUpdate(req.params.id, req.body, { new: true });

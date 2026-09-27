@@ -424,6 +424,41 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
   const dynamicGoals = useMemo(() => {
     const list: any[] = [];
 
+    const getCanonicalKey = (name: string, slug?: string) => {
+      const n = (name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if ((n.includes('bseb') || n.includes('bihar')) && (n.includes('10th') || n.includes('matric'))) {
+        return 'canonical-bseb-10th-matric';
+      }
+      if ((n.includes('bseb') || n.includes('bihar')) && (n.includes('12th') || n.includes('inter'))) {
+        return 'canonical-bseb-12th-inter';
+      }
+      if (n.includes('cbse') && (n.includes('10th') || n.includes('class10'))) {
+        return 'canonical-cbse-10th';
+      }
+      if (n.includes('cbse') && (n.includes('12th') || n.includes('class12'))) {
+        return 'canonical-cbse-12th';
+      }
+      return slug ? slug.toLowerCase().trim() : n;
+    };
+
+    const addGoal = (item: any) => {
+      const key = getCanonicalKey(item.name, item.slug);
+      const existing = list.find(g => g.canonicalKey === key || g.id === item.id || (item.slug && g.slug === item.slug));
+      if (!existing) {
+        const displayName = key === 'canonical-bseb-10th-matric'
+          ? 'Bihar Board Class 10th (BSEB Matric)'
+          : key === 'canonical-bseb-12th-inter'
+          ? 'Bihar Board Class 12th (BSEB Inter)'
+          : item.name;
+
+        list.push({
+          ...item,
+          canonicalKey: key,
+          name: displayName
+        });
+      }
+    };
+
     // 1. Process 3-tier hierarchy tree
     if (treeData && treeData.length > 0) {
       treeData.forEach((rootCat: any) => {
@@ -432,22 +467,20 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
             if (group.exams && group.exams.length > 0) {
               group.exams.forEach((exam: any) => {
                 const examId = String(exam._id || exam.id || exam.slug);
-                if (!list.some(g => g.id === examId || g.slug === exam.slug)) {
-                  list.push({
-                    id: examId,
-                    slug: exam.slug,
-                    name: exam.name,
-                    category: rootCat.name,
-                    categoryTag: group.name,
-                    state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
-                    popular: exam.status === 'published',
-                    totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
-                    targetCutoff: 75,
-                    conductingBody: exam.conductingBody || 'National Body',
-                    categoryId: rootCat._id,
-                    groupId: group._id
-                  });
-                }
+                addGoal({
+                  id: examId,
+                  slug: exam.slug,
+                  name: exam.name,
+                  category: rootCat.name,
+                  categoryTag: group.name,
+                  state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+                  popular: exam.status === 'published',
+                  totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
+                  targetCutoff: 75,
+                  conductingBody: exam.conductingBody || 'National Body',
+                  categoryId: rootCat._id,
+                  groupId: group._id
+                });
               });
             }
           });
@@ -455,21 +488,19 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
         if (rootCat.exams && rootCat.exams.length > 0) {
           rootCat.exams.forEach((exam: any) => {
             const examId = String(exam._id || exam.id || exam.slug);
-            if (!list.some(g => g.id === examId || g.slug === exam.slug)) {
-              list.push({
-                id: examId,
-                slug: exam.slug,
-                name: exam.name,
-                category: rootCat.name,
-                categoryTag: rootCat.name.split(' ')[0],
-                state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
-                popular: true,
-                totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
-                targetCutoff: 75,
-                conductingBody: exam.conductingBody || 'National Body',
-                categoryId: rootCat._id
-              });
-            }
+            addGoal({
+              id: examId,
+              slug: exam.slug,
+              name: exam.name,
+              category: rootCat.name,
+              categoryTag: rootCat.name.split(' ')[0],
+              state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+              popular: true,
+              totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
+              targetCutoff: 75,
+              conductingBody: exam.conductingBody || 'National Body',
+              categoryId: rootCat._id
+            });
           });
         }
       });
@@ -479,24 +510,22 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({ isOpen, on
     if (serverExams && serverExams.length > 0) {
       serverExams.forEach((exam: any) => {
         const examId = String(exam._id || exam.id || exam.slug);
-        if (!list.some(g => g.id === examId || (exam.slug && g.slug === exam.slug))) {
-          const catName = exam.categoryIds?.[0]?.name || exam.category?.name || 'School & Board Exams';
-          const groupName = exam.groupId?.name || exam.group?.name || catName;
-          list.push({
-            id: examId,
-            slug: exam.slug,
-            name: exam.name,
-            category: catName,
-            categoryTag: groupName,
-            state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
-            popular: exam.status === 'published',
-            totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
-            targetCutoff: 75,
-            conductingBody: exam.conductingBody || 'Official Board',
-            categoryId: exam.categoryIds?.[0]?._id || exam.category?._id,
-            groupId: exam.groupId?._id || exam.group?._id
-          });
-        }
+        const catName = exam.categoryIds?.[0]?.name || exam.category?.name || 'School & Board Exams';
+        const groupName = exam.groupId?.name || exam.group?.name || catName;
+        addGoal({
+          id: examId,
+          slug: exam.slug,
+          name: exam.name,
+          category: catName,
+          categoryTag: groupName,
+          state: exam.stateId?.name || (exam.name.includes('Bihar') ? 'Bihar' : exam.name.includes('UP') ? 'Uttar Pradesh' : 'All India'),
+          popular: exam.status === 'published',
+          totalMocks: (exam.mocksCount && exam.mocksCount > 0) ? `${exam.mocksCount} Mocks` : 'Official Series',
+          targetCutoff: 75,
+          conductingBody: exam.conductingBody || 'Official Board',
+          categoryId: exam.categoryIds?.[0]?._id || exam.category?._id,
+          groupId: exam.groupId?._id || exam.group?._id
+        });
       });
     }
 

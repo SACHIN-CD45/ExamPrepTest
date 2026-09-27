@@ -171,8 +171,13 @@ router.post('/submit', async (req, res) => {
           }
         }
 
+        const qType = q.questionType || (q.numericalRange || (!q.options || q.options.length === 0) ? 'numerical' : 'single_choice');
+        const isNonMcq = qType === 'numerical' || qType === 'fill_blank' || (!q.options || q.options.length === 0);
+
         const validAnswerLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
-        const hasValidCorrectAnswer = normalizedCorrect && validAnswerLetters.includes(normalizedCorrect);
+        const hasValidCorrectAnswer = isNonMcq 
+          ? Boolean(rawCorrect || q.blankAnswer)
+          : Boolean(normalizedCorrect && validAnswerLetters.includes(normalizedCorrect));
 
         if (!hasValidCorrectAnswer) {
           console.warn(`[SCORING] Question ${qId} (idx ${idx}) has invalid correctAnswer: "${rawCorrect}" — skipping scoring`);
@@ -181,6 +186,7 @@ router.post('/submit', async (req, res) => {
             questionId: qId,
             questionText: q.questionText || `Question ${idx + 1}`,
             questionTextHi: q.questionTextHi || '',
+            questionType: qType,
             options: q.options || [],
             correctAnswer: null,
             chosenOption,
@@ -195,7 +201,7 @@ router.post('/submit', async (req, res) => {
           return; // Skip this question entirely
         }
 
-        const correctKey = normalizedCorrect;
+        const correctKey = isNonMcq ? String(rawCorrect || q.blankAnswer || '').trim() : normalizedCorrect;
         const qPosMarks = q.positiveMarks !== undefined ? Number(q.positiveMarks) : testPositiveMarks;
         const qNegMarks = q.negativeMarks !== undefined ? Number(q.negativeMarks) : testNegativeMarks;
 
@@ -203,10 +209,33 @@ router.post('/submit', async (req, res) => {
         let isSkipped = true;
         let marksAwarded = 0;
 
-        if (chosenOption) {
+        if (chosenOption !== undefined && chosenOption !== null && String(chosenOption).trim() !== '') {
           isSkipped = false;
-          if (chosenOption === correctKey) {
-            isCorrect = true;
+          const cleanUserAns = String(chosenOption).trim();
+
+          if (isNonMcq) {
+            // Check numerical or fill in the blank
+            const targetVal = String(rawCorrect || q.blankAnswer || '').trim();
+            if (q.numericalRange && q.numericalRange.min !== undefined && q.numericalRange.max !== undefined) {
+              const numVal = parseFloat(cleanUserAns);
+              if (!isNaN(numVal) && numVal >= q.numericalRange.min && numVal <= q.numericalRange.max) {
+                isCorrect = true;
+              }
+            } else if (!isNaN(parseFloat(cleanUserAns)) && !isNaN(parseFloat(targetVal))) {
+              if (Math.abs(parseFloat(cleanUserAns) - parseFloat(targetVal)) < 0.001) {
+                isCorrect = true;
+              }
+            } else if (cleanUserAns.toLowerCase() === targetVal.toLowerCase()) {
+              isCorrect = true;
+            }
+          } else {
+            // Standard MCQ
+            if (cleanUserAns.toUpperCase() === normalizedCorrect) {
+              isCorrect = true;
+            }
+          }
+
+          if (isCorrect) {
             correctCount++;
             marksAwarded = qPosMarks;
             score += qPosMarks;
@@ -249,6 +278,10 @@ router.post('/submit', async (req, res) => {
           questionId: qId,
           questionText: q.questionText || `Question ${idx + 1}`,
           questionTextHi: q.questionTextHi || '',
+          questionType: qType,
+          image: q.image || q.imageUrl || q.diagramUrl || '',
+          columnA: q.columnA || [],
+          columnB: q.columnB || [],
           options: q.options || [],
           correctAnswer: correctKey,
           chosenOption,

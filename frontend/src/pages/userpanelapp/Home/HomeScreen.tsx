@@ -331,18 +331,27 @@ export const HomeScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
-  const enabledModules = activeExamContext?.enabledModules || {
-    practice: true,
-    topicPractice: true,
-    chapterTests: false,
-    subjectTests: true,
-    mockTests: true,
-    testSeries: true,
-    notes: true,
-    syllabus: true,
-    pyq: true,
-    liveTests: true,
-    analytics: true
+  // Resilient Module Toggle Resolver (handles both boolean and { enabled: boolean } from Mongo)
+  const isModEnabled = (mod: any, fallback = true): boolean => {
+    if (mod === undefined || mod === null) return fallback;
+    if (typeof mod === 'boolean') return mod;
+    if (typeof mod === 'object' && typeof mod.enabled === 'boolean') return mod.enabled;
+    return fallback;
+  };
+
+  const rawMods = activeExamContext?.enabledModules;
+  const enabledModules = {
+    practice: isModEnabled(rawMods?.practice, true),
+    topicPractice: isModEnabled(rawMods?.topicPractice, true),
+    chapterTests: isModEnabled(rawMods?.chapterTests, false),
+    subjectTests: isModEnabled(rawMods?.subjectTests, true),
+    mockTests: isModEnabled(rawMods?.mockTests, true),
+    testSeries: isModEnabled(rawMods?.testSeries, true),
+    notes: isModEnabled(rawMods?.notes, true),
+    syllabus: isModEnabled(rawMods?.syllabus, true),
+    pyq: isModEnabled(rawMods?.pyq, true),
+    liveTests: isModEnabled(rawMods?.liveTests, false),
+    analytics: isModEnabled(rawMods?.analytics, true)
   };
 
   const activeTargetGoal = isCustomGoalActive 

@@ -21,14 +21,16 @@ import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from 
 interface QuestionItem {
   _id: string;
   questionText: string;
-  questionType: 'single_choice' | 'multiple_choice';
-  options: Array<{ id: string; text: string; image?: string }>;
+  questionType?: string;
+  imageUrl?: string;
+  diagramUrl?: string;
+  options: Array<{ id: string; text: string; image?: string; imageUrl?: string }>;
   correctAnswer: string;
   explanation: string;
   subjectId: any;
   topic?: string;
   difficulty: 'easy' | 'medium' | 'hard';
-  language: 'en' | 'hi' | 'both';
+  language?: 'en' | 'hi' | 'both';
   status: 'draft' | 'published' | 'archived';
   createdAt: string;
 }
@@ -48,6 +50,7 @@ export const QuestionBankScreen: React.FC = () => {
 
   // Form State
   const [questionText, setQuestionText] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [optA, setOptA] = useState('');
   const [optB, setOptB] = useState('');
   const [optC, setOptC] = useState('');
@@ -108,6 +111,7 @@ export const QuestionBankScreen: React.FC = () => {
   const resetForm = () => {
     setEditingQuestion(null);
     setQuestionText('');
+    setImageUrl('');
     setOptA('');
     setOptB('');
     setOptC('');
@@ -122,6 +126,7 @@ export const QuestionBankScreen: React.FC = () => {
   const handleOpenEdit = (q: QuestionItem) => {
     setEditingQuestion(q);
     setQuestionText(q.questionText);
+    setImageUrl(q.imageUrl || q.diagramUrl || '');
     setOptA(q.options?.find(o => o.id === 'A')?.text || '');
     setOptB(q.options?.find(o => o.id === 'B')?.text || '');
     setOptC(q.options?.find(o => o.id === 'C')?.text || '');
@@ -140,6 +145,8 @@ export const QuestionBankScreen: React.FC = () => {
 
     const payload = {
       questionText,
+      imageUrl: imageUrl.trim() || undefined,
+      diagramUrl: imageUrl.trim() || undefined,
       options: [
         { id: 'A', text: optA },
         { id: 'B', text: optB },
@@ -147,6 +154,7 @@ export const QuestionBankScreen: React.FC = () => {
         { id: 'D', text: optD },
       ].filter(o => o.text.trim().length > 0),
       correctAnswer,
+      correctOptionId: correctAnswer,
       explanation,
       subjectId: subjectId || subjects[0]?._id,
       topic: topic.trim(),
@@ -397,6 +405,26 @@ export const QuestionBankScreen: React.FC = () => {
             required
           />
 
+          <div className="space-y-1.5">
+            <Input
+              label="Diagram / Figure Image URL (Optional)"
+              placeholder="https://... image link or data URL for diagrams/charts"
+              value={imageUrl}
+              onChange={(e) => setImageUrl(e.target.value)}
+            />
+            {imageUrl.trim() && (
+              <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-3">
+                <img
+                  src={imageUrl.trim()}
+                  alt="Question Diagram Preview"
+                  className="w-14 h-14 object-contain rounded bg-white p-1 border border-slate-700"
+                  onError={(e) => { (e.currentTarget as any).style.display = 'none'; }}
+                />
+                <span className="text-[11px] text-slate-400">Diagram / Figure live thumbnail</span>
+              </div>
+            )}
+          </div>
+
           <div className="space-y-2.5">
             <label className="block text-xs font-semibold text-slate-300">
               Multiple Choice Options *
@@ -475,6 +503,17 @@ export const QuestionBankScreen: React.FC = () => {
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 text-sm font-semibold text-slate-100">
               {previewQuestion.questionText}
             </div>
+
+            {(previewQuestion.imageUrl || previewQuestion.diagramUrl) && (
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex flex-col items-center">
+                <span className="text-[10px] font-bold text-slate-400 self-start mb-2 uppercase tracking-wider">Reference Diagram / Figure</span>
+                <img
+                  src={previewQuestion.imageUrl || previewQuestion.diagramUrl}
+                  alt="Question Diagram"
+                  className="max-h-56 max-w-full rounded-lg object-contain bg-white/5 p-1 border border-slate-700"
+                />
+              </div>
+            )}
 
             <div className="space-y-2">
               <div className="font-bold text-slate-300">Options:</div>

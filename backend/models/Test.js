@@ -74,16 +74,21 @@ const testSchema = new mongoose.Schema({
   sections: [testSectionSchema],
   questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Question' }],
   
-  // IMMUTABLE TEST QUESTION SNAPSHOTS (With Bilingual EN/HI Support)
+  // IMMUTABLE TEST QUESTION SNAPSHOTS (With Bilingual EN/HI Support, Diagrams & Specialized Formats)
   questionSnapshots: [{
     questionId: { type: mongoose.Schema.Types.ObjectId, ref: 'Question' },
     questionText: String,
     questionTextHi: String,
+    questionType: { type: String, default: 'single_choice' },
+    image: String,
+    imageUrl: String,
+    diagramUrl: String,
     options: [{
       id: String,
       text: String,
       textHi: String,
-      image: String
+      image: String,
+      imageUrl: String
     }],
     correctAnswer: String,
     explanation: String,
@@ -91,7 +96,28 @@ const testSchema = new mongoose.Schema({
     subjectName: String,
     difficulty: String,
     positiveMarks: Number,
-    negativeMarks: Number
+    negativeMarks: Number,
+    columnA: [{
+      id: String,
+      text: String,
+      textHi: String,
+      image: String
+    }],
+    columnB: [{
+      id: String,
+      text: String,
+      textHi: String,
+      image: String
+    }],
+    matchPairs: [{
+      leftId: String,
+      rightId: String
+    }],
+    blankAnswer: String,
+    numericalRange: {
+      min: Number,
+      max: Number
+    }
   }],
 
   language: { type: String, default: 'both' },
