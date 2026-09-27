@@ -247,6 +247,21 @@ export const TestEngineScreen: React.FC = () => {
 
   // Auto-recover questions if page was refreshed during active exam
   useEffect(() => {
+    // First try recovering from custom localStorage drills
+    if ((!activeTest.test || activeTest.testId !== id) && id) {
+      try {
+        const stored = localStorage.getItem('examlyn_custom_drills');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          const custom = parsed[id];
+          if (custom && custom.test && custom.questions) {
+            useStore.getState().startTest(custom.test, custom.questions);
+            return;
+          }
+        }
+      } catch (e) {}
+    }
+
     if (activeTest.test && activeTest.testId === id && (!questions || questions.length === 0)) {
       studentApi.getTestById(id).then((serverTest) => {
         if (serverTest && Array.isArray(serverTest.questions) && serverTest.questions.length > 0) {
@@ -297,6 +312,13 @@ export const TestEngineScreen: React.FC = () => {
   // If no active test initialized, redirect back to instructions
   useEffect(() => {
     if (!activeTest.test || activeTest.testId !== id) {
+      // Check if drill exists in localStorage first before redirecting
+      try {
+        const stored = localStorage.getItem('examlyn_custom_drills');
+        if (stored && id && JSON.parse(stored)[id]) {
+          return;
+        }
+      } catch (e) {}
       navigate(`/user/tests/${id}/instructions`);
     }
   }, [activeTest.test, activeTest.testId, id, navigate]);

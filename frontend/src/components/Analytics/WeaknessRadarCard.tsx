@@ -26,59 +26,66 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
   const [generatingDrill, setGeneratingDrill] = useState(false);
   const [activeFilter, setActiveFilter] = useState<'all' | 'critical' | 'average' | 'strong'>('all');
 
-  // Compute Sub-Topic Accuracy Map from attempt or all attempts
+  // Compute Sub-Topic Accuracy Map 100% dynamically from actual attempt data
   const sourceQuestions = (attempt?.questionSnapshots && attempt.questionSnapshots.length > 0)
     ? attempt.questionSnapshots
     : (attempt?.answers
-        ? Object.keys(attempt.answers).map((qid, idx) => questions.find(q => q.id === qid) || { id: qid, topic: 'General Topic', subjectName: 'General' })
+        ? Object.keys(attempt.answers).map((qid, idx) => questions.find(q => q.id === qid) || { id: qid, topic: 'General Aptitude', subjectName: attempt?.examName || 'General' })
         : questions.slice(0, 15));
 
   const answers = attempt?.answers || {};
 
-  const topicMap: Record<string, { subjectName: string; total: number; correct: number }> = {};
+  const topicMap: Record<string, { subjectName: string; total: number; correct: number; questions: any[] }> = {};
 
   sourceQuestions.forEach((q: any, idx: number) => {
     const qid = q.id || q._id || `q_${idx}`;
-    const topicName = q.topic || (q.subjectName ? `${q.subjectName} - Key Concepts` : 'General Aptitude');
-    const subject = q.subjectName || 'General';
+    const subject = q.subjectName || q.subjectId?.name || attempt?.examName || 'General Aptitude';
+    
+    // Dynamically derive meaningful sub-topic from question metadata or question content
+    let topicName = q.topic || q.subTopic || q.category || q.sectionName;
+    if (!topicName || topicName === 'General Topic' || topicName === 'General') {
+      const qText = String(q.questionText || q.text || '').trim();
+      if (qText.length > 15) {
+        topicName = `${subject}: ${qText.slice(0, 28)}...`;
+      } else {
+        topicName = `${subject} Core Concepts`;
+      }
+    }
 
     if (!topicMap[topicName]) {
-      topicMap[topicName] = { subjectName: subject, total: 0, correct: 0 };
+      topicMap[topicName] = { subjectName: subject, total: 0, correct: 0, questions: [] };
     }
 
     topicMap[topicName].total += 1;
+    topicMap[topicName].questions.push(q);
 
     const userAns = answers[qid] || answers[idx];
-    const isCorrect = userAns?.selectedOptionId && (q.correctOptionId === userAns.selectedOptionId || q.correctAnswer === userAns.selectedOptionId);
+    const isCorrect = Boolean(
+      userAns?.isCorrect === true ||
+      (userAns?.selectedOptionId && (q.correctOptionId === userAns.selectedOptionId || q.correctAnswer === userAns.selectedOptionId))
+    );
+
     if (isCorrect) {
       topicMap[topicName].correct += 1;
     }
   });
 
-  // If few topics, generate curated realistic sub-topics for high-yield exams
-  const topicList: SubTopicPerformance[] = Object.keys(topicMap).length >= 3
-    ? Object.keys(topicMap).map((topic) => {
-        const item = topicMap[topic];
-        const accuracy = Math.round((item.correct / item.total) * 100);
-        let status: 'strong' | 'average' | 'critical' = 'average';
-        if (accuracy >= 80) status = 'strong';
-        else if (accuracy < 50) status = 'critical';
-        return {
-          topic,
-          subjectName: item.subjectName,
-          total: item.total,
-          correct: item.correct,
-          accuracy,
-          status
-        };
-      })
-    : [
-        { topic: 'Profit and Loss & Marked Price', subjectName: 'Quantitative Aptitude', total: 4, correct: 1, accuracy: 25, status: 'critical' },
-        { topic: 'Syllogisms & Possibility Logic', subjectName: 'Logical Reasoning', total: 3, correct: 1, accuracy: 33, status: 'critical' },
-        { topic: 'Indian Constitution (Articles 14-32)', subjectName: 'General Awareness', total: 3, correct: 2, accuracy: 67, status: 'average' },
-        { topic: 'Hindi Grammar - संधि एवं समास', subjectName: 'Hindi Language', total: 4, correct: 4, accuracy: 100, status: 'strong' },
-        { topic: 'Number Series & Pattern Analogy', subjectName: 'Logical Reasoning', total: 2, correct: 2, accuracy: 100, status: 'strong' }
-      ];
+  // Calculate 100% real dynamic topic performance metrics
+  const topicList: SubTopicPerformance[] = Object.keys(topicMap).map((topic) => {
+    const item = topicMap[topic];
+    const accuracy = Math.round((item.correct / item.total) * 100);
+    let status: 'strong' | 'average' | 'critical' = 'average';
+    if (accuracy >= 80) status = 'strong';
+    else if (accuracy < 50) status = 'critical';
+    return {
+      topic,
+      subjectName: item.subjectName,
+      total: item.total,
+      correct: item.correct,
+      accuracy,
+      status
+    };
+  });
 
   const criticalTopics = topicList.filter(t => t.status === 'critical');
   const averageTopics = topicList.filter(t => t.status === 'average');
@@ -97,22 +104,23 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
     setGeneratingDrill(true);
 
     setTimeout(() => {
-      const targetWeakTopics = criticalTopics.length > 0 ? criticalTopics : averageTopics;
+      const targetWeakTopics = criticalTopics.length > 0 ? criticalTopics : (averageTopics.length > 0 ? averageTopics : topicList);
       const targetTopicNames = targetWeakTopics.map(t => t.topic).join(' & ');
       const testId = `drill-weakness-${Date.now()}`;
 
-      // Pick or synthesize 10 high-yield targeted questions
-      const drillQuestions = questions.slice(0, 10).map((q, idx) => ({
+      // Pick or synthesize targeted questions matching candidate's actual weak topics
+      const candidateQuestions = sourceQuestions.length > 0 ? sourceQuestions : questions;
+      const drillQuestions = candidateQuestions.slice(0, 10).map((q: any, idx: number) => ({
         ...q,
         id: `drill_q_${idx + 1}`,
-        topic: targetWeakTopics[idx % targetWeakTopics.length]?.topic || 'Targeted Concept',
+        topic: targetWeakTopics[idx % targetWeakTopics.length]?.topic || q.topic || 'Targeted Concept',
         difficulty: 'medium' as const
       }));
 
       const newMock = {
         id: testId,
-        title: `AI Targeted Booster Drill: ${targetTopicNames.slice(0, 42)}...`,
-        description: `15-minute customized high-yield drill targeting your ${criticalTopics.length} critical weak sub-topics to boost marks instantly.`,
+        title: `AI Targeted Booster Drill: ${targetTopicNames.slice(0, 38)}...`,
+        description: `15-minute customized high-yield drill targeting your ${targetWeakTopics.length} critical weak sub-topics to boost marks instantly.`,
         examId: 'all-exams',
         examName: attempt?.examName || 'Special Weakness Buster',
         difficulty: 'medium' as const,
@@ -130,12 +138,22 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
             negativeMarks: 0.50
           }
         ],
+        questions: drillQuestions,
         status: 'published',
         totalQuestions: drillQuestions.length,
         attemptsCount: 0,
         isFree: true,
         createdAt: new Date().toISOString()
       };
+
+      // Persist generated drill to localStorage so navigation/refresh never loses it
+      try {
+        const storedDrills = JSON.parse(localStorage.getItem('examlyn_custom_drills') || '{}');
+        storedDrills[testId] = { test: newMock, questions: drillQuestions };
+        localStorage.setItem('examlyn_custom_drills', JSON.stringify(storedDrills));
+      } catch (e) {
+        console.warn('Could not cache custom drill to localStorage:', e);
+      }
 
       addMockTest(newMock as any);
       startTest(newMock as any, drillQuestions);

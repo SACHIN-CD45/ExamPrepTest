@@ -71,17 +71,33 @@ export const TestInstructionsScreen: React.FC = () => {
 
   const [isStartingExam, setIsStartingExam] = useState(false);
 
-  const rawTest = serverTest || mockTests.find((t) => t.id === id);
+  // Recovery helper for custom AI-generated weakness drills
+  const customDrillData = useMemo(() => {
+    if (!id) return null;
+    try {
+      const stored = localStorage.getItem('examlyn_custom_drills');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed[id] || null;
+      }
+    } catch (e) {}
+    return null;
+  }, [id]);
+
+  const rawTest = serverTest || mockTests.find((t) => t.id === id) || customDrillData?.test;
 
   // Normalize question items with useMemo before any early returns
   const questionItems: any[] = useMemo(() => {
+    if (customDrillData?.questions && customDrillData.questions.length > 0) {
+      return customDrillData.questions;
+    }
     if (!rawTest) return [];
     return Array.isArray(rawTest.questions) && rawTest.questions.length > 0
       ? rawTest.questions
       : (Array.isArray(rawTest.questionSnapshots) && rawTest.questionSnapshots.length > 0
         ? rawTest.questionSnapshots
         : []);
-  }, [rawTest]);
+  }, [rawTest, customDrillData]);
 
   const hasHindiAvailable = useMemo(() => {
     return questionItems.some((q: any) => {

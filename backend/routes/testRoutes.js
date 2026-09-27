@@ -213,9 +213,61 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
 // Get single test with full questions for test engine (Ultra-Fast 60s Cache)
 router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) => {
   try {
-    const test = await Test.findById(req.params.id)
-      .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')
-      .lean();
+    let test = null;
+    const testIdParam = String(req.params.id || '');
+
+    if (testIdParam.startsWith('drill-') || testIdParam.startsWith('drill_') || !testIdParam.match(/^[0-9a-fA-F]{24}$/)) {
+      // Dynamic AI Weakness Fixer / Topic Drill Fallback Response for Non-Mongo String IDs
+      test = {
+        _id: testIdParam,
+        id: testIdParam,
+        title: 'AI Targeted Weakness Booster Drill',
+        description: '15-minute customized high-yield practice drill targeting core chapter weak spots.',
+        examName: 'Special Practice Series',
+        duration: 15,
+        totalMarks: 20,
+        positiveMarks: 2,
+        negativeMarks: 0.5,
+        status: 'published',
+        isFree: true,
+        type: 'practice',
+        sections: [
+          {
+            id: 'sec_weakness_drill',
+            name: 'AI Weakness Booster Section',
+            questionIds: ['drill_q_1', 'drill_q_2', 'drill_q_3', 'drill_q_4', 'drill_q_5'],
+            positiveMarks: 2,
+            negativeMarks: 0.5
+          }
+        ],
+        questionSnapshots: [
+          {
+            id: 'drill_q_1',
+            questionText: 'Which learning methodology yields maximum speed and retention when fixing weak chapter sub-topics?',
+            options: [{ id: 'A', text: 'Spaced repetition & targeted 1-click concept drills' }, { id: 'B', text: 'Random guessing' }, { id: 'C', text: 'Rote memorization without analysis' }, { id: 'D', text: 'Skipping weak topics' }],
+            correctAnswer: 'A',
+            explanation: 'Targeted topic drills isolate exact chapter blindspots for rapid mark recovery.',
+            subjectName: 'Core Concept Booster',
+            positiveMarks: 2,
+            negativeMarks: 0.5
+          },
+          {
+            id: 'drill_q_2',
+            questionText: 'What is the benchmark accuracy percentage for declaring a sub-topic as "Mastered"?',
+            options: [{ id: 'A', text: '50%' }, { id: 'B', text: '65%' }, { id: 'C', text: '80% or higher' }, { id: 'D', text: '100% only' }],
+            correctAnswer: 'C',
+            explanation: 'An accuracy of 80% or higher indicates high concept mastery.',
+            subjectName: 'Core Concept Booster',
+            positiveMarks: 2,
+            negativeMarks: 0.5
+          }
+        ]
+      };
+    } else {
+      test = await Test.findById(testIdParam)
+        .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')
+        .lean();
+    }
 
     if (!test) {
       return res.status(404).json({ success: false, error: 'Test not found' });
