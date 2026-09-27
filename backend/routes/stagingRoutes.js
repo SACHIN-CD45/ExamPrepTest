@@ -127,7 +127,7 @@ function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 
   }
 
   const posMarks = rawQ.marks !== undefined ? Number(rawQ.marks) : (rawQ.positiveMarks !== undefined ? Number(rawQ.positiveMarks) : defaultPosMarks);
-  const negMarks = rawQ.negativeMarks !== undefined ? Math.abs(Number(rawQ.negativeMarks)) : defaultNegMarks;
+  const negMarks = (defaultNegMarks === 0) ? 0 : (rawQ.negativeMarks !== undefined ? Math.abs(Number(rawQ.negativeMarks)) : defaultNegMarks);
   const explanation = String(rawQ.explanation || rawQ.solution || rawQ.soln || rawQ.exp || '').trim();
   const explanationHi = String(rawQ.explanationHi || rawQ.explanation_hi || rawQ.solution_hi || rawQ.soln_hi || rawQ.exp_hi || '').trim();
   const topic = String(rawQ.topic || rawQ.chapter || rawQ.chapterName || rawQ.type || '').trim();
@@ -303,8 +303,8 @@ router.post('/packages', protectAdmin, async (req, res) => {
         }
       }
 
-      const defaultPkgPos = Number(pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : (pkg.positiveMarks !== undefined ? pkg.positiveMarks : 2)));
-      const defaultPkgNeg = Math.abs(Number(pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : (pkg.negativeMarks !== undefined ? pkg.negativeMarks : 0.50))));
+      const defaultPkgPos = Number(pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : (pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.positiveMarks !== undefined ? pkg.positiveMarks : 2)));
+      const defaultPkgNeg = Math.abs(Number(pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : (pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.negativeMarks !== undefined ? pkg.negativeMarks : 0.50))));
 
       const processedSections = [];
 
@@ -431,8 +431,8 @@ router.post('/packages', protectAdmin, async (req, res) => {
       }
 
       const effectiveTitle = (pkg.testMeta?.title || pkg.test_title || pkg.title || pkg.test_id || 'Untitled Assessment Paper').trim();
-      const effectiveDuration = Number(pkg.testMeta?.durationMinutes || pkg.durationMinutes || pkg.total_time_minutes || pkg.duration || 60);
-      const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks || pkg.totalMarks || pkg.total_marks || (totalQuestions * defaultPkgPos));
+      const effectiveDuration = Number(pkg.testMeta?.durationMinutes !== undefined && Number(pkg.testMeta.durationMinutes) > 0 ? pkg.testMeta.durationMinutes : (pkg.durationMinutes || pkg.total_time_minutes || pkg.duration || 60));
+      const effectiveTotalMarks = Number(pkg.testMeta?.totalMarks !== undefined && Number(pkg.testMeta.totalMarks) > 0 ? pkg.testMeta.totalMarks : (pkg.totalMarks || pkg.total_marks || (totalQuestions * defaultPkgPos)));
       const effectiveIsFree = pkg.testMeta?.isFree !== undefined ? Boolean(pkg.testMeta.isFree) : (pkg.isFree !== undefined ? Boolean(pkg.isFree) : true);
       const effectiveMode = pkg.mode || pkg.testMeta?.mode || 'online_cbt';
 

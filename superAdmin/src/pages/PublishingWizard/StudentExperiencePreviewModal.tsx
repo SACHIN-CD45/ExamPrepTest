@@ -273,7 +273,7 @@ export const StudentExperiencePreviewModal: React.FC<StudentPreviewModalProps> =
                       +{currentQ.marks || 2} Marks
                     </span>
                     <span className="text-rose-400 font-bold">
-                      -{currentQ.negativeMarks || 0.5} Mark
+                      {Number(currentQ.negativeMarks) === 0 ? '0 Mark (No Negative)' : `-${currentQ.negativeMarks ?? 0.5} Mark`}
                     </span>
                   </div>
                 </div>

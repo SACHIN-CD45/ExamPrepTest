@@ -669,7 +669,17 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
           canonical.contentType = contentType;
           canonical.subType = subType;
           (canonical as any).mode = metaMode;
-          if (canonical.testMeta) (canonical.testMeta as any).mode = metaMode;
+          if (canonical.testMeta) {
+            (canonical.testMeta as any).mode = metaMode;
+            if (metaDuration) canonical.testMeta.durationMinutes = metaDuration;
+            if (metaTotalMarks) canonical.testMeta.totalMarks = metaTotalMarks;
+            if (metaPositiveMarks !== undefined) canonical.testMeta.positiveMarks = metaPositiveMarks;
+            if (metaNegativeMarks !== undefined) canonical.testMeta.negativeMarks = metaNegativeMarks;
+          }
+          if (metaDuration) canonical.durationMinutes = metaDuration;
+          if (metaTotalMarks) canonical.totalMarks = metaTotalMarks;
+          if (metaPositiveMarks !== undefined) canonical.positiveMarks = metaPositiveMarks;
+          if (metaNegativeMarks !== undefined) canonical.negativeMarks = metaNegativeMarks;
           if (manualContext.examId) {
             canonical.hierarchy.examId = manualContext.examId;
             canonical.hierarchyContext.examId = manualContext.examId;
@@ -743,7 +753,17 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
       canonical.contentType = contentType;
       canonical.subType = subType;
       (canonical as any).mode = metaMode;
-      if (canonical.testMeta) (canonical.testMeta as any).mode = metaMode;
+      if (canonical.testMeta) {
+        (canonical.testMeta as any).mode = metaMode;
+        if (metaDuration) canonical.testMeta.durationMinutes = metaDuration;
+        if (metaTotalMarks) canonical.testMeta.totalMarks = metaTotalMarks;
+        if (metaPositiveMarks !== undefined) canonical.testMeta.positiveMarks = metaPositiveMarks;
+        if (metaNegativeMarks !== undefined) canonical.testMeta.negativeMarks = metaNegativeMarks;
+      }
+      if (metaDuration) canonical.durationMinutes = metaDuration;
+      if (metaTotalMarks) canonical.totalMarks = metaTotalMarks;
+      if (metaPositiveMarks !== undefined) canonical.positiveMarks = metaPositiveMarks;
+      if (metaNegativeMarks !== undefined) canonical.negativeMarks = metaNegativeMarks;
       if (manualContext.examId) {
         canonical.hierarchy.examId = manualContext.examId;
         canonical.hierarchyContext.examId = manualContext.examId;
@@ -1861,8 +1881,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                         <p className="text-xs text-slate-400 mt-1">
                           Exam: <strong className="text-slate-300">{pkg.hierarchy?.examName || 'Assigned'}</strong> • 
                           Subject: <strong className="text-slate-300">{pkg.hierarchy?.subjectName || 'General'}</strong> • 
-                          Duration: {pkg.testMeta?.durationMinutes || 60}m • Marks: {pkg.testMeta?.totalMarks || 100} • 
-                          Scoring: <span className="text-emerald-400">+{pkg.testMeta?.positiveMarks || 2}</span> / <span className="text-rose-400">-{pkg.testMeta?.negativeMarks || 0.50}</span>
+                          Duration: {pkg.testMeta?.durationMinutes ?? 60}m • Marks: {pkg.testMeta?.totalMarks ?? 100} • 
+                          Scoring: <span className="text-emerald-400">+{pkg.testMeta?.positiveMarks ?? 2}</span> / <span className="text-rose-400">{Number(pkg.testMeta?.negativeMarks) === 0 ? '0 (No Negative)' : `-${pkg.testMeta?.negativeMarks ?? 0.50}`}</span>
                         </p>
                       </div>
 
@@ -2099,8 +2119,8 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                 groupId: selectedGroupId || null,
                 duration: metaDuration || 60,
                 totalMarks: metaTotalMarks || 100,
-                positiveMarks: metaPositiveMarks || 2,
-                negativeMarks: metaNegativeMarks || 0.50
+                positiveMarks: metaPositiveMarks !== undefined ? metaPositiveMarks : 2,
+                negativeMarks: metaNegativeMarks !== undefined ? metaNegativeMarks : 0.50
               })}
               disabled={!inlineName.trim() || !inlineConductingBody.trim()}
             >

@@ -299,7 +299,7 @@ export function normalizeSingleQuestion(
     : 'medium';
 
   const marks = Number(rawQ.marks !== undefined ? rawQ.marks : (rawQ.positiveMarks !== undefined ? rawQ.positiveMarks : defaultPosMarks));
-  const negativeMarks = Math.abs(Number(rawQ.negativeMarks !== undefined ? rawQ.negativeMarks : defaultNegMarks));
+  const negativeMarks = (defaultNegMarks === 0) ? 0 : Math.abs(Number(rawQ.negativeMarks !== undefined ? rawQ.negativeMarks : defaultNegMarks));
 
   // Extract Diagram / Figure image
   let diagramUrl = String(rawQ.imageUrl || rawQ.diagramUrl || rawQ.figureUrl || rawQ.image || rawQ.figure || '').trim();
@@ -400,12 +400,13 @@ export function normalizeJsonToCanonicalPackage(
   const manualDuration = (manualContext as any)?.durationMinutes;
   const manualPosMarks = (manualContext as any)?.positiveMarks;
   const manualNegMarks = (manualContext as any)?.negativeMarks;
+  const manualTotalMarks = (manualContext as any)?.totalMarks;
 
   let detectedTitle = manualTitle ? String(manualTitle).trim() : '';
   let detectedDesc = manualDesc ? String(manualDesc).trim() : '';
-  let detectedDuration = manualDuration ? Number(manualDuration) : 60;
-  let detectedPosMarks = manualPosMarks ? Number(manualPosMarks) : 2;
-  let detectedNegMarks = manualNegMarks !== undefined ? Math.abs(Number(manualNegMarks)) : 0.50;
+  let detectedDuration = (manualDuration !== undefined && manualDuration !== null && !isNaN(Number(manualDuration)) && Number(manualDuration) > 0) ? Number(manualDuration) : 60;
+  let detectedPosMarks = (manualPosMarks !== undefined && manualPosMarks !== null && !isNaN(Number(manualPosMarks))) ? Number(manualPosMarks) : 2;
+  let detectedNegMarks = (manualNegMarks !== undefined && manualNegMarks !== null && !isNaN(Number(manualNegMarks))) ? Math.abs(Number(manualNegMarks)) : 0.50;
   let detectedExamQuery = '';
   let matchedExamId = '';
   let matchedExamName = '';
@@ -424,38 +425,49 @@ export function normalizeJsonToCanonicalPackage(
   let detectedTopicId = '';
   let detectedTopicName = '';
 
-  // 1. Detect Metadata
+  // 1. Detect Metadata (Only fallback to parsedJson if manualContext was not explicitly configured)
   if (typeof parsedJson === 'object' && !Array.isArray(parsedJson)) {
-    if (parsedJson.test_title || parsedJson.title) {
-      detectedTitle = String(parsedJson.test_title || parsedJson.title).trim();
-      isMetaDetected = true;
-    } else if (parsedJson.exam && parsedJson.subject) {
-      const pNum = parsedJson.paperNumber ? ` - Mock Paper ${parsedJson.paperNumber}` : '';
-      detectedTitle = `${parsedJson.exam} - ${parsedJson.subject}${pNum}`;
-      isMetaDetected = true;
+    if (!detectedTitle) {
+      if (parsedJson.test_title || parsedJson.title) {
+        detectedTitle = String(parsedJson.test_title || parsedJson.title).trim();
+        isMetaDetected = true;
+      } else if (parsedJson.exam && parsedJson.subject) {
+        const pNum = parsedJson.paperNumber ? ` - Mock Paper ${parsedJson.paperNumber}` : '';
+        detectedTitle = `${parsedJson.exam} - ${parsedJson.subject}${pNum}`;
+        isMetaDetected = true;
+      }
     }
-    if (parsedJson.description) {
+    if (!detectedDesc && parsedJson.description) {
       detectedDesc = String(parsedJson.description).trim();
     }
-    if (parsedJson.durationMinutes || parsedJson.total_time_minutes || parsedJson.duration) {
-      detectedDuration = Number(parsedJson.durationMinutes || parsedJson.total_time_minutes || parsedJson.duration);
-      isMetaDetected = true;
+    // Only override duration if user did not configure manualDuration
+    if (manualDuration === undefined || manualDuration === null || isNaN(Number(manualDuration))) {
+      if (parsedJson.durationMinutes || parsedJson.total_time_minutes || parsedJson.duration) {
+        detectedDuration = Number(parsedJson.durationMinutes || parsedJson.total_time_minutes || parsedJson.duration);
+        isMetaDetected = true;
+      }
     }
-    if (parsedJson.marksPerQuestion !== undefined) {
-      detectedPosMarks = Number(parsedJson.marksPerQuestion);
-      isMetaDetected = true;
-    } else if (parsedJson.marking_scheme?.correct !== undefined) {
-      detectedPosMarks = Number(parsedJson.marking_scheme.correct);
-      isMetaDetected = true;
-    } else if (parsedJson.positiveMarks !== undefined) {
-      detectedPosMarks = Number(parsedJson.positiveMarks);
+    // Only override positive marks if user did not configure manualPosMarks
+    if (manualPosMarks === undefined || manualPosMarks === null || isNaN(Number(manualPosMarks))) {
+      if (parsedJson.marksPerQuestion !== undefined) {
+        detectedPosMarks = Number(parsedJson.marksPerQuestion);
+        isMetaDetected = true;
+      } else if (parsedJson.marking_scheme?.correct !== undefined) {
+        detectedPosMarks = Number(parsedJson.marking_scheme.correct);
+        isMetaDetected = true;
+      } else if (parsedJson.positiveMarks !== undefined) {
+        detectedPosMarks = Number(parsedJson.positiveMarks);
+      }
     }
-    if (parsedJson.negativeMarks !== undefined) {
-      detectedNegMarks = Math.abs(Number(parsedJson.negativeMarks));
-      isMetaDetected = true;
-    } else if (parsedJson.marking_scheme?.incorrect !== undefined) {
-      detectedNegMarks = Math.abs(Number(parsedJson.marking_scheme.incorrect));
-      isMetaDetected = true;
+    // Only override negative marks if user did not configure manualNegMarks
+    if (manualNegMarks === undefined || manualNegMarks === null || isNaN(Number(manualNegMarks))) {
+      if (parsedJson.negativeMarks !== undefined) {
+        detectedNegMarks = Math.abs(Number(parsedJson.negativeMarks));
+        isMetaDetected = true;
+      } else if (parsedJson.marking_scheme?.incorrect !== undefined) {
+        detectedNegMarks = Math.abs(Number(parsedJson.marking_scheme.incorrect));
+        isMetaDetected = true;
+      }
     }
     if (parsedJson.exam || parsedJson.examName || parsedJson.examId) {
       detectedExamQuery = String(parsedJson.exam || parsedJson.examName || parsedJson.examId).trim();
@@ -666,7 +678,7 @@ export function normalizeJsonToCanonicalPackage(
       topicName: manualContext?.topicName || detectedTopicName || ''
     },
     durationMinutes: detectedDuration,
-    totalMarks: totalQuestions * detectedPosMarks,
+    totalMarks: (manualTotalMarks !== undefined && manualTotalMarks !== null && Number(manualTotalMarks) > 0) ? Number(manualTotalMarks) : (totalQuestions * detectedPosMarks),
     positiveMarks: detectedPosMarks,
     negativeMarks: detectedNegMarks,
     difficulty: (manualContext as any)?.difficulty || 'medium',
@@ -674,7 +686,7 @@ export function normalizeJsonToCanonicalPackage(
       title: detectedTitle || (manualContext?.examName ? `${manualContext.examName} Mock Test` : fallbackTitle),
       description: detectedDesc || `Comprehensive assessment paper imported from ${fileName}`,
       durationMinutes: detectedDuration,
-      totalMarks: totalQuestions * detectedPosMarks,
+      totalMarks: (manualTotalMarks !== undefined && manualTotalMarks !== null && Number(manualTotalMarks) > 0) ? Number(manualTotalMarks) : (totalQuestions * detectedPosMarks),
       positiveMarks: detectedPosMarks,
       negativeMarks: detectedNegMarks,
       difficulty: (manualContext as any)?.difficulty || 'medium',
@@ -727,8 +739,8 @@ export function normalizeCsvToCanonicalPackage(
   const topicIdx = headerCols.findIndex(c => c.includes('topic') || c.includes('chapter'));
 
   const parsedQuestions: CanonicalQuestion[] = [];
-  const defaultPos = Number(manualContext?.positiveMarks) || 2;
-  const defaultNeg = Number(manualContext?.negativeMarks) !== undefined ? Math.abs(Number(manualContext.negativeMarks)) : 0.50;
+  const defaultPos = (manualContext?.positiveMarks !== undefined && manualContext?.positiveMarks !== null) ? Number(manualContext.positiveMarks) : 2;
+  const defaultNeg = (manualContext?.negativeMarks !== undefined && manualContext?.negativeMarks !== null) ? Math.abs(Number(manualContext.negativeMarks)) : 0.50;
 
   for (let i = 1; i < lines.length; i++) {
     // Regex to split on commas not inside quotes
@@ -845,8 +857,8 @@ export function normalizeRawPaperToCanonicalPackage(
   allExamsList: any[] = []
 ): CanonicalTestPackage {
   const trimmed = rawText.trim();
-  const defaultPos = Number(manualContext?.positiveMarks) || 2;
-  const defaultNeg = Number(manualContext?.negativeMarks) !== undefined ? Math.abs(Number(manualContext.negativeMarks)) : 0.50;
+  const defaultPos = (manualContext?.positiveMarks !== undefined && manualContext?.positiveMarks !== null) ? Number(manualContext.positiveMarks) : 2;
+  const defaultNeg = (manualContext?.negativeMarks !== undefined && manualContext?.negativeMarks !== null) ? Math.abs(Number(manualContext.negativeMarks)) : 0.50;
 
   // Split raw text by question number boundaries (e.g. "1.", "Q1.", "Question 1:", "1)")
   const rawBlocks = trimmed.split(/(?:^|\n)(?:Q\.?\s*|\bQuestion\s*|(?=\d+[\.\)\:]\s+))(\d+)[\.\)\:]\s+/i);

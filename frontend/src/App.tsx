@@ -2,13 +2,13 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-// Core Layout & Immediate Landing Page
+// Core Layout & Error Boundary
 import { UserLayout } from './layouts/UserLayout/UserLayout';
-import { LandingScreen } from './pages/Landing/LandingScreen';
 import { WebPushPromptBanner } from './components/Notifications/WebPushPromptBanner';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // High-Performance Route-Level Code Splitting (React.lazy)
+const LandingScreen = React.lazy(() => import('./pages/Landing/LandingScreen').then(m => ({ default: m.LandingScreen })));
 const WelcomeScreen = React.lazy(() => import('./pages/Welcome/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
 const HomeScreen = React.lazy(() => import('./pages/userpanelapp/Home/HomeScreen').then(m => ({ default: m.HomeScreen })));
 const ExamsScreen = React.lazy(() => import('./pages/userpanelapp/Exams/ExamsScreen').then(m => ({ default: m.ExamsScreen })));

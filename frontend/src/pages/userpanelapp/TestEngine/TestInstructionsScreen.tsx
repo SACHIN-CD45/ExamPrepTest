@@ -510,7 +510,7 @@ export const TestInstructionsScreen: React.FC = () => {
               <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 block">{isHindi ? 'अंकन योजना' : 'Marking'}</span>
                 <p className="font-black text-emerald-600 dark:text-emerald-400 text-base sm:text-lg mt-0.5">
-                  +{test.positiveMarks} / -{test.negativeMarks}
+                  +{test.positiveMarks} / {test.negativeMarks > 0 ? `-${test.negativeMarks}` : '0 (No Negative)'}
                 </p>
               </div>
             </div>
@@ -533,7 +533,7 @@ export const TestInstructionsScreen: React.FC = () => {
                   <div key={sec.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                     <div className="space-y-0.5">
                       <span className="font-bold text-slate-900 dark:text-slate-100 block">{sec.name}</span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">+{sec.positiveMarks || test.positiveMarks} / -{sec.negativeMarks || test.negativeMarks} per question</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">+{sec.positiveMarks ?? test.positiveMarks ?? 1} / {(Number(sec.negativeMarks ?? test.negativeMarks) > 0) ? `-${sec.negativeMarks ?? test.negativeMarks}` : (isHindi ? 'कोई नेगेटिव नहीं' : 'No Negative')} per question</span>
                     </div>
                     <Badge variant="brand" size="sm">{(Array.isArray(sec.questionIds) ? sec.questionIds.length : 0)} {isHindi ? 'प्रश्न' : 'Qs'}</Badge>
                   </div>
