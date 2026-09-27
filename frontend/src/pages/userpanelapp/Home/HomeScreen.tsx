@@ -58,6 +58,7 @@ import {
 } from '../../../components/ui';
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
 import { GOAL_PRESETS } from '../../../components/Goal/GoalSelectorModal';
+import { SeoHead } from '../../../components/seo/SeoHead';
 import { t } from '../../../lib/i18n/translations';
 import { SUBJECT_CHAPTER_BANK } from '../Exams/ExamSyllabusScreen';
 import { 
@@ -133,7 +134,7 @@ export const getSubjectCardTheme = (name: string = '') => {
 
 export const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal, language } = useStore();
+  const { requireAuth, user, isAuthenticated, openAuthModal, targetGoal, openGoalModal, language, startTest } = useStore();
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
   const isCustomGoalActive = Boolean(targetGoal?.examId && targetGoal.examId !== 'all');
   const activeExamId = isCustomGoalActive ? targetGoal.examId : null;
@@ -445,25 +446,84 @@ export const HomeScreen: React.FC = () => {
     return true;
   });
 
-  // Handler for Dynamic Practice Session Generator
+  // Handler for Dynamic Practice Session Generator (Directly Launches CBT Drill Engine)
   const handleLaunchPracticeSession = async (subjectId?: string) => {
     triggerHaptic('heavy');
     requireAuth(async () => {
       try {
         setIsGeneratingPractice(true);
+        const levelNum = selectedPracticeLevel === 'level1' ? 1 : (selectedPracticeLevel === 'level2' ? 2 : 3);
+        const levelLabel = selectedPracticeLevel === 'level1' ? 'Foundation (Level 1)' : (selectedPracticeLevel === 'level2' ? 'Standard (Level 2)' : 'Exam Ready (Level 3)');
+        const levelDesc = selectedPracticeLevel === 'level1' ? '70% Easy • 30% Medium' : (selectedPracticeLevel === 'level2' ? '30% Easy • 50% Medium • 20% Hard' : '50% Medium • 50% Hard');
+
         const res = await studentApi.generatePracticeSession({
           examId: activeExamContext?.id || (targetGoal.examId !== 'all' ? targetGoal.examId : undefined),
           subjectId: subjectId && subjectId !== 'all' ? subjectId : undefined,
-          level: selectedPracticeLevel,
-          limit: 15
+          level: levelNum,
+          questionCount: 15
         });
-        if (res?.success && res?.questions?.length > 0) {
-          navigate(`/user/tests?exam=${activeExamContext?.id || targetGoal.examId}&subject=${subjectId || 'all'}`);
+
+        if (res?.success && Array.isArray(res?.questions) && res.questions.length > 0) {
+          const rawQuestions = res.questions;
+          const normalizedQuestions = rawQuestions.map((q: any, idx: number) => {
+            const rawOpts = Array.isArray(q.options) ? q.options : [];
+            return {
+              id: String(q._id || q.id || `drill_q_${idx}`),
+              questionText: q.questionText || '',
+              questionTextHi: q.questionTextHi || '',
+              questionType: q.questionType || 'single_choice',
+              options: rawOpts.map((opt: any, oIdx: number) => {
+                if (typeof opt === 'string') {
+                  return {
+                    id: ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+                    text: opt,
+                    textHi: opt
+                  };
+                }
+                return {
+                  id: opt?.id || ['A','B','C','D','E','F'][oIdx] || String.fromCharCode(65 + oIdx),
+                  text: opt?.text || '',
+                  textHi: opt?.textHi || opt?.text || ''
+                };
+              }),
+              correctAnswer: q.correctAnswer,
+              explanation: q.explanation || '',
+              explanationHi: q.explanationHi || '',
+              subjectName: q.subjectName || (subjectId ? effectiveSubjects.find((s: any) => (s.id || s._id) === subjectId)?.name : 'General Section'),
+              difficulty: q.difficulty || (levelNum === 1 ? 'easy' : (levelNum === 2 ? 'medium' : 'hard')),
+              positiveMarks: 1,
+              negativeMarks: 0
+            };
+          });
+
+          const drillTest = {
+            id: `adaptive_drill_${Date.now()}`,
+            title: `${activeExamContext?.name || targetGoal.examName} - ${levelLabel}`,
+            description: `Adaptive Practice Drill: ${normalizedQuestions.length} Questions strictly aligned with ${levelDesc} distribution.`,
+            durationMinutes: Math.max(10, Math.round(normalizedQuestions.length * 1.5)),
+            totalQuestions: normalizedQuestions.length,
+            totalMarks: normalizedQuestions.length * 1,
+            positiveMarks: 1,
+            negativeMarks: 0,
+            type: 'topic_drill',
+            mode: 'online_cbt',
+            sections: [{
+              id: 'sec_adaptive',
+              name: `${levelLabel} Practice Set`,
+              questionIds: normalizedQuestions.map((q: any) => q.id),
+              positiveMarks: 1,
+              negativeMarks: 0
+            }]
+          };
+
+          startTest(drillTest as any, normalizedQuestions);
+          navigate(`/user/tests/${drillTest.id}/engine`);
         } else {
           navigate(`/user/tests?exam=${activeExamContext?.id || targetGoal.examId}`);
         }
       } catch (e) {
-        navigate(`/user/tests`);
+        console.error('Error generating practice drill:', e);
+        navigate(`/user/tests?exam=${activeExamContext?.id || targetGoal.examId}`);
       } finally {
         setIsGeneratingPractice(false);
       }
@@ -524,8 +584,26 @@ export const HomeScreen: React.FC = () => {
     { id: 'performance', label: 'Performance', hindiLabel: 'परफॉर्मेंस & गलतियां', icon: <BarChart3 className="w-3.5 h-3.5" />, count: 'AI Coach', enabled: enabledModules.analytics },
   ].filter(tab => tab.enabled);
 
+  // Dynamic SEO metadata based on targetGoal and activeExamContext
+  const currentGoalName = activeExamContext?.name || (targetGoal.examId !== 'all' ? targetGoal.examName : 'National Competitive & Board Exams');
+  const homeSeoTitle = isCustomGoalActive 
+    ? `${currentGoalName} 2026 Mock Tests, Model Papers & OMR Portal | Examlyn` 
+    : `Examlyn: Online CBT Mock Tests, Test Series & Printable OMR Platform`;
+  const homeSeoDesc = isCustomGoalActive
+    ? `Prepare for ${currentGoalName} with authentic online CBT mock tests, printable OMR practice papers, bilingual Hindi-English step-by-step solutions, and All-India Rank percentile on Examlyn.`
+    : `Practice authentic Online CBT Mock Tests, Previous Year Papers (PYQ), Real-Time AIR Leaderboards, and 1-Click Printable OMR Question Papers with bilingual Hindi-English solutions for Government & Board Exams.`;
+  const homeSeoKeywords = isCustomGoalActive
+    ? `${currentGoalName}, ${currentGoalName} mock test 2026, ${currentGoalName} model paper, ${currentGoalName} online test, ${currentGoalName} syllabus, Bihar Board 10th matric, UP Police Constable, SSC CGL, Railway RRB, Examlyn`
+    : `Examlyn, examlyn.in, online mock test, CBT test series 2026, Bihar Board 10th, BSEB Matric Model Paper, UP Police Constable, SSC CGL, Railway RRB NTPC, printable OMR sheet, bilingual mock test`;
+
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-in w-full max-w-[1700px] mx-auto pb-12">
+      <SeoHead
+        title={homeSeoTitle}
+        description={homeSeoDesc}
+        keywords={homeSeoKeywords}
+        canonicalUrl="https://www.examlyn.in/user/home"
+      />
       
       {/* ─────────────────────────────────────────────────────────────
           1. ENTERPRISE DUAL-COLUMN DESKTOP DASHBOARD (Main Feed + Right Widgets)
@@ -933,30 +1011,41 @@ export const HomeScreen: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Blueprint Specs & Pattern Pill Strip */}
-                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-indigo-100">
-                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{activeExamContext?.duration || 60} Mins CBT</span>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                    <Target className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>{activeExamContext?.totalMarks || 200} Marks Total</span>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
-                    <span>
-                      +{activeExamContext?.positiveMarks !== undefined ? activeExamContext.positiveMarks : 1}
-                      {activeExamContext?.negativeMarks !== undefined && Number(activeExamContext.negativeMarks) === 0
-                        ? ' / No Negative Marking'
-                        : ` / -${activeExamContext?.negativeMarks !== undefined ? activeExamContext.negativeMarks : 0.50} Marking`}
-                    </span>
-                  </span>
-                  <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                    <Brain className="w-3.5 h-3.5 text-purple-300" />
-                    <span>{activeExamContext?.totalQuestions || 100} Questions</span>
-                  </span>
-                </div>
+                {/* Blueprint Specs & Pattern Pill Strip (100% Real Live Exam Data) */}
+                {(() => {
+                  const latestTest = goalMockTests[0] || recommendedMockTest;
+                  const realDuration = latestTest?.durationMinutes || latestTest?.duration || activeExamContext?.duration || 60;
+                  const realQuestions = latestTest?.totalQuestions || latestTest?.questionSnapshots?.length || activeExamContext?.totalQuestions || 50;
+                  const realPosMarks = latestTest?.positiveMarks !== undefined ? latestTest.positiveMarks : (activeExamContext?.positiveMarks !== undefined ? activeExamContext.positiveMarks : 1);
+                  const realNegMarks = latestTest?.negativeMarks !== undefined ? latestTest.negativeMarks : (activeExamContext?.negativeMarks !== undefined ? activeExamContext.negativeMarks : 0);
+                  const realTotalMarks = latestTest?.totalMarks || (realQuestions * realPosMarks) || activeExamContext?.totalMarks || 50;
+
+                  return (
+                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-indigo-100">
+                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-300" />
+                        <span>{realDuration} Mins CBT</span>
+                      </span>
+                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-emerald-300" />
+                        <span>{realTotalMarks} Marks Total</span>
+                      </span>
+                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
+                        <span>
+                          +{realPosMarks}
+                          {Number(realNegMarks) === 0
+                            ? ' / No Negative Marking'
+                            : ` / -${realNegMarks} Marking`}
+                        </span>
+                      </span>
+                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
+                        <Brain className="w-3.5 h-3.5 text-purple-300" />
+                        <span>{realQuestions} Questions</span>
+                      </span>
+                    </div>
+                  );
+                })()}
 
                 {/* Goal Metric Benchmark Cards (Personalized Progress & Official Curriculum) */}
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
@@ -1677,43 +1766,57 @@ export const HomeScreen: React.FC = () => {
               {activeGoalTab === 'practice' && (
                 <div className="space-y-5 animate-fade-in">
                   
-                  {/* Dynamic Difficulty Level Controller */}
-                  <div className="p-4 rounded-2xl bg-gradient-to-br from-brand-950/30 to-indigo-950/30 border border-brand-500/30 space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  {/* Dynamic Difficulty Level Controller (Adaptive Practice Generator) */}
+                  <div className="p-4 sm:p-5 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <Target className="w-4 h-4 text-brand-500" />
-                          Adaptive Practice Generator
-                        </h3>
-                        <p className="text-xs text-slate-500">Select difficulty distribution to generate fresh question drill</p>
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                            <Target className="w-4 h-4" />
+                          </div>
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                            Adaptive Practice Generator
+                          </h3>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 uppercase tracking-wider">
+                            Real-Time Drill
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          Select difficulty calibration to launch an instant 15-question CBT drill with step-by-step solutions
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+
+                      {/* Level Selector Pills */}
+                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-slate-800 self-start sm:self-auto w-full sm:w-auto">
                         <button
+                          type="button"
                           onClick={() => setSelectedPracticeLevel('level1')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                             selectedPracticeLevel === 'level1'
-                              ? 'bg-emerald-500 text-white shadow-xs'
-                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20 scale-[1.02]'
+                              : 'text-slate-400 hover:text-white'
                           }`}
                         >
                           Level 1 (Foundation)
                         </button>
                         <button
+                          type="button"
                           onClick={() => setSelectedPracticeLevel('level2')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                             selectedPracticeLevel === 'level2'
-                              ? 'bg-brand-600 text-white shadow-xs'
-                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                              ? 'bg-brand-600 text-white shadow-md shadow-brand-600/20 scale-[1.02]'
+                              : 'text-slate-400 hover:text-white'
                           }`}
                         >
                           Level 2 (Standard)
                         </button>
                         <button
+                          type="button"
                           onClick={() => setSelectedPracticeLevel('level3')}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
                             selectedPracticeLevel === 'level3'
-                              ? 'bg-rose-600 text-white shadow-xs'
-                              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                              ? 'bg-rose-600 text-white shadow-md shadow-rose-600/20 scale-[1.02]'
+                              : 'text-slate-400 hover:text-white'
                           }`}
                         >
                           Level 3 (Exam Ready)
@@ -1721,19 +1824,79 @@ export const HomeScreen: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1 text-xs">
-                      <span className="text-[11px] text-slate-500">
-                        {selectedPracticeLevel === 'level1' && '70% Easy • 30% Medium • Concept Clarifier'}
-                        {selectedPracticeLevel === 'level2' && '30% Easy • 50% Medium • 20% Hard • Exam Standard'}
-                        {selectedPracticeLevel === 'level3' && '50% Medium • 50% Hard • High Cut-Off Booster'}
-                      </span>
+                    {/* Ratio Breakdown & Launch Bar */}
+                    <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2 text-xs font-bold">
+                          {selectedPracticeLevel === 'level1' && (
+                            <span className="text-emerald-400 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                              Level 1: Foundation (बुनियादी तैयारी) • 70% Easy + 30% Medium
+                            </span>
+                          )}
+                          {selectedPracticeLevel === 'level2' && (
+                            <span className="text-brand-300 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
+                              Level 2: Standard (मुख्य परीक्षा स्तर) • 30% Easy + 50% Medium + 20% Hard
+                            </span>
+                          )}
+                          {selectedPracticeLevel === 'level3' && (
+                            <span className="text-rose-400 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+                              Level 3: Exam Ready (टॉपर रैंक बूस्टर) • 50% Medium + 50% Hard
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Visual Ratio Progress Bar */}
+                        <div className="w-full sm:w-80 h-2 bg-slate-800 rounded-full overflow-hidden flex">
+                          {selectedPracticeLevel === 'level1' && (
+                            <>
+                              <div style={{ width: '70%' }} className="bg-emerald-500 h-full" title="Easy 70%" />
+                              <div style={{ width: '30%' }} className="bg-amber-500 h-full" title="Medium 30%" />
+                            </>
+                          )}
+                          {selectedPracticeLevel === 'level2' && (
+                            <>
+                              <div style={{ width: '30%' }} className="bg-emerald-500 h-full" title="Easy 30%" />
+                              <div style={{ width: '50%' }} className="bg-amber-500 h-full" title="Medium 50%" />
+                              <div style={{ width: '20%' }} className="bg-rose-500 h-full" title="Hard 20%" />
+                            </>
+                          )}
+                          {selectedPracticeLevel === 'level3' && (
+                            <>
+                              <div style={{ width: '50%' }} className="bg-amber-500 h-full" title="Medium 50%" />
+                              <div style={{ width: '50%' }} className="bg-rose-500 h-full" title="Hard 50%" />
+                            </>
+                          )}
+                        </div>
+
+                        <span className="text-[11px] text-slate-400 flex items-center gap-2">
+                          <span>⏱ 15 Mins</span>
+                          <span>•</span>
+                          <span>15 Objective Qs</span>
+                          <span>•</span>
+                          <span>Instant Score & Solutions</span>
+                        </span>
+                      </div>
+
                       <button
+                        type="button"
                         onClick={() => handleLaunchPracticeSession()}
                         disabled={isGeneratingPractice}
-                        className="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-black text-xs shadow-md shadow-brand-600/30 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
                       >
-                        <Zap className="w-3.5 h-3.5" />
-                        <span>{isGeneratingPractice ? 'Preparing...' : 'Start Full Practice Drill ➔'}</span>
+                        {isGeneratingPractice ? (
+                          <>
+                            <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                            <span>Calibrating {selectedPracticeLevel.toUpperCase()} Drill...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="w-4 h-4 text-amber-300" />
+                            <span>Start Full Practice Drill ➔</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>

@@ -254,6 +254,36 @@ router.get('/context/:examId', cacheEngine.middleware(60, 'hierarchy-context'), 
       chaptersCount: chapterMap.get(String(sub._id)) || 0
     }));
 
+    // Dynamically align blueprint specs with the primary/latest active test for this exam
+    let realDuration = exam.duration || 60;
+    let realTotalQuestions = exam.totalQuestions || 50;
+    let realPosMarks = exam.positiveMarks !== undefined ? exam.positiveMarks : 1;
+    let realNegMarks = exam.negativeMarks !== undefined ? exam.negativeMarks : 0;
+    let realTotalMarks = exam.totalMarks || (realTotalQuestions * realPosMarks) || 50;
+
+    try {
+      const primaryTest = await Test.findOne({
+        examId: exam._id,
+        status: { $in: ['published', 'live'] }
+      }).sort({ createdAt: -1 }).lean();
+
+      if (primaryTest) {
+        if (primaryTest.duration) realDuration = Number(primaryTest.duration);
+        if (primaryTest.totalQuestions || (Array.isArray(primaryTest.questionSnapshots) && primaryTest.questionSnapshots.length > 0)) {
+          realTotalQuestions = primaryTest.totalQuestions || primaryTest.questionSnapshots.length;
+        }
+        if (primaryTest.positiveMarks !== undefined) realPosMarks = Number(primaryTest.positiveMarks);
+        if (primaryTest.negativeMarks !== undefined) realNegMarks = Number(primaryTest.negativeMarks);
+        if (primaryTest.totalMarks) {
+          realTotalMarks = Number(primaryTest.totalMarks);
+        } else {
+          realTotalMarks = realTotalQuestions * realPosMarks;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not pull primary test for exam blueprint:', e.message);
+    }
+
     res.json({
       success: true,
       exam: {
@@ -267,11 +297,11 @@ router.get('/context/:examId', cacheEngine.middleware(60, 'hierarchy-context'), 
         syllabus: exam.syllabus || '',
         examPattern: exam.examPattern || '',
         eligibility: exam.eligibility || '',
-        duration: exam.duration || 60,
-        totalQuestions: exam.totalQuestions || 100,
-        totalMarks: exam.totalMarks || 200,
-        positiveMarks: exam.positiveMarks || 2,
-        negativeMarks: exam.negativeMarks || 0.50,
+        duration: realDuration,
+        totalQuestions: realTotalQuestions,
+        totalMarks: realTotalMarks,
+        positiveMarks: realPosMarks,
+        negativeMarks: realNegMarks,
         sections: exam.sections || [],
         category: exam.categoryIds?.[0] || null,
         categories: exam.categoryIds || [],
@@ -390,11 +420,19 @@ router.post('/practice/generate-session', async (req, res) => {
       exam = await resolveExamByAnyIdentifier(examId);
     }
 
-    const levelConfig = exam?.levelDistributions?.[`level${level}`] || {
+    let numericLevel = 1;
+    if (typeof level === 'string') {
+      const match = level.match(/\d+/);
+      numericLevel = match ? parseInt(match[0], 10) : 1;
+    } else if (typeof level === 'number') {
+      numericLevel = level;
+    }
+
+    const levelConfig = exam?.levelDistributions?.[`level${numericLevel}`] || {
       1: { easy: 70, medium: 30, hard: 0 },
       2: { easy: 30, medium: 50, hard: 20 },
       3: { easy: 0, medium: 50, hard: 50 }
-    }[level] || { easy: 70, medium: 30, hard: 0 };
+    }[numericLevel] || { easy: 70, medium: 30, hard: 0 };
 
     // Calculate question distribution based on percentages
     const easyCount = Math.round((levelConfig.easy / 100) * questionCount);
@@ -460,19 +498,45 @@ router.post('/practice/generate-session', async (req, res) => {
       ...shuffle(hardQuestions).slice(0, Math.max(0, hardCount))
     ];
 
-    // Fallback if not enough questions in specific difficulty
-    if (selected.length < questionCount) {
-      const remainingNeeded = questionCount - selected.length;
-      const existingIds = selected.map(q => q._id);
-      const fallback = await Question.find({ ...baseFilter, _id: { $nin: existingIds } })
-        .limit(remainingNeeded)
-        .lean();
-      selected.push(...fallback);
+    // Fallback if not enough questions in Question collection: pull from Test snapshots under this exam
+    if (selected.length < questionCount && exam) {
+      try {
+        const tests = await Test.find({
+          examId: exam._id,
+          status: { $in: ['published', 'live'] }
+        }).limit(5).lean();
+
+        for (const t of tests) {
+          if (Array.isArray(t.questionSnapshots) && t.questionSnapshots.length > 0) {
+            for (const snap of t.questionSnapshots) {
+              const snapId = String(snap._id || snap.questionId);
+              if (!selected.some(q => String(q._id || q.id) === snapId)) {
+                selected.push({
+                  _id: snap._id || snap.questionId,
+                  id: snapId,
+                  questionText: snap.questionText || '',
+                  questionTextHi: snap.questionTextHi || '',
+                  options: snap.options || [],
+                  correctAnswer: snap.correctAnswer,
+                  explanation: snap.explanation || '',
+                  explanationHi: snap.explanationHi || '',
+                  difficulty: snap.difficulty || (numericLevel === 1 ? 'easy' : (numericLevel === 2 ? 'medium' : 'hard')),
+                  subjectName: snap.subjectName || exam.name
+                });
+              }
+              if (selected.length >= questionCount) break;
+            }
+          }
+          if (selected.length >= questionCount) break;
+        }
+      } catch (testFallbackErr) {
+        console.warn('Test snapshots fallback error:', testFallbackErr.message);
+      }
     }
 
     res.json({
       success: true,
-      level,
+      level: numericLevel,
       distributionUsed: levelConfig,
       count: selected.length,
       questions: shuffle(selected)

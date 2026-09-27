@@ -28,6 +28,7 @@ import { triggerHaptic, formatNumber } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { downloadOMRKitPDF } from '../../../lib/pdfExport';
 import { FileText, Download } from 'lucide-react';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const TestInstructionsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -303,8 +304,46 @@ export const TestInstructionsScreen: React.FC = () => {
     });
   };
 
+  const testTitle = rawTest?.title || 'Mock Test Paper';
+  const qCount = questionItems.length || rawTest?.totalQuestions || 50;
+  const durationMins = rawTest?.durationMinutes || rawTest?.duration || 60;
+  const subName = rawTest?.subjectName || (typeof rawTest?.subjectId === 'object' ? rawTest?.subjectId?.name : '');
+
+  const seoTitle = `${testTitle} - Free Online CBT Mock Test & OMR Question Paper | Examlyn`;
+  const seoDesc = `Attempt ${testTitle} (${resolvedExamName}). Practice ${qCount} MCQs in ${durationMins} minutes with bilingual Hindi & English step-by-step solutions, instant All-India Percentile Rank, and downloadable printable OMR sheet on Examlyn.`;
+  const seoKeywords = `${testTitle}, ${resolvedExamName} mock test 2026, ${resolvedExamName} model paper, ${subName ? `${subName} online test, ` : ''}Bihar Board 10th matric model paper, UP Police Constable, SSC CGL, free cbt practice, printable omr sheet, examlyn, examlyn.in`;
+
+  const quizSchema = {
+    "@context": "https://schema.org",
+    "@type": "Quiz",
+    "name": testTitle,
+    "description": seoDesc,
+    "educationalLevel": resolvedExamName,
+    "timeRequired": `PT${durationMins}M`,
+    "provider": {
+      "@type": "EducationalOrganization",
+      "name": "Examlyn",
+      "url": "https://www.examlyn.in"
+    }
+  };
+
+  const breadcrumbs = [
+    { name: "Home", url: "https://www.examlyn.in/user/home" },
+    { name: "Mock Tests", url: "https://www.examlyn.in/user/tests" },
+    { name: resolvedExamName, url: `https://www.examlyn.in/user/tests?exam=${rawTest?.examId?._id || rawTest?.examId || ''}` },
+    { name: testTitle, url: `https://www.examlyn.in/user/tests/${id}/instructions` }
+  ];
+
   return (
     <div className="w-full max-w-[1600px] mx-auto space-y-6 animate-fade-in pb-12">
+      <SeoHead
+        title={seoTitle}
+        description={seoDesc}
+        keywords={seoKeywords}
+        canonicalUrl={`https://www.examlyn.in/user/tests/${id}/instructions`}
+        breadcrumbs={breadcrumbs}
+        customSchema={quizSchema}
+      />
       
       {/* ── TOP HEADER BAR ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200/80 dark:border-slate-800">
