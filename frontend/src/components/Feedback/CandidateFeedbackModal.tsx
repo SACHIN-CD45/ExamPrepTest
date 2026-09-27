@@ -70,7 +70,12 @@ export const CandidateFeedbackModal: React.FC<CandidateFeedbackModalProps> = ({
       setIsSubmitted(true);
       triggerHaptic('success');
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to submit feedback. Please try again.');
+      const rawMsg = err?.response?.data?.message || err?.message || '';
+      if (rawMsg.includes('BSONError') || rawMsg.includes('Cast to ObjectId')) {
+        setError('Could not record review due to invalid format. Please try again.');
+      } else {
+        setError(rawMsg || 'Failed to submit feedback. Please try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }

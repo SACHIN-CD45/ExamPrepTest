@@ -3,9 +3,8 @@ import mongoose from 'mongoose';
 const feedbackSchema = new mongoose.Schema(
   {
     userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: false,
+      type: String,
+      default: null,
     },
     userName: {
       type: String,
@@ -38,9 +37,8 @@ const feedbackSchema = new mongoose.Schema(
       trim: true,
     },
     testId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Test',
-      required: false,
+      type: String,
+      default: null,
     },
     testTitle: {
       type: String,

@@ -66,14 +66,14 @@ router.post('/', async (req, res) => {
     }
 
     const newFeedback = await Feedback.create({
-      userId: userId || null,
+      userId: userId ? String(userId) : null,
       userName: userName.trim(),
       userAvatar: userAvatar || '',
       targetExam: targetExam || 'Competitive Exams',
       state: state || 'India',
       rating: Math.max(1, Math.min(5, Number(rating))),
       comment: comment.trim(),
-      testId: testId || null,
+      testId: testId ? String(testId) : null,
       testTitle: testTitle || '',
       status: 'pending', // Requires SuperAdmin verification before going live
       isFeatured: false,
