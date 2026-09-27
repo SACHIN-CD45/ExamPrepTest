@@ -69,7 +69,27 @@ export const TestInstructionsScreen: React.FC = () => {
     }
   });
 
+  const [isStartingExam, setIsStartingExam] = useState(false);
+
   const rawTest = serverTest || mockTests.find((t) => t.id === id);
+
+  // Normalize question items with useMemo before any early returns
+  const questionItems: any[] = useMemo(() => {
+    if (!rawTest) return [];
+    return Array.isArray(rawTest.questions) && rawTest.questions.length > 0
+      ? rawTest.questions
+      : (Array.isArray(rawTest.questionSnapshots) && rawTest.questionSnapshots.length > 0
+        ? rawTest.questionSnapshots
+        : []);
+  }, [rawTest]);
+
+  const hasHindiAvailable = useMemo(() => {
+    return questionItems.some((q: any) => {
+      if (!q) return false;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
+    });
+  }, [questionItems]);
 
   // Live Arena Schedule Calculation with safe date parsing
   const now = new Date();
@@ -147,11 +167,6 @@ export const TestInstructionsScreen: React.FC = () => {
   }
 
   // Normalize server test schema vs mock schema with comprehensive fallbacks
-  const questionItems: any[] = Array.isArray(rawTest.questions) && rawTest.questions.length > 0
-    ? rawTest.questions
-    : (Array.isArray(rawTest.questionSnapshots) && rawTest.questionSnapshots.length > 0
-      ? rawTest.questionSnapshots
-      : []);
   const rawSections: any[] = Array.isArray(rawTest.sections) && rawTest.sections.length > 0 ? rawTest.sections : [];
 
   const testPositiveMarks = rawTest.positiveMarks !== undefined && rawTest.positiveMarks !== null ? Number(rawTest.positiveMarks) : 1;
@@ -214,16 +229,6 @@ export const TestInstructionsScreen: React.FC = () => {
     isLive: isLiveType,
     sections: generatedSections
   };
-
-  const hasHindiAvailable = useMemo(() => {
-    return questionItems.some((q: any) => {
-      if (!q) return false;
-      const opts = Array.isArray(q.options) ? q.options : [];
-      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
-    });
-  }, [questionItems]);
-
-  const [isStartingExam, setIsStartingExam] = useState(false);
 
   const handleStartExam = () => {
     if (!hasAgreed) return;
