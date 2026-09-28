@@ -5,7 +5,7 @@
       "destination": "https://api.examlyn.in/sitemap.xml"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|.*\\.(?:js|css|json|webp|png|jpg|jpeg|svg|ico|woff2?|txt|xml)).*)",
       "destination": "/index.html"
     }
   ],

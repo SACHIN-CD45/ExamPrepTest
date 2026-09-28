@@ -1,12 +1,13 @@
 /**
  * Examlyn Enterprise Service Worker
  * Features:
- * 1. PWA Offline App Shell & Static Asset Caching (Cache-First / Stale-While-Revalidate)
+ * 1. PWA Offline App Shell & Static Asset Caching
  * 2. Background Push Notifications (Live Test Alerts, Admit Cards, Habit Reminders)
  * 3. Offline Test Taking Resilience
+ * 4. Safe MIME Validation & Zero Cache Poisoning for ES Modules
  */
 
-const CACHE_NAME = 'examlyn-offline-v2';
+const CACHE_NAME = 'examlyn-offline-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -21,32 +22,50 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('ServiceWorker static precache partial note:', err);
+        console.warn('[ServiceWorker] Static precache partial note:', err);
       });
     }).then(() => self.skipWaiting())
   );
 });
 
-// Activate: Clean up stale caches and claim clients immediately
+// Activate: Immediately purge all stale caches (v1, v2, v3, v4) and claim clients immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            console.log('[ServiceWorker] Purging stale cache:', key);
+            return caches.delete(key);
+          }
+        })
       );
     }).then(() => self.clients.claim())
   );
 });
 
-// Fetch: Stale-While-Revalidate for navigations & Cache-First for static assets
+// Message listener for remote cache clearing or forced skipWaiting
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+  if (event.data && event.data.type === 'CLEAR_CACHE') {
+    caches.keys().then((keys) => {
+      return Promise.all(keys.map((key) => caches.delete(key)));
+    });
+  }
+});
+
+// Fetch: Safe handling without script MIME corruption or fake 408 responses
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Never intercept API, analytics, or WebSocket calls
+  // Never intercept API, socket.io, analytics, or non-GET requests
   if (
     url.pathname.startsWith('/api') ||
     url.pathname.startsWith('/socket.io') ||
+    url.hostname.includes('api.examlyn.in') ||
     req.method !== 'GET'
   ) {
     return;
@@ -75,19 +94,45 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static fonts, images, scripts, styles: Cache-first with background revalidation
+  // Static JavaScript / CSS bundles in /assets/:
+  // NEVER cache HTML responses for JS/CSS files (prevents MIME corruption on missing chunks)
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      fetch(req)
+        .then((networkRes) => {
+          if (networkRes && networkRes.status === 200) {
+            const cType = networkRes.headers.get('content-type') || '';
+            // Only cache if it is truly JS/CSS, never HTML
+            if (!cType.includes('text/html')) {
+              const copy = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+            }
+          }
+          return networkRes;
+        })
+        .catch(async () => {
+          const cached = await caches.match(req);
+          if (cached) return cached;
+          // If neither network nor cache, let it fail naturally with proper offline status
+          return new Response('Asset Unavailable Offline', { status: 503, statusText: 'Service Unavailable' });
+        })
+    );
+    return;
+  }
+
+  // Static fonts, images, webp, manifest: Cache-first with background revalidation
   if (
-    url.origin === self.location.origin ||
+    url.pathname.match(/\.(webp|png|jpg|jpeg|svg|ico|woff2?|ttf|json)$/) ||
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com')
   ) {
     event.respondWith(
       caches.match(req).then((cachedRes) => {
         if (cachedRes) {
-          // Fetch fresh copy in background to keep cache up to date
           fetch(req).then((networkRes) => {
             if (networkRes && networkRes.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, networkRes));
+              const copy = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
             }
           }).catch(() => {});
           return cachedRes;
@@ -100,7 +145,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkRes;
         }).catch(() => {
-          return new Response('', { status: 408, statusText: 'Request Timeout Offline' });
+          return new Response('', { status: 503, statusText: 'Offline Asset' });
         });
       })
     );

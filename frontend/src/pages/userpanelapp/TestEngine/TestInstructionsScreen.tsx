@@ -156,6 +156,14 @@ export const TestInstructionsScreen: React.FC = () => {
     return () => clearInterval(interval);
   }, [effectiveStart, isUpcoming, id, queryClient]);
 
+  // Eagerly pre-warm TestEngineScreen bundle in background so Start Exam transition is sub-second and immune to chunk load latency
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      import('./TestEngineScreen').catch(() => {});
+    }, 600);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Loading State Guard
   if (isLoading) {
     return (

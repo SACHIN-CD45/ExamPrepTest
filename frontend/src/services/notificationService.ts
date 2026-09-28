@@ -15,6 +15,10 @@ class NotificationService {
     if ('serviceWorker' in navigator) {
       try {
         this.swRegistration = await navigator.serviceWorker.register('/sw.js');
+        // Instantly check for new sw.js deployment on server
+        if (this.swRegistration) {
+          this.swRegistration.update().catch(() => {});
+        }
       } catch (err) {
         console.warn('[NotificationService] Service worker registration failed:', err);
       }

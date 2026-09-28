@@ -8,42 +8,43 @@ import { WebPushPromptBanner } from './components/Notifications/WebPushPromptBan
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { setupOfflineAutoSyncListener } from './lib/offlineSync';
 import { studentApi } from './lib/api';
+import { lazyWithRetry } from './lib/lazyWithRetry';
 
-// High-Performance Route-Level Code Splitting (React.lazy)
-const LandingScreen = React.lazy(() => import('./pages/Landing/LandingScreen').then(m => ({ default: m.LandingScreen })));
-const WelcomeScreen = React.lazy(() => import('./pages/Welcome/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })));
-const HomeScreen = React.lazy(() => import('./pages/userpanelapp/Home/HomeScreen').then(m => ({ default: m.HomeScreen })));
-const ExamsScreen = React.lazy(() => import('./pages/userpanelapp/Exams/ExamsScreen').then(m => ({ default: m.ExamsScreen })));
-const ExamSyllabusScreen = React.lazy(() => import('./pages/userpanelapp/Exams/ExamSyllabusScreen').then(m => ({ default: m.ExamSyllabusScreen })));
-const MockTestsScreen = React.lazy(() => import('./pages/userpanelapp/MockTests/MockTestsScreen').then(m => ({ default: m.MockTestsScreen })));
-const TestInstructionsScreen = React.lazy(() => import('./pages/userpanelapp/TestEngine/TestInstructionsScreen').then(m => ({ default: m.TestInstructionsScreen })));
-const TestEngineScreen = React.lazy(() => import('./pages/userpanelapp/TestEngine/TestEngineScreen').then(m => ({ default: m.TestEngineScreen })));
-const ResultScreen = React.lazy(() => import('./pages/userpanelapp/Results/ResultScreen').then(m => ({ default: m.ResultScreen })));
-const LiveTestsScreen = React.lazy(() => import('./pages/userpanelapp/LiveTests/LiveTestsScreen').then(m => ({ default: m.LiveTestsScreen })));
-const LeaderboardScreen = React.lazy(() => import('./pages/userpanelapp/Leaderboard/LeaderboardScreen').then(m => ({ default: m.LeaderboardScreen })));
-const NotesScreen = React.lazy(() => import('./pages/userpanelapp/Notes/NotesScreen').then(m => ({ default: m.NotesScreen })));
-const ProfileScreen = React.lazy(() => import('./pages/userpanelapp/Profile/ProfileScreen').then(m => ({ default: m.ProfileScreen })));
-const NotificationsScreen = React.lazy(() => import('./pages/userpanelapp/Notifications/NotificationsScreen').then(m => ({ default: m.NotificationsScreen })));
-const CurrentAffairsScreen = React.lazy(() => import('./pages/userpanelapp/CurrentAffairs/CurrentAffairsScreen').then(m => ({ default: m.CurrentAffairsScreen })));
-const MistakeNotebookScreen = React.lazy(() => import('./pages/userpanelapp/Mistakes/MistakeNotebookScreen').then(m => ({ default: m.MistakeNotebookScreen })));
-const SubscriptionScreen = React.lazy(() => import('./pages/userpanelapp/Subscription/SubscriptionScreen').then(m => ({ default: m.SubscriptionScreen })));
-const CheckoutScreen = React.lazy(() => import('./pages/userpanelapp/Subscription/CheckoutScreen').then(m => ({ default: m.CheckoutScreen })));
-const ExploreScreen = React.lazy(() => import('./pages/userpanelapp/Explore/ExploreScreen').then(m => ({ default: m.ExploreScreen })));
-const ExploreCategoryScreen = React.lazy(() => import('./pages/userpanelapp/Explore/ExploreCategoryScreen').then(m => ({ default: m.ExploreCategoryScreen })));
-const ExamDetailScreen = React.lazy(() => import('./pages/userpanelapp/Exams/ExamDetailScreen').then(m => ({ default: m.ExamDetailScreen })));
-const TestSolutionsScreen = React.lazy(() => import('./pages/userpanelapp/Results/TestSolutionsScreen').then(m => ({ default: m.TestSolutionsScreen })));
-const NoteDetailScreen = React.lazy(() => import('./pages/userpanelapp/Notes/NoteDetailScreen').then(m => ({ default: m.NoteDetailScreen })));
-const CurrentAffairsDetailScreen = React.lazy(() => import('./pages/userpanelapp/CurrentAffairs/CurrentAffairsDetailScreen').then(m => ({ default: m.CurrentAffairsDetailScreen })));
-const SupportScreen = React.lazy(() => import('./pages/userpanelapp/Support/SupportScreen').then(m => ({ default: m.SupportScreen })));
-const BookmarksScreen = React.lazy(() => import('./pages/userpanelapp/Bookmarks/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })));
-const FlashcardsScreen = React.lazy(() => import('./pages/userpanelapp/Flashcards/FlashcardsScreen').then(m => ({ default: m.FlashcardsScreen })));
-const PrivacyPolicyScreen = React.lazy(() => import('./pages/Legal/PrivacyPolicyScreen').then(m => ({ default: m.PrivacyPolicyScreen })));
-const TermsConditionScreen = React.lazy(() => import('./pages/Legal/TermsConditionScreen').then(m => ({ default: m.TermsConditionScreen })));
-const RefundPolicyScreen = React.lazy(() => import('./pages/Legal/RefundPolicyScreen').then(m => ({ default: m.RefundPolicyScreen })));
-const BlogListScreen = React.lazy(() => import('./pages/Blog/BlogListScreen').then(m => ({ default: m.BlogListScreen })));
-const BlogDetailScreen = React.lazy(() => import('./pages/Blog/BlogDetailScreen').then(m => ({ default: m.BlogDetailScreen })));
-const OMRPortalScreen = React.lazy(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })));
-const SamplePapersScreen = React.lazy(() => import('./pages/userpanelapp/SamplePapers/SamplePapersScreen').then(m => ({ default: m.SamplePapersScreen })));
+// High-Performance Route-Level Code Splitting with Auto-Heal on New Deployments
+const LandingScreen = lazyWithRetry(() => import('./pages/Landing/LandingScreen').then(m => ({ default: m.LandingScreen })), 'LandingScreen');
+const WelcomeScreen = lazyWithRetry(() => import('./pages/Welcome/WelcomeScreen').then(m => ({ default: m.WelcomeScreen })), 'WelcomeScreen');
+const HomeScreen = lazyWithRetry(() => import('./pages/userpanelapp/Home/HomeScreen').then(m => ({ default: m.HomeScreen })), 'HomeScreen');
+const ExamsScreen = lazyWithRetry(() => import('./pages/userpanelapp/Exams/ExamsScreen').then(m => ({ default: m.ExamsScreen })), 'ExamsScreen');
+const ExamSyllabusScreen = lazyWithRetry(() => import('./pages/userpanelapp/Exams/ExamSyllabusScreen').then(m => ({ default: m.ExamSyllabusScreen })), 'ExamSyllabusScreen');
+const MockTestsScreen = lazyWithRetry(() => import('./pages/userpanelapp/MockTests/MockTestsScreen').then(m => ({ default: m.MockTestsScreen })), 'MockTestsScreen');
+const TestInstructionsScreen = lazyWithRetry(() => import('./pages/userpanelapp/TestEngine/TestInstructionsScreen').then(m => ({ default: m.TestInstructionsScreen })), 'TestInstructionsScreen');
+const TestEngineScreen = lazyWithRetry(() => import('./pages/userpanelapp/TestEngine/TestEngineScreen').then(m => ({ default: m.TestEngineScreen })), 'TestEngineScreen');
+const ResultScreen = lazyWithRetry(() => import('./pages/userpanelapp/Results/ResultScreen').then(m => ({ default: m.ResultScreen })), 'ResultScreen');
+const LiveTestsScreen = lazyWithRetry(() => import('./pages/userpanelapp/LiveTests/LiveTestsScreen').then(m => ({ default: m.LiveTestsScreen })), 'LiveTestsScreen');
+const LeaderboardScreen = lazyWithRetry(() => import('./pages/userpanelapp/Leaderboard/LeaderboardScreen').then(m => ({ default: m.LeaderboardScreen })), 'LeaderboardScreen');
+const NotesScreen = lazyWithRetry(() => import('./pages/userpanelapp/Notes/NotesScreen').then(m => ({ default: m.NotesScreen })), 'NotesScreen');
+const ProfileScreen = lazyWithRetry(() => import('./pages/userpanelapp/Profile/ProfileScreen').then(m => ({ default: m.ProfileScreen })), 'ProfileScreen');
+const NotificationsScreen = lazyWithRetry(() => import('./pages/userpanelapp/Notifications/NotificationsScreen').then(m => ({ default: m.NotificationsScreen })), 'NotificationsScreen');
+const CurrentAffairsScreen = lazyWithRetry(() => import('./pages/userpanelapp/CurrentAffairs/CurrentAffairsScreen').then(m => ({ default: m.CurrentAffairsScreen })), 'CurrentAffairsScreen');
+const MistakeNotebookScreen = lazyWithRetry(() => import('./pages/userpanelapp/Mistakes/MistakeNotebookScreen').then(m => ({ default: m.MistakeNotebookScreen })), 'MistakeNotebookScreen');
+const SubscriptionScreen = lazyWithRetry(() => import('./pages/userpanelapp/Subscription/SubscriptionScreen').then(m => ({ default: m.SubscriptionScreen })), 'SubscriptionScreen');
+const CheckoutScreen = lazyWithRetry(() => import('./pages/userpanelapp/Subscription/CheckoutScreen').then(m => ({ default: m.CheckoutScreen })), 'CheckoutScreen');
+const ExploreScreen = lazyWithRetry(() => import('./pages/userpanelapp/Explore/ExploreScreen').then(m => ({ default: m.ExploreScreen })), 'ExploreScreen');
+const ExploreCategoryScreen = lazyWithRetry(() => import('./pages/userpanelapp/Explore/ExploreCategoryScreen').then(m => ({ default: m.ExploreCategoryScreen })), 'ExploreCategoryScreen');
+const ExamDetailScreen = lazyWithRetry(() => import('./pages/userpanelapp/Exams/ExamDetailScreen').then(m => ({ default: m.ExamDetailScreen })), 'ExamDetailScreen');
+const TestSolutionsScreen = lazyWithRetry(() => import('./pages/userpanelapp/Results/TestSolutionsScreen').then(m => ({ default: m.TestSolutionsScreen })), 'TestSolutionsScreen');
+const NoteDetailScreen = lazyWithRetry(() => import('./pages/userpanelapp/Notes/NoteDetailScreen').then(m => ({ default: m.NoteDetailScreen })), 'NoteDetailScreen');
+const CurrentAffairsDetailScreen = lazyWithRetry(() => import('./pages/userpanelapp/CurrentAffairs/CurrentAffairsDetailScreen').then(m => ({ default: m.CurrentAffairsDetailScreen })), 'CurrentAffairsDetailScreen');
+const SupportScreen = lazyWithRetry(() => import('./pages/userpanelapp/Support/SupportScreen').then(m => ({ default: m.SupportScreen })), 'SupportScreen');
+const BookmarksScreen = lazyWithRetry(() => import('./pages/userpanelapp/Bookmarks/BookmarksScreen').then(m => ({ default: m.BookmarksScreen })), 'BookmarksScreen');
+const FlashcardsScreen = lazyWithRetry(() => import('./pages/userpanelapp/Flashcards/FlashcardsScreen').then(m => ({ default: m.FlashcardsScreen })), 'FlashcardsScreen');
+const PrivacyPolicyScreen = lazyWithRetry(() => import('./pages/Legal/PrivacyPolicyScreen').then(m => ({ default: m.PrivacyPolicyScreen })), 'PrivacyPolicyScreen');
+const TermsConditionScreen = lazyWithRetry(() => import('./pages/Legal/TermsConditionScreen').then(m => ({ default: m.TermsConditionScreen })), 'TermsConditionScreen');
+const RefundPolicyScreen = lazyWithRetry(() => import('./pages/Legal/RefundPolicyScreen').then(m => ({ default: m.RefundPolicyScreen })), 'RefundPolicyScreen');
+const BlogListScreen = lazyWithRetry(() => import('./pages/Blog/BlogListScreen').then(m => ({ default: m.BlogListScreen })), 'BlogListScreen');
+const BlogDetailScreen = lazyWithRetry(() => import('./pages/Blog/BlogDetailScreen').then(m => ({ default: m.BlogDetailScreen })), 'BlogDetailScreen');
+const OMRPortalScreen = lazyWithRetry(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })), 'OMRPortalScreen');
+const SamplePapersScreen = lazyWithRetry(() => import('./pages/userpanelapp/SamplePapers/SamplePapersScreen').then(m => ({ default: m.SamplePapersScreen })), 'SamplePapersScreen');
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
