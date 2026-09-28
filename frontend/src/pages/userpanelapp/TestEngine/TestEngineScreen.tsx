@@ -47,6 +47,7 @@ import { formatTime, triggerHaptic, cn } from '../../../lib/utils';
 import { QuestionAttemptStatus } from '../../../types';
 import { studentApi, getApiBaseUrl } from '../../../lib/api';
 import { ProctoringEngine, ProctoringState, SecurityEventType } from '../../../lib/proctoringEngine';
+import { savePendingOfflineAttempt } from '../../../lib/offlineSync';
 import { io, Socket } from 'socket.io-client';
 
 export const TestEngineScreen: React.FC = () => {
@@ -635,29 +636,58 @@ export const TestEngineScreen: React.FC = () => {
     
     const localResult = submitTest();
     let targetAttemptId = localResult?.id;
+    let isOfflineBuffered = false;
 
     try {
       if (test.id && !test.id.startsWith('mock-')) {
         const timeSpent = Math.max(1, (test.durationMinutes * 60) - activeTest.timeRemainingSeconds);
-        const serverRes = await studentApi.submitTest({
+        
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          // Device is completely offline: buffer to offline sync queue immediately
+          savePendingOfflineAttempt({
+            id: targetAttemptId || `attempt-${Date.now()}`,
+            testId: test.id,
+            testTitle: test.title,
+            examName: test.examName,
+            userName: user?.name || 'Candidate',
+            timeSpentSeconds: timeSpent,
+            answers: activeTest.answers || {}
+          });
+          isOfflineBuffered = true;
+        } else {
+          const serverRes = await studentApi.submitTest({
+            testId: test.id,
+            userName: user?.name || 'Candidate',
+            timeSpentSeconds: timeSpent,
+            answers: activeTest.answers || {}
+          });
+          if (serverRes?.attempt) {
+            recordServerAttempt(serverRes.attempt);
+            targetAttemptId = String(serverRes.attempt.id || serverRes.attempt._id);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Network submission failed, safely buffering to offline sync queue:', e);
+      if (test.id && !test.id.startsWith('mock-')) {
+        const timeSpent = Math.max(1, (test.durationMinutes * 60) - activeTest.timeRemainingSeconds);
+        savePendingOfflineAttempt({
+          id: targetAttemptId || `attempt-${Date.now()}`,
           testId: test.id,
+          testTitle: test.title,
+          examName: test.examName,
           userName: user?.name || 'Candidate',
           timeSpentSeconds: timeSpent,
           answers: activeTest.answers || {}
         });
-        if (serverRes?.attempt) {
-          recordServerAttempt(serverRes.attempt);
-          targetAttemptId = String(serverRes.attempt.id || serverRes.attempt._id);
-        }
+        isOfflineBuffered = true;
       }
-    } catch (e) {
-      console.warn('MongoDB attempt submission note:', e);
     } finally {
       setIsSubmittingServer(false);
     }
 
     if (targetAttemptId) {
-      navigate(`/user/results/${targetAttemptId}${reason ? `?reason=${reason}` : ''}`);
+      navigate(`/user/results/${targetAttemptId}${reason ? `?reason=${reason}` : isOfflineBuffered ? '?offline=true' : ''}`);
     } else {
       navigate('/user/home');
     }
@@ -1795,49 +1825,33 @@ export const TestEngineScreen: React.FC = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          12. NETWORK DISCONNECTION / OFFLINE AUTO-PAUSED BARRIER
+          12. NETWORK DISCONNECTION: OFFLINE CONTINUATION PROTOCOL (PWA Standard)
       ───────────────────────────────────────────────────────────── */}
       {!isOnline && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in">
-          <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-slate-900 border border-amber-500/40 text-center space-y-5 shadow-2xl ring-1 ring-amber-500/20">
-            <div className="h-16 w-16 rounded-3xl bg-amber-500/10 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto shadow-inner animate-pulse">
-              <WifiOff className="h-8 w-8" />
-            </div>
-
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase tracking-wider">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
-                Connection Lost • Exam Paused
-              </span>
-              <h2 className="text-lg sm:text-xl font-black text-white">
-                Internet Connection Interrupted
-              </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Examination clock is <strong>temporarily frozen</strong> so you do not lose any exam time. All your answers are safely saved in local offline storage.
-              </p>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-slate-800/90 border border-slate-700/70 text-xs text-slate-300 text-left space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-amber-300">🛡️ Auto-Recovery Protocol:</span>
-                <span className="text-[10px] text-emerald-400 font-mono">Answers Buffered (100% Safe)</span>
+        <div className="fixed top-16 sm:top-18 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none animate-slide-down">
+          <div className="max-w-2xl mx-auto p-2.5 sm:p-3 rounded-2xl bg-amber-500 text-slate-950 border border-amber-400 shadow-2xl backdrop-blur-md flex items-center justify-between gap-3 pointer-events-auto">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0">
+                <WifiOff className="h-4 w-4 text-slate-950 animate-pulse" />
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                As soon as your Wi-Fi or mobile data reconnects, the exam timer and question engine will automatically resume right where you left off.
-              </p>
+              <div className="min-w-0">
+                <p className="text-xs font-black tracking-tight leading-none flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-slate-950 animate-ping inline-block" />
+                  OFFLINE MODE ACTIVE
+                </p>
+                <p className="text-[11px] text-slate-900 font-medium truncate mt-0.5">
+                  Clock frozen. Keep answering questions! All choices save locally & will auto-sync on reconnect.
+                </p>
+              </div>
             </div>
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              disabled={isCheckingConnection}
+            <button
               onClick={handleRetryConnection}
-              className="py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-amber-500/20 bg-amber-600 hover:bg-amber-700 text-white"
-              leftIcon={<RefreshCw className={cn("h-4 w-4", isCheckingConnection && "animate-spin")} />}
+              disabled={isCheckingConnection}
+              className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white text-[11px] font-black shrink-0 active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
             >
-              {isCheckingConnection ? 'Checking Connection...' : 'Check & Resume Connection'}
-            </Button>
+              <RefreshCw className={cn("h-3 w-3", isCheckingConnection && "animate-spin")} />
+              {isCheckingConnection ? 'Testing...' : 'Check Net'}
+            </button>
           </div>
         </div>
       )}

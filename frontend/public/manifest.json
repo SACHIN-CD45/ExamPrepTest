@@ -1,0 +1,31 @@
+{
+  "name": "Examlyn - Online CBT Mock Tests & Test Series",
+  "short_name": "Examlyn",
+  "description": "Practice authentic Online CBT Mock Tests, PYQs, and Offline OMR Sheets with bilingual solutions for Government & Board Exams.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#4F46E5",
+  "orientation": "portrait-primary",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/examlyn.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/weblogoexamlyn.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/mobileappexamlyn.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

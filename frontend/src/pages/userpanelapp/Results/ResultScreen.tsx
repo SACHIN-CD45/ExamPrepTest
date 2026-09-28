@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
   ArrowLeft,
@@ -42,11 +42,13 @@ import { TimeManagementAnalytics } from '../../../components/Analytics/TimeManag
 import { TopperComparisonTimeline } from '../../../components/Analytics/TopperComparisonTimeline';
 import { CandidateFeedbackModal } from '../../../components/Feedback/CandidateFeedbackModal';
 import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
-import { Download, FileDown, Star } from 'lucide-react';
+import { Download, FileDown, Star, WifiOff, RefreshCw } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
+import { isAttemptPendingSync, syncAllPendingAttempts } from '../../../lib/offlineSync';
 
 export const ResultScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { attempts, questions, mockTests, user, isAuthenticated, openAuthModal, recordServerAttempt } = useStore();
 
@@ -88,6 +90,28 @@ export const ResultScreen: React.FC = () => {
   const [solutionFilter, setSolutionFilter] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [solutionLang, setSolutionLang] = useState<'en' | 'hi'>('en');
   const [expandedSolutions, setExpandedSolutions] = useState<Record<string, boolean>>({});
+
+  const isOfflineAttempt = isAttemptPendingSync(id) || searchParams.get('offline') === 'true';
+  const [isManualSyncing, setIsManualSyncing] = useState(false);
+  const [syncSuccessMessage, setSyncSuccessMessage] = useState<string | null>(null);
+
+  const handleManualSync = async () => {
+    setIsManualSyncing(true);
+    triggerHaptic('medium');
+    try {
+      const res = await syncAllPendingAttempts(studentApi.submitTest);
+      if (res.syncedCount > 0) {
+        setSyncSuccessMessage('✅ Successfully uploaded to MongoDB & National Leaderboard!');
+        triggerHaptic('success');
+      } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        alert('You are still offline. Please connect to internet to sync.');
+      }
+    } catch (e: any) {
+      alert(e?.message || 'Sync failed. Will retry automatically.');
+    } finally {
+      setIsManualSyncing(false);
+    }
+  };
   const [copiedLink, setCopiedLink] = useState(false);
   const [notified, setNotified] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
@@ -620,6 +644,35 @@ export const ResultScreen: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" /> Back to All Scorecards & History
         </button>
       </div>
+
+      {/* ── OFFLINE ATTEMPT BUFFER BANNER ── */}
+      {isOfflineAttempt && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-800 dark:text-amber-300 animate-fade-in shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+              <WifiOff className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div>
+              <p className="text-xs sm:text-sm font-black">
+                {syncSuccessMessage || 'Offline Attempt Saved Locally'}
+              </p>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                {syncSuccessMessage ? 'Your All-India Rank has been officially computed on the server.' : 'Your answers and score are safe on this device. Once internet restores, it will auto-upload to the Leaderboard.'}
+              </p>
+            </div>
+          </div>
+          {!syncSuccessMessage && (
+            <button
+              onClick={handleManualSync}
+              disabled={isManualSyncing}
+              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-95"
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", isManualSyncing && "animate-spin")} />
+              {isManualSyncing ? 'Syncing...' : 'Sync to Server Now'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* ── TOP SCORECARD HERO ── */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">

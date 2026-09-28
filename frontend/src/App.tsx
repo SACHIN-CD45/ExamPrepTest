@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UserLayout } from './layouts/UserLayout/UserLayout';
 import { WebPushPromptBanner } from './components/Notifications/WebPushPromptBanner';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { setupOfflineAutoSyncListener } from './lib/offlineSync';
+import { studentApi } from './lib/api';
 
 // High-Performance Route-Level Code Splitting (React.lazy)
 const LandingScreen = React.lazy(() => import('./pages/Landing/LandingScreen').then(m => ({ default: m.LandingScreen })));
@@ -88,6 +90,12 @@ const RootEntrypoint: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  // Global Offline Auto-Sync Daemon: Automatically uploads buffered tests to MongoDB when network reconnects
+  useEffect(() => {
+    const cleanup = setupOfflineAutoSyncListener(studentApi.submitTest);
+    return cleanup;
+  }, []);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
