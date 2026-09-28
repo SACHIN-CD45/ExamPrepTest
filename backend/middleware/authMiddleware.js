@@ -158,3 +158,7 @@ export const requireRole = (...roles) => {
   };
 };
 
+// Backward-compatible aliases
+export const authMiddleware = protectStudent;
+export const protect = protectStudent;
+export default protectStudent;

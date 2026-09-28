@@ -1,9 +1,12 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { Bookmark } from '../models/Bookmark.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+import { optionalAuth, authMiddleware } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
+
+// Parse optional student JWT token if provided
+router.use(optionalAuth);
 
 // Helper to extract effective user ID from JWT auth or query/body
 const getEffectiveUserId = (req) => {
