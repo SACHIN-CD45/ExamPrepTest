@@ -72,6 +72,13 @@ export interface OMRKitOptions {
   language?: PDFLanguageMode;
   showSolutions?: boolean;
   qrCodeUrl?: string;
+  positiveMarks?: number;
+  negativeMarks?: number;
+  totalMarks?: number;
+  duration?: number;
+  board?: string;
+  classLevel?: string;
+  isSamplePaper?: boolean;
 }
 
 /**
@@ -389,14 +396,27 @@ export const buildOMRSheetHtml = async (
   const tagline = options.tagline || '';
   const bookletSet = options.bookletSet || 'A';
   const examDate = options.examDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  const testId = options.testId || 'EXAM-CBT-101';
+  const testId = options.testId && options.testId !== 'EXAM-CBT-101' ? options.testId : '';
   const barcodeNumber = `EX-${(testId || 'TEST').slice(-8).toUpperCase()}-${bookletSet}`;
 
+  // Dynamic marks configuration
+  const posMarks = options.positiveMarks !== undefined ? Number(options.positiveMarks) : 1;
+  const negMarks = options.negativeMarks !== undefined ? Number(options.negativeMarks) : 0;
+  const qCount = Math.min(180, Math.max(10, totalQuestions || 100));
+  const totalMarks = options.totalMarks !== undefined && Number(options.totalMarks) > 0
+    ? Number(options.totalMarks)
+    : (qCount * posMarks);
+
   // Generate real camera-scannable QR code targeting online submission
-  const qrTargetUrl = options.qrCodeUrl || `https://www.examlyn.in/user/omr-portal?testId=${encodeURIComponent(testId)}&set=${bookletSet}`;
+  const origin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
+    ? window.location.origin
+    : 'https://www.examlyn.in';
+
+  const qrTargetUrl = options.qrCodeUrl || (testId
+    ? `${origin}/user/omr-portal?testId=${encodeURIComponent(testId)}&set=${encodeURIComponent(bookletSet)}`
+    : `${origin}/user/omr-portal`);
   const qrCodeDataUrl = await generateQRCodeDataUrl(qrTargetUrl);
 
-  const qCount = Math.min(180, Math.max(10, totalQuestions || 100));
   const columns = qCount <= 50 ? 2 : (qCount <= 80 ? 4 : (qCount <= 100 ? 4 : 5));
   const rowsPerCol = Math.ceil(qCount / columns);
 
@@ -450,7 +470,7 @@ export const buildOMRSheetHtml = async (
                   OFFICIAL OMR ANSWER RESPONSE SHEET
                 </h2>
                 <div style="font-size: 9.5px; font-weight: 700; color: #334155;">
-                  ${examName} • ${testTitle} (${qCount} Questions)
+                  ${examName} • ${testTitle} (${qCount} Questions • ${totalMarks} Marks • Marking: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : '0 [No Negative]'})
                 </div>
               </div>
             </div>
@@ -503,7 +523,7 @@ export const buildOMRSheetHtml = async (
             </div>
             <div>
               • <strong>DARKENING:</strong> Darken circle completely <span style="display: inline-block; width: 7px; height: 7px; background: #000; border-radius: 50%; vertical-align: middle;"></span>. Do NOT tick (✔) or cross (✖).<br/>
-              • <strong>BOOKLET SET:</strong> Booklet Set (${bookletSet}) must match your question paper.
+              • <strong>MARKING:</strong> Correct: +${posMarks} | Incorrect: ${negMarks > 0 ? `-${negMarks}` : '0 (No Negative Marking)'}. Set (${bookletSet}) must match question paper.
             </div>
           </div>
         </div>
@@ -516,7 +536,7 @@ export const buildOMRSheetHtml = async (
         <!-- Callout Banner -->
         <div style="margin-top: 5px; padding: 4px 8px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 5px; text-align: center; font-size: 8.5px; color: #1e3a8a;">
           <strong style="color: #1d4ed8; font-size: 9.5px;">📱 SCAN QR CODE WITH ANY MOBILE CAMERA FOR INSTANT ALL-INDIA RANK:</strong><br/>
-          Scan the QR Code on top or visit <strong>https://www.examlyn.in/user/omr-portal</strong> to get your national rank percentile, error detection radar & AI explanations.
+          Scan the QR Code on top or visit <strong>${qrTargetUrl}</strong> to get your national rank percentile, error detection radar & AI explanations.
         </div>
 
         <!-- Signatures Footer -->
@@ -552,13 +572,37 @@ export const buildQuestionBookletHtml = async (
   const coachingName = options.coachingName || '';
   const bookletSet = options.bookletSet || 'A';
   const effectiveTotal = questions.length || totalQuestions || 100;
-  const posMarks = questions[0]?.positiveMarks || 2;
-  const negMarks = questions[0]?.negativeMarks !== undefined ? questions[0].negativeMarks : 0.50;
+
+  // Dynamic marking scheme
+  const posMarks = options.positiveMarks !== undefined
+    ? Number(options.positiveMarks)
+    : (questions[0]?.positiveMarks !== undefined ? Number(questions[0].positiveMarks) : 1);
+
+  const negMarks = options.negativeMarks !== undefined
+    ? Number(options.negativeMarks)
+    : (questions[0]?.negativeMarks !== undefined ? Number(questions[0].negativeMarks) : 0);
+
+  const calculatedTotalMarks = questions.reduce((sum, q) => {
+    const qMarks = q.positiveMarks !== undefined ? Number(q.positiveMarks) : posMarks;
+    return sum + qMarks;
+  }, 0);
+
+  const totalMarks = options.totalMarks !== undefined && Number(options.totalMarks) > 0
+    ? Number(options.totalMarks)
+    : (calculatedTotalMarks > 0 ? calculatedTotalMarks : effectiveTotal * posMarks);
+
+  const durationStr = options.duration ? `⏱ ${options.duration} Mins • ` : '';
   const langMode: PDFLanguageMode = options.language || 'bilingual';
-  const testId = options.testId || 'CBT-TEST';
+  const testId = options.testId && options.testId !== 'CBT-TEST' ? options.testId : '';
+
+  const origin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
+    ? window.location.origin
+    : 'https://www.examlyn.in';
 
   // Real Scannable QR code linking to test instructions/online solutions
-  const qrTargetUrl = options.qrCodeUrl || `https://www.examlyn.in/user/tests/${encodeURIComponent(testId)}/instructions`;
+  const qrTargetUrl = options.qrCodeUrl || (testId
+    ? `${origin}/user/tests/${encodeURIComponent(testId)}/instructions`
+    : `${origin}/user/tests`);
   const qrCodeDataUrl = await generateQRCodeDataUrl(qrTargetUrl);
 
   const langLabel = langMode === 'bilingual' ? 'Bilingual (English + हिन्दी)' : (langMode === 'hi' ? 'हिन्दी माध्यम' : 'English Edition');
@@ -590,10 +634,10 @@ export const buildQuestionBookletHtml = async (
                 SET: <strong style="font-size: 15px; color: #1e3a8a;">${bookletSet}</strong>
               </div>
               <div style="font-size: 10px; font-weight: 800; color: #0f172a; margin-top: 1px;">
-                Qs: ${effectiveTotal} • Marks: ${effectiveTotal * posMarks}
+                ${durationStr}Qs: ${effectiveTotal} • Marks: ${totalMarks}
               </div>
-              <div style="font-size: 9px; font-weight: 700; color: #dc2626;">
-                Marking: +${posMarks} / -${negMarks}
+              <div style="font-size: 9px; font-weight: 700; color: ${negMarks > 0 ? '#dc2626' : '#166534'};">
+                Marking: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : '0 (No Negative)'}
               </div>
             </div>
 
@@ -626,8 +670,8 @@ export const buildQuestionBookletHtml = async (
         <div style="margin-top: 8px; padding: 6px 10px; background: #f1f5f9; border-left: 3.5px solid #1e3a8a; border-radius: 4px; font-size: 9px; line-height: 1.45; color: #334155;">
           <strong>IMPORTANT EXAMINATION INSTRUCTIONS / महत्वपूर्ण निर्देश:</strong><br />
           1. Use Blue or Black Ballpoint Pen only to darken bubbles on the OMR Response Sheet. / ओएमआर उत्तर पुस्तिका पर केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें।<br />
-          2. Each question consists of four alternatives (A, B, C, D). Marking scheme: +${posMarks} for correct, -${negMarks} for incorrect response.<br />
-          3. Candidates can scan the QR code printed above with a smartphone camera to take this exam in live CBT mode or verify national percentiles.
+          2. Each question consists of four alternatives (A, B, C, D). Marking scheme: +${posMarks} for correct response${negMarks > 0 ? `, -${negMarks} for incorrect response` : ' (No negative marking)'}. / प्रत्येक प्रश्न के चार विकल्प (A, B, C, D) हैं। सही उत्तर के लिए +${posMarks} अंक${negMarks > 0 ? ` तथा गलत उत्तर के लिए -${negMarks} अंक काटे जाएंगे` : ' (कोई ऋणात्मक अंकन नहीं)'}।<br />
+          3. Candidates can scan the QR code printed above with a smartphone camera to take this exam in live CBT mode, submit OMR, or verify national percentiles.
         </div>
       </div>
 
@@ -642,6 +686,7 @@ export const buildQuestionBookletHtml = async (
             const isSubjective = q.questionType === 'subjective' || q.questionType === 'descriptive';
             const isMatch = q.questionType === 'match_the_following' && ((q.columnA && q.columnA.length > 0) || (q.columnB && q.columnB.length > 0));
             const isFillBlank = q.questionType === 'fill_blank';
+            const qPosMarks = q.positiveMarks !== undefined ? Number(q.positiveMarks) : (isSubjective ? 5 : posMarks);
 
             // Check if section changed
             let sectionBannerHtml = '';
@@ -650,7 +695,7 @@ export const buildQuestionBookletHtml = async (
               sectionBannerHtml = `
                 <div style="margin: 20px 0 12px 0; background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; break-inside: avoid; page-break-after: avoid;">
                   <span>📋 ${q.sectionName}</span>
-                  <span style="font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">अंक प्रति प्रश्न: +${q.positiveMarks || posMarks}</span>
+                  <span style="font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">अंक प्रति प्रश्न: +${qPosMarks}</span>
                 </div>
               `;
             }
@@ -663,7 +708,7 @@ export const buildQuestionBookletHtml = async (
                     <span style="color: #1e3a8a; font-weight: 900; margin-right: 4px;">Q${idx + 1}.</span>${showEnText ? q.questionText : (q.questionTextHi || q.questionText)}
                   </div>
                   <div style="display: flex; align-items: center; gap: 4px; shrink: 0; margin-left: 8px;">
-                    <span style="font-size: 9px; font-weight: 900; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${q.positiveMarks || (isSubjective ? 5 : posMarks)} Marks]</span>
+                    <span style="font-size: 9px; font-weight: 900; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${qPosMarks} Mark${qPosMarks === 1 ? '' : 's'}]</span>
                     ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 800; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">${q.subjectName}</span>` : ''}
                   </div>
                 </div>

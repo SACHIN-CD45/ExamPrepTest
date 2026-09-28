@@ -44,13 +44,24 @@ export const ExamDetailScreen: React.FC = () => {
 
   const handleDownloadPaper = async (testItem: any) => {
     triggerHaptic('medium');
+    const testId = testItem._id || testItem.id;
+    setDownloadingTestId(testId);
     try {
-      setDownloadingTestId(testItem._id || testItem.id);
-      const fullTest = await studentApi.getTestById(testItem._id || testItem.id);
+      const fullTest = await studentApi.getTestById(testId);
+      const testPosMarks = fullTest?.positiveMarks !== undefined ? Number(fullTest.positiveMarks) : (testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : (exam?.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1));
+      const testNegMarks = fullTest?.negativeMarks !== undefined ? Number(fullTest.negativeMarks) : (testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0));
+      const testTotalMarks = fullTest?.totalMarks !== undefined ? Number(fullTest.totalMarks) : (testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined);
+      const testDuration = fullTest?.duration || testItem.duration || 60;
+
       const qList = (fullTest?.questions || fullTest?.questionSnapshots || []).map((q: any, i: number) => ({
         id: q._id || String(i + 1),
         questionText: q.questionText || q.question || `Question ${i + 1}`,
         questionTextHi: q.questionTextHi,
+        questionType: q.questionType || (q.options?.length ? 'single_choice' : 'subjective'),
+        positiveMarks: q.positiveMarks !== undefined ? Number(q.positiveMarks) : (q.marks !== undefined ? Number(q.marks) : testPosMarks),
+        negativeMarks: q.negativeMarks !== undefined ? Number(q.negativeMarks) : testNegMarks,
+        subjectName: q.subjectName || q.subject || '',
+        sectionName: q.sectionName || q.section || '',
         options: Array.isArray(q.options)
           ? q.options.map((opt: any, oIdx: number) => ({
               id: opt.id || String.fromCharCode(65 + oIdx),
@@ -59,14 +70,23 @@ export const ExamDetailScreen: React.FC = () => {
             }))
           : Object.entries(q.options || {}).map(([k, v]) => ({ id: k, text: String(v) })),
         correctAnswer: q.correctAnswer || q.correct_option || null,
-        explanation: q.explanation || ''
+        explanation: q.explanation || '',
+        explanationHi: q.explanationHi || ''
       }));
 
       downloadQuestionPaperOnlyPDF(
         testItem.title,
         exam?.name || exam?.title || 'Official Exam',
         testItem.totalQuestions || qList.length || 100,
-        qList
+        qList,
+        {
+          testId,
+          positiveMarks: testPosMarks,
+          negativeMarks: testNegMarks,
+          totalMarks: testTotalMarks,
+          duration: testDuration,
+          bookletSet: 'A'
+        }
       );
     } catch (err) {
       console.error('Failed to download paper:', err);
@@ -74,7 +94,15 @@ export const ExamDetailScreen: React.FC = () => {
         testItem.title,
         exam?.name || exam?.title || 'Official Exam',
         testItem.totalQuestions || 100,
-        []
+        [],
+        {
+          testId,
+          positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
+          negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
+          totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
+          duration: testItem.duration || 60,
+          bookletSet: 'A'
+        }
       );
     } finally {
       setDownloadingTestId(null);
@@ -83,10 +111,18 @@ export const ExamDetailScreen: React.FC = () => {
 
   const handleDownloadOMR = (testItem: any) => {
     triggerHaptic('medium');
+    const testId = testItem._id || testItem.id;
     downloadOMRSheetOnlyPDF(
       testItem.title,
       exam?.name || exam?.title || 'Official Exam',
-      testItem.totalQuestions || 100
+      testItem.totalQuestions || 100,
+      {
+        testId,
+        positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : (exam?.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1),
+        negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0),
+        totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
+        bookletSet: 'A'
+      }
     );
   };
 

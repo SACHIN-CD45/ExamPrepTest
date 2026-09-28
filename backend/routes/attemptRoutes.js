@@ -544,6 +544,9 @@ router.post('/evaluate-omr', async (req, res) => {
       const rawOfficial = q?.correctAnswer || q?.correct_option || q?.correctOption || q?.correctOptionId;
       let officialAns = rawOfficial ? String(rawOfficial).replace(/^[\s(\[{<"']+|[\s)\]}>"':.]+$/g, '').trim().toUpperCase() : null;
       
+      const rawCandidateAns = answers[i] || answers[String(i)] || null;
+      const candidateAns = rawCandidateAns ? String(rawCandidateAns).trim().toUpperCase() : null;
+
       // Normalize official answer (numeric 1-4, Hindi, Option prefixes)
       if (officialAns) {
         if (/^[1-6]$/.test(officialAns)) {
@@ -564,7 +567,7 @@ router.post('/evaluate-omr', async (req, res) => {
       let status = 'unattempted';
       let isCorrect = false;
 
-      if (candidateAns && ['A', 'B', 'C', 'D'].includes(candidateAns)) {
+      if (candidateAns && ['A', 'B', 'C', 'D', 'E', 'F'].includes(candidateAns)) {
         attempted++;
         if (officialAns && candidateAns === officialAns) {
           correctCount++;
@@ -592,7 +595,7 @@ router.post('/evaluate-omr', async (req, res) => {
     const unattempted = totalQuestions - attempted;
     const rawScore = (correctCount * testPositiveMarks) - (wrongCount * testNegativeMarks);
     const score = Math.max(0, Number(rawScore.toFixed(2)));
-    const totalMarks = totalQuestions * testPositiveMarks;
+    const totalMarks = test.totalMarks !== undefined && Number(test.totalMarks) > 0 ? Number(test.totalMarks) : (totalQuestions * testPositiveMarks);
     const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
 
     // Real rank and percentile from MongoDB TestAttempt records

@@ -114,7 +114,9 @@ export const OMRPortalScreen: React.FC = () => {
   // ── 4. TEACHER HUB STATE & QUOTA TRACKING ──
   const [coachingName, setCoachingName] = useState('Lakshya Career Academy');
   const [tagline, setTagline] = useState('Patna Main Center • 100% Commission Blueprint');
-  const [bookletSet, setBookletSet] = useState<'A' | 'B' | 'C' | 'D'>('A');
+  const urlSet = searchParams.get('set')?.toUpperCase();
+  const initialSet = (urlSet === 'A' || urlSet === 'B' || urlSet === 'C' || urlSet === 'D') ? urlSet : 'A';
+  const [bookletSet, setBookletSet] = useState<'A' | 'B' | 'C' | 'D'>(initialSet);
   const [isPrinting, setIsPrinting] = useState(false);
   const [classBatchRanks, setClassBatchRanks] = useState<any[]>([]);
 
@@ -177,7 +179,10 @@ export const OMRPortalScreen: React.FC = () => {
         coachingName: coachingName.trim() || 'XYZ ACADEMY',
         tagline: tagline.trim(),
         bookletSet,
-        testId: activeTest?.id || activeTest?._id || 'TEST-100'
+        testId: activeTest?.id || activeTest?._id || '',
+        positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
+        negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
+        totalMarks: activeTest?.totalMarks !== undefined ? Number(activeTest.totalMarks) : undefined
       }
     );
   };
@@ -194,6 +199,8 @@ export const OMRPortalScreen: React.FC = () => {
             id: q.id || q._id,
             questionText: q.questionText || q.text || '',
             questionTextHi: q.questionTextHi || q.textHi || '',
+            positiveMarks: q.positiveMarks !== undefined ? Number(q.positiveMarks) : (activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1),
+            negativeMarks: q.negativeMarks !== undefined ? Number(q.negativeMarks) : (activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0),
             options: (q.options || []).map((o: any, oIdx: number) => ({
               id: o.id || ['A', 'B', 'C', 'D'][oIdx] || 'A',
               text: o.text || '',
@@ -212,7 +219,11 @@ export const OMRPortalScreen: React.FC = () => {
           coachingName: coachingName.trim() || 'XYZ ACADEMY',
           tagline: tagline.trim(),
           bookletSet,
-          testId: activeTest?.id || activeTest?._id || 'TEST-100'
+          testId: activeTest?.id || activeTest?._id || '',
+          positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
+          negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
+          totalMarks: activeTest?.totalMarks !== undefined ? Number(activeTest.totalMarks) : undefined,
+          duration: activeTest?.duration || 60
         }
       );
     } catch (err) {
@@ -241,6 +252,8 @@ export const OMRPortalScreen: React.FC = () => {
             id: q.id || q._id,
             questionText: q.questionText || q.text || '',
             questionTextHi: q.questionTextHi || q.textHi || '',
+            positiveMarks: q.positiveMarks !== undefined ? Number(q.positiveMarks) : (activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1),
+            negativeMarks: q.negativeMarks !== undefined ? Number(q.negativeMarks) : (activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0),
             options: (q.options || []).map((o: any, oIdx: number) => ({
               id: o.id || ['A', 'B', 'C', 'D'][oIdx] || 'A',
               text: o.text || '',
@@ -259,7 +272,11 @@ export const OMRPortalScreen: React.FC = () => {
           coachingName: coachingName.trim() || 'XYZ ACADEMY',
           tagline: tagline.trim(),
           bookletSet,
-          testId: activeTest?.id || activeTest?._id || 'TEST-100'
+          testId: activeTest?.id || activeTest?._id || '',
+          positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
+          negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
+          totalMarks: activeTest?.totalMarks !== undefined ? Number(activeTest.totalMarks) : undefined,
+          duration: activeTest?.duration || 60
         }
       );
 
@@ -276,7 +293,14 @@ export const OMRPortalScreen: React.FC = () => {
         activeTest?.examName || 'Competitive Examination',
         totalQ,
         [],
-        { coachingName: coachingName.trim(), bookletSet }
+        {
+          coachingName: coachingName.trim(),
+          bookletSet,
+          testId: activeTest?.id || activeTest?._id || '',
+          positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
+          negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
+          totalMarks: activeTest?.totalMarks !== undefined ? Number(activeTest.totalMarks) : undefined
+        }
       );
     } finally {
       setIsPrinting(false);
@@ -404,8 +428,8 @@ export const OMRPortalScreen: React.FC = () => {
     }
 
     // Local evaluation fallback
-    const positiveMarks = activeTest?.positiveMarks || 1;
-    const negativeMarks = activeTest?.negativeMarks || (totalQ === 50 ? 0 : 0.25);
+    const positiveMarks = activeTest?.positiveMarks !== undefined && activeTest?.positiveMarks !== null ? Number(activeTest.positiveMarks) : 1;
+    const negativeMarks = activeTest?.negativeMarks !== undefined && activeTest?.negativeMarks !== null ? Number(activeTest.negativeMarks) : 0;
 
     let correctCount = 0;
     let wrongCount = 0;
@@ -446,7 +470,7 @@ export const OMRPortalScreen: React.FC = () => {
 
     const unattempted = totalQ - attempted;
     const score = Math.max(0, Number(((correctCount * positiveMarks) - (wrongCount * negativeMarks)).toFixed(2)));
-    const totalMarks = totalQ * positiveMarks;
+    const totalMarks = activeTest?.totalMarks !== undefined && Number(activeTest.totalMarks) > 0 ? Number(activeTest.totalMarks) : (totalQ * positiveMarks);
     const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
     const percentile = totalMarks > 0 ? Number(((score / totalMarks) * 100).toFixed(1)) : 0;
     const simulatedRank = 1;

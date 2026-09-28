@@ -1283,7 +1283,15 @@ export const HomeScreen: React.FC = () => {
                                         test.examId?.name || 'Classroom Assessment',
                                         qCount,
                                         formattedQuestions,
-                                        { coachingName: coachingInstituteName, bookletSet: 'A' }
+                                        {
+                                          coachingName: coachingInstituteName,
+                                          bookletSet: 'A',
+                                          testId: test._id,
+                                          positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
+                                          negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,
+                                          totalMarks: test.totalMarks !== undefined ? Number(test.totalMarks) : undefined,
+                                          duration: test.duration || 60
+                                        }
                                       );
                                     }}
                                     className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
@@ -1300,7 +1308,16 @@ export const HomeScreen: React.FC = () => {
                                         test.title,
                                         test.examId?.name || 'Classroom Assessment',
                                         formattedQuestions,
-                                        coachingInstituteName
+                                        coachingInstituteName,
+                                        {
+                                          coachingName: coachingInstituteName,
+                                          bookletSet: 'A',
+                                          testId: test._id,
+                                          positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
+                                          negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,
+                                          totalMarks: test.totalMarks !== undefined ? Number(test.totalMarks) : undefined,
+                                          duration: test.duration || 60
+                                        }
                                       );
                                     }}
                                     className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
@@ -1317,7 +1334,14 @@ export const HomeScreen: React.FC = () => {
                                         test.title,
                                         test.examId?.name || 'Classroom Assessment',
                                         qCount,
-                                        { coachingName: coachingInstituteName, bookletSet: 'A' }
+                                        {
+                                          coachingName: coachingInstituteName,
+                                          bookletSet: 'A',
+                                          testId: test._id,
+                                          positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
+                                          negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,
+                                          totalMarks: test.totalMarks !== undefined ? Number(test.totalMarks) : undefined
+                                        }
                                       );
                                     }}
                                     className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"

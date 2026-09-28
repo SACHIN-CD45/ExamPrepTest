@@ -127,6 +127,7 @@ export interface MockTest {
   type: TestType;
   status: TestStatus;
   durationMinutes: number;
+  duration?: number;
   totalQuestions: number;
   totalMarks: number;
   positiveMarks: number;

@@ -152,6 +152,12 @@ export const SamplePapersScreen: React.FC = () => {
         blankAnswer: q.blankAnswer || ''
       }));
 
+      const paperPosMarks = paper.positiveMarks !== undefined ? Number(paper.positiveMarks) : 1;
+      const paperNegMarks = paper.negativeMarks !== undefined ? Number(paper.negativeMarks) : 0;
+      const paperTotalMarks = paper.totalMarks !== undefined ? Number(paper.totalMarks) : (paper.maxMarks !== undefined ? Number(paper.maxMarks) : undefined);
+      const paperDuration = paper.duration || 180;
+      const paperTestId = paper.id || paper._id;
+
       if (withSolutions) {
         await downloadBoardSamplePaperWithSolutionsPDF(
           paper.title,
@@ -160,7 +166,15 @@ export const SamplePapersScreen: React.FC = () => {
           formattedQuestions,
           {
             coachingName: `${paper.board} Official Model Blueprint`,
-            testId: paper.id || paper._id
+            testId: paperTestId,
+            positiveMarks: paperPosMarks,
+            negativeMarks: paperNegMarks,
+            totalMarks: paperTotalMarks,
+            duration: paperDuration,
+            board: paper.board,
+            classLevel: paper.classLevel,
+            isSamplePaper: true,
+            bookletSet: 'A'
           }
         );
       } else {
@@ -171,7 +185,15 @@ export const SamplePapersScreen: React.FC = () => {
           formattedQuestions,
           {
             coachingName: `${paper.board} Official Model Paper`,
-            testId: paper.id || paper._id
+            testId: paperTestId,
+            positiveMarks: paperPosMarks,
+            negativeMarks: paperNegMarks,
+            totalMarks: paperTotalMarks,
+            duration: paperDuration,
+            board: paper.board,
+            classLevel: paper.classLevel,
+            isSamplePaper: true,
+            bookletSet: 'A'
           }
         );
       }
@@ -186,10 +208,23 @@ export const SamplePapersScreen: React.FC = () => {
   // 1-Click Printable OMR Response Sheet
   const handleDownloadOMR = (paper: any) => {
     triggerHaptic('light');
+    const paperTestId = paper.id || paper._id;
+    const paperPosMarks = paper.positiveMarks !== undefined ? Number(paper.positiveMarks) : 1;
+    const paperNegMarks = paper.negativeMarks !== undefined ? Number(paper.negativeMarks) : 0;
+    const paperTotalMarks = paper.totalMarks !== undefined ? Number(paper.totalMarks) : (paper.maxMarks !== undefined ? Number(paper.maxMarks) : undefined);
+
     downloadOMRSheetOnlyPDF(
       paper.title,
       paper.examName || `${paper.board} Board Examination`,
-      paper.objectiveQuestionsCount || 100
+      paper.objectiveQuestionsCount || paper.totalQuestions || 100,
+      {
+        testId: paperTestId,
+        positiveMarks: paperPosMarks,
+        negativeMarks: paperNegMarks,
+        totalMarks: paperTotalMarks,
+        coachingName: `${paper.board} Board Examination`,
+        bookletSet: 'A'
+      }
     );
   };
 

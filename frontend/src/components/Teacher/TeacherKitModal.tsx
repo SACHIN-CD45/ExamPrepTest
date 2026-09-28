@@ -101,7 +101,11 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           tagline: batchName.trim() || undefined,
           bookletSet,
           language,
-          testId: currentTest.id || (currentTest as any)._id
+          testId: currentTest.id || (currentTest as any)._id,
+          positiveMarks: currentTest.positiveMarks !== undefined ? Number(currentTest.positiveMarks) : 1,
+          negativeMarks: currentTest.negativeMarks !== undefined ? Number(currentTest.negativeMarks) : 0,
+          totalMarks: currentTest.totalMarks !== undefined ? Number(currentTest.totalMarks) : undefined,
+          duration: currentTest.duration || currentTest.durationMinutes || 60
         }
       );
 
@@ -136,7 +140,11 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           tagline: batchName.trim() || undefined,
           bookletSet,
           language,
-          testId: currentTest.id || (currentTest as any)._id
+          testId: currentTest.id || (currentTest as any)._id,
+          positiveMarks: currentTest.positiveMarks !== undefined ? Number(currentTest.positiveMarks) : 1,
+          negativeMarks: currentTest.negativeMarks !== undefined ? Number(currentTest.negativeMarks) : 0,
+          totalMarks: currentTest.totalMarks !== undefined ? Number(currentTest.totalMarks) : undefined,
+          duration: currentTest.duration || currentTest.durationMinutes || 60
         }
       );
 
@@ -166,7 +174,10 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           coachingName: coachingName.trim() || undefined,
           tagline: batchName.trim() || undefined,
           bookletSet,
-          testId: currentTest.id || (currentTest as any)._id
+          testId: currentTest.id || (currentTest as any)._id,
+          positiveMarks: currentTest.positiveMarks !== undefined ? Number(currentTest.positiveMarks) : 1,
+          negativeMarks: currentTest.negativeMarks !== undefined ? Number(currentTest.negativeMarks) : 0,
+          totalMarks: currentTest.totalMarks !== undefined ? Number(currentTest.totalMarks) : undefined
         }
       );
 

@@ -66,10 +66,22 @@ export const MockTestsScreen: React.FC = () => {
     try {
       const fullTest = await studentApi.getTestById(testId);
       const rawQuestions = fullTest?.questions || [];
+      const testPosMarks = fullTest?.positiveMarks !== undefined ? Number(fullTest.positiveMarks) : (testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1);
+      const testNegMarks = fullTest?.negativeMarks !== undefined ? Number(fullTest.negativeMarks) : (testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0);
+      const testTotalMarks = fullTest?.totalMarks !== undefined ? Number(fullTest.totalMarks) : (testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined);
+      const testDuration = fullTest?.duration || testItem.duration || 60;
+
       const qList = rawQuestions.map((q: any) => ({
         id: q._id || q.id,
         questionText: q.questionText || q.question || '',
         questionTextHi: q.questionTextHi,
+        questionType: q.questionType || (q.options?.length ? 'single_choice' : 'subjective'),
+        positiveMarks: q.positiveMarks !== undefined ? Number(q.positiveMarks) : (q.marks !== undefined ? Number(q.marks) : testPosMarks),
+        negativeMarks: q.negativeMarks !== undefined ? Number(q.negativeMarks) : testNegMarks,
+        subjectName: q.subjectName || q.subject || '',
+        sectionName: q.sectionName || q.section || '',
+        columnA: q.columnA,
+        columnB: q.columnB,
         options: Array.isArray(q.options)
           ? q.options.map((opt: any, oIdx: number) => ({
               id: opt.id || String.fromCharCode(65 + oIdx),
@@ -78,14 +90,23 @@ export const MockTestsScreen: React.FC = () => {
             }))
           : Object.entries(q.options || {}).map(([k, v]) => ({ id: k, text: String(v) })),
         correctAnswer: q.correctAnswer || q.correct_option || null,
-        explanation: q.explanation || ''
+        explanation: q.explanation || '',
+        explanationHi: q.explanationHi || ''
       }));
 
       downloadQuestionPaperOnlyPDF(
         testItem.title,
-        testItem.examName || 'Official Exam',
+        testItem.examName || fullTest?.examId?.name || 'Official Exam',
         testItem.totalQuestions || qList.length || 100,
-        qList
+        qList,
+        {
+          testId,
+          positiveMarks: testPosMarks,
+          negativeMarks: testNegMarks,
+          totalMarks: testTotalMarks,
+          duration: testDuration,
+          bookletSet: 'A'
+        }
       );
     } catch (err) {
       console.error('Failed to download paper:', err);
@@ -93,7 +114,15 @@ export const MockTestsScreen: React.FC = () => {
         testItem.title,
         testItem.examName || 'Official Exam',
         testItem.totalQuestions || 100,
-        []
+        [],
+        {
+          testId,
+          positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
+          negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
+          totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
+          duration: testItem.duration || 60,
+          bookletSet: 'A'
+        }
       );
     } finally {
       setDownloadingTestId(null);
@@ -102,10 +131,18 @@ export const MockTestsScreen: React.FC = () => {
 
   const handleDownloadOMR = (testItem: any) => {
     triggerHaptic('medium');
+    const testId = testItem._id || testItem.id;
     downloadOMRSheetOnlyPDF(
       testItem.title,
       testItem.examName || 'Official Exam',
-      testItem.totalQuestions || 100
+      testItem.totalQuestions || 100,
+      {
+        testId,
+        positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
+        negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
+        totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
+        bookletSet: 'A'
+      }
     );
   };
 
