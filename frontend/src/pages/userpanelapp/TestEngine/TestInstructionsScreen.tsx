@@ -27,7 +27,7 @@ import { Card, Button, Badge } from '../../../components/ui';
 import { triggerHaptic, formatNumber } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { downloadOMRKitPDF } from '../../../lib/pdfExport';
-import { FileText, Download } from 'lucide-react';
+import { FileText, Download, MessageCircle } from 'lucide-react';
 import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const TestInstructionsScreen: React.FC = () => {
@@ -820,6 +820,27 @@ export const TestInstructionsScreen: React.FC = () => {
             >
               {isHindi ? '📄 ऑफलाइन OMR शीट व प्रश्न पुस्तिका डाउनलोड करें' : '📄 Download Offline OMR Kit & Booklet'}
             </Button>
+
+            {/* 📲 1-Click WhatsApp Admit Card & Test Pass */}
+            <button
+              onClick={() => {
+                triggerHaptic('medium');
+                const rollNo = user?.rollNumber || (user?.id ? `EXM-2026-${user.id.slice(-6).toUpperCase()}` : 'EXM-2026-ONLINE');
+                const admitCardText = `🎫 *EXAMLYN OFFICIAL EXAM PASS & ADMIT CARD*\n` +
+                  `👤 *Candidate:* ${user?.name || 'Aspirant'}\n` +
+                  `🆔 *Roll Number:* ${rollNo}\n` +
+                  `📝 *Exam Paper:* ${test.title} (${test.examName || 'Competitive CBT'})\n` +
+                  `⏱️ *Duration:* ${test.durationMinutes} Mins | Total Marks: ${test.totalMarks}\n` +
+                  `──────────────────────────\n` +
+                  `🔗 *Launch Test Link:* ${window.location.origin}/user/tests/${test.id}/instructions\n` +
+                  `💡 *Tip:* Keep this message saved in WhatsApp to start your exam anytime!`;
+                window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(admitCardText)}`, '_blank');
+              }}
+              className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs"
+            >
+              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              <span>{isHindi ? '📲 एडमिट कार्ड व परीक्षा लिंक WhatsApp पर भेजें' : '📲 Send Admit Card & Exam Link to WhatsApp'}</span>
+            </button>
 
             <p className="text-[10px] text-center text-slate-400 font-medium">
               ⚡ Test session is timed and auto-submits on completion.

@@ -45,6 +45,7 @@ import { MeritCertificateModal } from '../../../components/Certificate/MeritCert
 import { Download, FileDown, Star, WifiOff, RefreshCw } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
 import { isAttemptPendingSync, syncAllPendingAttempts } from '../../../lib/offlineSync';
+import { RankShiftCutoffSimulator } from '../../../components/Analytics/RankShiftCutoffSimulator';
 
 export const ResultScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -580,8 +581,18 @@ export const ResultScreen: React.FC = () => {
   const isSafeZone = attempt.score >= expectedCutoffs.ur;
   const isBorderline = !isSafeZone && attempt.score >= expectedCutoffs.obc;
 
-  // Social Challenge text
-  const shareMessage = `🔥 I scored ${attempt.score}/${attempt.totalMarks} with ${attempt.accuracy}% accuracy in "${attempt.testTitle}" on Examlyn!\n\n🏆 All India Rank: #${formatNumber(attempt.allIndiaRank)}\n⚡ Percentile: ${attempt.percentile}%ile\n\nTake the test: ${window.location.origin}/user/tests/${attempt.testId}/instructions`;
+  // Official WhatsApp & Social Merit Scorecard Format
+  const shareMessage = `📋 *EXAMLYN OFFICIAL SCORECARD & MERIT RESULT*\n` +
+    `👤 *Candidate:* ${attempt.userName}\n` +
+    `📝 *Exam Paper:* ${attempt.testTitle} (${attempt.examName || 'Competitive CBT'})\n` +
+    `──────────────────────────\n` +
+    `🎯 *Total Marks:* ${attempt.score} / ${attempt.totalMarks}\n` +
+    `🏆 *All India Rank (AIR):* #${formatNumber(attempt.allIndiaRank)} of ${formatNumber(attempt.totalParticipants)}\n` +
+    `⚡ *National Percentile:* ${attempt.percentile}%ile\n` +
+    `✅ *Accuracy Rate:* ${attempt.accuracy}% | Time: ${formatTime(attempt.timeSpentSeconds)}\n` +
+    `──────────────────────────\n` +
+    `🔍 *Review Verified Solutions & Key:* ${window.location.origin}/user/results/${attempt.id || id}\n` +
+    `🚀 *Attempt This Test on Examlyn:* ${window.location.origin}/user/tests/${attempt.testId}/instructions`;
 
   const handleShareWhatsApp = () => {
     triggerHaptic('medium');
@@ -827,6 +838,9 @@ export const ResultScreen: React.FC = () => {
           <span>Claim Merit Certificate</span>
         </button>
       </div>
+
+      {/* ── 🚀 RANK SHIFT & CUTOFF SIMULATOR (INDUSTRY LEADING EDTECH FEATURE) ── */}
+      <RankShiftCutoffSimulator attempt={attempt} expectedCutoffs={expectedCutoffs} />
 
       {/* ── OFFICIAL PROCTORING & EXAM INTEGRITY CERTIFICATE ── */}
       <Card className="p-5 sm:p-6 space-y-4 border-2 border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">

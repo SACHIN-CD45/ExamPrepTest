@@ -5,6 +5,7 @@ import { Test } from '../models/Test.js';
 import { User } from '../models/User.js';
 import { Note } from '../models/Note.js';
 import { MistakeVault } from '../models/MistakeVault.js';
+import { cacheEngine } from '../utils/cache.js';
 
 const router = express.Router();
 
@@ -416,6 +417,9 @@ router.post('/submit', async (req, res) => {
       await Test.findByIdAndUpdate(test._id, { $inc: { attemptsCount: 1 } });
     }
 
+    // Invalidate leaderboard cache for instant real-time ranking update
+    cacheEngine.invalidateByTag('leaderboard');
+
     const now = new Date();
     const effectiveEnd = test?.liveEndDate || test?.endAt || null;
     const isLiveType = test?.type === 'live' || test?.status === 'live' || test?.isLive;
@@ -604,10 +608,10 @@ router.post('/evaluate-omr', async (req, res) => {
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- * 3. REAL LEADERBOARD FROM MONGODB ATTEMPTS
+ * 3. REAL LEADERBOARD FROM MONGODB ATTEMPTS (Cached with Sub-millisecond Response)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get(['/leaderboard', '/leaderboard/:testId'], async (req, res) => {
+router.get(['/leaderboard', '/leaderboard/:testId'], cacheEngine.middleware(15, 'leaderboard'), async (req, res) => {
   try {
     const { testId } = req.params;
     const { category } = req.query;
