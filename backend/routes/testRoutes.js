@@ -512,6 +512,11 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           columnA: Array.isArray(snap.columnA) ? snap.columnA : [],
           columnB: Array.isArray(snap.columnB) ? snap.columnB : [],
           matchPairs: Array.isArray(snap.matchPairs) ? snap.matchPairs : [],
+          passage: snap.passage || '',
+          passageHi: snap.passageHi || '',
+          puzzleInfo: snap.puzzleInfo || '',
+          direction: snap.direction || '',
+          directionHi: snap.directionHi || '',
           blankAnswer: snap.blankAnswer || '',
           numericalRange: snap.numericalRange || null,
           options: rawOpts.map((opt, oIdx) => {
@@ -562,6 +567,11 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
           columnA: Array.isArray(q.columnA) ? q.columnA : [],
           columnB: Array.isArray(q.columnB) ? q.columnB : [],
           matchPairs: Array.isArray(q.matchPairs) ? q.matchPairs : [],
+          passage: q.passage || '',
+          passageHi: q.passageHi || '',
+          puzzleInfo: q.puzzleInfo || '',
+          direction: q.direction || '',
+          directionHi: q.directionHi || '',
           blankAnswer: q.blankAnswer || '',
           numericalRange: q.numericalRange || null,
           options: rawOpts.map((opt, oIdx) => {

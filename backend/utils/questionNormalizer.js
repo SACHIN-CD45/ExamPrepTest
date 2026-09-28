@@ -32,12 +32,36 @@ export function extractImageUrl(rawQ) {
 
 export function detectQuestionType(rawQ, parsedOptions) {
   const explicitType = String(rawQ.questionType || rawQ.type || '').toLowerCase().trim();
-  const validTypes = [
-    'single_choice', 'multiple_choice', 'numerical', 'fill_blank',
-    'match_the_following', 'matrix_match', 'diagram_based', 'subjective', 'descriptive'
-  ];
-  if (validTypes.includes(explicitType)) {
-    return explicitType;
+
+  // Canonical mapping for all common aliases
+  if (['single_choice', 'mcq', 'single', 'scq', 'single_choice_question', 'objective'].includes(explicitType)) {
+    return 'single_choice';
+  }
+  if (['multiple_choice', 'msq', 'multi', 'multiple', 'multi_choice'].includes(explicitType)) {
+    return 'multiple_choice';
+  }
+  if (['passage', 'paragraph', 'comprehension', 'reading_comprehension', 'case_study'].includes(explicitType)) {
+    return 'passage';
+  }
+  if (['diagram_based', 'diagram', 'image', 'figure', 'image_based'].includes(explicitType)) {
+    return 'diagram_based';
+  }
+  if (['numerical', 'integer', 'nat'].includes(explicitType)) {
+    return 'numerical';
+  }
+  if (['fill_blank', 'blank', 'fill_in_the_blank'].includes(explicitType)) {
+    return 'fill_blank';
+  }
+  if (['match_the_following', 'matrix_match', 'matrix', 'matching'].includes(explicitType)) {
+    return 'match_the_following';
+  }
+  if (['subjective', 'descriptive', 'theory', 'written', 'essay'].includes(explicitType)) {
+    return 'subjective';
+  }
+
+  // 0. Check for Passage / Paragraph / Comprehension
+  if (rawQ.passage || rawQ.passageHi || rawQ.comprehension || rawQ.paragraph) {
+    return 'passage';
   }
 
   // 1. Check for Match the Following

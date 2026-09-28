@@ -188,8 +188,11 @@ export const MockTestsScreen: React.FC = () => {
 
   const archiveMutation = useMutation({
     mutationFn: (id: string) => testsApi.delete(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-tests'] }),
-    onError: (err: any) => alert(err?.response?.data?.error || 'Failed to archive test'),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
+      alert(data?.message || 'Test paper permanently deleted from the platform.');
+    },
+    onError: (err: any) => alert(err?.response?.data?.error || 'Failed to delete test paper'),
   });
 
   const bulkToggleMutation = useMutation({
@@ -205,12 +208,12 @@ export const MockTestsScreen: React.FC = () => {
 
   const bulkDeleteMutation = useMutation({
     mutationFn: (testIds: string[]) => testsApi.bulkDelete(testIds),
-    onSuccess: (data) => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['admin-tests'] });
       setSelectedTestIds([]);
-      alert(data.message || 'Archived selected tests!');
+      alert(data?.message || 'Selected test papers permanently deleted from the platform!');
     },
-    onError: (err: any) => alert(err?.response?.data?.error || 'Bulk archive failed'),
+    onError: (err: any) => alert(err?.response?.data?.error || 'Bulk delete failed'),
   });
 
   const resetForm = () => {
@@ -916,12 +919,12 @@ export const MockTestsScreen: React.FC = () => {
                         </button>
                         <button
                           onClick={() => {
-                            if (confirm(`Archive test paper "${t.title}"?`)) {
+                            if (confirm(`Permanently delete test paper "${t.title}" from the platform?\n\nThis will remove it from all student portals and completely delete it.`)) {
                               archiveMutation.mutate(t._id);
                             }
                           }}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
-                          title="Archive test paper"
+                          title="Permanently Delete Test Paper"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1049,12 +1052,12 @@ export const MockTestsScreen: React.FC = () => {
                   </Button>
                   <button
                     onClick={() => {
-                      if (confirm(`Archive test paper "${t.title}"?`)) {
+                      if (confirm(`Permanently delete test paper "${t.title}" from the platform?\n\nThis will remove it from all student portals and completely delete it.`)) {
                         archiveMutation.mutate(t._id);
                       }
                     }}
                     className="p-2 text-slate-400 hover:text-rose-400 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
-                    title="Archive Test"
+                    title="Permanently Delete Test Paper"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

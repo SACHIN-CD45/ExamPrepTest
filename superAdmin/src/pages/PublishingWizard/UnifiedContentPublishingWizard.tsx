@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   UploadCloud,
@@ -74,6 +74,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
   // 5: Student Preview & Lifecycle Actions (Draft, Schedule, Publish)
   // 6: Confirmation & Live Verification
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const urlCategoryId = searchParams.get('categoryId') || '';
   const urlExamId = searchParams.get('examId') || '';
   const urlDomain = searchParams.get('domain') || 'all';
@@ -1962,6 +1963,14 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => navigate('/mock-tests')}
+              className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
+            >
+              <FileCheck2 className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Manage / Delete in Mock Tests</span>
+            </button>
+
             <a
               href={`${studentPortalUrl}/user/tests?exam=${selectedExamId}`}
               target="_blank"

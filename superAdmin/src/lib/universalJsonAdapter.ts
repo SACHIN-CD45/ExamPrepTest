@@ -17,7 +17,7 @@ export interface CanonicalQuestion {
   questionTextHi?: string;
   passage?: string;
   puzzleInfo?: string;
-  questionType: 'single_choice' | 'multiple_choice' | 'numerical' | 'fill_blank' | 'match_the_following' | 'matrix_match' | 'diagram_based' | 'subjective' | 'descriptive';
+  questionType: 'single_choice' | 'multiple_choice' | 'numerical' | 'fill_blank' | 'match_the_following' | 'matrix_match' | 'diagram_based' | 'passage' | 'subjective' | 'descriptive' | string;
   image?: string;
   imageUrl?: string;
   diagramUrl?: string;
@@ -308,10 +308,30 @@ export function normalizeSingleQuestion(
     if (mdImg) diagramUrl = mdImg[1];
   }
 
-  // Auto-detect question type
+  // Auto-detect and normalize question type
   let detectedType = String(rawQ.type || rawQ.questionType || '').toLowerCase().trim();
+  if (['mcq', 'single', 'scq', 'single_choice_question', 'objective'].includes(detectedType)) {
+    detectedType = 'single_choice';
+  } else if (['msq', 'multi', 'multiple', 'multi_choice'].includes(detectedType)) {
+    detectedType = 'multiple_choice';
+  } else if (['paragraph', 'comprehension', 'case_study', 'reading_comprehension'].includes(detectedType)) {
+    detectedType = 'passage';
+  } else if (['integer', 'nat'].includes(detectedType)) {
+    detectedType = 'numerical';
+  } else if (['diagram', 'image', 'figure', 'image_based'].includes(detectedType)) {
+    detectedType = 'diagram_based';
+  } else if (['blank', 'fill_in_the_blank'].includes(detectedType)) {
+    detectedType = 'fill_blank';
+  } else if (['matrix', 'matching'].includes(detectedType)) {
+    detectedType = 'match_the_following';
+  } else if (['theory', 'written', 'essay'].includes(detectedType)) {
+    detectedType = 'subjective';
+  }
+
   if (!detectedType) {
-    if (rawQ.columnA || rawQ.columnB || rawQ.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(fullPrompt)) {
+    if (passage || /reading\s+comprehension|passage/i.test(fullPrompt)) {
+      detectedType = 'passage';
+    } else if (rawQ.columnA || rawQ.columnB || rawQ.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(fullPrompt)) {
       detectedType = 'match_the_following';
     } else if (rawQ.numericalRange || rawQ.tolerance !== undefined || (options.length === 0 && /^[+-]?\d+(?:\.\d+)?$/.test(String(rawAns || '')))) {
       detectedType = 'numerical';
@@ -337,6 +357,12 @@ export function normalizeSingleQuestion(
   } else if (detectedType === 'match_the_following') {
     if (!rawQ.columnA && options.length < 2) {
       errors.push('Match the following requires Column A/B or option choices');
+    }
+  } else if (detectedType === 'subjective' || detectedType === 'descriptive') {
+    // Subjective questions don't require multiple choice options
+  } else if (detectedType === 'passage') {
+    if (options.length >= 2 && !correctAnswer) {
+      errors.push('Missing correct answer key for comprehension question');
     }
   } else if (options.length < 2) {
     errors.push(`Must have at least 2 options for MCQs (found ${options.length})`);

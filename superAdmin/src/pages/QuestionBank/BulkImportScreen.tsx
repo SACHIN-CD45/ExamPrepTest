@@ -201,8 +201,28 @@ export const BulkImportScreen: React.FC = () => {
         }
 
         let questionType = String(item.questionType || item.type || '').toLowerCase().trim();
+        if (['mcq', 'single', 'scq', 'single_choice_question', 'objective'].includes(questionType)) {
+          questionType = 'single_choice';
+        } else if (['msq', 'multi', 'multiple', 'multi_choice'].includes(questionType)) {
+          questionType = 'multiple_choice';
+        } else if (['paragraph', 'comprehension', 'case_study', 'reading_comprehension'].includes(questionType)) {
+          questionType = 'passage';
+        } else if (['integer', 'nat'].includes(questionType)) {
+          questionType = 'numerical';
+        } else if (['diagram', 'image', 'figure', 'image_based'].includes(questionType)) {
+          questionType = 'diagram_based';
+        } else if (['blank', 'fill_in_the_blank'].includes(questionType)) {
+          questionType = 'fill_blank';
+        } else if (['matrix', 'matching'].includes(questionType)) {
+          questionType = 'match_the_following';
+        } else if (['theory', 'written', 'essay'].includes(questionType)) {
+          questionType = 'subjective';
+        }
+
         if (!questionType) {
-          if (item.columnA || item.columnB || item.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(questionText)) {
+          if (item.passage || /reading\s+comprehension|passage/i.test(questionText)) {
+            questionType = 'passage';
+          } else if (item.columnA || item.columnB || item.matchPairs || /(?:match\s+the\s+following|list[\s\-]*i\b.*list[\s\-]*ii\b)/i.test(questionText)) {
             questionType = 'match_the_following';
           } else if (item.numericalRange || item.tolerance !== undefined || (options.length === 0 && /^[+-]?\d+(?:\.\d+)?$/.test(rawAns))) {
             questionType = 'numerical';
@@ -234,6 +254,13 @@ export const BulkImportScreen: React.FC = () => {
           if (!item.columnA && options.length < 2) {
             isValid = false;
             error = `Question #${idx + 1}: Match the following requires Column A/B or match options`;
+          }
+        } else if (questionType === 'subjective' || questionType === 'descriptive') {
+          // Subjective question
+        } else if (questionType === 'passage') {
+          if (options.length >= 2 && !resolvedCorrect) {
+            isValid = false;
+            error = `Question #${idx + 1}: Missing correct answer key for passage question`;
           }
         } else if (options.length < 2) {
           isValid = false;

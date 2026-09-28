@@ -89,6 +89,11 @@ const testSchema = new mongoose.Schema({
     image: String,
     imageUrl: String,
     diagramUrl: String,
+    passage: String,
+    passageHi: String,
+    puzzleInfo: String,
+    direction: String,
+    directionHi: String,
     options: [{
       id: String,
       text: String,

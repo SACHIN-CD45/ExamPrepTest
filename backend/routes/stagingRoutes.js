@@ -977,6 +977,29 @@ async function executePublishPackage(pkg, userId) {
 
         let resolvedQId = null;
 
+        // Normalize question type seamlessly for any input format (mcq, paragraph, diagram, etc.)
+        let finalType = (enrichedQ.questionType || enrichedQ.type || 'single_choice').toLowerCase().trim();
+        if (['mcq', 'single', 'scq', 'single_choice_question', 'objective'].includes(finalType)) {
+          finalType = 'single_choice';
+        } else if (['msq', 'multi', 'multiple', 'multi_choice'].includes(finalType)) {
+          finalType = 'multiple_choice';
+        } else if (['paragraph', 'comprehension', 'case_study', 'reading_comprehension'].includes(finalType)) {
+          finalType = 'passage';
+        } else if (['integer', 'nat'].includes(finalType)) {
+          finalType = 'numerical';
+        } else if (['diagram', 'image', 'figure', 'image_based'].includes(finalType)) {
+          finalType = 'diagram_based';
+        } else if (['blank', 'fill_in_the_blank'].includes(finalType)) {
+          finalType = 'fill_blank';
+        } else if (['matrix', 'matching'].includes(finalType)) {
+          finalType = 'match_the_following';
+        } else if (['theory', 'written', 'essay'].includes(finalType)) {
+          finalType = 'subjective';
+        }
+
+        const resolvedImg = enrichedQ.image || enrichedQ.imageUrl || enrichedQ.diagramUrl || '';
+        const resolvedDiagram = enrichedQ.diagramUrl || enrichedQ.imageUrl || enrichedQ.image || '';
+
         // If duplicate was detected and user opted to reuse existing question
         if (enrichedQ.duplicateStatus === 'EXACT_DUPLICATE' && enrichedQ.useExisting !== false && enrichedQ.existingQuestionId) {
           resolvedQId = enrichedQ.existingQuestionId;
@@ -985,8 +1008,8 @@ async function executePublishPackage(pkg, userId) {
           const createdQ = await Question.create({
             questionText: enrichedQ.questionText,
             questionTextHi: enrichedQ.questionTextHi || '',
-            questionType: enrichedQ.questionType || 'single_choice',
-            options: enrichedQ.options,
+            questionType: finalType,
+            options: enrichedQ.options || [],
             correctAnswer: enrichedQ.correctAnswer,
             explanation: enrichedQ.explanation || 'Detailed verified step-by-step solution logic.',
             explanationHi: enrichedQ.explanationHi || '',
@@ -999,6 +1022,19 @@ async function executePublishPackage(pkg, userId) {
             difficulty: enrichedQ.difficulty || pkg.testMeta?.difficulty || 'medium',
             marks: enrichedQ.marks || secPos,
             negativeMarks: Math.abs(Number(enrichedQ.negativeMarks !== undefined ? enrichedQ.negativeMarks : secNeg)),
+            image: resolvedImg,
+            imageUrl: resolvedImg,
+            diagramUrl: resolvedDiagram,
+            passage: enrichedQ.passage || '',
+            passageHi: enrichedQ.passageHi || '',
+            puzzleInfo: enrichedQ.puzzleInfo || '',
+            direction: enrichedQ.direction || '',
+            directionHi: enrichedQ.directionHi || '',
+            columnA: enrichedQ.columnA || [],
+            columnB: enrichedQ.columnB || [],
+            matchPairs: enrichedQ.matchPairs || [],
+            blankAnswer: enrichedQ.blankAnswer || '',
+            numericalRange: enrichedQ.numericalRange || null,
             status: 'published',
             createdBy: userId
           });
@@ -1014,7 +1050,21 @@ async function executePublishPackage(pkg, userId) {
           questionId: resolvedQId,
           questionText: enrichedQ.questionText,
           questionTextHi: enrichedQ.questionTextHi || '',
-          options: enrichedQ.options,
+          questionType: finalType,
+          image: resolvedImg,
+          imageUrl: resolvedImg,
+          diagramUrl: resolvedDiagram,
+          passage: enrichedQ.passage || '',
+          passageHi: enrichedQ.passageHi || '',
+          puzzleInfo: enrichedQ.puzzleInfo || '',
+          direction: enrichedQ.direction || '',
+          directionHi: enrichedQ.directionHi || '',
+          options: enrichedQ.options || [],
+          columnA: enrichedQ.columnA || [],
+          columnB: enrichedQ.columnB || [],
+          matchPairs: enrichedQ.matchPairs || [],
+          blankAnswer: enrichedQ.blankAnswer || '',
+          numericalRange: enrichedQ.numericalRange || null,
           correctAnswer: enrichedQ.correctAnswer,
           explanation: enrichedQ.explanation || '',
           explanationHi: enrichedQ.explanationHi || '',

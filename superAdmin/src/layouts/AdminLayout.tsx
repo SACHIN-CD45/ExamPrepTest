@@ -104,7 +104,7 @@ export const AdminLayout: React.FC = () => {
       title: "Content Management (CMS)",
       items: [
         { label: "Universal Ingestion Studio", path: "/publishing-wizard", icon: UploadCloud, badge: "PUBLISHER" },
-        { label: "Mock Tests & PYQs", path: "/mock-tests", icon: FileCheck2 },
+        { label: "Mock Tests & Question Papers", path: "/mock-tests", icon: FileCheck2, badge: "PAPERS" },
         { label: "Question Bank", path: "/questions", icon: HelpCircle },
         { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" }
       ]

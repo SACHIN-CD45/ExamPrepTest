@@ -5,6 +5,7 @@ import {
   Layers, 
   CheckCircle2, 
   HelpCircle, 
+  BookOpen,
   Bookmark, 
   ChevronLeft, 
   ChevronRight, 
@@ -961,6 +962,24 @@ export const TestEngineScreen: React.FC = () => {
             {/* Question Text & Options */}
             {currentQuestion ? (
               <div className="space-y-4">
+                {/* ── PASSAGE / COMPREHENSION / PUZZLE DIRECTION BOX ── */}
+                {(() => {
+                  const passageText = (activeLang === 'hi' && (currentQuestion as any).passageHi)
+                    ? (currentQuestion as any).passageHi
+                    : ((currentQuestion as any).passage || (currentQuestion as any).direction || (currentQuestion as any).puzzleInfo || (currentQuestion as any).directionHi);
+                  if (!passageText) return null;
+                  return (
+                    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-slate-800 dark:text-slate-200 text-sm leading-relaxed whitespace-pre-line shadow-xs">
+                      <div className="flex items-center gap-2 mb-2 font-bold text-amber-700 dark:text-amber-400 text-xs uppercase tracking-wider">
+                        <BookOpen className="w-4 h-4 shrink-0" />
+                        <span>Comprehension Passage / Direction</span>
+                      </div>
+                      <div className="prose prose-sm dark:prose-invert max-w-none font-medium">
+                        {passageText}
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className={cn(
                   "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
                   activeLang === 'hi' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
