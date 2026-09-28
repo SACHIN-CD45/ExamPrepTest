@@ -859,6 +859,11 @@ async function executePublishPackage(pkg, userId) {
     }
   }
 
+  // Fetch the matched exam for board/classLevel auto-detection
+  const matchedExam = resolvedExamId
+    ? await Exam.findById(resolvedExamId).select('_id name conductingBody categoryIds').lean()
+    : null;
+
   // Auto-resolve or create Subject, Chapter, Topic from hierarchy or package metadata
   const { subject: globalSubject, chapter: globalChapter, topic: globalTopic } = await resolveOrCreateHierarchyEntities({
     examId: resolvedExamId,
