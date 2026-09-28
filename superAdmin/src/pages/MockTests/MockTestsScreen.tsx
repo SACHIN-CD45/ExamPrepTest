@@ -104,9 +104,15 @@ export const MockTestsScreen: React.FC = () => {
   const [startAt, setStartAt] = useState('');
   const [endAt, setEndAt] = useState('');
 
+  // Board & Customization Fields
+  const [board, setBoard] = useState<string>('BSEB');
+  const [classLevel, setClassLevel] = useState<string>('Class 10');
+  const [isSamplePaper, setIsSamplePaper] = useState<boolean>(false);
+
   // Step 2 Question Bank filter in Wizard
   const [qSearch, setQSearch] = useState('');
   const [qSubjectFilter, setQSubjectFilter] = useState('all');
+  const [qTypeFilter, setQTypeFilter] = useState('all');
 
   const { data: testsData, isLoading } = useQuery({
     queryKey: ['admin-tests'],
@@ -227,8 +233,12 @@ export const MockTestsScreen: React.FC = () => {
     setTargetAudience('all');
     setStartAt('');
     setEndAt('');
+    setBoard('BSEB');
+    setClassLevel('Class 10');
+    setIsSamplePaper(false);
     setQSearch('');
     setQSubjectFilter('all');
+    setQTypeFilter('all');
   };
 
   const handleOpenEdit = (t: MockTestItem & { isFree?: boolean; accessType?: string }) => {
@@ -241,6 +251,9 @@ export const MockTestsScreen: React.FC = () => {
     setTopic(t.topic || '');
     setDifficulty(t.difficulty || 'medium');
     setTestType(t.type);
+    setBoard((t as any).board || 'BSEB');
+    setClassLevel((t as any).classLevel || 'Class 10');
+    setIsSamplePaper(t.type === 'sample_paper' || (t as any).isSamplePaper === true);
     setDuration(t.duration);
     setTotalMarks(t.totalMarks);
     setPositiveMarks(t.positiveMarks);
@@ -251,6 +264,7 @@ export const MockTestsScreen: React.FC = () => {
     setTargetAudience((t as any).targetAudience || 'all');
     setStartAt(t.startAt ? new Date(t.startAt).toISOString().slice(0, 16) : '');
     setEndAt(t.endAt ? new Date(t.endAt).toISOString().slice(0, 16) : '');
+    setQTypeFilter('all');
     setIsModalOpen(true);
   };
 
@@ -280,6 +294,9 @@ export const MockTestsScreen: React.FC = () => {
       topic: topic.trim(),
       difficulty,
       type: testType,
+      isSamplePaper: testType === 'sample_paper' || testType === 'model_paper' || isSamplePaper,
+      board: (testType === 'sample_paper' || testType === 'model_paper' || isSamplePaper) ? board : undefined,
+      classLevel: (testType === 'sample_paper' || testType === 'model_paper' || isSamplePaper) ? classLevel : undefined,
       duration: Number(duration) > 0 ? Number(duration) : 60,
       totalMarks: Number(totalMarks) > 0 ? Number(totalMarks) : (selectedQuestionIds.length * Number(positiveMarks) || 50),
       positiveMarks: positiveMarks !== undefined && positiveMarks !== null && !isNaN(Number(positiveMarks)) ? Number(positiveMarks) : 1,
@@ -315,7 +332,11 @@ export const MockTestsScreen: React.FC = () => {
     const matchesSearch = q.questionText.toLowerCase().includes(qSearch.toLowerCase()) ||
                           (q.topic && q.topic.toLowerCase().includes(qSearch.toLowerCase()));
     const matchesSubject = qSubjectFilter === 'all' || q.subjectId?._id === qSubjectFilter || q.subjectId === qSubjectFilter;
-    return matchesSearch && matchesSubject;
+    const matchesType = qTypeFilter === 'all' || 
+                        (qTypeFilter === 'single_choice' && (!q.questionType || q.questionType === 'single_choice' || q.questionType === 'multiple_choice')) ||
+                        (qTypeFilter === 'subjective' && (q.questionType === 'subjective' || q.questionType === 'descriptive')) ||
+                        q.questionType === qTypeFilter;
+    return matchesSearch && matchesSubject && matchesType;
   });
 
   const handleSelectAllFilteredQuestions = () => {
@@ -1231,7 +1252,17 @@ export const MockTestsScreen: React.FC = () => {
                 <Select
                   label="Test Classification / Type *"
                   value={testType}
-                  onChange={(e) => setTestType(e.target.value as any)}
+                  onChange={(e) => {
+                    const newType = e.target.value as any;
+                    setTestType(newType);
+                    if (newType === 'sample_paper' || newType === 'model_paper') {
+                      setNegativeMarks(0);
+                      setPositiveMarks(1);
+                      setDuration(195);
+                      setTotalMarks(100);
+                      setIsSamplePaper(true);
+                    }
+                  }}
                 >
                   <option value="full_mock">Full-Length Mock Test (All Subjects)</option>
                   <option value="sample_paper">📄 Board Model Paper / Sample Paper (10th/12th BSEB/CBSE)</option>
@@ -1242,6 +1273,34 @@ export const MockTestsScreen: React.FC = () => {
                   <option value="daily_quiz">Daily Speed Quiz (10-15 Qs)</option>
                 </Select>
               </div>
+
+              {/* BOARD & CLASS LEVEL SELECTORS (When Board Paper is selected) */}
+              {(testType === 'sample_paper' || testType === 'model_paper' || isSamplePaper) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30">
+                  <Select
+                    label="Education Board *"
+                    value={board}
+                    onChange={(e) => setBoard(e.target.value)}
+                  >
+                    <option value="BSEB">BSEB (Bihar School Examination Board - बिहार बोर्ड)</option>
+                    <option value="CBSE">CBSE (Central Board of Secondary Education)</option>
+                    <option value="UPMSP">UPMSP (Uttar Pradesh Madhyamik Shiksha Parishad - यूपी बोर्ड)</option>
+                    <option value="ICSE">CISCE / ICSE Board</option>
+                    <option value="STATE_BOARD">Other State Board</option>
+                  </Select>
+
+                  <Select
+                    label="Class / Standard *"
+                    value={classLevel}
+                    onChange={(e) => setClassLevel(e.target.value)}
+                  >
+                    <option value="Class 10">Class 10 (Matriculation / मैट्रिक)</option>
+                    <option value="Class 12">Class 12 (Intermediate - Science / Arts / Commerce)</option>
+                    <option value="Class 9">Class 9 (Secondary)</option>
+                    <option value="Class 11">Class 11 (Senior Secondary)</option>
+                  </Select>
+                </div>
+              )}
 
               {/* LIVE ARENA TIMED WINDOW */}
               {testType === 'live' && (
@@ -1321,6 +1380,52 @@ export const MockTestsScreen: React.FC = () => {
                       </button>
                     ))}
                   </div>
+                </div>
+              </div>
+
+              {/* Quick Marking & Duration Presets */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-slate-300">Quick Exam Marking Presets:</span>
+                  <span className="text-[10px] text-slate-500">(1-click setup)</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNegativeMarks(0);
+                      setPositiveMarks(1);
+                      setDuration(195);
+                      setTotalMarks(100);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                  >
+                    <span>🎯</span> Board Exam (0 Neg, 195m, 100M)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNegativeMarks(0.5);
+                      setPositiveMarks(2);
+                      setDuration(60);
+                      setTotalMarks(200);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                  >
+                    <span>⚡</span> SSC / Police (-0.50 Neg, 60m, 200M)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNegativeMarks(0.33);
+                      setPositiveMarks(1);
+                      setDuration(90);
+                      setTotalMarks(100);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                  >
+                    <span>🚆</span> Railway / NTPC (-0.33 Neg, 90m, 100M)
+                  </button>
                 </div>
               </div>
 
@@ -1459,7 +1564,20 @@ export const MockTestsScreen: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={qTypeFilter}
+                    onChange={(e) => setQTypeFilter(e.target.value)}
+                    aria-label="Filter questions by format"
+                    className="h-8 px-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-amber-300 font-semibold"
+                  >
+                    <option value="all">All Formats (Objective + Subjective)</option>
+                    <option value="single_choice">🔘 Objective MCQs Only</option>
+                    <option value="subjective">📝 Subjective / Descriptive Only</option>
+                    <option value="fill_blank">✍️ Fill in the Blanks</option>
+                    <option value="match_the_following">🔄 Match the Following</option>
+                  </select>
+
                   <select
                     value={qSubjectFilter}
                     onChange={(e) => setQSubjectFilter(e.target.value)}
@@ -1491,6 +1609,9 @@ export const MockTestsScreen: React.FC = () => {
                 ) : (
                   filteredWizardQuestions.map((q: any) => {
                     const isSelected = selectedQuestionIds.includes(q._id);
+                    const isSubj = q.questionType === 'subjective' || q.questionType === 'descriptive';
+                    const isBlank = q.questionType === 'fill_blank';
+                    const isMatch = q.questionType === 'match_the_following';
                     return (
                       <div
                         key={q._id}
@@ -1512,7 +1633,18 @@ export const MockTestsScreen: React.FC = () => {
                           <p className="text-xs font-medium leading-relaxed line-clamp-2">
                             {q.questionText}
                           </p>
-                          <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-400">
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[10px] text-slate-400">
+                            <span className={`px-1.5 py-0.5 rounded font-bold ${
+                              isSubj 
+                                ? 'bg-purple-950 text-purple-300 border border-purple-500/30' 
+                                : isBlank 
+                                ? 'bg-amber-950 text-amber-300 border border-amber-500/30'
+                                : isMatch
+                                ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
+                                : 'bg-slate-800 text-slate-300'
+                            }`}>
+                              {isSubj ? '📝 Subjective / Theory' : isBlank ? '✍️ Fill Blank' : isMatch ? '🔄 Match Matrix' : '🔘 MCQ (Objective)'}
+                            </span>
                             <span className="px-1.5 py-0.2 bg-slate-800 rounded text-slate-300 font-bold">
                               {q.subjectId?.name || 'General'}
                             </span>

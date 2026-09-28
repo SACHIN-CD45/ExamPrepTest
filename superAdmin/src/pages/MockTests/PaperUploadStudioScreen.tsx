@@ -49,7 +49,9 @@ export const PaperUploadStudioScreen: React.FC = () => {
   const [examId, setExamId] = useState('');
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all_levels'>('medium');
-  const [testType, setTestType] = useState<'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'practice'>('full_mock');
+  const [testType, setTestType] = useState<'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'practice' | 'sample_paper' | 'model_paper'>('full_mock');
+  const [board, setBoard] = useState<string>('BSEB');
+  const [classLevel, setClassLevel] = useState<string>('Class 10');
   const [mode, setMode] = useState<'hybrid' | 'online_cbt' | 'offline_omr'>('hybrid');
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [shift, setShift] = useState<string>('Shift 1');
@@ -515,6 +517,9 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       topic: topic.trim(),
       difficulty,
       type: testType,
+      isSamplePaper: testType === 'sample_paper' || testType === 'model_paper',
+      board: (testType === 'sample_paper' || testType === 'model_paper') ? board : undefined,
+      classLevel: (testType === 'sample_paper' || testType === 'model_paper') ? classLevel : undefined,
       mode,
       isLive: isLiveSelected,
       liveStartDate: isLiveSelected && liveStartDate ? new Date(liveStartDate) : undefined,
@@ -755,15 +760,57 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             <Select
               label="Destination Section *"
               value={testType}
-              onChange={(e) => setTestType(e.target.value as any)}
+              onChange={(e) => {
+                const newType = e.target.value as any;
+                setTestType(newType);
+                if (newType === 'sample_paper') {
+                  setNegativeMarks(0);
+                  setPositiveMarks(1);
+                  setDuration(195);
+                  if (sections.length > 0) {
+                    const updated = [...sections];
+                    updated[0].negativeMarks = 0;
+                    updated[0].positiveMarks = 1;
+                    setSections(updated);
+                  }
+                }
+              }}
             >
               <option value="full_mock">🏆 Full Length Mocks (/user/tests)</option>
+              <option value="sample_paper">📄 Board Model Paper / Sample Paper (/user/sample-papers)</option>
               <option value="sectional">📑 Subject Sectional Test</option>
               <option value="topic_wise">🎯 Topic Drills & Practice</option>
               <option value="pyq">📚 Past 10 Yrs PYQ Shifts</option>
               <option value="live">🔴 Live Mega Mock Arena</option>
               <option value="practice">⚡ Quick Practice Set</option>
             </Select>
+
+            {testType === 'sample_paper' && (
+              <>
+                <Select
+                  label="Education Board *"
+                  value={board}
+                  onChange={(e) => setBoard(e.target.value)}
+                >
+                  <option value="BSEB">BSEB (Bihar Board)</option>
+                  <option value="CBSE">CBSE Board</option>
+                  <option value="UPMSP">UPMSP (UP Board)</option>
+                  <option value="ICSE">CISCE / ICSE</option>
+                  <option value="STATE_BOARD">Other State Board</option>
+                </Select>
+
+                <Select
+                  label="Class / Standard *"
+                  value={classLevel}
+                  onChange={(e) => setClassLevel(e.target.value)}
+                >
+                  <option value="Class 10">Class 10 (Matric)</option>
+                  <option value="Class 12">Class 12 (Inter)</option>
+                  <option value="Class 9">Class 9</option>
+                  <option value="Class 11">Class 11</option>
+                </Select>
+              </>
+            )}
 
             <Select
               label="Attempt Mode *"
