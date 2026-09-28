@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Brain, 
   RotateCw, 
@@ -19,6 +20,8 @@ import {
 } from 'lucide-react';
 import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
+import { useStore } from '../../../store/useStore';
+import { studentApi } from '../../../lib/api';
 
 interface FlashcardItem {
   id: string;
@@ -113,18 +116,90 @@ const INITIAL_DECKS: Record<string, FlashcardItem[]> = {
 
 export const FlashcardsScreen: React.FC = () => {
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useStore();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [cardIndex, setCardIndex] = useState<number>(0);
   const [isFlipped, setIsFlipped] = useState<boolean>(false);
   const [lang, setLang] = useState<'en' | 'hi'>('en');
-  const [cardsState, setCardsState] = useState<FlashcardItem[]>(() => {
-    const all = Object.values(INITIAL_DECKS).flat();
-    return all;
-  });
-  const [dailyStreak, setDailyStreak] = useState<number>(5);
 
-  const activeCards = cardsState.filter(c => {
+  // Load persistent Leitner box review levels from localStorage
+  const [leitnerBoxRatings, setLeitnerBoxRatings] = useState<Record<string, { level: number; reviewedAt: string }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('examlyn_leitner_box_ratings') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  // Query live student bookmarks from MongoDB Atlas
+  const { data: serverBookmarks = [] } = useQuery({
+    queryKey: ['student-bookmarks-flashcards', user?.id],
+    queryFn: () => (isAuthenticated ? studentApi.getBookmarks() : Promise.resolve([])),
+    enabled: Boolean(isAuthenticated),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Query live student mistake vault from MongoDB Atlas
+  const { data: mistakesData } = useQuery({
+    queryKey: ['student-mistakes-flashcards', user?.id],
+    queryFn: () => (isAuthenticated && user?.id ? studentApi.getMistakes({ userId: user.id }) : Promise.resolve({ mistakes: [] })),
+    enabled: Boolean(isAuthenticated && user?.id),
+    staleTime: 1000 * 60 * 2,
+  });
+
+  // Derive dynamic flashcards from Bookmarks & Mistakes
+  const dynamicBookmarkCards: FlashcardItem[] = useMemo(() => {
+    return (serverBookmarks || []).map((bm: any, idx: number) => {
+      const q = bm.question || bm;
+      const correctOpt = q.options?.find((o: any) => o.isCorrect || o.id === q.correctAnswer);
+      const cardId = `bm_${bm._id || q._id || idx}`;
+      const savedLevel = leitnerBoxRatings[cardId]?.level || 1;
+      return {
+        id: cardId,
+        category: `⭐ Bookmarked: ${bm.subject || q.subjectName || 'Important Question'}`,
+        front: q.questionText || 'Practice Question',
+        frontHi: q.questionTextHi || undefined,
+        back: `Correct Answer: ${correctOpt?.text || q.correctAnswer || 'Option'}\n\nExplanation: ${q.explanation || 'Detailed step-by-step logic.'}`,
+        backHi: q.explanationHi ? `सही उत्तर: ${correctOpt?.textHi || correctOpt?.text || ''}\n\nव्याख्या: ${q.explanationHi}` : undefined,
+        keyRule: `Subject: ${bm.subject || q.subjectName || 'General'} • Difficulty: ${q.difficulty || 'Medium'}`,
+        boxLevel: savedLevel
+      };
+    });
+  }, [serverBookmarks, leitnerBoxRatings]);
+
+  const dynamicMistakeCards: FlashcardItem[] = useMemo(() => {
+    return (mistakesData?.mistakes || []).map((m: any, idx: number) => {
+      const q = m.question || m;
+      const correctOpt = q.options?.find((o: any) => o.isCorrect || o.id === q.correctAnswer);
+      const cardId = `mst_${m._id || idx}`;
+      const savedLevel = leitnerBoxRatings[cardId]?.level || (m.isMastered ? 3 : 1);
+      return {
+        id: cardId,
+        category: `❌ Error Vault: ${m.subjectName || 'Exam Correction'}`,
+        front: q.questionText || m.questionText || 'Mistake from past test attempt',
+        frontHi: q.questionTextHi || m.questionTextHi || undefined,
+        back: `Correct Answer: ${correctOpt?.text || q.correctAnswer || 'Option'}\n\nCore Concept: ${q.explanation || m.explanation || 'Revise key concepts to eliminate repeat mistakes.'}`,
+        backHi: (q.explanationHi || m.explanationHi) ? `सही उत्तर: ${correctOpt?.textHi || correctOpt?.text || ''}\n\nव्याख्या: ${q.explanationHi || m.explanationHi}` : undefined,
+        keyRule: `Attempts: ${m.reviewCount || 1} • Status: ${m.isMastered ? 'Mastered' : 'Requires Spaced Practice'}`,
+        boxLevel: savedLevel
+      };
+    });
+  }, [mistakesData, leitnerBoxRatings]);
+
+  const allCards: FlashcardItem[] = useMemo(() => {
+    const baseCards = Object.values(INITIAL_DECKS).flat().map(c => ({
+      ...c,
+      boxLevel: leitnerBoxRatings[c.id]?.level || c.boxLevel
+    }));
+    return [...dynamicBookmarkCards, ...dynamicMistakeCards, ...baseCards];
+  }, [dynamicBookmarkCards, dynamicMistakeCards, leitnerBoxRatings]);
+
+  const dailyStreak = user?.streakDays || 1;
+
+  const activeCards = allCards.filter(c => {
     if (selectedCategory === 'all') return true;
+    if (selectedCategory === 'bookmarks') return c.id.startsWith('bm_');
+    if (selectedCategory === 'mistakes') return c.id.startsWith('mst_');
     if (selectedCategory === 'polity') return c.category.includes('Polity');
     if (selectedCategory === 'quant') return c.category.includes('Maths');
     if (selectedCategory === 'vocab') return c.category.includes('Vocab') || c.category.includes('Hindi');
@@ -146,7 +221,15 @@ export const FlashcardsScreen: React.FC = () => {
     triggerHaptic('medium');
     if (!currentCard) return;
 
-    setCardsState(prev => prev.map(c => c.id === currentCard.id ? { ...c, boxLevel: level, lastReviewed: new Date().toISOString() } : c));
+    const updatedRatings = {
+      ...leitnerBoxRatings,
+      [currentCard.id]: { level, reviewedAt: new Date().toISOString() }
+    };
+    setLeitnerBoxRatings(updatedRatings);
+    try {
+      localStorage.setItem('examlyn_leitner_box_ratings', JSON.stringify(updatedRatings));
+    } catch {}
+
     setIsFlipped(false);
 
     if (cardIndex < activeCards.length - 1) {
@@ -157,7 +240,9 @@ export const FlashcardsScreen: React.FC = () => {
   };
 
   const categories = [
-    { id: 'all', label: '🔥 All Active Decks' },
+    { id: 'all', label: `🔥 All Cards (${allCards.length})` },
+    ...(dynamicBookmarkCards.length > 0 ? [{ id: 'bookmarks', label: `⭐ My Bookmarks (${dynamicBookmarkCards.length})` }] : []),
+    ...(dynamicMistakeCards.length > 0 ? [{ id: 'mistakes', label: `❌ Error Vault (${dynamicMistakeCards.length})` }] : []),
     { id: 'polity', label: '🏛️ Polity Articles' },
     { id: 'quant', label: '⚡ Maths Speed Formulas' },
     { id: 'vocab', label: '📖 Vocab & हिंदी व्याकरण' }
