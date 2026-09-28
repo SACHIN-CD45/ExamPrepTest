@@ -316,4 +316,23 @@ font[style*="vertical-align: inherit;"] {
   }
 }
 
+/* ── KATEX HIGH-PERFORMANCE MATH & SCIENCE STYLING ── */
+.katex {
+  font-size: 1.05em;
+  text-rendering: auto;
+  color: inherit;
+}
+
+.katex-display {
+  margin: 0.65em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+
+.katex-html {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 

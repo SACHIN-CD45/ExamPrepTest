@@ -43,6 +43,7 @@ import { TopperComparisonTimeline } from '../../../components/Analytics/TopperCo
 import { CandidateFeedbackModal } from '../../../components/Feedback/CandidateFeedbackModal';
 import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
 import { Download, FileDown, Star, WifiOff, RefreshCw } from 'lucide-react';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 import { studentApi } from '../../../lib/api';
 import { isAttemptPendingSync, syncAllPendingAttempts } from '../../../lib/offlineSync';
 import { RankShiftCutoffSimulator } from '../../../components/Analytics/RankShiftCutoffSimulator';
@@ -1040,9 +1041,9 @@ export const ResultScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
-                  {promptText}
-                </p>
+                <div className="font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
+                  <MathRenderer text={promptText} />
+                </div>
 
                 {/* 4 Options */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -1069,7 +1070,7 @@ export const ResultScreen: React.FC = () => {
                           <span className="h-6 w-6 rounded-full bg-white dark:bg-slate-900 border flex items-center justify-center font-bold text-[10px]">
                             {opt.id}
                           </span>
-                          <span>{optionLabel}</span>
+                          <span><MathRenderer text={optionLabel} inline /></span>
                         </div>
                         <div>
                           {isCorrectAnswer && <span className="text-[10px] text-emerald-600 font-extrabold">Correct</span>}
@@ -1086,9 +1087,9 @@ export const ResultScreen: React.FC = () => {
                     <p className="font-extrabold uppercase text-[10px] text-brand-600 dark:text-brand-400 tracking-wider">
                       💡 Verified Solution & Step-by-Step Logic:
                     </p>
-                    <p className="text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
-                      {explanationText}
-                    </p>
+                    <div className="text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+                      <MathRenderer text={explanationText} />
+                    </div>
                   </div>
                 )}
                 </div>

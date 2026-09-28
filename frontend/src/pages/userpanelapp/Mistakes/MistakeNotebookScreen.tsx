@@ -23,6 +23,7 @@ import { studentApi } from '../../../lib/api';
 import { Card, Badge, Button, MistakeSkeleton } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { useStore } from '../../../store/useStore';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 
 export const MistakeNotebookScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -339,9 +340,9 @@ export const MistakeNotebookScreen: React.FC = () => {
 
                 {/* Question Prompt */}
                 <div className="space-y-3 pt-1">
-                  <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
-                    {activeText}
-                  </p>
+                  <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line">
+                    <MathRenderer text={activeText} />
+                  </div>
 
                   {/* Options Comparison */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -367,7 +368,7 @@ export const MistakeNotebookScreen: React.FC = () => {
                             }`}>
                               {opt.id}
                             </span>
-                            <span>{optText}</span>
+                            <span><MathRenderer text={optText} inline /></span>
                           </div>
 
                           {isCorrect && (
@@ -402,7 +403,7 @@ export const MistakeNotebookScreen: React.FC = () => {
                         <Sparkles className="h-3.5 w-3.5" />
                         Step-by-Step Logic & Explanation:
                       </p>
-                      {activeExpl}
+                      <MathRenderer text={activeExpl} />
                     </div>
                   )}
                 </div>

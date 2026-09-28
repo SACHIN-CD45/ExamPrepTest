@@ -22,6 +22,7 @@ import { triggerHaptic } from '../../../lib/utils';
 import { useStore } from '../../../store/useStore';
 import { studentApi } from '../../../lib/api';
 import { downloadQuestionPaperPDF } from '../../../lib/pdfExport';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 
 interface BookmarkedQuestion {
   id: string;
@@ -276,15 +277,15 @@ export const BookmarksScreen: React.FC = () => {
                 {/* Question Prompts */}
                 <div className="space-y-2">
                   {showEnglish && (
-                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed">
-                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black mr-1.5">Q{idx + 1}.</span>
-                      {q.question}
-                    </h3>
+                    <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed flex items-baseline">
+                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black mr-1.5 shrink-0">Q{idx + 1}.</span>
+                      <MathRenderer text={q.question} inline />
+                    </div>
                   )}
 
                   {showHindi && (
                     <div className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed pl-5 border-l-2 border-amber-500/40">
-                      {q.questionHi}
+                      <MathRenderer text={q.questionHi} inline />
                     </div>
                   )}
                 </div>
@@ -309,10 +310,10 @@ export const BookmarksScreen: React.FC = () => {
                         >
                           <div>
                             <span className="font-mono font-black mr-1.5">({optId})</span>
-                            {showEnglish && <span>{optLabel}</span>}
+                            {showEnglish && <span><MathRenderer text={optLabel} inline /></span>}
                             {showHindi && optLabelHi && (
                               <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                {optLabelHi}
+                                <MathRenderer text={optLabelHi} inline />
                               </span>
                             )}
                           </div>
@@ -329,11 +330,11 @@ export const BookmarksScreen: React.FC = () => {
                     <p className="font-bold flex items-center gap-1 text-brand-600 dark:text-brand-400">
                       <Sparkles className="h-3.5 w-3.5" /> Solution & Concept Guide:
                     </p>
-                    {showEnglish && q.explanation && <p>{q.explanation}</p>}
+                    {showEnglish && q.explanation && <MathRenderer text={q.explanation} />}
                     {showHindi && q.explanationHi && (
-                      <p className="mt-1 pt-1 border-t border-indigo-200/50 dark:border-indigo-800/50 text-indigo-900/90 dark:text-indigo-300">
-                        {q.explanationHi}
-                      </p>
+                      <div className="mt-1 pt-1 border-t border-indigo-200/50 dark:border-indigo-800/50 text-indigo-900/90 dark:text-indigo-300">
+                        <MathRenderer text={q.explanationHi} />
+                      </div>
                     )}
                   </div>
                 )}

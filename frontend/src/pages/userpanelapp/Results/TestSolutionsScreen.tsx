@@ -30,6 +30,7 @@ import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, Modal } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { AudioReadAloudPlayer } from '../../../components/Audio/AudioReadAloudPlayer';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 
 export const TestSolutionsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -508,9 +509,13 @@ export const TestSolutionsScreen: React.FC = () => {
 
               {/* Question Text */}
               <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
-                {selectedLang === 'hi' && activeQuestion.questionTextHi
-                  ? activeQuestion.questionTextHi
-                  : activeQuestion.questionText}
+                <MathRenderer
+                  text={
+                    selectedLang === 'hi' && activeQuestion.questionTextHi
+                      ? activeQuestion.questionTextHi
+                      : activeQuestion.questionText
+                  }
+                />
               </div>
 
               {/* ── HYBRID ENGINE: OBJECTIVE MCQS VS SUBJECTIVE DESCRIPTIVE ── */}
@@ -570,7 +575,7 @@ export const TestSolutionsScreen: React.FC = () => {
                           <span className="h-6 w-6 rounded-lg bg-white/80 dark:bg-slate-800 font-mono font-bold text-xs flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
                             {String.fromCharCode(65 + optIdx)}
                           </span>
-                          <span>{optText}</span>
+                          <span><MathRenderer text={optText} inline /></span>
                         </div>
                         {badge}
                       </div>
@@ -619,11 +624,15 @@ export const TestSolutionsScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-indigo-950 dark:text-indigo-200 leading-relaxed font-sans">
-                  {selectedLang === 'hi' && activeQuestion.explanationHi
-                    ? activeQuestion.explanationHi
-                    : activeQuestion.explanation || 'Detailed formula derivation & step-by-step conceptual walkthrough.'}
-                </p>
+                <div className="text-xs sm:text-sm text-indigo-950 dark:text-indigo-200 leading-relaxed font-sans">
+                  <MathRenderer
+                    text={
+                      selectedLang === 'hi' && activeQuestion.explanationHi
+                        ? activeQuestion.explanationHi
+                        : activeQuestion.explanation || 'Detailed formula derivation & step-by-step conceptual walkthrough.'
+                    }
+                  />
+                </div>
               </div>
 
               {/* Navigation Arrows */}

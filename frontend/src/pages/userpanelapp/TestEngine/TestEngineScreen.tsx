@@ -50,6 +50,7 @@ import { studentApi, getApiBaseUrl } from '../../../lib/api';
 import { ProctoringEngine, ProctoringState, SecurityEventType } from '../../../lib/proctoringEngine';
 import { savePendingOfflineAttempt } from '../../../lib/offlineSync';
 import { io, Socket } from 'socket.io-client';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 
 export const TestEngineScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -975,7 +976,7 @@ export const TestEngineScreen: React.FC = () => {
                         <span>Comprehension Passage / Direction</span>
                       </div>
                       <div className="prose prose-sm dark:prose-invert max-w-none font-medium">
-                        {passageText}
+                        <MathRenderer text={passageText} />
                       </div>
                     </div>
                   );
@@ -984,9 +985,13 @@ export const TestEngineScreen: React.FC = () => {
                   "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
                   activeLang === 'hi' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
                 )}>
-                  {(activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText]))
-                    ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
-                    : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')}
+                  <MathRenderer
+                    text={
+                      (activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText]))
+                        ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
+                        : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')
+                    }
+                  />
                 </div>
 
                 {activeLang === 'hi' && !currentQHasHindi && (
@@ -1058,7 +1063,7 @@ export const TestEngineScreen: React.FC = () => {
                                   {itemA && (
                                     <>
                                       <span className="font-black text-brand-600 dark:text-brand-400 shrink-0">({itemA.id || String.fromCharCode(65 + rIdx)})</span>
-                                      <span>{itemA.text}</span>
+                                      <MathRenderer text={itemA.text} inline />
                                     </>
                                   )}
                                 </div>
@@ -1066,7 +1071,7 @@ export const TestEngineScreen: React.FC = () => {
                                   {itemB && (
                                     <>
                                       <span className="font-black text-emerald-600 dark:text-emerald-400 shrink-0">({itemB.id || `${rIdx + 1}`})</span>
-                                      <span>{itemB.text}</span>
+                                      <MathRenderer text={itemB.text} inline />
                                     </>
                                   )}
                                 </div>
@@ -1243,7 +1248,7 @@ export const TestEngineScreen: React.FC = () => {
                                   "text-sm sm:text-base font-medium leading-snug",
                                   activeLang === 'hi' && "font-hindi text-base sm:text-lg leading-relaxed"
                                 )}>
-                                  {optText}
+                                  <MathRenderer text={optText} inline />
                                 </div>
                               )}
                               {optImg && (

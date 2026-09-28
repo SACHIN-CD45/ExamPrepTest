@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { injectSpeedInsights } from '@vercel/speed-insights'
 import { inject as injectAnalytics } from '@vercel/analytics'
 import './index.css'
+import 'katex/dist/katex.min.css'
 import App from './App'
 
 // Vercel Production Analytics & Speed Insights

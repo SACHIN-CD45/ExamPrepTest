@@ -22,6 +22,7 @@ import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { useStore } from '../../../store/useStore';
 import { studentApi } from '../../../lib/api';
+import { MathRenderer } from '../../../components/common/MathRenderer';
 
 interface FlashcardItem {
   id: string;
@@ -348,13 +349,17 @@ export const FlashcardsScreen: React.FC = () => {
 
               {/* Card Main Content */}
               <div className="my-auto text-center space-y-3">
-                <h3 className={`font-black tracking-tight leading-relaxed ${
+                <div className={`font-black tracking-tight leading-relaxed ${
                   isFlipped ? 'text-sm sm:text-base text-slate-100' : 'text-lg sm:text-2xl text-slate-900 dark:text-white'
                 }`}>
-                  {isFlipped
-                    ? (lang === 'hi' && currentCard.backHi ? currentCard.backHi : currentCard.back)
-                    : (lang === 'hi' && currentCard.frontHi ? currentCard.frontHi : currentCard.front)}
-                </h3>
+                  <MathRenderer
+                    text={
+                      isFlipped
+                        ? (lang === 'hi' && currentCard.backHi ? currentCard.backHi : currentCard.back)
+                        : (lang === 'hi' && currentCard.frontHi ? currentCard.frontHi : currentCard.front)
+                    }
+                  />
+                </div>
 
                 {isFlipped && (
                   <div className="p-3 rounded-2xl bg-white/10 border border-white/15 text-xs text-amber-300 font-bold max-w-lg mx-auto">
