@@ -63,22 +63,21 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private handleReload = async () => {
-    // Purge all stale browser caches before reload to guarantee fresh download
-    if (typeof window !== 'undefined' && 'caches' in window) {
-      try {
+    try {
+      localStorage.removeItem('examlyn_release_ver');
+      sessionStorage.clear();
+      if (typeof window !== 'undefined' && 'caches' in window) {
         const keys = await caches.keys();
         await Promise.all(keys.map((k) => caches.delete(k)));
-      } catch (e) {}
-    }
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-      try {
+      }
+      if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
         for (const reg of regs) {
-          await reg.update().catch(() => {});
+          await reg.unregister();
         }
-      } catch (e) {}
-    }
-    window.location.reload();
+      }
+    } catch (e) {}
+    window.location.href = window.location.href.split('#')[0];
   };
 
   private handleGoHome = () => {

@@ -10,6 +10,36 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+    <!-- ── ZERO-DOWNTIME RELEASE AUTO-SYNC & SERVICE WORKER PURGER ── -->
+    <script>
+      (function() {
+        var APP_RELEASE_VERSION = 'examlyn-v2026-09-28-r7';
+        try {
+          var savedVersion = localStorage.getItem('examlyn_release_ver');
+          if (savedVersion !== APP_RELEASE_VERSION) {
+            localStorage.setItem('examlyn_release_ver', APP_RELEASE_VERSION);
+            if ('caches' in window) {
+              caches.keys().then(function(names) {
+                names.forEach(function(name) {
+                  caches.delete(name);
+                });
+              });
+            }
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.getRegistrations().then(function(regs) {
+                regs.forEach(function(reg) {
+                  reg.unregister();
+                });
+              });
+            }
+            if (savedVersion) {
+              window.location.reload();
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <!-- ── PERFORMANCE RESOURCE HINTS: FAST API & ZERO-BLOCKING ASSETS ── -->
     <link rel="preconnect" href="https://api.examlyn.in" crossorigin />
     <link rel="dns-prefetch" href="https://api.examlyn.in" />
