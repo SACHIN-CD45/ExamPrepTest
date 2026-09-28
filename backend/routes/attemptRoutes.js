@@ -781,6 +781,8 @@ router.get('/performance/analysis', async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
 // 4.5. LIST CANDIDATE ATTEMPTS FROM MONGODB (My Scorecards & Test History)
 router.get(['/', '/my-attempts'], async (req, res) => {
   try {
