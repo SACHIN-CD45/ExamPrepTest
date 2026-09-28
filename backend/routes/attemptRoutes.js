@@ -173,6 +173,33 @@ router.post('/submit', async (req, res) => {
         }
 
         const qType = q.questionType || (q.numericalRange || (!q.options || q.options.length === 0) ? 'numerical' : 'single_choice');
+        
+        // Handle Subjective / Descriptive Board Questions (Self-Evaluation / Step-by-Step Marking Scheme)
+        if (qType === 'subjective' || qType === 'descriptive') {
+          const userSubmitted = chosenOption !== undefined && chosenOption !== null && String(chosenOption).trim() !== '';
+          if (!userSubmitted) {
+            skippedCount++;
+          }
+          evaluatedAnswers[qId] = {
+            questionId: qId,
+            questionText: q.questionText || `Question ${idx + 1}`,
+            questionTextHi: q.questionTextHi || '',
+            questionType: qType,
+            options: [],
+            correctAnswer: rawCorrect || q.explanation || 'See Official Step-by-Step Marking Scheme',
+            chosenOption: chosenOption || '',
+            isCorrect: false,
+            isSkipped: !userSubmitted,
+            isSubjective: true,
+            requiresSelfEvaluation: true,
+            marksAwarded: 0,
+            positiveMarks: q.positiveMarks || 5,
+            explanation: q.explanation || q.solution || '',
+            explanationHi: q.explanationHi || q.solutionHi || ''
+          };
+          return;
+        }
+
         const isNonMcq = qType === 'numerical' || qType === 'fill_blank' || (!q.options || q.options.length === 0);
 
         const validAnswerLetters = ['A', 'B', 'C', 'D', 'E', 'F'];

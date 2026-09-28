@@ -77,6 +77,7 @@ export const studentApi = {
   // Mock Tests & Live Mocks
   getTests: (params?: any) => api.get('/tests', { params }).then((r: any) => r.data.tests || []),
   getTestById: (id: string) => api.get(`/tests/${id}`).then((r: any) => r.data.test),
+  getSamplePapers: (params?: any) => api.get('/tests/sample-papers', { params }).then((r: any) => r.data.samplePapers || []),
   getPlatformStats: () => api.get('/tests/public-stats').then((r: any) => r.data.stats || {}),
   registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then((r: any) => r.data),
 

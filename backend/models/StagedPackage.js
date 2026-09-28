@@ -14,12 +14,12 @@ const stagedPackageSchema = new mongoose.Schema({
   fileName: { type: String, required: true },
   contentType: { 
     type: String, 
-    enum: ['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test', 'questions', 'mock_test', 'topic_drill', 'quiz'], 
+    enum: ['test', 'practice', 'notes', 'syllabus', 'pyq', 'live_test', 'questions', 'mock_test', 'topic_drill', 'quiz', 'sample_paper', 'model_paper'], 
     default: 'test' 
   },
   subType: { 
     type: String, 
-    enum: ['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'custom', 'questions', 'drill', 'topic_drill', 'sectional', 'pyq_pattern', 'practice_set', 'revision_notes', 'formula_sheet'], 
+    enum: ['full_mock', 'practice_test', 'subject_test', 'topic_test', 'chapter_test', 'mini_mock', 'custom', 'questions', 'drill', 'topic_drill', 'sectional', 'pyq_pattern', 'practice_set', 'revision_notes', 'formula_sheet', 'sample_paper', 'model_paper', 'board_paper'], 
     default: 'full_mock' 
   },
   hierarchy: {

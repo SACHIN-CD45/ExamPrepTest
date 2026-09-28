@@ -453,6 +453,10 @@ export const MockTestsScreen: React.FC = () => {
 
     // Type Tab filter - When a subject is selected, be permissive so mock tests for that subject are visible
     if (activeTypeTab === 'live' && !test.isLive && test.type !== 'live' && test.type !== 'live_test') return false;
+    if (activeTypeTab === 'sample_paper') {
+      const isSample = test.type === 'sample_paper' || test.type === 'model_paper' || test.type === 'board_paper' || test.isSamplePaper || /sample paper|model paper|मॉडल पेपर|बोर्ड मॉडल/i.test(test.title || '');
+      if (!isSample) return false;
+    }
     if (activeTypeTab === 'full_mock') {
       if (test.type !== 'full_mock' && test.type !== 'mock' && test.type !== 'full') return false;
     }
@@ -548,6 +552,7 @@ export const MockTestsScreen: React.FC = () => {
   const typeTabs = useMemo(() => {
     const tabs = [
       { id: 'all', label: `All Tests (${scopedTests.length})`, show: true },
+      { id: 'sample_paper', label: `📄 Board Model Papers`, show: true },
       { id: 'online_cbt', label: `💻 Online CBT`, show: true },
       { id: 'offline_omr', label: `📝 Offline OMR Paper`, show: true },
       { id: 'full_mock', label: `🏆 Full Length Mocks`, show: examModules.mockTests || examModules.testSeries },

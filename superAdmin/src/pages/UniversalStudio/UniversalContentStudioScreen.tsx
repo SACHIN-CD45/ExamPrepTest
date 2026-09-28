@@ -28,7 +28,7 @@ import {
 import { hierarchyApi, categoriesApi, examsApi, subjectsApi, getStudentPortalUrl } from '../../lib/api';
 import { Button, Input, Select, Textarea, Card, Badge } from '../../components/ui';
 
-type ContentType = 'questions' | 'mock_test' | 'notes' | 'syllabus' | 'chapter' | 'topic';
+type ContentType = 'questions' | 'mock_test' | 'sample_paper' | 'notes' | 'syllabus' | 'chapter' | 'topic';
 type IngestionMode = 'visual' | 'bulk_json';
 
 interface OptionItem {
@@ -84,6 +84,69 @@ const SAMPLE_MOCK_TEST_JSON = JSON.stringify({
   ]
 }, null, 2);
 
+const SAMPLE_SAMPLE_PAPER_JSON = JSON.stringify({
+  "title": "बिहार बोर्ड 10वीं विज्ञान वार्षिक मॉडल पेपर 2026 - सेट 01",
+  "description": "नवीनतम 100 अंक बोर्ड परीक्षा पैटर्न: 80 वस्तुनिष्ठ (किन्हीं 40 के उत्तर दें) + 24 लघु उत्तरीय + 6 दीर्घ उत्तरीय प्रश्न।",
+  "type": "sample_paper",
+  "isSamplePaper": true,
+  "board": "BSEB",
+  "classLevel": "Class 10",
+  "duration": 165,
+  "totalMarks": 80,
+  "positiveMarks": 1,
+  "negativeMarks": 0,
+  "isFree": true,
+  "sections": [
+    {
+      "name": "खण्ड 'अ' : वस्तुनिष्ठ प्रश्न (40 अंक)",
+      "positiveMarks": 1,
+      "negativeMarks": 0,
+      "questions": [
+        {
+          "questionText": "प्रकाश के परावर्तन के कितने नियम हैं?",
+          "questionTextHi": "प्रकाश के परावर्तन के कितने नियम हैं?",
+          "options": [
+            { "id": "A", "text": "1", "textHi": "1" },
+            { "id": "B", "text": "2", "textHi": "2" },
+            { "id": "C", "text": "3", "textHi": "3" },
+            { "id": "D", "text": "4", "textHi": "4" }
+          ],
+          "correctAnswer": "B",
+          "explanation": "प्रकाश के परावर्तन के दो मुख्य नियम हैं।"
+        }
+      ]
+    },
+    {
+      "name": "खण्ड 'ब' : भौतिकी लघु उत्तरीय प्रश्न (2 अंक प्रति प्रश्न)",
+      "positiveMarks": 2,
+      "negativeMarks": 0,
+      "questions": [
+        {
+          "questionText": "अवतल दर्पण के दो मुख्य उपयोग लिखिए।",
+          "questionTextHi": "अवतल दर्पण के दो मुख्य उपयोग लिखिए।",
+          "questionType": "subjective",
+          "correctAnswer": "1. वाहनों के हेडलाइट एवं सर्चलाइट में समानांतर किरण पुंज प्राप्त करने हेतु।\n2. दंत चिकित्सकों द्वारा मरीजों के दांतों का बड़ा प्रतिबिंब देखने हेतु।",
+          "explanation": "अंक विभाजन: प्रत्येक उपयोग के लिए 1 अंक निर्धारित है (1+1=2 अंक)।"
+        }
+      ]
+    },
+    {
+      "name": "खण्ड 'स' : भौतिकी दीर्घ उत्तरीय प्रश्न (5 अंक प्रति प्रश्न)",
+      "positiveMarks": 5,
+      "negativeMarks": 0,
+      "questions": [
+        {
+          "questionText": "ओम का नियम क्या है? इसे सत्यापित करने के लिए प्रयोग का वर्णन करें।",
+          "questionTextHi": "ओम का नियम क्या है? इसे सत्यापित करने के लिए प्रयोग का वर्णन करें।",
+          "questionType": "subjective",
+          "correctAnswer": "ओम का नियम: यदि किसी चालक की भौतिक अवस्था (जैसे ताप) में परिवर्तन न हो, तो चालक के सिरों पर लगाया गया विभवांतर उसमें प्रवाहित धारा के समानुपाती होता है (V = IR)।",
+          "explanation": "अंक योजना: नियम कथन - 2 अंक, परिपथ आरेख - 1 अंक, सत्यापन विधि - 2 अंक (कुल 5 अंक)।"
+        }
+      ]
+    }
+  ]
+}, null, 2);
+
 export const UniversalContentStudioScreen: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -135,6 +198,8 @@ export const UniversalContentStudioScreen: React.FC = () => {
   const [testTopic, setTestTopic] = useState<string>('');
   const [testStartAt, setTestStartAt] = useState<string>('');
   const [testEndAt, setTestEndAt] = useState<string>('');
+  const [testBoard, setTestBoard] = useState<string>('BSEB');
+  const [testClassLevel, setTestClassLevel] = useState<string>('Class 10');
 
   // ── VISUAL FORM: Notes State ──
   const [noteTitle, setNoteTitle] = useState('');
@@ -301,6 +366,8 @@ export const UniversalContentStudioScreen: React.FC = () => {
       setRawJsonPayload(SAMPLE_QUESTION_JSON);
     } else if (contentType === 'mock_test') {
       setRawJsonPayload(SAMPLE_MOCK_TEST_JSON);
+    } else if (contentType === 'sample_paper') {
+      setRawJsonPayload(SAMPLE_SAMPLE_PAPER_JSON);
     }
     setJsonError(null);
   }, [contentType]);
@@ -352,7 +419,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
       setStatusMessage({ type: 'error', text: 'Please select a Category from the hierarchy.' });
       return;
     }
-    if ((contentType === 'questions' || contentType === 'mock_test' || contentType === 'syllabus') && !selectedExamId) {
+    if ((contentType === 'questions' || contentType === 'mock_test' || contentType === 'sample_paper' || contentType === 'syllabus') && !selectedExamId) {
       setStatusMessage({ type: 'error', text: 'Please select a Target Exam from the hierarchy.' });
       return;
     }
@@ -363,7 +430,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
 
     let payload: any = {};
 
-    if (ingestionMode === 'bulk_json' && (contentType === 'questions' || contentType === 'mock_test')) {
+    if (ingestionMode === 'bulk_json' && (contentType === 'questions' || contentType === 'mock_test' || contentType === 'sample_paper')) {
       try {
         payload = JSON.parse(rawJsonPayload);
         setJsonError(null);
@@ -410,6 +477,26 @@ export const UniversalContentStudioScreen: React.FC = () => {
           totalMarks: testTotalMarks,
           positiveMarks: testPositiveMarks,
           negativeMarks: testNegativeMarks,
+          isFree: testIsFree,
+          questions: []
+        };
+      } else if (contentType === 'sample_paper') {
+        if (!testTitle.trim()) {
+          setStatusMessage({ type: 'error', text: 'Board sample paper title is required.' });
+          return;
+        }
+        payload = {
+          title: testTitle,
+          description: testDesc,
+          type: 'sample_paper',
+          isSamplePaper: true,
+          board: testBoard,
+          classLevel: testClassLevel,
+          topic: testTopic.trim(),
+          duration: testDuration || 195,
+          totalMarks: testTotalMarks || 100,
+          positiveMarks: testPositiveMarks !== undefined ? testPositiveMarks : 1,
+          negativeMarks: testNegativeMarks !== undefined ? testNegativeMarks : 0,
           isFree: testIsFree,
           questions: []
         };
@@ -688,6 +775,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {[
             { id: 'questions', label: 'Practice Questions', icon: HelpCircle, desc: 'Question bank entry' },
             { id: 'mock_test', label: 'Mock Test Paper', icon: FileCheck2, desc: 'Full/sectional assessment' },
+            { id: 'sample_paper', label: 'Board Sample Paper', icon: BookOpen, desc: 'CBSE/BSEB Model Paper' },
             { id: 'notes', label: 'Revision Notes & Formula', icon: FileText, desc: 'High-yield capsules' },
             { id: 'chapter', label: 'Create Chapter', icon: Plus, desc: 'Add curriculum unit' },
             { id: 'topic', label: 'Create Topic', icon: FolderTree, desc: 'Add topic under chapter' },
@@ -712,8 +800,8 @@ export const UniversalContentStudioScreen: React.FC = () => {
           })}
         </div>
 
-        {/* Dual Mode Switch for Questions and Mock Tests */}
-        {(contentType === 'questions' || contentType === 'mock_test') && (
+        {/* Dual Mode Switch for Questions, Mock Tests and Board Sample Papers */}
+        {(contentType === 'questions' || contentType === 'mock_test' || contentType === 'sample_paper') && (
           <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800/60 p-1.5 rounded-xl max-w-md">
             <button
               onClick={() => setIngestionMode('visual')}
@@ -1067,6 +1155,122 @@ export const UniversalContentStudioScreen: React.FC = () => {
                   Free for All Students (Unrestricted)
                 </span>
               </label>
+            </div>
+          </div>
+        )}
+
+        {/* ── 3C. BOARD SAMPLE PAPER / MODEL PAPER ── */}
+        {contentType === 'sample_paper' && ingestionMode === 'visual' && (
+          <div className="space-y-5">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="text-base">📄</span> Create Board Model Paper / Sample Paper
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Targeted for Class 10th & 12th Board examinations with mixed Objective (OMR MCQs) + Subjective (लघु व दीर्घ उत्तरीय प्रश्न).
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                Printable A4 + Online CBT
+              </span>
+            </div>
+
+            {/* Board & Class Level Selectors */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-amber-500/5 dark:bg-amber-950/20 border border-amber-500/20">
+              <Select
+                label="Education Board *"
+                value={testBoard}
+                onChange={(e) => setTestBoard(e.target.value)}
+              >
+                <option value="BSEB">BSEB (Bihar School Examination Board - बिहार बोर्ड)</option>
+                <option value="CBSE">CBSE (Central Board of Secondary Education)</option>
+                <option value="UPMSP">UPMSP (Uttar Pradesh Madhyamik Shiksha Parishad - यूपी बोर्ड)</option>
+                <option value="ICSE">CISCE / ICSE Board</option>
+                <option value="STATE_BOARD">Other State Board</option>
+              </Select>
+
+              <Select
+                label="Class / Standard *"
+                value={testClassLevel}
+                onChange={(e) => setTestClassLevel(e.target.value)}
+              >
+                <option value="Class 10">Class 10 (Matriculation / मैट्रिक)</option>
+                <option value="Class 12">Class 12 (Intermediate - Science / Arts / Commerce)</option>
+                <option value="Class 9">Class 9 (Secondary)</option>
+                <option value="Class 11">Class 11 (Senior Secondary)</option>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Input
+                label="Sample Paper Title *"
+                placeholder="e.g. BSEB Class 10 Science Official Model Paper 2025 (Set 1)"
+                value={testTitle}
+                onChange={(e) => setTestTitle(e.target.value)}
+              />
+              <Input
+                label="Subject / Topic Focus [Optional]"
+                placeholder="e.g. Physics, Chemistry, Biology (विज्ञान)"
+                value={testTopic}
+                onChange={(e) => setTestTopic(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <Textarea
+                label="Board Exam Instructions & Blueprint (अंक योजना व निर्देश)"
+                placeholder="e.g. खण्ड 'अ' में 80 वस्तुनिष्ठ प्रश्न हैं जिनमें से 40 प्रश्नों का उत्तर देना अनिवार्य है। खण्ड 'ब' में लघु उत्तरीय एवं दीर्घ उत्तरीय प्रश्न हैं..."
+                rows={3}
+                value={testDesc}
+                onChange={(e) => setTestDesc(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <Input
+                type="number"
+                label="Duration (Minutes)"
+                value={testDuration || 195}
+                onChange={(e) => setTestDuration(Number(e.target.value))}
+              />
+              <Input
+                type="number"
+                label="Total Marks"
+                value={testTotalMarks || 100}
+                onChange={(e) => setTestTotalMarks(Number(e.target.value))}
+              />
+              <Input
+                type="number"
+                label="Marks per Objective Q"
+                value={testPositiveMarks !== undefined ? testPositiveMarks : 1}
+                onChange={(e) => setTestPositiveMarks(Number(e.target.value))}
+              />
+              <Input
+                type="number"
+                step="0.25"
+                label="Negative Marks (0 for Boards)"
+                value={testNegativeMarks !== undefined ? testNegativeMarks : 0}
+                onChange={(e) => setTestNegativeMarks(Number(e.target.value))}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={testIsFree}
+                  onChange={(e) => setTestIsFree(e.target.checked)}
+                  className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500"
+                />
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Free Access (Recommended for Sample Papers so all board aspirants can download & practice)
+                </span>
+              </label>
+
+              <span className="text-[11px] text-slate-500">
+                Will auto-publish to <span className="font-bold text-indigo-600 dark:text-indigo-400">Board Sample Papers</span> hub
+              </span>
             </div>
           </div>
         )}

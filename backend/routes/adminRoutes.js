@@ -1247,6 +1247,7 @@ router.post('/tests/with-questions', async (req, res) => {
     const effectiveMode = mode || 'hybrid';
     const isLiveArena = isLive === true || status === 'live' || effectiveType === 'live' || effectiveType === 'live_test';
     const isPyqPaper = isPyq === true || effectiveType === 'pyq' || effectiveType === 'pyq_pattern' || /pyq|previous year/i.test(title);
+    const isSamplePaper = effectiveType === 'sample_paper' || effectiveType === 'model_paper' || effectiveType === 'board_paper' || Boolean(req.body.isSamplePaper) || /sample paper|model paper|मॉडल पेपर|बोर्ड मॉडल/i.test(title);
 
     // Ensure we have a default subject fallback in database
     let defaultSubject = await Subject.findOne();
@@ -1419,8 +1420,11 @@ router.post('/tests/with-questions', async (req, res) => {
 
     if (test) {
       test.description = finalDescription;
-      test.type = effectiveType;
+      test.type = isSamplePaper ? 'sample_paper' : effectiveType;
       test.mode = effectiveMode;
+      test.isSamplePaper = isSamplePaper;
+      if (req.body.board) test.board = req.body.board;
+      if (req.body.classLevel) test.classLevel = req.body.classLevel;
       test.isLive = isLiveArena;
       if (isLiveArena) {
         test.liveStartDate = liveStartDate ? new Date(liveStartDate) : (test.liveStartDate || new Date());
@@ -1447,8 +1451,11 @@ router.post('/tests/with-questions', async (req, res) => {
         description: finalDescription,
         examId,
         categoryIds: exam.categoryIds || [],
-        type: effectiveType,
+        type: isSamplePaper ? 'sample_paper' : effectiveType,
         mode: effectiveMode,
+        isSamplePaper,
+        board: req.body.board || (exam.conductingBody?.includes('BSEB') ? 'BSEB' : exam.conductingBody?.includes('CBSE') ? 'CBSE' : exam.conductingBody?.includes('UP') ? 'UPMSP' : ''),
+        classLevel: req.body.classLevel || (exam.name?.includes('10') ? 'Class 10' : exam.name?.includes('12') ? 'Class 12' : ''),
         isLive: isLiveArena,
         liveStartDate: isLiveArena && liveStartDate ? new Date(liveStartDate) : (isLiveArena ? new Date() : null),
         liveEndDate: isLiveArena && liveEndDate ? new Date(liveEndDate) : (isLiveArena ? new Date(Date.now() + 7 * 86400000) : null),

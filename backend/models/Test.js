@@ -39,10 +39,16 @@ const testSchema = new mongoose.Schema({
       'daily_quiz',
       'quiz',
       'drill',
-      'questions'
+      'questions',
+      'sample_paper',
+      'model_paper',
+      'board_paper'
     ], 
     default: 'full_mock' 
   },
+  isSamplePaper: { type: Boolean, default: false },
+  board: { type: String, default: '', trim: true }, // e.g. 'BSEB', 'CBSE', 'UPMSP', 'ICSE'
+  classLevel: { type: String, default: '', trim: true }, // e.g. 'Class 10', 'Class 12', 'Class 9', 'Class 11'
   mode: {
     type: String,
     enum: ['online_cbt', 'offline_omr', 'hybrid'],
@@ -182,5 +188,7 @@ testSchema.index({ status: 1, type: 1, createdAt: -1 });
 testSchema.index({ examId: 1, status: 1, type: 1 });
 testSchema.index({ subjectId: 1, status: 1 });
 testSchema.index({ type: 1, status: 1 });
+testSchema.index({ isSamplePaper: 1, status: 1 });
+testSchema.index({ board: 1, classLevel: 1, status: 1 });
 
 export const Test = mongoose.model('Test', testSchema);

@@ -67,7 +67,15 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     }
     if (examId) filter.examId = examId;
     if (type && type !== 'all') {
-      filter.type = type;
+      if (type === 'sample_paper' || type === 'model_paper') {
+        filter.$or = [
+          { type: { $in: ['sample_paper', 'model_paper', 'board_paper'] } },
+          { isSamplePaper: true },
+          { title: { $regex: /sample paper|model paper|मॉडल पेपर|वार्षिक परीक्षा/i } }
+        ];
+      } else {
+        filter.type = type;
+      }
     } else if (req.query.includeDailyQuiz !== 'true') {
       // Isolate daily quizzes exclusively to their dedicated Current Affairs & Daily Quiz section
       filter.type = { $nin: ['daily_quiz', 'quiz'] };
@@ -205,6 +213,173 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     });
 
     res.json({ success: true, count: formattedTests.length, tests: formattedTests });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Dedicated Board & Model Sample Papers Hub API (100% Dynamic MongoDB Atlas Query)
+router.get('/sample-papers', cacheEngine.middleware(30, 'sample_papers'), async (req, res) => {
+  try {
+    const { board, classLevel, examId, subjectId, search } = req.query;
+
+    const filter = {
+      status: { $in: ['published', 'live', 'scheduled', 'completed'] },
+      targetAudience: { $ne: 'coaching_teachers_only' },
+      $or: [
+        { type: { $in: ['sample_paper', 'model_paper', 'board_paper'] } },
+        { isSamplePaper: true },
+        { title: { $regex: /sample paper|model paper|मॉडल पेपर|वार्षिक परीक्षा|अभ्यास प्रश्न पत्र/i } }
+      ]
+    };
+
+    if (examId && examId !== 'all') {
+      filter.examId = examId;
+    }
+    if (subjectId && subjectId !== 'all') {
+      filter.subjectId = subjectId;
+    }
+
+    let papers = await Test.find(filter)
+      .select('title description examId subjectId topic type mode isSamplePaper board classLevel isPyq year shift difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType sections questionSnapshots totalQuestions createdAt')
+      .populate('examId', 'name shortName conductingBody totalMarks duration categoryIds')
+      .populate('subjectId', 'name slug icon')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // Map and filter by Board and ClassLevel if provided
+    let enriched = papers.map(p => {
+      const examName = p.examId?.name || '';
+      const conductingBody = p.examId?.conductingBody || '';
+      const rawTitle = p.title || '';
+
+      // Infer Board
+      let inferredBoard = p.board || '';
+      if (!inferredBoard) {
+        if (/bseb|bihar/i.test(conductingBody) || /bseb|बिहार|मैट्रिक|इण्टर/i.test(rawTitle) || /bihar/i.test(examName)) {
+          inferredBoard = 'BSEB';
+        } else if (/cbse/i.test(conductingBody) || /cbse/i.test(rawTitle) || /cbse/i.test(examName)) {
+          inferredBoard = 'CBSE';
+        } else if (/upmsp|uttar pradesh|up board/i.test(conductingBody) || /यूपी बोर्ड|up board/i.test(rawTitle) || /up/i.test(examName)) {
+          inferredBoard = 'UPMSP';
+        } else if (/icse|cisce/i.test(conductingBody) || /icse/i.test(rawTitle)) {
+          inferredBoard = 'ICSE';
+        } else {
+          inferredBoard = 'State Board';
+        }
+      }
+
+      // Infer Class Level
+      let inferredClass = p.classLevel || '';
+      if (!inferredClass) {
+        if (/10th|class\s*10|मैट्रिक|matric/i.test(rawTitle) || /10th|class\s*10|matric/i.test(examName)) {
+          inferredClass = 'Class 10';
+        } else if (/12th|class\s*12|इण्टर|inter/i.test(rawTitle) || /12th|class\s*12|inter/i.test(examName)) {
+          inferredClass = 'Class 12';
+        } else if (/9th|class\s*9/i.test(rawTitle) || /9th/i.test(examName)) {
+          inferredClass = 'Class 9';
+        } else if (/11th|class\s*11/i.test(rawTitle) || /11th/i.test(examName)) {
+          inferredClass = 'Class 11';
+        } else {
+          inferredClass = 'Class 10';
+        }
+      }
+
+      // Analyze Sections & Question Types Breakdown
+      const sections = Array.isArray(p.sections) ? p.sections : [];
+      let objectiveCount = 0;
+      let subjectiveCount = 0;
+
+      if (p.questionSnapshots && p.questionSnapshots.length > 0) {
+        p.questionSnapshots.forEach(q => {
+          if (q.questionType === 'subjective' || q.questionType === 'descriptive') {
+            subjectiveCount++;
+          } else {
+            objectiveCount++;
+          }
+        });
+      } else {
+        // Estimate based on section definitions
+        sections.forEach(s => {
+          const sName = (s.name || '').toLowerCase();
+          const qCount = s.questionIds?.length || 0;
+          if (sName.includes('लघु') || sName.includes('दीर्घ') || sName.includes('वर्णनात्मक') || sName.includes('subjective') || sName.includes('descriptive')) {
+            subjectiveCount += qCount || 10;
+          } else {
+            objectiveCount += qCount || 50;
+          }
+        });
+        if (objectiveCount === 0 && subjectiveCount === 0) {
+          objectiveCount = 50;
+          subjectiveCount = 15;
+        }
+      }
+
+      const totalQs = p.totalQuestions || (objectiveCount + subjectiveCount);
+
+      return {
+        _id: p._id,
+        id: p._id,
+        title: p.title,
+        description: p.description,
+        board: inferredBoard,
+        classLevel: inferredClass,
+        examId: p.examId?._id,
+        examName: p.examId?.name || 'Board Examination',
+        conductingBody: p.examId?.conductingBody || inferredBoard,
+        subjectId: p.subjectId?._id,
+        subjectName: p.subjectId?.name || 'All Subjects',
+        duration: p.duration || 195, // 3h 15m standard
+        totalMarks: p.totalMarks || 100,
+        positiveMarks: p.positiveMarks || 1,
+        negativeMarks: p.negativeMarks || 0,
+        totalQuestions: totalQs,
+        objectiveQuestionsCount: objectiveCount,
+        subjectiveQuestionsCount: subjectiveCount,
+        sections: sections.map((s, sIdx) => ({
+          id: s.id || `sec_${sIdx}`,
+          name: s.name,
+          positiveMarks: s.positiveMarks,
+          negativeMarks: s.negativeMarks,
+          questionsCount: s.questionIds?.length || 0
+        })),
+        isFree: p.isFree !== false,
+        requiresPass: Boolean(p.requiresPass),
+        accessType: p.accessType || (p.isFree ? 'free' : 'pass_required'),
+        attemptsCount: p.attemptsCount || 0,
+        difficulty: p.difficulty || 'medium',
+        hasMarkingScheme: true,
+        isPrintableA4: true,
+        createdAt: p.createdAt
+      };
+    });
+
+    // Apply query filters
+    if (board && board !== 'all') {
+      const cleanB = String(board).toUpperCase().trim();
+      enriched = enriched.filter(item => item.board.toUpperCase().includes(cleanB));
+    }
+
+    if (classLevel && classLevel !== 'all') {
+      const cleanC = String(classLevel).toLowerCase().replace(/[^a-z0-9]/g, '');
+      enriched = enriched.filter(item => item.classLevel.toLowerCase().replace(/[^a-z0-9]/g, '').includes(cleanC));
+    }
+
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      enriched = enriched.filter(item => 
+        item.title.toLowerCase().includes(q) ||
+        item.subjectName.toLowerCase().includes(q) ||
+        item.board.toLowerCase().includes(q) ||
+        item.classLevel.toLowerCase().includes(q)
+      );
+    }
+
+    res.json({
+      success: true,
+      count: enriched.length,
+      samplePapers: enriched
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

@@ -16,13 +16,19 @@ export interface QuestionExportItem {
   id: string;
   questionText: string;
   questionTextHi?: string;
+  questionType?: string; // 'single_choice' | 'multiple_choice' | 'subjective' | 'descriptive' | 'fill_blank' | 'match_the_following'
   options: { id: string; text: string; textHi?: string }[];
   correctAnswer: string;
   explanation?: string;
   explanationHi?: string;
   subjectName?: string;
+  sectionName?: string;
   positiveMarks?: number;
   negativeMarks?: number;
+  columnA?: { id?: string; text: string; textHi?: string }[];
+  columnB?: { id?: string; text: string; textHi?: string }[];
+  matchPairs?: { leftId: string; rightId: string }[];
+  blankAnswer?: string;
 }
 
 export interface ScorecardExportData {
@@ -627,56 +633,116 @@ export const buildQuestionBookletHtml = async (
 
       <!-- ── QUESTIONS LIST ── -->
       <div style="margin-top: 8px;">
-        ${questions.length > 0 ? questions.map((q, idx) => {
-          const hasHindi = Boolean(q.questionTextHi && q.questionTextHi.trim());
-          const showEnText = langMode === 'bilingual' || langMode === 'en' || !hasHindi;
-          const showHiText = (langMode === 'bilingual' || langMode === 'hi') && hasHindi;
+        ${(() => {
+          let lastSection = '';
+          return questions.length > 0 ? questions.map((q, idx) => {
+            const hasHindi = Boolean(q.questionTextHi && q.questionTextHi.trim());
+            const showEnText = langMode === 'bilingual' || langMode === 'en' || !hasHindi;
+            const showHiText = (langMode === 'bilingual' || langMode === 'hi') && hasHindi;
+            const isSubjective = q.questionType === 'subjective' || q.questionType === 'descriptive';
+            const isMatch = q.questionType === 'match_the_following' && ((q.columnA && q.columnA.length > 0) || (q.columnB && q.columnB.length > 0));
+            const isFillBlank = q.questionType === 'fill_blank';
 
-          return `
-            <div class="page-break-avoid q-item" style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-                <div style="font-weight: 800; font-size: 12px; color: #0f172a; line-height: 1.45;">
-                  <span style="color: #1e3a8a; font-weight: 900; margin-right: 4px;">Q${idx + 1}.</span>${showEnText ? q.questionText : (q.questionTextHi || q.questionText)}
+            // Check if section changed
+            let sectionBannerHtml = '';
+            if (q.sectionName && q.sectionName !== lastSection) {
+              lastSection = q.sectionName;
+              sectionBannerHtml = `
+                <div style="margin: 20px 0 12px 0; background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; break-inside: avoid; page-break-after: avoid;">
+                  <span>📋 ${q.sectionName}</span>
+                  <span style="font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">अंक प्रति प्रश्न: +${q.positiveMarks || posMarks}</span>
                 </div>
-                ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 800; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; white-space: nowrap; margin-left: 6px; border: 1px solid #e2e8f0;">${q.subjectName}</span>` : ''}
-              </div>
+              `;
+            }
 
-              ${showHiText && langMode === 'bilingual' ? `
-                <div style="font-weight: 600; font-size: 11.5px; color: #334155; margin-bottom: 6px; padding-left: 18px; line-height: 1.45; border-left: 2px solid #cbd5e1;">
-                  ${q.questionTextHi}
+            return `
+              ${sectionBannerHtml}
+              <div class="page-break-avoid q-item" style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                  <div style="font-weight: 800; font-size: 12px; color: #0f172a; line-height: 1.45;">
+                    <span style="color: #1e3a8a; font-weight: 900; margin-right: 4px;">Q${idx + 1}.</span>${showEnText ? q.questionText : (q.questionTextHi || q.questionText)}
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 4px; shrink: 0; margin-left: 8px;">
+                    <span style="font-size: 9px; font-weight: 900; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${q.positiveMarks || (isSubjective ? 5 : posMarks)} Marks]</span>
+                    ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 800; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">${q.subjectName}</span>` : ''}
+                  </div>
                 </div>
-              ` : ''}
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
-                ${(q.options || []).map(opt => {
-                  let optText = opt.text;
-                  if (langMode === 'hi' && opt.textHi) {
-                    optText = opt.textHi;
-                  } else if (langMode === 'bilingual' && opt.textHi && opt.textHi !== opt.text) {
-                    optText = `${opt.text} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${opt.textHi}</span>`;
-                  }
-                  return `
-                    <div style="display: flex; align-items: baseline; gap: 4px;">
-                      <strong style="color: #1e3a8a; font-size: 11px; width: 22px; shrink: 0;">(${opt.id})</strong>
-                      <span style="color: #1e293b; font-weight: 500;">${optText}</span>
+                ${showHiText && langMode === 'bilingual' ? `
+                  <div style="font-weight: 600; font-size: 11.5px; color: #334155; margin-bottom: 6px; padding-left: 18px; line-height: 1.45; border-left: 2px solid #cbd5e1;">
+                    ${q.questionTextHi}
+                  </div>
+                ` : ''}
+
+                ${isSubjective ? `
+                  <!-- Subjective / Board Descriptive Handwriting Area -->
+                  <div style="margin: 8px 0 10px 18px; border: 1.5px dashed #cbd5e1; border-radius: 6px; height: 95px; background: repeating-linear-gradient(transparent, transparent 23px, #f1f5f9 24px); position: relative;">
+                    <span style="font-size: 8px; font-weight: 800; color: #94a3b8; padding: 4px 8px; display: block; text-transform: uppercase;">परीक्षार्थी के उत्तर हेतु स्थान (Candidate Answer Space):</span>
+                  </div>
+                ` : isMatch ? `
+                  <!-- Match The Following Two-Column Format -->
+                  <div style="margin: 8px 0 8px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
+                    <div>
+                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - I / स्तम्भ-I</strong>
+                      ${(q.columnA || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${String.fromCharCode(65 + cIdx)}.</strong> ${col.text || col}</div>`).join('')}
                     </div>
-                  `;
-                }).join('')}
-              </div>
+                    <div>
+                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - II / स्तम्भ-II</strong>
+                      ${(q.columnB || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${cIdx + 1}.</strong> ${col.text || col}</div>`).join('')}
+                    </div>
+                  </div>
+                  ${q.options && q.options.length > 0 ? `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
+                      ${q.options.map(opt => `
+                        <div style="display: flex; align-items: baseline; gap: 4px;">
+                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; shrink: 0;">(${opt.id})</strong>
+                          <span style="color: #1e293b; font-weight: 500;">${opt.text}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                ` : isFillBlank ? `
+                  <!-- Fill in the Blanks Slot -->
+                  <div style="margin: 8px 0 8px 18px; font-size: 11px; color: #334155;">
+                    <strong>उत्तर (Answer):</strong> ____________________________________________________________________
+                  </div>
+                ` : `
+                  <!-- Standard Multiple Choice Options -->
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
+                    ${(q.options || []).map(opt => {
+                      let optText = opt.text;
+                      if (langMode === 'hi' && opt.textHi) {
+                        optText = opt.textHi;
+                      } else if (langMode === 'bilingual' && opt.textHi && opt.textHi !== opt.text) {
+                        optText = `${opt.text} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${opt.textHi}</span>`;
+                      }
+                      return `
+                        <div style="display: flex; align-items: baseline; gap: 4px;">
+                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; shrink: 0;">(${opt.id})</strong>
+                          <span style="color: #1e293b; font-weight: 500;">${optText}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
 
-              ${options.showSolutions && q.explanation ? `
-                <div class="explanation" style="margin-left: 18px; margin-top: 8px;">
-                  <strong style="color: #1e3a8a;">Detailed Solution:</strong> ${q.explanation}
-                  ${q.explanationHi ? `<br/><span style="color: #475569; font-size: 10.5px;">${q.explanationHi}</span>` : ''}
-                </div>
-              ` : ''}
-            </div>
+                ${options.showSolutions && (q.explanation || q.correctAnswer) ? `
+                  <div class="explanation" style="margin-left: 18px; margin-top: 8px; background: #f0fdf4; border-left: 3.5px solid #16a34a; padding: 7px 12px; border-radius: 4px;">
+                    <div style="font-size: 9.5px; font-weight: 900; color: #166534; text-transform: uppercase;">
+                      ✓ ${isSubjective ? 'मॉडल उत्तर एवं अंक विभाजन योजना (Official Model Answer & Marking Scheme):' : 'Official Detailed Solution:'}
+                    </div>
+                    <div style="font-size: 11px; color: #0f172a; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${q.explanation || `Correct Option: (${q.correctAnswer})`}</div>
+                    ${q.explanationHi ? `<div style="font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${q.explanationHi}</div>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('') : `
+            <p style="text-align: center; color: #64748b; padding: 40px; font-size: 12px;">
+              Question booklet generated. All questions are mapped with official commission curriculum.
+            </p>
           `;
-        }).join('') : `
-          <p style="text-align: center; color: #64748b; padding: 40px; font-size: 12px;">
-            Question booklet generated. All questions are mapped with official commission curriculum.
-          </p>
-        `}
+        })()}
       </div>
 
       <!-- ── OFFICIAL MASTER ANSWER KEY / EVALUATION MATRIX ── -->
@@ -744,6 +810,23 @@ export const downloadQuestionPaperOnlyPDF = async (
   const html = await buildQuestionBookletHtml(testTitle, examName, totalQuestions, questions, options);
   const cleanName = (options.coachingName || examName).replace(/\s+/g, '_');
   printDocument(html, `${cleanName}_Question_Booklet_Set_${options.bookletSet || 'A'}.pdf`);
+};
+
+// Print Official Board Model Paper with Marking Scheme & Solutions Blueprint
+export const downloadBoardSamplePaperWithSolutionsPDF = async (
+  testTitle: string,
+  examName: string,
+  totalQuestions: number = 100,
+  questions: QuestionExportItem[] = [],
+  coachingNameOrOptions?: string | OMRKitOptions
+) => {
+  const options: OMRKitOptions = typeof coachingNameOrOptions === 'string'
+    ? { coachingName: coachingNameOrOptions, showSolutions: true }
+    : { ...(coachingNameOrOptions || {}), showSolutions: true };
+
+  const html = await buildQuestionBookletHtml(testTitle, examName, totalQuestions, questions, options);
+  const cleanName = (options.coachingName || examName).replace(/\s+/g, '_');
+  printDocument(html, `${cleanName}_Official_Marking_Scheme_Solutions.pdf`);
 };
 
 // Print Complete Teacher Master Pack (OMR Answer Sheet + Question Booklet + Master Key)

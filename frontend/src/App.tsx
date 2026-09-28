@@ -43,6 +43,7 @@ const RefundPolicyScreen = React.lazy(() => import('./pages/Legal/RefundPolicySc
 const BlogListScreen = React.lazy(() => import('./pages/Blog/BlogListScreen').then(m => ({ default: m.BlogListScreen })));
 const BlogDetailScreen = React.lazy(() => import('./pages/Blog/BlogDetailScreen').then(m => ({ default: m.BlogDetailScreen })));
 const OMRPortalScreen = React.lazy(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })));
+const SamplePapersScreen = React.lazy(() => import('./pages/userpanelapp/SamplePapers/SamplePapersScreen').then(m => ({ default: m.SamplePapersScreen })));
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
@@ -144,6 +145,8 @@ export const App: React.FC = () => {
                 <Route path="syllabus/:id" element={<ExamSyllabusScreen />} />
                 <Route path="tests" element={<MockTestsScreen />} />
                 <Route path="tests/:id/instructions" element={<TestInstructionsScreen />} />
+                <Route path="sample-papers" element={<SamplePapersScreen />} />
+                <Route path="model-papers" element={<Navigate to="/user/sample-papers" replace />} />
                 <Route path="live-tests" element={<LiveTestsScreen />} />
                 <Route path="results/:id" element={<ResultScreen />} />
                 <Route path="results/:id/solutions" element={<TestSolutionsScreen />} />

@@ -1049,8 +1049,11 @@ async function executePublishPackage(pkg, userId) {
 
     let testType = pkg.subType === 'quiz' ? 'daily_quiz' : (pkg.subType || 'full_mock');
     const isPyq = pkg.contentType === 'pyq' || pkg.subType === 'pyq' || pkg.subType === 'pyq_pattern' || pkg.testMeta?.title?.toLowerCase().includes('pyq');
+    const isSample = pkg.contentType === 'sample_paper' || pkg.subType === 'sample_paper' || pkg.subType === 'model_paper' || pkg.testMeta?.title?.toLowerCase().includes('sample paper') || pkg.testMeta?.title?.toLowerCase().includes('model paper') || pkg.testMeta?.title?.includes('मॉडल');
     if (isPyq) {
       testType = 'pyq';
+    } else if (isSample) {
+      testType = 'sample_paper';
     }
 
     const effectiveMode = pkg.mode || pkg.testMeta?.mode || 'online_cbt';
@@ -1065,6 +1068,9 @@ async function executePublishPackage(pkg, userId) {
       topic: effectiveTestTopic,
       type: testType,
       mode: effectiveMode,
+      isSamplePaper: Boolean(isSample),
+      board: pkg.testMeta?.board || (matchedExam?.conductingBody?.includes('BSEB') ? 'BSEB' : matchedExam?.conductingBody?.includes('CBSE') ? 'CBSE' : matchedExam?.conductingBody?.includes('UP') ? 'UPMSP' : ''),
+      classLevel: pkg.testMeta?.classLevel || (matchedExam?.name?.includes('10') ? 'Class 10' : matchedExam?.name?.includes('12') ? 'Class 12' : ''),
       isPyq: isPyq,
       isPYQ: isPyq,
       year: pkg.testMeta?.year || pkg.year || null,

@@ -39,7 +39,7 @@ export const ExamDetailScreen: React.FC = () => {
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [activeTab, setActiveTab] = useState<'tests' | 'pattern' | 'syllabus' | 'cutoffs'>('tests');
-  const [testTypeFilter, setTestTypeFilter] = useState<'all' | 'full_mock' | 'sectional' | 'pyq'>('all');
+  const [testTypeFilter, setTestTypeFilter] = useState<'all' | 'full_mock' | 'sectional' | 'pyq' | 'sample_paper'>('all');
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
 
   const handleDownloadPaper = async (testItem: any) => {
@@ -141,6 +141,9 @@ export const ExamDetailScreen: React.FC = () => {
   // Filter tests by type
   const filteredTests = tests.filter((t: any) => {
     if (testTypeFilter === 'all') return true;
+    if (testTypeFilter === 'sample_paper') {
+      return t.type === 'sample_paper' || t.type === 'model_paper' || t.type === 'board_paper' || t.isSamplePaper || /sample paper|model paper|मॉडल पेपर/i.test(t.title || '');
+    }
     return t.type === testTypeFilter;
   });
 
@@ -337,6 +340,16 @@ export const ExamDetailScreen: React.FC = () => {
                 }`}
               >
                 Sectionals
+              </button>
+              <button
+                onClick={() => setTestTypeFilter('sample_paper')}
+                className={`px-3 py-1.5 rounded-xl transition-all ${
+                  testTypeFilter === 'sample_paper'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                📄 Sample Papers
               </button>
             </div>
           </div>

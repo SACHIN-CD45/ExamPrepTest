@@ -46,7 +46,10 @@ interface MockTestItem {
   subjectId?: any;
   topic?: string;
   difficulty?: 'easy' | 'medium' | 'hard' | 'all_levels';
-  type: 'practice' | 'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'daily_quiz';
+  type: 'practice' | 'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'daily_quiz' | 'sample_paper' | 'model_paper' | 'board_paper';
+  isSamplePaper?: boolean;
+  board?: string;
+  classLevel?: string;
   duration: number;
   totalMarks: number;
   positiveMarks: number;
@@ -89,7 +92,7 @@ export const MockTestsScreen: React.FC = () => {
   const [subjectId, setSubjectId] = useState('');
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'all_levels'>('medium');
-  const [testType, setTestType] = useState<'practice' | 'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'daily_quiz'>('full_mock');
+  const [testType, setTestType] = useState<'practice' | 'full_mock' | 'sectional' | 'topic_wise' | 'pyq' | 'live' | 'daily_quiz' | 'sample_paper' | 'model_paper' | 'board_paper'>('full_mock');
   const [duration, setDuration] = useState<number>(60);
   const [totalMarks, setTotalMarks] = useState<number>(200);
   const [positiveMarks, setPositiveMarks] = useState<number>(2);
@@ -559,6 +562,7 @@ export const MockTestsScreen: React.FC = () => {
             {[
               { id: 'all', label: 'All Formats' },
               { id: 'full_mock', label: 'Full Mocks' },
+              { id: 'sample_paper', label: '📄 Board Sample Papers' },
               { id: 'sectional', label: 'Subject-Wise' },
               { id: 'topic_wise', label: 'Topic Drills' },
               { id: 'pyq', label: 'Previous Year (PYQ)' },
@@ -806,7 +810,7 @@ export const MockTestsScreen: React.FC = () => {
                       <div className="font-bold text-white text-xs line-clamp-1">{t.title}</div>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         <span className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-[10px] font-mono font-bold capitalize">
-                          {t.type === 'topic_wise' ? 'Topic Drill' : t.type === 'sectional' ? 'Sectional' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
+                          {t.type === 'sample_paper' || t.type === 'model_paper' || t.isSamplePaper ? '📄 Board Sample' : t.type === 'topic_wise' ? 'Topic Drill' : t.type === 'sectional' ? 'Sectional' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
                         </span>
                         {t.topic && (
                           <span className="text-[10px] text-indigo-300 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/20 font-mono">
@@ -924,7 +928,7 @@ export const MockTestsScreen: React.FC = () => {
                         {t.examId?.name || 'Gov Exam'}
                       </Badge>
                       <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold capitalize">
-                        {t.type === 'topic_wise' ? 'Topic Test' : t.type === 'sectional' ? 'Subject Test' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
+                        {t.type === 'sample_paper' || t.type === 'model_paper' || t.isSamplePaper ? '📄 Board Sample' : t.type === 'topic_wise' ? 'Topic Test' : t.type === 'sectional' ? 'Subject Test' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
                       </span>
                       {t.difficulty && (
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -1230,6 +1234,7 @@ export const MockTestsScreen: React.FC = () => {
                   onChange={(e) => setTestType(e.target.value as any)}
                 >
                   <option value="full_mock">Full-Length Mock Test (All Subjects)</option>
+                  <option value="sample_paper">📄 Board Model Paper / Sample Paper (10th/12th BSEB/CBSE)</option>
                   <option value="sectional">Subject Sectional Test (e.g. Quant, Reasoning)</option>
                   <option value="topic_wise">Topic-Wise / Chapter Mock Test</option>
                   <option value="pyq">Official Previous Year Paper (PYQ)</option>
@@ -1637,6 +1642,7 @@ export const MockTestsScreen: React.FC = () => {
                   onChange={(e) => setAutoTestType(e.target.value as any)}
                 >
                   <option value="full_mock">Full Syllabus Mock</option>
+                  <option value="sample_paper">Board Model / Sample Paper</option>
                   <option value="sectional">Subject Sectional</option>
                   <option value="topic_wise">Topic Capsule</option>
                 </Select>
