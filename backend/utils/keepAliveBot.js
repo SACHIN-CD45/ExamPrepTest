@@ -1,64 +1,78 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// EXAMLYN 24/7 RENDER KEEP-ALIVE AUTOBOT
-// Prevents Render Free Tier spin-down by self-pinging every 10 minutes via HTTPS.
+// EXAMLYN 24/7 RENDER ZERO-SLEEP KEEP-ALIVE AUTOBOT
+// Prevents Render Free Tier spin-down by self-pinging every 7 minutes via HTTPS.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const startKeepAliveBot = () => {
   const isProduction = process.env.NODE_ENV === 'production';
+  const isRenderCloud = Boolean(
+    process.env.RENDER || 
+    process.env.RENDER_SERVICE_ID || 
+    process.env.RENDER_EXTERNAL_URL || 
+    process.env.PORT !== '5001'
+  );
   const customUrl = process.env.BACKEND_PUBLIC_URL || process.env.RENDER_EXTERNAL_URL;
 
-  // Resolve target public URL:
-  // 1. Explicit BACKEND_PUBLIC_URL
-  // 2. Render injected RENDER_EXTERNAL_URL (auto-populated by Render cloud)
-  // 3. Fallback to production custom domain https://api.examlyn.in
-  let targetUrl = customUrl;
-  if (!targetUrl && isProduction) {
-    targetUrl = 'https://api.examlyn.in';
+  // Resolve target public URLs to keep warm
+  const targets = new Set();
+  
+  if (customUrl) {
+    targets.add(`${customUrl.replace(/\/+$/, '')}/api/health`);
+  }
+  
+  if (isProduction || isRenderCloud) {
+    targets.add('https://api.examlyn.in/api/health');
+    targets.add('https://api.examlyn.in/health');
   }
 
-  // If local development and no URL set, skip to avoid spamming
-  if (!targetUrl) {
-    console.log('ℹ️ [KeepAliveBot] Local development detected — AutoBot sleeping. (Activates automatically on Render).');
+  // If local development on port 5001 and no cloud env, log and skip
+  if (targets.size === 0 && !isRenderCloud) {
+    console.log('ℹ️ [KeepAliveBot] Local dev detected — AutoBot idle (Activates automatically on Render).');
     return;
   }
 
-  const cleanUrl = targetUrl.replace(/\/+$/, '');
-  const healthEndpoint = `${cleanUrl}/api/health`;
+  // If still empty on cloud, default to production domain
+  if (targets.size === 0) {
+    targets.add('https://api.examlyn.in/api/health');
+  }
 
-  // Render free tier sleeps after 15 minutes (900s) of inactivity.
-  // We ping every 10 minutes (600s) to guarantee zero idle spin-down.
-  const PING_INTERVAL_MS = 10 * 60 * 1000;
+  // Render spins down after 15 mins (900s) of inactivity.
+  // We ping every 7 minutes (420s) to guarantee ZERO sleep and instant 0ms responses.
+  const PING_INTERVAL_MS = 7 * 60 * 1000;
+  const targetList = Array.from(targets);
 
-  console.log(`🤖 [KeepAliveBot] Activated! Target: ${healthEndpoint} (Interval: 10 mins)`);
+  console.log(`🤖 [KeepAliveBot] 24/7 Zero-Sleep Engine ACTIVE! Targets: ${targetList.join(', ')} (Interval: 7 mins)`);
 
-  const executePing = async () => {
-    const startTime = Date.now();
-    try {
-      const response = await fetch(healthEndpoint, {
-        method: 'GET',
-        headers: {
-          'User-Agent': 'Examlyn-KeepAlive-AutoBot/2.5.0',
-          'Cache-Control': 'no-cache'
+  const executePings = async () => {
+    for (const url of targetList) {
+      const startTime = Date.now();
+      try {
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'User-Agent': 'Examlyn-KeepAlive-AutoBot/3.0.0',
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache'
+          }
+        });
+        const latency = Date.now() - startTime;
+        if (response.ok) {
+          console.log(`💚 [KeepAliveBot] Render Kept Awake: ${url} (${latency}ms) at ${new Date().toLocaleTimeString('en-IN')}`);
+        } else {
+          console.warn(`⚠️ [KeepAliveBot] Ping returned HTTP ${response.status} for ${url} (${latency}ms)`);
         }
-      });
-      const latency = Date.now() - startTime;
-      if (response.ok) {
-        console.log(`💚 [KeepAliveBot] Keep-Alive Ping SUCCESS (${latency}ms) at ${new Date().toLocaleTimeString('en-IN')}`);
-      } else {
-        console.warn(`⚠️ [KeepAliveBot] Ping returned HTTP ${response.status} (${latency}ms)`);
+      } catch (err) {
+        console.warn(`⚠️ [KeepAliveBot] Self-ping note for ${url}: ${err.message}`);
       }
-    } catch (err) {
-      console.error(`❌ [KeepAliveBot] Ping error: ${err.message}`);
     }
   };
 
-  // Initial warm-up ping after 20 seconds of server boot
-  setTimeout(executePing, 20 * 1000);
+  // Initial warm-up ping 15 seconds after server boot
+  setTimeout(executePings, 15 * 1000);
 
-  // Scheduled interval
-  const timerId = setInterval(executePing, PING_INTERVAL_MS);
+  // Scheduled recurring interval
+  const timerId = setInterval(executePings, PING_INTERVAL_MS);
 
-  // Do not block graceful Node.js shutdown
   if (timerId.unref) {
     timerId.unref();
   }

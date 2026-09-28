@@ -37,12 +37,47 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ── IN-FLIGHT API REQUEST DEDUPLICATOR & SHORT-LIVED READ CACHE ──
+// Prevents duplicate parallel network calls when multiple components mount simultaneously
+const inFlightRequests = new Map<string, Promise<any>>();
+const clientReadCache = new Map<string, { data: any; expiry: number }>();
+
+export const getDeduplicatedGet = async <T = any>(url: string, params?: any, ttlMs = 15000): Promise<T> => {
+  const cacheKey = `GET:${url}:${params ? JSON.stringify(params) : ''}`;
+  const now = Date.now();
+
+  // 1. Check in-memory fast cache
+  const cached = clientReadCache.get(cacheKey);
+  if (cached && cached.expiry > now) {
+    return cached.data;
+  }
+
+  // 2. Check if identical request is currently in-flight
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey)!;
+  }
+
+  // 3. Dispatch fresh request and share promise
+  const promise = api.get(url, { params })
+    .then((res) => {
+      if (res.data) {
+        clientReadCache.set(cacheKey, { data: res.data, expiry: now + ttlMs });
+      }
+      return res.data;
+    })
+    .finally(() => {
+      inFlightRequests.delete(cacheKey);
+    });
+
+  inFlightRequests.set(cacheKey, promise);
+  return promise;
+};
+
 // Cleanly handle 401 Unauthorized responses
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Optional: Clear stale token if session is rejected
       const isAuthRoute = error.config?.url?.includes('/auth/student/login') || error.config?.url?.includes('/auth/student/register');
       if (!isAuthRoute && localStorage.getItem('student_token')) {
         console.warn('Student authentication token expired or invalid.');
@@ -53,49 +88,49 @@ api.interceptors.response.use(
 );
 
 export const studentApi = {
-  // Categories
-  getCategories: () => api.get('/categories', { params: { activeOnly: 'true' } }).then((r: any) => r.data.categories || []),
-  getCategoryTree: () => api.get('/categories/tree').then((r: any) => r.data.tree || []),
-  getCategoryRoots: () => api.get('/categories/roots').then((r: any) => r.data.categories || []),
-  getCategoryBySlug: (slug: string) => api.get(`/categories/by-slug/${slug}`).then((r: any) => r.data),
+  // Categories (Deduplicated)
+  getCategories: () => getDeduplicatedGet('/categories', { activeOnly: 'true' }, 30000).then((d: any) => d?.categories || []),
+  getCategoryTree: () => getDeduplicatedGet('/categories/tree', undefined, 60000).then((d: any) => d?.tree || []),
+  getCategoryRoots: () => getDeduplicatedGet('/categories/roots', undefined, 60000).then((d: any) => d?.categories || []),
+  getCategoryBySlug: (slug: string) => getDeduplicatedGet(`/categories/by-slug/${slug}`, undefined, 30000),
 
-  // Exams
-  getExams: (params?: any) => api.get('/exams', { params }).then((r: any) => r.data.exams || []),
-  getExamById: (id: string) => api.get(`/exams/${id}`).then((r: any) => r.data.exam),
+  // Exams (Deduplicated)
+  getExams: (params?: any) => getDeduplicatedGet('/exams', params, 30000).then((d: any) => d?.exams || []),
+  getExamById: (id: string) => getDeduplicatedGet(`/exams/${id}`, undefined, 30000).then((d: any) => d?.exam),
 
   // Universal Hierarchy & Context Handshake
-  getHierarchyTree: () => api.get('/hierarchy/tree').then((r: any) => r.data.tree || []),
+  getHierarchyTree: () => getDeduplicatedGet('/hierarchy/tree', undefined, 60000).then((d: any) => d?.tree || []),
   getExamContext: (examId: string, goalName?: string) => 
-    api.get(`/hierarchy/context/${examId}`, { params: goalName ? { goalName } : {} }).then((r: any) => r.data.exam),
+    getDeduplicatedGet(`/hierarchy/context/${examId}`, goalName ? { goalName } : undefined, 30000).then((d: any) => d?.exam),
   saveUserActiveContext: (data: any) => api.put('/hierarchy/user-active-context', data).then((r: any) => r.data),
-  getPracticeTree: (examId?: string, subjectId?: string) => api.get('/hierarchy/practice/tree', { params: { examId, subjectId } }).then((r: any) => r.data.curriculum || []),
+  getPracticeTree: (examId?: string, subjectId?: string) => getDeduplicatedGet('/hierarchy/practice/tree', { examId, subjectId }, 30000).then((d: any) => d?.curriculum || []),
   generatePracticeSession: (data: any) => api.post('/hierarchy/practice/generate-session', data).then((r: any) => r.data),
   getSubjectsWithTopics: (examId?: string, goalName?: string) => 
-    api.get(`/hierarchy/subjects-with-topics/${examId || 'all'}`, { params: goalName ? { goalName } : {} }).then((r: any) => r.data.subjects || []),
-  getTeacherClassroomPapers: () => api.get('/hierarchy/teacher/classroom-papers').then((r: any) => r.data.tests || []),
+    getDeduplicatedGet(`/hierarchy/subjects-with-topics/${examId || 'all'}`, goalName ? { goalName } : undefined, 30000).then((d: any) => d?.subjects || []),
+  getTeacherClassroomPapers: () => getDeduplicatedGet('/hierarchy/teacher/classroom-papers', undefined, 30000).then((d: any) => d?.tests || []),
 
-  // Mock Tests & Live Mocks
-  getTests: (params?: any) => api.get('/tests', { params }).then((r: any) => r.data.tests || []),
-  getTestById: (id: string) => api.get(`/tests/${id}`).then((r: any) => r.data.test),
-  getSamplePapers: (params?: any) => api.get('/tests/sample-papers', { params }).then((r: any) => r.data.samplePapers || []),
-  getPlatformStats: () => api.get('/tests/public-stats').then((r: any) => r.data.stats || {}),
+  // Mock Tests & Live Mocks (Deduplicated)
+  getTests: (params?: any) => getDeduplicatedGet('/tests', params, 15000).then((d: any) => d?.tests || []),
+  getTestById: (id: string) => getDeduplicatedGet(`/tests/${id}`, undefined, 20000).then((d: any) => d?.test),
+  getSamplePapers: (params?: any) => getDeduplicatedGet('/tests/sample-papers', params, 30000).then((d: any) => d?.samplePapers || []),
+  getPlatformStats: () => getDeduplicatedGet('/tests/public-stats', undefined, 60000).then((d: any) => d?.stats || {}),
   registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then((r: any) => r.data),
 
   // Live Arena Tests
-  getLiveTests: () => api.get('/tests?type=live').then((r: any) => r.data.tests || []),
+  getLiveTests: () => getDeduplicatedGet('/tests', { type: 'live' }, 15000).then((d: any) => d?.tests || []),
 
   // Real Leaderboard from MongoDB
   getLeaderboard: (testId?: string, category?: string) => 
-    api.get(`/attempts/leaderboard/${testId || 'all'}${category && category !== 'ALL' ? `?category=${category}` : ''}`).then((r: any) => r.data.leaderboard || []),
+    getDeduplicatedGet(`/attempts/leaderboard/${testId || 'all'}`, category && category !== 'ALL' ? { category } : undefined, 15000).then((d: any) => d?.leaderboard || []),
 
   // AI Performance Coach & Weakness Analysis
-  getPerformanceAnalysis: () => api.get('/attempts/performance/analysis').then((r: any) => r.data),
+  getPerformanceAnalysis: () => getDeduplicatedGet('/attempts/performance/analysis', undefined, 30000),
 
   // Notes Library
-  getNotes: (params?: any) => api.get('/notes', { params }).then((r: any) => r.data.notes || []),
+  getNotes: (params?: any) => getDeduplicatedGet('/notes', params, 30000).then((d: any) => d?.notes || []),
 
   // Push Notifications
-  getNotifications: () => api.get('/notifications').then((r: any) => r.data.notifications || []),
+  getNotifications: () => getDeduplicatedGet('/notifications', undefined, 15000).then((d: any) => d?.notifications || []),
 
   // Realtime Autosave during test execution
   autosaveAnswer: (data: {

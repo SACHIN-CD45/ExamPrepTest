@@ -12,7 +12,7 @@ import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
 const router = express.Router();
 
 // Public Dynamic Platform Stats (100% Real Live MongoDB Atlas Counts - Controlled by SuperAdmin)
-router.get('/public-stats', async (req, res) => {
+router.get('/public-stats', cacheEngine.middleware(60, 'public-stats'), async (req, res) => {
   try {
     const [totalExams, totalMockTests, totalQuestions, activePlans, totalCategories, totalStudents, totalAttempts] = await Promise.all([
       Exam.countDocuments({ status: { $ne: 'archived' } }),

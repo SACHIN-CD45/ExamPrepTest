@@ -200,15 +200,19 @@ app.get('/', (req, res) => {
   });
 });
 
-// Health check endpoint
-app.get('/api/health', (req, res) => {
+// Health check endpoint (Available at both /health and /api/health)
+const healthHandler = (req, res) => {
   res.json({
     status: 'online',
     platform: 'Examlyn Enterprise CBT Suite',
-    version: '2.5.0-pro',
-    environment: process.env.NODE_ENV || 'development',
+    version: '3.0.0-pro',
+    timestamp: new Date().toISOString(),
+    uptime: Math.floor(process.uptime()),
+    environment: process.env.NODE_ENV || 'production',
   });
-});
+};
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // Dynamic Live Sitemap for Googlebot & Search Engines (Public & Auto-Updated from MongoDB)
 app.use('/sitemap.xml', sitemapRoutes);

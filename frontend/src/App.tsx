@@ -59,9 +59,11 @@ const PageLoader: React.FC = () => (
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 15, // 15 seconds fast sync with Super Admin updates
-      refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      staleTime: 1000 * 60 * 2, // 2 minutes fresh in-memory data (prevents backend spam)
+      gcTime: 1000 * 60 * 15, // 15 minutes cache lifetime
+      refetchOnWindowFocus: false, // ZERO spam when candidate switches tabs or minimizes
+      refetchOnMount: false, // Instant sub-second page transitions using warm cache
+      refetchOnReconnect: true, // Only refresh if user re-connects to internet
       retry: 1,
     },
   },
