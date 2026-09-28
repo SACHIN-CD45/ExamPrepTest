@@ -13,6 +13,7 @@ import { protectAdmin } from '../middleware/authMiddleware.js';
 import { checkQuestionDuplicates } from '../utils/questionFingerprint.js';
 import { cacheEngine } from '../utils/cache.js';
 import { logAdminAction } from '../utils/auditLogger.js';
+import { autoTranslateQuestion, autoTranslateQuestionsBatch } from '../utils/autoTranslator.js';
 
 // ── HELPER: Normalize raw question from any JSON format into canonical structure ──
 function normalizeRawQuestion(rawQ, idx, defaultPosMarks = 2, defaultNegMarks = 0.50, defaultSubject = 'General') {
@@ -964,30 +965,40 @@ async function executePublishPackage(pkg, userId) {
       for (const q of (sec.questions || [])) {
         if (!q.isValid) continue;
 
+        // Auto-translate to Hindi if Hindi question text is missing
+        let enrichedQ = q;
+        if ((!q.questionTextHi || !q.questionTextHi.trim()) && q.questionText) {
+          try {
+            enrichedQ = await autoTranslateQuestion(q);
+          } catch (tErr) {
+            enrichedQ = q;
+          }
+        }
+
         let resolvedQId = null;
 
         // If duplicate was detected and user opted to reuse existing question
-        if (q.duplicateStatus === 'EXACT_DUPLICATE' && q.useExisting !== false && q.existingQuestionId) {
-          resolvedQId = q.existingQuestionId;
+        if (enrichedQ.duplicateStatus === 'EXACT_DUPLICATE' && enrichedQ.useExisting !== false && enrichedQ.existingQuestionId) {
+          resolvedQId = enrichedQ.existingQuestionId;
         } else {
-          const effectiveTopic = (q.topic || pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
+          const effectiveTopic = (enrichedQ.topic || pkg.hierarchy?.topicName || globalTopic?.name || '').trim();
           const createdQ = await Question.create({
-            questionText: q.questionText,
-            questionTextHi: q.questionTextHi || '',
-            questionType: q.questionType || 'single_choice',
-            options: q.options,
-            correctAnswer: q.correctAnswer,
-            explanation: q.explanation || 'Detailed verified step-by-step solution logic.',
-            explanationHi: q.explanationHi || '',
+            questionText: enrichedQ.questionText,
+            questionTextHi: enrichedQ.questionTextHi || '',
+            questionType: enrichedQ.questionType || 'single_choice',
+            options: enrichedQ.options,
+            correctAnswer: enrichedQ.correctAnswer,
+            explanation: enrichedQ.explanation || 'Detailed verified step-by-step solution logic.',
+            explanationHi: enrichedQ.explanationHi || '',
             subjectId: secSubject?._id || globalSubject._id,
             chapterId: globalChapter?._id || null,
             topicId: globalTopic?._id || null,
             topic: effectiveTopic,
             examIds: resolvedExamId ? [resolvedExamId] : [],
             categoryIds: resolvedCategoryId ? [resolvedCategoryId] : [],
-            difficulty: q.difficulty || pkg.testMeta?.difficulty || 'medium',
-            marks: q.marks || secPos,
-            negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg)),
+            difficulty: enrichedQ.difficulty || pkg.testMeta?.difficulty || 'medium',
+            marks: enrichedQ.marks || secPos,
+            negativeMarks: Math.abs(Number(enrichedQ.negativeMarks !== undefined ? enrichedQ.negativeMarks : secNeg)),
             status: 'published',
             createdBy: userId
           });
@@ -1001,16 +1012,16 @@ async function executePublishPackage(pkg, userId) {
         questionSnapshots.push({
           id: String(resolvedQId),
           questionId: resolvedQId,
-          questionText: q.questionText,
-          questionTextHi: q.questionTextHi || '',
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation || '',
-          explanationHi: q.explanationHi || '',
+          questionText: enrichedQ.questionText,
+          questionTextHi: enrichedQ.questionTextHi || '',
+          options: enrichedQ.options,
+          correctAnswer: enrichedQ.correctAnswer,
+          explanation: enrichedQ.explanation || '',
+          explanationHi: enrichedQ.explanationHi || '',
           subjectName: sec.name || secSubject?.name || globalSubject?.name,
-          difficulty: q.difficulty || pkg.testMeta?.difficulty || 'medium',
-          positiveMarks: q.marks || secPos,
-          negativeMarks: Math.abs(Number(q.negativeMarks !== undefined ? q.negativeMarks : secNeg))
+          difficulty: enrichedQ.difficulty || pkg.testMeta?.difficulty || 'medium',
+          positiveMarks: enrichedQ.marks || secPos,
+          negativeMarks: Math.abs(Number(enrichedQ.negativeMarks !== undefined ? enrichedQ.negativeMarks : secNeg))
         });
       }
 

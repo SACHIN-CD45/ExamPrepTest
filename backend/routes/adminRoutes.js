@@ -27,6 +27,7 @@ import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
 import { generateAIPaper } from '../utils/aiPaperSetterEngine.js';
 import { cacheEngine } from '../utils/cache.js';
 import { normalizeSingleQuestion } from '../utils/questionNormalizer.js';
+import { autoTranslateQuestion, autoTranslateQuestionsBatch } from '../utils/autoTranslator.js';
 
 const router = express.Router();
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB limit
@@ -993,8 +994,16 @@ router.get('/questions/:id', async (req, res) => {
 
 router.post('/questions', async (req, res) => {
   try {
+    let questionData = { ...req.body };
+    if ((!questionData.questionTextHi || !questionData.questionTextHi.trim()) && questionData.questionText) {
+      try {
+        questionData = await autoTranslateQuestion(questionData);
+      } catch (tErr) {
+        console.warn('Auto-translate question note:', tErr.message);
+      }
+    }
     const question = await Question.create({
-      ...req.body,
+      ...questionData,
       createdBy: req.user._id
     });
     await logAdminAction(req, 'CREATE_QUESTION', 'QUESTION', question._id);
@@ -1006,9 +1015,17 @@ router.post('/questions', async (req, res) => {
 
 const handleUpdateQuestion = async (req, res) => {
   try {
+    let updateData = { ...req.body };
+    if ((!updateData.questionTextHi || !updateData.questionTextHi.trim()) && updateData.questionText) {
+      try {
+        updateData = await autoTranslateQuestion(updateData);
+      } catch (tErr) {
+        console.warn('Auto-translate update question note:', tErr.message);
+      }
+    }
     const question = await Question.findByIdAndUpdate(
       req.params.id, 
-      { ...req.body, updatedBy: req.user._id }, 
+      { ...updateData, updatedBy: req.user._id }, 
       { new: true }
     );
     if (!question) return res.status(404).json({ success: false, error: 'Question not found' });
@@ -1133,7 +1150,14 @@ router.post('/questions/import', async (req, res) => {
 
     let inserted = [];
     if (validQuestions.length > 0) {
-      inserted = await Question.insertMany(validQuestions);
+      // Auto-translate batch for any questions missing Hindi text
+      let questionsToInsert = validQuestions;
+      try {
+        questionsToInsert = await autoTranslateQuestionsBatch(validQuestions, 5);
+      } catch (bErr) {
+        console.warn('Batch auto-translate note:', bErr.message);
+      }
+      inserted = await Question.insertMany(questionsToInsert);
     }
 
     const importJob = await ImportJob.create({

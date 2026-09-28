@@ -607,7 +607,7 @@ router.post('/evaluate-omr', async (req, res) => {
  * 3. REAL LEADERBOARD FROM MONGODB ATTEMPTS
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get('/leaderboard/:testId', async (req, res) => {
+router.get(['/leaderboard', '/leaderboard/:testId'], async (req, res) => {
   try {
     const { testId } = req.params;
     const { category } = req.query;
@@ -778,6 +778,24 @@ router.get('/performance/analysis', async (req, res) => {
       recommendations,
       scoreTrend
     });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+// 4.5. LIST CANDIDATE ATTEMPTS FROM MONGODB (My Scorecards & Test History)
+router.get(['/', '/my-attempts'], async (req, res) => {
+  try {
+    const rawUserId = req.query.userId || req.user?._id;
+    const filter = {};
+    if (rawUserId && mongoose.Types.ObjectId.isValid(rawUserId)) {
+      filter.userId = new mongoose.Types.ObjectId(rawUserId);
+    } else if (rawUserId) {
+      filter.userId = rawUserId;
+    }
+    const attempts = await TestAttempt.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+    res.json({ success: true, count: attempts.length, attempts });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

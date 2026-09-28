@@ -117,6 +117,35 @@ export const studentApi = {
     antiCheatEvents?: any[];
   }) => api.post('/attempts/submit', data).then((r: any) => r.data),
 
+  // Candidate Attempts List (History & Scorecards)
+  getMyAttempts: (userId?: string) => 
+    api.get(`/attempts/my-attempts${userId ? `?userId=${userId}` : ''}`).then((r: any) => r.data.attempts || []),
+
+  // Bookmarks (MongoDB Atlas Cloud Sync)
+  getBookmarks: (userId?: string) =>
+    api.get(`/bookmarks${userId ? `?userId=${userId}` : ''}`).then((r: any) => r.data.bookmarks || []),
+
+  toggleBookmark: (data: {
+    questionId: string;
+    question: string;
+    questionHi?: string;
+    options?: any[];
+    correctAnswer?: any;
+    explanation?: string;
+    explanationHi?: string;
+    subject?: string;
+    testId?: string;
+    testTitle?: string;
+    examName?: string;
+    userId?: string;
+  }) => api.post('/bookmarks/toggle', data).then((r: any) => r.data),
+
+  removeBookmark: (questionId: string, userId?: string) =>
+    api.delete(`/bookmarks/${questionId}${userId ? `?userId=${userId}` : ''}`).then((r: any) => r.data),
+
+  clearBookmarks: (userId?: string) =>
+    api.delete(`/bookmarks${userId ? `?userId=${userId}` : ''}`).then((r: any) => r.data),
+
   // Single Result Scorecard
   getAttemptById: (id: string) => api.get(`/attempts/${id}`).then((r: any) => r.data.attempt),
 

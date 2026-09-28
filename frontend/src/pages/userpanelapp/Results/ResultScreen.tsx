@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { 
+  ArrowLeft,
+  Search,
+  ExternalLink,
   Trophy, 
   CheckCircle2, 
   XCircle, 
@@ -46,14 +50,24 @@ export const ResultScreen: React.FC = () => {
   const navigate = useNavigate();
   const { attempts, questions, mockTests, user, isAuthenticated, openAuthModal, recordServerAttempt } = useStore();
 
-  // If not authenticated, do not leak any past or cached attempt
+  // 1. Fetch real student test attempts from MongoDB Atlas
+  const { data: serverAttemptsList = [], isLoading: isLoadingList } = useQuery({
+    queryKey: ['student-all-attempts', user?.id],
+    queryFn: () => (user?.id ? studentApi.getMyAttempts(user.id) : studentApi.getMyAttempts()),
+    enabled: isAuthenticated && !id,
+    staleTime: 1000 * 30
+  });
+
   const userAttempts = attempts.filter((a) => a.userId && a.userId === user?.id);
+  const allCandidateAttempts = serverAttemptsList.length > 0 ? serverAttemptsList : userAttempts;
+
   const storeAttempt = id 
-    ? attempts.find((a) => (a.id === id || (a as any)._id === id) && (!a.userId || a.userId === user?.id))
-    : (userAttempts.length > 0 ? userAttempts[0] : null);
+    ? (attempts.find((a) => (a.id === id || (a as any)._id === id)) || serverAttemptsList.find((a: any) => (a.id === id || a._id === id)))
+    : (allCandidateAttempts.length > 0 ? allCandidateAttempts[0] : null);
 
   const [serverAttempt, setServerAttempt] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [searchHistoryQuery, setSearchHistoryQuery] = useState('');
 
   useEffect(() => {
     if (id && isAuthenticated && (!storeAttempt || !storeAttempt.answers || Object.keys(storeAttempt.answers).length === 0)) {
@@ -136,7 +150,7 @@ export const ResultScreen: React.FC = () => {
     );
   }
 
-  if (loading && !attempt) {
+  if (loading && !attempt && id) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-4">
         <div className="h-10 w-10 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
@@ -145,11 +159,203 @@ export const ResultScreen: React.FC = () => {
     );
   }
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 1. MY EXAMINATION SCORECARDS & ATTEMPTS HUB (Rendered when on /user/results)
+  // ─────────────────────────────────────────────────────────────────────────────
+  if (!id) {
+    const totalCompleted = allCandidateAttempts.length;
+    const avgAccuracy = totalCompleted 
+      ? Math.round(allCandidateAttempts.reduce((acc: number, a: any) => acc + (a.accuracy || 0), 0) / totalCompleted) 
+      : 0;
+    const bestScore = totalCompleted 
+      ? Math.max(...allCandidateAttempts.map((a: any) => a.score || 0)) 
+      : 0;
+    const bestRank = totalCompleted 
+      ? Math.min(...allCandidateAttempts.map((a: any) => a.allIndiaRank || 9999).filter((r: number) => r > 0)) 
+      : 1;
+
+    const filteredAttempts = allCandidateAttempts.filter((a: any) => {
+      const q = searchHistoryQuery.toLowerCase();
+      return (a.testTitle || '').toLowerCase().includes(q) || (a.examName || '').toLowerCase().includes(q);
+    });
+
+    return (
+      <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
+        
+        {/* ── TOP HERO BANNER ── */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white p-6 sm:p-8 border border-brand-800/40 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 font-mono">
+                <BarChart3 className="h-3.5 w-3.5" />
+                OFFICIAL CANDIDATE SCORECARD VAULT
+              </span>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight mt-2">
+                My Scorecards & Test Attempts ({totalCompleted})
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed mt-1">
+                Review your completed examination performances, All-India merit percentiles, topic error radar, and step-by-step verified solutions.
+              </p>
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search test or exam..."
+                value={searchHistoryQuery}
+                onChange={(e) => setSearchHistoryQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-white/10 border border-white/20 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-400 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Quick Performance Metrics Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/10 font-mono">
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Tests Taken</span>
+              <span className="text-xl sm:text-2xl font-black text-white mt-1 block">{totalCompleted}</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Avg Accuracy</span>
+              <span className="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">{avgAccuracy}%</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Best Score</span>
+              <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">{bestScore}</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+              <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Best AIR</span>
+              <span className="text-xl sm:text-2xl font-black text-purple-300 mt-1 block">#{bestRank === 9999 ? 1 : bestRank}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── ATTEMPTS LIST OR EMPTY STATE ── */}
+        {isLoadingList && totalCompleted === 0 ? (
+          <div className="py-16 text-center space-y-3">
+            <div className="w-8 h-8 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto" />
+            <p className="text-xs font-bold text-slate-500">Loading your examination attempts from server...</p>
+          </div>
+        ) : filteredAttempts.length > 0 ? (
+          <div className="space-y-4">
+            {filteredAttempts.map((att: any, idx: number) => {
+              const attemptId = att._id || att.id || att.customAttemptId;
+              const dateStr = att.submitTime || att.createdAt ? new Date(att.submitTime || att.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Recently Completed';
+              const accuracy = att.accuracy || 0;
+              const safeAIR = att.allIndiaRank || 1;
+
+              return (
+                <Card key={attemptId || idx} className="p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs space-y-4 hover:border-brand-500/40 transition-all">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                          {att.examName || 'Official Examination'}
+                        </span>
+                        <span className="text-xs text-slate-400 font-medium">
+                          Submitted on {dateStr}
+                        </span>
+                      </div>
+                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1">
+                        {att.testTitle || 'Official Mock Test'}
+                      </h3>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => navigate(`/user/results/${attemptId}`)}
+                        className="text-xs font-bold"
+                        rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                      >
+                        Scorecard & Analytics
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/user/results/${attemptId}/solutions`)}
+                        className="text-xs font-bold"
+                      >
+                        Solutions
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Score & Percentile Stats Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs font-mono">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                      <span className="text-[10px] font-sans text-slate-400 block font-bold">Score</span>
+                      <span className="font-black text-brand-600 dark:text-brand-400 text-sm mt-0.5 block">{att.score} / {att.totalMarks || 200}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                      <span className="text-[10px] font-sans text-slate-400 block font-bold">Accuracy</span>
+                      <span className={`font-black text-sm mt-0.5 block ${accuracy >= 70 ? 'text-emerald-500' : (accuracy >= 50 ? 'text-amber-500' : 'text-rose-500')}`}>
+                        {accuracy}%
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                      <span className="text-[10px] font-sans text-slate-400 block font-bold">All-India Rank</span>
+                      <span className="font-black text-amber-500 text-sm mt-0.5 block">#{safeAIR}</span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+                      <span className="text-[10px] font-sans text-slate-400 block font-bold">Breakdown</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-300 text-xs mt-0.5 block">
+                        <span className="text-emerald-500">+{att.correctCount || 0}</span> / <span className="text-rose-500">-{att.wrongCount || 0}</span>
+                      </span>
+                    </div>
+
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 col-span-2 sm:col-span-1">
+                      <span className="text-[10px] font-sans text-slate-400 block font-bold">Time Spent</span>
+                      <span className="font-black text-slate-800 dark:text-slate-200 text-xs mt-0.5 block">{formatTime(att.timeSpentSeconds || 0)}</span>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <Card className="p-8 sm:p-14 text-center border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 rounded-3xl shadow-sm">
+            <div className="h-16 w-16 mx-auto rounded-3xl bg-brand-500/10 flex items-center justify-center text-brand-600 border border-brand-500/20">
+              <Trophy className="h-8 w-8" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                No Examination Results Recorded Yet
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                Take an official CBT mock test to view real-time All-India rank percentiles, accuracy radar, and question step-by-step solutions.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => navigate('/user/tests')}
+                className="font-bold text-xs"
+              >
+                Browse & Start Mock Tests ➔
+              </Button>
+            </div>
+          </Card>
+        )}
+
+      </div>
+    );
+  }
+
   if (!attempt) {
     return (
       <div className="text-center py-16 space-y-4">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">No Result Record Found</h2>
-        <Button onClick={() => navigate('/user/tests')}>Back to Mock Tests</Button>
+        <div className="flex items-center justify-center gap-2">
+          <Button variant="outline" onClick={() => navigate('/user/results')}>All Scorecards</Button>
+          <Button onClick={() => navigate('/user/tests')}>Browse Mock Tests</Button>
+        </div>
       </div>
     );
   }
@@ -405,6 +611,16 @@ export const ResultScreen: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in pb-16 w-full max-w-[1600px] mx-auto">
       
+      {/* ── BREADCRUMB / BACK TO ALL SCORECARDS ── */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => navigate('/user/results')}
+          className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-brand-600 dark:hover:text-brand-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-1.5 rounded-lg shadow-sm hover:shadow transition-all"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to All Scorecards & History
+        </button>
+      </div>
+
       {/* ── TOP SCORECARD HERO ── */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">
         

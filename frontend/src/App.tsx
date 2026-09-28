@@ -133,6 +133,7 @@ export const App: React.FC = () => {
                 <Route path="exam/:id" element={<ExamDetailScreen />} />
                 <Route path="exams/:id/syllabus" element={<ExamSyllabusScreen />} />
                 <Route path="syllabus" element={<ExamSyllabusScreen />} />
+                <Route path="syllabus/:id" element={<ExamSyllabusScreen />} />
                 <Route path="tests" element={<MockTestsScreen />} />
                 <Route path="tests/:id/instructions" element={<TestInstructionsScreen />} />
                 <Route path="live-tests" element={<LiveTestsScreen />} />
