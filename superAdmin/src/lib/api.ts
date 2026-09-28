@@ -36,7 +36,7 @@ export const API_BASE_URL = getApiBaseUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 120000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -202,9 +202,9 @@ export const stagingApi = {
   deleteBatch: (batchId: string) =>
     api.delete(`/staging/batches/${batchId}`).then(r => r.data),
   publish: (id: string) =>
-    api.post(`/staging/packages/${id}/publish`).then(r => r.data),
+    api.post(`/staging/packages/${id}/publish`, {}, { timeout: 300000 }).then(r => r.data),
   publishBatch: (packageIds: string[]) =>
-    api.post('/staging/packages/publish-batch', { packageIds }).then(r => r.data),
+    api.post('/staging/packages/publish-batch', { packageIds }, { timeout: 300000 }).then(r => r.data),
 };
 
 export const questionsApi = {
