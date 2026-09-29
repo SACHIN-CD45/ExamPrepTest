@@ -355,7 +355,17 @@ export const assistantApi = {
     userSelectedAnswer?: string;
   }) => api.post('/assistant/explain-question', data).then((r: any) => r.data),
   getQuickPrompts: (params?: { examName?: string }) =>
-    api.get('/assistant/quick-prompts', { params }).then((r: any) => r.data.prompts)
+    api.get('/assistant/quick-prompts', { params }).then((r: any) => r.data.prompts),
+  solveDoubt: (formDataOrData: FormData | { questionText: string; subjectGuru?: string; examTarget?: string }) => {
+    if (formDataOrData instanceof FormData) {
+      return api.post('/assistant/solve-doubt', formDataOrData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      }).then((r: any) => r.data);
+    }
+    return api.post('/assistant/solve-doubt', formDataOrData).then((r: any) => r.data);
+  },
+  getSampleDoubts: () =>
+    api.get('/assistant/sample-doubts').then((r: any) => r.data.samples)
 };
 
 

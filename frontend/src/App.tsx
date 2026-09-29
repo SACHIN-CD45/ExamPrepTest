@@ -45,6 +45,7 @@ const BlogListScreen = lazyWithRetry(() => import('./pages/Blog/BlogListScreen')
 const BlogDetailScreen = lazyWithRetry(() => import('./pages/Blog/BlogDetailScreen').then(m => ({ default: m.BlogDetailScreen })), 'BlogDetailScreen');
 const OMRPortalScreen = lazyWithRetry(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })), 'OMRPortalScreen');
 const SamplePapersScreen = lazyWithRetry(() => import('./pages/userpanelapp/SamplePapers/SamplePapersScreen').then(m => ({ default: m.SamplePapersScreen })), 'SamplePapersScreen');
+const AITeacherScreen = lazyWithRetry(() => import('./pages/userpanelapp/AITeacher/AITeacherScreen').then(m => ({ default: m.AITeacherScreen })), 'AITeacherScreen');
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
@@ -169,6 +170,9 @@ export const App: React.FC = () => {
                 <Route path="explore/:slug" element={<ExploreCategoryScreen />} />
                 <Route path="omr-portal" element={<OMRPortalScreen />} />
                 <Route path="omr" element={<Navigate to="/user/omr-portal" replace />} />
+                <Route path="ai-teacher" element={<AITeacherScreen />} />
+                <Route path="ai-guru" element={<Navigate to="/user/ai-teacher" replace />} />
+                <Route path="doubt-solver" element={<Navigate to="/user/ai-teacher" replace />} />
               </Route>
 
               {/* Dedicated Fullscreen Exam Engine (Distraction-Free) */}

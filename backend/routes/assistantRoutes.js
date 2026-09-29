@@ -1,10 +1,17 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { processAssistantMessage, explainQuestionDetailed } from '../utils/rasaAssistantEngine.js';
+import multer from 'multer';
+import { processAssistantMessage, explainQuestionDetailed, solveDoubtWithTeacher } from '../utils/rasaAssistantEngine.js';
+import { extractTextFromImage } from '../utils/documentIngestionService.js';
 import { User } from '../models/User.js';
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 } // 15MB max photo size
+});
 
 // Optional Student Context Middleware
 const extractStudentContext = async (req, res, next) => {
@@ -115,6 +122,95 @@ router.get('/quick-prompts', (req, res) => {
   res.json({
     success: true,
     prompts: basePrompts
+  });
+});
+
+/**
+ * POST /api/assistant/solve-doubt
+ * Multimodal AI Teacher doubt resolution (Camera photo or typed question)
+ */
+router.post('/solve-doubt', upload.single('image'), extractStudentContext, async (req, res) => {
+  try {
+    let questionText = (req.body.questionText || '').trim();
+    const subjectGuru = req.body.subjectGuru || 'auto';
+    const examTarget = req.body.examTarget || '';
+
+    // If student uploaded or clicked photo, run Tesseract OCR
+    if (req.file) {
+      const ocrResult = await extractTextFromImage(req.file.buffer, 'eng+hin');
+      const ocrText = (ocrResult?.text || '').trim();
+      if (ocrText) {
+        questionText = questionText ? `${questionText}\n\n[Scanned Question]:\n${ocrText}` : ocrText;
+      }
+    }
+
+    if (!questionText) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide a question text or upload a clear photo of the doubt.'
+      });
+    }
+
+    const solutionResult = await solveDoubtWithTeacher({
+      questionText,
+      subjectGuru,
+      examTarget,
+      studentContext: {
+        userId: req.student?.id || null
+      }
+    });
+
+    res.json(solutionResult);
+  } catch (err) {
+    console.error('💥 [Assistant Solve Doubt Error]:', err);
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to solve doubt with AI Teacher.'
+    });
+  }
+});
+
+/**
+ * GET /api/assistant/sample-doubts
+ * Returns representative questions across subjects for 1-click test
+ */
+router.get('/sample-doubts', (req, res) => {
+  const sampleDoubts = [
+    {
+      subject: 'maths',
+      title: 'Quadratic Equation Roots',
+      text: 'Find the nature of the roots of the quadratic equation 2x^2 - 4x + 3 = 0. Does it have real or imaginary roots?'
+    },
+    {
+      subject: 'maths',
+      title: 'Trigonometric Identity',
+      text: 'Prove that (sin theta) / (1 + cos theta) + (1 + cos theta) / (sin theta) = 2 cosec theta.'
+    },
+    {
+      subject: 'science',
+      title: 'Kinetic Energy & Momentum',
+      text: 'If the linear momentum of a body is increased by 50%, find the percentage increase in its kinetic energy.'
+    },
+    {
+      subject: 'science',
+      title: 'Ohm\'s Law & Resistance',
+      text: 'A wire of resistance R is stretched to double its original length. What will be its new resistance?'
+    },
+    {
+      subject: 'reasoning',
+      title: 'Syllogism Deduction',
+      text: 'Statements: All pens are books. Some books are pencils. Conclusions: I. Some pens are pencils. II. No pen is pencil.'
+    },
+    {
+      subject: 'gs',
+      title: 'Fundamental Rights & Article 21',
+      text: 'Explain the scope of Article 21 of the Indian Constitution with respect to Right to Privacy and Menaka Gandhi case.'
+    }
+  ];
+
+  res.json({
+    success: true,
+    samples: sampleDoubts
   });
 });
 

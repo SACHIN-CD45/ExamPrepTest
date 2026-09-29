@@ -37,7 +37,8 @@ import {
   Camera,
   PanelLeftClose,
   PanelLeftOpen,
-  TrendingUp
+  TrendingUp,
+  Bot
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
@@ -262,6 +263,14 @@ export const UserLayout: React.FC = () => {
       badgeColor: 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30'
     },
     {
+      label: '👨‍🏫 24x7 AI Guru & Doubt Solver',
+      subtitle: 'Snap photo of NCERT / PYQ doubt for instant KaTeX solution',
+      path: '/user/ai-teacher',
+      icon: <Bot className="h-5 w-5 text-indigo-500" />,
+      badge: 'Free AI Tutor',
+      badgeColor: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+    },
+    {
       label: '🏛️ Coaching OMR & AI Scanner',
       subtitle: 'Print custom OMR booklets & scan physical sheets',
       path: '/user/omr-portal',
@@ -414,6 +423,14 @@ export const UserLayout: React.FC = () => {
       });
     }
 
+    baseWorkspaceItems.push({ 
+      label: '24x7 AI Personal Guru', 
+      path: '/user/ai-teacher', 
+      icon: <Bot className="h-4 w-4 text-indigo-500" />, 
+      badge: 'Photo Doubt', 
+      badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' 
+    });
+
     if (modules?.liveTests === true) {
       baseWorkspaceItems.push({ 
         label: 'Live Mega Arena', 
@@ -483,6 +500,7 @@ export const UserLayout: React.FC = () => {
     {
       group: 'PRACTICE & TESTS',
       items: [
+        { label: '24x7 AI Guru & Doubt Solver', path: '/user/ai-teacher', icon: <Bot className="h-4 w-4 text-indigo-500" />, badge: 'Photo Doubt', badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' },
         { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-blue-500" /> },
         { label: 'Board Sample Papers', path: '/user/sample-papers', icon: <BookOpen className="h-4 w-4 text-emerald-500" />, badge: '10th & 12th', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
         { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Drills', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
