@@ -1672,6 +1672,17 @@ router.post('/ai-paper/publish', async (req, res) => {
     );
 
     const questionIds = insertedQuestions.map(q => q._id);
+
+    // If admin only wants to add to Question Bank without publishing a full test
+    if (req.body.saveOnlyToQuestionBank) {
+      await logAdminAction(req, 'SAVE_AI_QUESTIONS_TO_BANK', 'QUESTION', null, { count: insertedQuestions.length, topic });
+      return res.status(201).json({
+        success: true,
+        message: `🎉 Successfully saved ${insertedQuestions.length} AI-generated questions directly to Question Bank!`,
+        questionCount: insertedQuestions.length
+      });
+    }
+
     const questionSnapshots = insertedQuestions.map(q => ({
       id: String(q._id),
       questionId: q._id,
