@@ -19,7 +19,9 @@ import {
   Printer,
   FileCheck2,
   HelpCircle,
-  RotateCcw
+  RotateCcw,
+  Cpu,
+  Zap
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button } from '../../../components/ui';
@@ -32,6 +34,7 @@ import {
   QuestionExportItem 
 } from '../../../lib/pdfExport';
 import { SeoHead } from '../../../components/seo/SeoHead';
+import { PaperDigitizerModal } from '../../../components/Digitizer/PaperDigitizerModal';
 
 export const SamplePapersScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -43,6 +46,7 @@ export const SamplePapersScreen: React.FC = () => {
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [downloadingPaperId, setDownloadingPaperId] = useState<string | null>(null);
+  const [isDigitizerModalOpen, setIsDigitizerModalOpen] = useState<boolean>(false);
 
   // Sync URL search parameters
   useEffect(() => {
@@ -292,6 +296,41 @@ export const SamplePapersScreen: React.FC = () => {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ─────────────────────────────────────────────────────────────
+          AI QUESTION PAPER DIGITIZER ACTION STRIP (Nougat & OCR)
+      ───────────────────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/80 border border-indigo-500/30 p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+            <Cpu className="w-6 h-6 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-white">
+                AI Exam Paper Digitizer (Nougat & OCR Engine)
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono text-[10px] font-extrabold border border-amber-500/30">
+                AI Powered
+              </span>
+            </div>
+            <p className="text-xs text-slate-300 mt-0.5">
+              Have a question paper PDF or scanned exam photo? Convert it into an interactive CBT mock test with timer, marking scheme, and formula derivations.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          onClick={() => {
+            triggerHaptic('medium');
+            setIsDigitizerModalOpen(true);
+          }}
+          className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 shrink-0 flex items-center gap-2"
+        >
+          <Zap className="w-3.5 h-3.5 text-amber-300" />
+          Digitize Any Question Paper
+        </Button>
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -587,6 +626,12 @@ export const SamplePapersScreen: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Interactive AI Paper Digitizer Modal */}
+      <PaperDigitizerModal
+        isOpen={isDigitizerModalOpen}
+        onClose={() => setIsDigitizerModalOpen(false)}
+      />
     </div>
   );
 };

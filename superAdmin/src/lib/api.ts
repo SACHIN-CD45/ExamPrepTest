@@ -417,3 +417,19 @@ export const landingSettingsApi = {
   update: (data: any) => api.put('/settings/landing', data).then(r => r.data),
 };
 
+export const digitizerApi = {
+  parsePaper: (formData: FormData) =>
+    api.post('/digitizer/parse', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }).then(r => r.data),
+  parsePaperText: (data: { rawText: string; defaultMarks?: number; defaultNegativeMarks?: number; targetSubject?: string }) =>
+    api.post('/digitizer/parse', data).then(r => r.data),
+  ocrImage: (formData: FormData) =>
+    api.post('/digitizer/ocr-image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }).then(r => r.data),
+  createTest: (data: { testMeta: any; questions: any[]; saveToQuestionBank?: boolean }) =>
+    api.post('/digitizer/create-test', data).then(r => r.data)
+};
+
+

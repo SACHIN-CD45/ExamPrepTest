@@ -331,4 +331,16 @@ export const settingsApi = {
   getLandingSettings: () => api.get('/settings/landing').then((r: any) => r.data.settings),
 };
 
+export const digitizerApi = {
+  parsePaper: (formData: FormData) =>
+    api.post('/digitizer/parse', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }).then((r: any) => r.data),
+  parsePaperText: (data: { rawText: string; defaultMarks?: number; defaultNegativeMarks?: number; targetSubject?: string }) =>
+    api.post('/digitizer/parse', data).then((r: any) => r.data),
+  createTest: (data: { testMeta: any; questions: any[]; saveToQuestionBank?: boolean }) =>
+    api.post('/digitizer/create-test', data).then((r: any) => r.data)
+};
+
+
 
