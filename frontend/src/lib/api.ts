@@ -342,5 +342,22 @@ export const digitizerApi = {
     api.post('/digitizer/create-test', data).then((r: any) => r.data)
 };
 
+export const assistantApi = {
+  chat: (data: { message: string; conversationHistory?: any[]; studentContext?: any }) =>
+    api.post('/assistant/chat', data).then((r: any) => r.data),
+  explainQuestion: (data: {
+    questionId?: string;
+    questionText?: string;
+    questionTextHi?: string;
+    options?: any[];
+    correctAnswer?: string;
+    explanation?: string;
+    userSelectedAnswer?: string;
+  }) => api.post('/assistant/explain-question', data).then((r: any) => r.data),
+  getQuickPrompts: (params?: { examName?: string }) =>
+    api.get('/assistant/quick-prompts', { params }).then((r: any) => r.data.prompts)
+};
+
+
 
 

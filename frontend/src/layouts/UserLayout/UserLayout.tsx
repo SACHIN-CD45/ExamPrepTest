@@ -51,6 +51,7 @@ import { GoalSelectorModal } from '../../components/Goal/GoalSelectorModal';
 import { LanguageSelectorModal } from '../../components/Language/LanguageSelectorModal';
 import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeaderAbstractBackground';
 import { t, SUPPORTED_LANGUAGES, changePlatformLanguage } from '../../lib/i18n/translations';
+import { ExamlynStudyAssistant } from '../../components/Assistant/ExamlynStudyAssistant';
 
 export const UserLayout: React.FC = () => {
   const location = useLocation();
@@ -1284,6 +1285,9 @@ export const UserLayout: React.FC = () => {
 
         {/* 1-Click Multi-Language Indian Selector Modal */}
         <LanguageSelectorModal isOpen={langModalOpen} onClose={() => setLangModalOpen(false)} />
+
+        {/* Global Floating AI Study Assistant & Doubt Copilot (Rasa Conversational AI) */}
+        <ExamlynStudyAssistant />
 
       </div>
     </div>

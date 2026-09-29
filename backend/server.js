@@ -34,6 +34,7 @@ import stagingRoutes from './routes/stagingRoutes.js';
 import sitemapRoutes from './routes/sitemapRoutes.js';
 import bookmarkRoutes from './routes/bookmarkRoutes.js';
 import digitizerRoutes from './routes/digitizerRoutes.js';
+import assistantRoutes from './routes/assistantRoutes.js';
 
 // ── ENTERPRISE PROCESS CRASH PREVENTER (Zero Downtime Standard) ──
 process.on('uncaughtException', (err) => {
@@ -255,6 +256,7 @@ app.use('/api/context', hierarchyRoutes);
 app.use('/api/staging', stagingRoutes);
 app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/digitizer', digitizerRoutes);
+app.use('/api/assistant', assistantRoutes);
 
 // Global 404 Route Handler for undefined API requests
 app.use('/api/*', (req, res) => {

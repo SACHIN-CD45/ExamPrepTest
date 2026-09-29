@@ -23,9 +23,10 @@ import {
   Flag,
   Share2,
   Check,
-  Award
+  Award,
+  Bot
 } from 'lucide-react';
-import { studentApi } from '../../../lib/api';
+import { studentApi, assistantApi } from '../../../lib/api';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, Modal } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
@@ -56,6 +57,35 @@ export const TestSolutionsScreen: React.FC = () => {
   const [issueType, setIssueType] = useState('WRONG_ANSWER_KEY');
   const [reportDesc, setReportDesc] = useState('');
   const [reportSuccess, setReportSuccess] = useState(false);
+
+  // AI Doubt Copilot State
+  const [aiDoubtModalOpen, setAiDoubtModalOpen] = useState(false);
+  const [aiDoubtLoading, setAiDoubtLoading] = useState(false);
+  const [aiDoubtResponse, setAiDoubtResponse] = useState<any>(null);
+
+  const handleAskAIDoubt = async (q: any) => {
+    triggerHaptic('medium');
+    setAiDoubtModalOpen(true);
+    setAiDoubtLoading(true);
+    setAiDoubtResponse(null);
+
+    try {
+      const res = await assistantApi.explainQuestion({
+        questionId: q.qId,
+        questionText: q.prompt,
+        questionTextHi: q.promptHi,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        userSelectedAnswer: q.userAnswer
+      });
+      setAiDoubtResponse(res);
+    } catch (err) {
+      console.error('Failed to get AI doubt explanation:', err);
+    } finally {
+      setAiDoubtLoading(false);
+    }
+  };
 
   // 1. Fetch single attempt from MongoDB
   const { data: serverAttemptData, isLoading } = useQuery({
@@ -621,6 +651,16 @@ export const TestSolutionsScreen: React.FC = () => {
                         </>
                       )}
                     </button>
+
+                    {/* Ask AI Doubt Assistant Action */}
+                    <button
+                      onClick={() => handleAskAIDoubt(activeQuestion)}
+                      className="px-3 py-1 rounded-xl text-[11px] font-extrabold flex items-center gap-1 bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 transition-all shadow-2xs"
+                      title="Get instant conceptual AI derivation & trap analysis"
+                    >
+                      <Bot className="h-3.5 w-3.5" />
+                      Ask AI Doubt
+                    </button>
                   </div>
                 </div>
 
@@ -778,6 +818,47 @@ export const TestSolutionsScreen: React.FC = () => {
                   Submit Academic Report
                 </Button>
               </>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {/* ── AI CONCEPTUAL DOUBT BREAKDOWN MODAL ── */}
+      {aiDoubtModalOpen && (
+        <Modal
+          isOpen={aiDoubtModalOpen}
+          onClose={() => setAiDoubtModalOpen(false)}
+          title="🧠 AI Question Conceptual Breakdown"
+          maxWidth="lg"
+        >
+          <div className="space-y-4 p-2 text-xs">
+            {aiDoubtLoading ? (
+              <div className="p-8 text-center space-y-3">
+                <div className="w-8 h-8 border-3 border-indigo-500/20 border-t-indigo-600 rounded-full animate-spin mx-auto" />
+                <p className="font-mono text-slate-500 dark:text-slate-400">
+                  Rasa AI is analyzing formulas, traps & syllabus concepts...
+                </p>
+              </div>
+            ) : aiDoubtResponse ? (
+              <div className="space-y-3">
+                <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 leading-relaxed text-slate-900 dark:text-slate-100">
+                  <MathRenderer text={aiDoubtResponse.reply} />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAiDoubtModalOpen(false)}
+                  >
+                    Got It, Close
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-slate-500">
+                Unable to load AI analysis. Please try again.
+              </div>
             )}
           </div>
         </Modal>
