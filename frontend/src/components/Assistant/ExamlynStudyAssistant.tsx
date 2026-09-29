@@ -59,10 +59,11 @@ export const ExamlynStudyAssistant: React.FC = () => {
       text: `Namaste${user?.name ? ' ' + user.name.split(' ')[0] : ''}! 🙏 Main aapka **Examlyn AI Doubt & Study Copilot** hoon.
 
 Main **${examName}** ki taiyari me aapki madad ke liye taiyaar hoon:
+
 * 📐 **Maths & Science Formulas with KaTeX equations**
 * 📋 **Syllabus, Marking Scheme & Cutoff Insights**
 * 🎯 **Targeted Test Recommendations & Daily Drills**
-* 🔍 **Mistake Notebook & Negative Marking Analysis**
+* 🔍 **Mistake Notebook & Analysis**
 * 📅 **Personalized 30-Day Revision Timetables**
 
 Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
@@ -210,7 +211,7 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
 
       {/* ── CHAT DRAWER / WINDOW ── */}
       {isOpen && (
-        <div className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 w-full sm:w-[420px] h-[85vh] sm:h-[620px] flex flex-col bg-slate-900 border border-indigo-500/30 sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+        <div className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 w-full sm:w-[440px] h-[85vh] sm:h-[640px] flex flex-col bg-slate-900 border border-indigo-500/30 sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
           
           {/* Header */}
           <div className="p-4 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md flex items-center justify-between shrink-0">
@@ -224,8 +225,8 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
                   <h3 className="text-xs sm:text-sm font-extrabold text-white">
                     Examlyn AI Study Copilot
                   </h3>
-                  <span className="px-1.5 py-0.2 rounded-md bg-indigo-500/20 text-indigo-300 font-mono text-[9px] font-bold border border-indigo-500/30">
-                    Rasa AI
+                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-[9px] font-bold border border-emerald-500/30 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Live
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-400 truncate max-w-[200px]">
@@ -267,7 +268,7 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
                   </div>
                 )}
 
-                <div className={`max-w-[85%] space-y-2`}>
+                <div className={`max-w-[88%] space-y-2`}>
                   <div
                     className={`p-3 rounded-2xl leading-relaxed ${
                       msg.sender === 'user'
@@ -275,7 +276,7 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
                         : 'bg-slate-950/80 border border-slate-800 text-slate-200 rounded-tl-xs shadow-inner'
                     }`}
                   >
-                    <MathRenderer text={msg.text} />
+                    <MathRenderer text={msg.text} renderMarkdown={true} />
                   </div>
 
                   {/* Action Cards (Deep Linking to real tests, notes, mistakes) */}

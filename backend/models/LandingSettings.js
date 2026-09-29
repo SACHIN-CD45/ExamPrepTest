@@ -80,12 +80,12 @@ const landingSettingsSchema = new mongoose.Schema(
     // ── REALTIME METRICS STRIP COUNTERS ──
     statStreamsCount: {
       type: String,
-      default: '25+',
+      default: '32+',
       trim: true,
     },
     statMocksCount: {
       type: String,
-      default: '260+',
+      default: '12+',
       trim: true,
     },
     statPassStartingPrice: {

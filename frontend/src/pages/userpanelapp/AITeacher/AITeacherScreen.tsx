@@ -615,7 +615,7 @@ export const AITeacherScreen: React.FC = () => {
                     Identified Question Prompt:
                   </div>
                   <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
-                    <MathRenderer text={activeSolution.scannedText} />
+                    <MathRenderer text={activeSolution.scannedText} renderMarkdown={true} />
                   </div>
                 </Card>
 
@@ -632,9 +632,14 @@ export const AITeacherScreen: React.FC = () => {
                   </div>
 
                   <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                    {solutionLang === 'hi' && activeSolution.solution.coreConceptHi
-                      ? activeSolution.solution.coreConceptHi
-                      : activeSolution.solution.coreConcept}
+                    <MathRenderer
+                      text={
+                        solutionLang === 'hi' && activeSolution.solution.coreConceptHi
+                          ? activeSolution.solution.coreConceptHi
+                          : activeSolution.solution.coreConcept
+                      }
+                      renderMarkdown={true}
+                    />
                   </div>
 
                   {activeSolution.solution.formulaKaTeX && (
@@ -668,6 +673,7 @@ export const AITeacherScreen: React.FC = () => {
                       <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 pl-8 leading-relaxed">
                         <MathRenderer
                           text={solutionLang === 'hi' && st.descHi ? st.descHi : st.desc}
+                          renderMarkdown={true}
                         />
                       </div>
 
@@ -687,15 +693,16 @@ export const AITeacherScreen: React.FC = () => {
                       <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
                       Examlyn 30-Second Shortcut Trick:
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-medium">
+                    <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-medium">
                       <MathRenderer
                         text={
                           solutionLang === 'hi' && activeSolution.solution.shortcutTrickHi
                             ? activeSolution.solution.shortcutTrickHi
                             : activeSolution.solution.shortcutTrick
                         }
+                        renderMarkdown={true}
                       />
-                    </p>
+                    </div>
                   </div>
                 )}
 
@@ -704,17 +711,18 @@ export const AITeacherScreen: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-1">
                     <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
                       <AlertTriangle className="w-4 h-4 text-rose-500" />
-                      Negative Marking Trap to Avoid:
+                      Exam Trap & Silly Mistake to Avoid:
                     </div>
-                    <p className="text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                    <div className="text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
                       <MathRenderer
                         text={
                           solutionLang === 'hi' && activeSolution.solution.commonMistakeHi
                             ? activeSolution.solution.commonMistakeHi
                             : activeSolution.solution.commonMistake
                         }
+                        renderMarkdown={true}
                       />
-                    </p>
+                    </div>
                   </div>
                 )}
 

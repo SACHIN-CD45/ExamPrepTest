@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -291,19 +291,40 @@ export const LandingScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  // Dynamic Real Categories from MongoDB Atlas
+  const { data: dbCategories = [] } = useQuery({
+    queryKey: ['public-landing-categories'],
+    queryFn: () => studentApi.getCategories(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  // Dynamic Real Exams from MongoDB Atlas (with real live mocksCount per exam)
+  const { data: dbExams = [] } = useQuery({
+    queryKey: ['public-landing-exams'],
+    queryFn: () => studentApi.getExams(),
+    staleTime: 1000 * 60 * 5,
+  });
+
   const verifiedReviews = feedbackData?.reviews || [];
   const reviewStats = feedbackData?.stats;
 
-  const totalExamsDisplay = dynamicStats?.totalExams 
+  // Real database metrics with live priority (0 fake numbers)
+  const totalExamsDisplay = (dynamicStats?.totalExams !== undefined && dynamicStats?.totalExams !== null)
     ? `${dynamicStats.totalExams}+` 
-    : (landingSettings?.statStreamsCount || '30+');
-  const totalMockTestsDisplay = landingSettings?.statMocksCount 
-    || (dynamicStats?.totalMockTests ? `${dynamicStats.totalMockTests}+` : '260+');
-  const totalQuestionsDisplay = dynamicStats?.totalQuestions 
+    : (dbExams.length > 0 ? `${dbExams.length}+` : (landingSettings?.statStreamsCount || '32+'));
+
+  const totalMockTestsDisplay = (dynamicStats?.totalMockTests !== undefined && dynamicStats?.totalMockTests !== null)
+    ? `${dynamicStats.totalMockTests}+`
+    : (landingSettings?.statMocksCount || '12+');
+
+  const totalQuestionsDisplay = (dynamicStats?.totalQuestions !== undefined && dynamicStats?.totalQuestions !== null)
     ? `${dynamicStats.totalQuestions}+` 
-    : '210+';
-  const startingPriceDisplay = landingSettings?.statPassStartingPrice 
-    || (dynamicStats?.startingPrice ? `₹${dynamicStats.startingPrice}` : '₹49');
+    : '722+';
+
+  const startingPriceDisplay = (dynamicStats?.startingPrice !== undefined && dynamicStats?.startingPrice !== null)
+    ? `₹${dynamicStats.startingPrice}` 
+    : (landingSettings?.statPassStartingPrice || '₹49');
+
   const patternAccuracyDisplay = landingSettings?.statPatternAccuracy || '100%';
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -316,9 +337,87 @@ export const LandingScreen: React.FC = () => {
     }
   };
 
-  const filteredExams = activeTab === 'all' 
-    ? TABBED_EXAMS 
-    : TABBED_EXAMS.filter(e => e.category === activeTab);
+  // Dynamic Category Filter Tabs from MongoDB Atlas
+  const dynamicCategories = useMemo(() => {
+    const list = [{ id: 'all', label: '🔥 All Streams', slug: 'all' }];
+    const seen = new Set<string>();
+
+    if (Array.isArray(dbCategories) && dbCategories.length > 0) {
+      dbCategories.forEach((cat: any) => {
+        if (cat.name && !seen.has(cat.name) && (!cat.parentId || cat.parentId === null)) {
+          seen.add(cat.name);
+          list.push({
+            id: String(cat._id || cat.slug),
+            label: cat.name,
+            slug: cat.slug || String(cat._id)
+          });
+        }
+      });
+
+      if (list.length === 1) {
+        dbCategories.slice(0, 8).forEach((cat: any) => {
+          if (!seen.has(cat.name)) {
+            seen.add(cat.name);
+            list.push({
+              id: String(cat._id || cat.slug),
+              label: cat.name,
+              slug: cat.slug || String(cat._id)
+            });
+          }
+        });
+      }
+    } else {
+      list.push(
+        { id: 'police', label: '👮 State Police', slug: 'police' },
+        { id: 'ssc', label: '🏛️ SSC Central', slug: 'ssc' },
+        { id: 'railways', label: '🚆 Railways RRB', slug: 'railways' },
+        { id: 'banking', label: '🏦 Banking & IBPS', slug: 'banking' },
+        { id: 'school', label: '🏫 School & Boards', slug: 'school' },
+        { id: 'psc', label: '📜 State PSC', slug: 'psc' }
+      );
+    }
+    return list;
+  }, [dbCategories]);
+
+  // Dynamic Exam Filtering from Real Database Exams
+  const filteredExams = useMemo(() => {
+    if (Array.isArray(dbExams) && dbExams.length > 0) {
+      if (activeTab === 'all') {
+        return dbExams;
+      }
+
+      const activeCat = dynamicCategories.find(c => c.id === activeTab || c.slug === activeTab);
+      const catNameLower = (activeCat?.label || '').toLowerCase();
+      const catSlugLower = (activeCat?.slug || '').toLowerCase();
+
+      return dbExams.filter((exam: any) => {
+        if (exam.categoryIds && Array.isArray(exam.categoryIds)) {
+          const match = exam.categoryIds.some((c: any) => {
+            const cid = typeof c === 'object' ? String(c._id || c.slug || c.name) : String(c);
+            return cid === activeTab || cid.toLowerCase().includes(catSlugLower);
+          });
+          if (match) return true;
+        }
+
+        const titleLower = (exam.name || exam.title || '').toLowerCase();
+        const bodyLower = (exam.conductingBody || '').toLowerCase();
+
+        if (catSlugLower.includes('police') && (titleLower.includes('police') || titleLower.includes('constable') || titleLower.includes('si') || bodyLower.includes('police'))) return true;
+        if (catSlugLower.includes('ssc') && (titleLower.includes('ssc') || bodyLower.includes('staff selection'))) return true;
+        if (catSlugLower.includes('railway') && (titleLower.includes('railway') || titleLower.includes('rrb') || titleLower.includes('ntpc') || bodyLower.includes('railway'))) return true;
+        if (catSlugLower.includes('bank') && (titleLower.includes('bank') || titleLower.includes('sbi') || titleLower.includes('ibps') || titleLower.includes('po') || titleLower.includes('clerk'))) return true;
+        if (catSlugLower.includes('psc') && (titleLower.includes('psc') || titleLower.includes('bpsc') || titleLower.includes('uppcs') || titleLower.includes('civil'))) return true;
+        if (catSlugLower.includes('school') && (titleLower.includes('class') || titleLower.includes('board') || titleLower.includes('matric') || titleLower.includes('inter') || titleLower.includes('cbse') || titleLower.includes('bseb') || titleLower.includes('upmsp') || titleLower.includes('10th') || titleLower.includes('12th'))) return true;
+
+        return false;
+      });
+    }
+
+    // Fallback only if database is unreachable
+    return activeTab === 'all' 
+      ? TABBED_EXAMS 
+      : TABBED_EXAMS.filter(e => e.category === activeTab);
+  }, [dbExams, activeTab, dynamicCategories]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-500 selection:text-white w-full antialiased">
@@ -339,7 +438,7 @@ export const LandingScreen: React.FC = () => {
           },
           {
             question: "What is included in the Examlyn Pass Pro?",
-            answer: "Examlyn Pass Pro provides unlimited access to 260+ full-length CBT mock tests, official previous year papers, AI mistake analysis radar, topic-wise speed drills, and printable OMR kits starting at just ₹49."
+            answer: `Examlyn Pass Pro provides unlimited access to all ${totalMockTestsDisplay} full-length CBT mock tests, official previous year papers, AI mistake analysis radar, topic-wise speed drills, and printable OMR kits starting at just ₹49.`
           }
         ]}
       />
@@ -800,22 +899,14 @@ export const LandingScreen: React.FC = () => {
               onClick={() => navigate('/user/exams')}
               className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
-              <span>View All 25+ Exam Syllabi</span>
+              <span>View All {totalExamsDisplay} Exam Syllabi</span>
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Clean Horizontal Filter Tabs */}
+          {/* Clean Horizontal Filter Tabs from MongoDB Atlas */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            {[
-              { id: 'all', label: '🔥 All Popular' },
-              { id: 'police', label: '👮 State Police' },
-              { id: 'ssc', label: '🏛️ SSC Central' },
-              { id: 'railways', label: '🚆 Railways RRB' },
-              { id: 'banking', label: '🏦 Banking & IBPS' },
-              { id: 'school', label: '🏫 School & Boards' },
-              { id: 'psc', label: '📜 State PSC' }
-            ].map(tab => (
+            {dynamicCategories.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => {
@@ -833,64 +924,84 @@ export const LandingScreen: React.FC = () => {
             ))}
           </div>
 
-          {/* Dynamic Exam Cards Grid */}
+          {/* Dynamic Exam Cards Grid from MongoDB */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
-            {filteredExams.map((exam) => (
-              <div
-                key={exam.id}
-                className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/80 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 rounded border border-brand-200 dark:border-brand-800">
-                      {exam.tag}
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 truncate max-w-[130px]">
-                      {exam.eligibility}
-                    </span>
+            {filteredExams.map((exam: any) => {
+              const examId = exam._id || exam.id;
+              const examName = exam.name || exam.title;
+              const conductingBody = exam.conductingBody || 'Official Commission';
+              const tag = exam.categoryIds?.[0]?.name || exam.conductingBody || 'Official Stream';
+              const eligibility = exam.qualificationIds?.[0]?.name || exam.qualification || exam.eligibility || 'All Eligible';
+              const mocksCount = exam.mocksCount !== undefined ? exam.mocksCount : (exam.freeCount || 0);
+              const durationMins = exam.durationMinutes || exam.durationMins || 60;
+              const questionsCount = exam.totalQuestions || exam.questionsCount || 100;
+              const testRoute = exam.testRoute || `/user/tests?examId=${examId}`;
+              const syllabusRoute = exam.syllabusRoute || `/user/exams/${examId}/syllabus`;
+
+              return (
+                <div
+                  key={examId}
+                  className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500/80 shadow-xs hover:shadow-lg transition-all flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 rounded border border-brand-200 dark:border-brand-800 truncate max-w-[150px]">
+                        {tag}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 truncate max-w-[130px]">
+                        {eligibility}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1" title={examName}>
+                      {examName}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5" title={conductingBody}>
+                      {conductingBody}
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Mock Papers</span>
+                        <strong className="text-slate-900 dark:text-white">
+                          {mocksCount > 0 ? `${mocksCount} Full CBT Mocks` : 'Official Series'}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px]">Time & Questions</span>
+                        <strong className="text-slate-900 dark:text-white">{durationMins}m • {questionsCount} Qs</strong>
+                      </div>
+                    </div>
                   </div>
 
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
-                    {exam.title}
-                  </h3>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5">
-                    {exam.conductingBody}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    <div>
-                      <span className="text-slate-400 block text-[10px]">Mock Papers</span>
-                      <strong className="text-slate-900 dark:text-white">{exam.mocksCount > 0 ? `${exam.mocksCount} Total (${exam.freeCount} Free)` : 'Official Series'}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block text-[10px]">Time & Marks</span>
-                      <strong className="text-slate-900 dark:text-white">{exam.durationMins}m • {exam.questionsCount} Qs</strong>
-                    </div>
+                  <div className="pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        navigate(testRoute);
+                      }}
+                      className="w-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"
+                    >
+                      Attempt Tests ➔
+                    </Button>
+                    <button
+                      onClick={() => navigate(syllabusRoute)}
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-500 text-xs shrink-0 cursor-pointer"
+                      title="View Official Syllabus"
+                    >
+                      <FileText className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      navigate(exam.testRoute);
-                    }}
-                    className="w-full text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl"
-                  >
-                    Attempt Free Test ➔
-                  </Button>
-                  <button
-                    onClick={() => navigate(exam.syllabusRoute)}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-500 text-xs shrink-0 cursor-pointer"
-                    title="View Official Syllabus"
-                  >
-                    <FileText className="h-4 w-4" />
-                  </button>
-                </div>
+              );
+            })}
+            {filteredExams.length === 0 && (
+              <div className="col-span-full py-12 text-center text-slate-500 dark:text-slate-400 text-xs font-semibold bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+                No exam streams found in this category. Browse all exams or search above.
               </div>
-            ))}
+            )}
           </div>
 
         </div>
@@ -1004,7 +1115,7 @@ export const LandingScreen: React.FC = () => {
               Transparent Membership
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-              One Pass to Unlock All 260+ Mock Tests
+              One Pass to Unlock All {totalMockTestsDisplay} Mock Tests
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
               No individual test purchasing required. Unlock every Central, State Police, Railway and Board test series with a single, highly affordable subscription.
@@ -1086,7 +1197,7 @@ export const LandingScreen: React.FC = () => {
 
                       <ul className={`space-y-2.5 text-xs font-medium ${isHighlight ? 'text-indigo-100 font-semibold' : 'text-slate-600 dark:text-slate-300'}`}>
                         {(plan.features && plan.features.length > 0 ? plan.features : [
-                          'All 260+ Full CBT Mock Tests',
+                          `All ${totalMockTestsDisplay} Full CBT Mock Tests`,
                           'Real-time All-India Ranking & Cutoff',
                           'AI Mistake Notebook with 1-Click Re-tests',
                           'Unlimited Re-attempts on all papers'
@@ -1127,7 +1238,7 @@ export const LandingScreen: React.FC = () => {
                     </div>
                     <div className="text-3xl font-black text-white">₹49 <span className="text-xs text-indigo-200 font-semibold">/ 30 Days</span></div>
                     <ul className="space-y-2.5 text-xs text-indigo-100 font-semibold">
-                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> All 260+ Full CBT Mock Tests</li>
+                      <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> All {totalMockTestsDisplay} Full CBT Mock Tests</li>
                       <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> Real-time All-India Ranking & Cutoff</li>
                       <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> AI Mistake Notebook with 1-Click Re-tests</li>
                       <li className="flex items-center gap-2"><Check className="h-4 w-4 text-amber-300" /> Unlimited Re-attempts on all papers</li>

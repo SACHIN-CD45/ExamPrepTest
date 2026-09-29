@@ -76,8 +76,8 @@ export const LandingSettingsScreen: React.FC = () => {
       'BPSC Civil Services',
       'SBI Clerk'
     ],
-    statStreamsCount: '25+',
-    statMocksCount: '260+',
+    statStreamsCount: '32+',
+    statMocksCount: '12+',
     statPassStartingPrice: '₹49',
     statPatternAccuracy: '100%',
     announcementActive: false,
@@ -109,8 +109,8 @@ export const LandingSettingsScreen: React.FC = () => {
           'BPSC Civil Services',
           'SBI Clerk'
         ],
-        statStreamsCount: settings.statStreamsCount || '25+',
-        statMocksCount: settings.statMocksCount || '260+',
+        statStreamsCount: settings.statStreamsCount || '32+',
+        statMocksCount: settings.statMocksCount || '12+',
         statPassStartingPrice: settings.statPassStartingPrice || '₹49',
         statPatternAccuracy: settings.statPatternAccuracy || '100%',
         announcementActive: Boolean(settings.announcementActive),

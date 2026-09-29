@@ -36,7 +36,7 @@ export async function seedPlans() {
         durationLabel: '1 Month (30 Days)',
         badge: 'Starter',
         features: [
-          '260+ Full Official CBT Mock Tests',
+          'All Official Full-Length CBT Mock Tests',
           'Instant All-India Percentile & Scorecards',
           'Detailed Bilingual Step-by-Step Solutions',
           'AI Mistake Notebook & Weak Topic Drills',
@@ -78,7 +78,7 @@ export async function seedPlans() {
         badge: 'Best Value 💎',
         features: [
           'Everything in 6-Month Super Saver Pass',
-          'Full 1-Year Access to all 260+ Mocks',
+          'Full 1-Year Access to All CBT Mocks',
           'All Future State PSC & Central Exam Series',
           'Previous 10 Years Solved Papers with Step Solutions',
           'VIP Verified Aspirant Golden Badge on Leaderboard',
