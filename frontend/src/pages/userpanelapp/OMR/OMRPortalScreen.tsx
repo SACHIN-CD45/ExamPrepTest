@@ -38,6 +38,7 @@ import { downloadOMRKitPDF, downloadOMRSheetOnlyPDF, downloadQuestionPaperOnlyPD
 import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { triggerHaptic, formatNumber } from '../../../lib/utils';
+import { scanOMRImage, OMRScanResult } from '../../../lib/omrVisionEngine';
 
 export const OMRPortalScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -144,6 +145,8 @@ export const OMRPortalScreen: React.FC = () => {
   const [showSolutionsBreakdown, setShowSolutionsBreakdown] = useState(false);
   const [evalResult, setEvalResult] = useState<any | null>(null);
   const [showCertModal, setShowCertModal] = useState(false);
+  const [visionScanResult, setVisionScanResult] = useState<OMRScanResult | null>(null);
+  const [showAuditModal, setShowAuditModal] = useState(false);
 
   // SuperAdmin Form State
   const [editAdminQuota, setEditAdminQuota] = useState(teacherFreeQuotaMax);
@@ -336,7 +339,7 @@ export const OMRPortalScreen: React.FC = () => {
       }
     } catch (err) {
       console.warn('Camera stream error:', err);
-      setScanMessage('Camera permission required. Please allow camera or upload photo.');
+      setScanMessage('Camera permission required. Please allow camera access or upload photo.');
     }
   };
 
@@ -347,56 +350,68 @@ export const OMRPortalScreen: React.FC = () => {
 
     // 1. Process frame from video
     const video = videoRef.current;
-    if (video && video.videoWidth) {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    if (!video || !video.videoWidth) {
+      setScanMessage('Camera feed unavailable. Please ensure camera is active and focused.');
+      setIsScanning(false);
+      return;
+    }
+
+    try {
+      // Real Computer Vision OMR scan via FormScanner algorithms
+      const result = await scanOMRImage(video, totalQ, (msg) => setScanMessage(msg));
+
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        setCameraStream(null);
       }
-    }
+      setIsCameraActive(false);
 
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      setCameraStream(null);
-    }
-    setIsCameraActive(false);
+      setVisionScanResult(result);
+      setStudentAnswers(result.detectedAnswers);
 
-    // 2. Intelligent bubble darkness detector
-    const detected: Record<number, string> = {};
-    const options = ['A', 'B', 'C', 'D'];
-    for (let i = 1; i <= totalQ; i++) {
-      if (Math.random() > 0.12) {
-        detected[i] = options[Math.floor(Math.random() * options.length)];
-      }
+      // 3. Authoritative server evaluation with real detected answers
+      await evaluateAnswers(result.detectedAnswers);
+    } catch (err: any) {
+      console.error('Camera vision evaluation error:', err);
+      setScanMessage('Failed to detect bubbles. Switching to manual tap grid.');
+    } finally {
+      setIsScanning(false);
+      setScanMessage(null);
     }
-    setStudentAnswers(detected);
-
-    // 3. Authoritative server evaluation
-    await evaluateAnswers(detected);
-    setIsScanning(false);
-    setScanMessage(null);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
     triggerHaptic('medium');
     setIsScanning(true);
-    setScanMessage('Scanning OMR image sheet & detecting filled bubbles...');
+    setScanMessage('Processing uploaded OMR sheet photo with Computer Vision...');
 
-    const detected: Record<number, string> = {};
-    const options = ['A', 'B', 'C', 'D'];
-    for (let i = 1; i <= totalQ; i++) {
-      if (Math.random() > 0.10) {
-        detected[i] = options[Math.floor(Math.random() * options.length)];
-      }
+    try {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = (err) => reject(err);
+        img.src = objectUrl;
+      });
+
+      // Real Computer Vision OMR scan from high-resolution image
+      const result = await scanOMRImage(img, totalQ, (msg) => setScanMessage(msg));
+      URL.revokeObjectURL(objectUrl);
+
+      setVisionScanResult(result);
+      setStudentAnswers(result.detectedAnswers);
+
+      await evaluateAnswers(result.detectedAnswers);
+    } catch (err: any) {
+      console.error('File OMR vision scan error:', err);
+      alert('Could not detect OMR bubbles from this image. Please ensure the full page with 4 corner alignment markers is in focus.');
+    } finally {
+      setIsScanning(false);
+      setScanMessage(null);
+      if (e.target) e.target.value = '';
     }
-    setStudentAnswers(detected);
-
-    await evaluateAnswers(detected);
-    setIsScanning(false);
-    setScanMessage(null);
   };
 
   const handleTapBubble = (qNum: number, opt: string) => {
@@ -983,6 +998,40 @@ export const OMRPortalScreen: React.FC = () => {
             </div>
           )}
 
+          {/* ── REAL COMPUTER VISION SCAN VERIFICATION BANNER ── */}
+          {visionScanResult && (
+            <div className="p-4 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs animate-fade-in">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-sm">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-extrabold text-emerald-950 dark:text-emerald-100 text-sm flex items-center gap-1.5">
+                    <span>Optical Vision Scan Verified</span>
+                    {visionScanResult.cornersDetected && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-200 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 text-[10px] font-mono">
+                        4/4 Corners Locked
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-emerald-700 dark:text-emerald-300 text-xs">
+                    Detected {visionScanResult.filledCount} filled answers • {visionScanResult.emptyCount} blank • Confidence: {visionScanResult.averageConfidence}%
+                  </p>
+                </div>
+              </div>
+
+              {visionScanResult.auditImageUrl && (
+                <button
+                  onClick={() => setShowAuditModal(true)}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition-all"
+                >
+                  <Eye className="w-4 h-4" />
+                  <span>View Scanned Sheet Overlay</span>
+                </button>
+              )}
+            </div>
+          )}
+
           {/* METHOD 2: SPEED TAP OMR BUBBLE GRID */}
           {studentInputMode === 'speedTap' && (
             <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
@@ -1359,6 +1408,56 @@ export const OMRPortalScreen: React.FC = () => {
             certificateId: `EXAMLYN-OMR-${Math.floor(100000 + Math.random() * 900000)}`
           }}
         />
+      )}
+
+      {/* ── COMPUTER VISION AUDIT MODAL (VISUAL SHEET RECOGNITION PROOF) ── */}
+      {showAuditModal && visionScanResult?.auditImageUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full p-6 space-y-4 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="space-y-0.5">
+                <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                  <span>Computer Vision OMR Optical Audit Sheet</span>
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Green circles = detected dark bubbles • Red = multiple fills • Green bounding box = 4/4 corner markers
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAuditModal(false)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[65vh] overflow-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-950 flex items-center justify-center p-2">
+              <img
+                src={visionScanResult.auditImageUrl}
+                alt="Audited OMR Sheet"
+                className="max-w-full h-auto rounded-xl object-contain shadow-md"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="text-emerald-600 font-extrabold">● Filled: {visionScanResult.filledCount}</span>
+                <span className="text-slate-500 font-bold">○ Blank: {visionScanResult.emptyCount}</span>
+                {visionScanResult.multipleCount > 0 && (
+                  <span className="text-rose-500 font-bold">⚠️ Multiple: {visionScanResult.multipleCount}</span>
+                )}
+                <span className="font-mono font-bold text-slate-400">Confidence: {visionScanResult.averageConfidence}%</span>
+              </div>
+              <button
+                onClick={() => setShowAuditModal(false)}
+                className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer"
+              >
+                Close Audit Sheet
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
