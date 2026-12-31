@@ -139,10 +139,12 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 "url": resolvedCanonical,
 "name": title,
 "description": description,
+"alternateName": ["Examlyn.in", "ExamLyn", "Examlyn by SumioTech", "Eximlyn", "Examly CBT"],
 "isPartOf": {
 "@type": "WebSite",
 "@id": `${BASE_URL}/#website`,
 "name": "Examlyn",
+"alternateName": ["Examlyn.in", "ExamLyn", "Examlyn by SumioTech", "Eximlyn"],
 "url": BASE_URL,
         },
       }
@@ -194,10 +196,11 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         },
 "publisher": {
 "@type": "EducationalOrganization",
-"name": "EXAMLYN.IN",
+"name": "Examlyn by SumioTech",
+"alternateName": ["EXAMLYN.IN", "Eximlyn"],
 "logo": {
 "@type": "ImageObject",
-"url": `${BASE_URL}/weblogoexamlyn.webp`
+"url": `${BASE_URL}/examlyn-icon-512.png`
           }
         },
 "mainEntityOfPage": {
@@ -217,8 +220,10 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     const softwareAppSchema: any = {
 "@type": "SoftwareApplication",
 "name": "Examlyn",
+"alternateName": ["Examlyn Android App", "Examlyn CBT", "Eximlyn"],
 "applicationCategory": "EducationalApplication",
-"operatingSystem": "Web, Android, iOS, Windows, macOS"
+"operatingSystem": "Web, Android, iOS, Windows, macOS",
+"downloadUrl": `${BASE_URL}/Examlyn.apk`
     };
 
     // Only inject genuine verified AggregateRating when actual reviews exist

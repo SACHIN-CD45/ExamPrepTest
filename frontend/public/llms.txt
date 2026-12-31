@@ -1,50 +1,55 @@
-# Examlyn
+# Examlyn (by SumioTech)
 
-> Examlyn is India's premier online Computer-Based Test (CBT) mock test and offline printable OMR preparation platform for Government Competitive Exams (Police, SSC, Railway, Banking, State PSC), School Board Examinations (CBSE, ICSE, UPMSP, BSEB), and College Degree Programs.
-> Full comprehensive documentation and commission blueprint details: https://www.examlyn.in/llms-full.txt
+> Official website: https://www.examlyn.in
+> Also searched or referenced as: Examlyn.in, ExamLyn, Examlyn by SumioTech, Eximlyn, Examly CBT, Examlyn Mock Tests.
+> Contact: examlyn@sumiotech.in | +91 9875182659
+> Android App APK: https://www.examlyn.in/Examlyn.apk
+> Detailed reference: https://www.examlyn.in/llms-full.txt
 
-Examlyn provides 100% free, authentic full-length mock tests, previous year question papers (PYQs), daily speed quizzes, bilingual question sets (Hindi & English), printable OMR sheets, AI-powered mistake notebook analytics, and live All-India leaderboard rankings.
+Examlyn is an Indian EdTech & examination platform built by SumioTech for Government Competitive Exams (Police, SSC, Railways, Banking, State PSC), School Board Examinations (Class 8th–12th CBSE, ICSE, Bihar Board BSEB, UP Board UPMSP), and College entrance/degree preparation.
 
-## Key Features & Capabilities
+## Core Capabilities
 
-- **Official Commission Blueprints**: Tests strictly follow official commission exam patterns (e.g., UP Police: 150 Qs / 300 Marks; Bihar Police: 100 Qs; SBI Clerk: 100 Qs with 20-minute sectional timing; SSC GD: 80 Qs / 160 Marks; Railway RRB: 100 Qs).
-- **100% Bilingual Questions**: Every question, option, and pedagogical explanation is presented in authentic Hindi (देवनागरी) and English.
-- **Dual Test Modes (Online CBT & Offline OMR)**: Practice with realistic computer-based test simulations or generate 1-click printable standard 100/150-question OMR sheets with candidate roll number watermarking.
-- **Instant All-India Ranking & Percentile**: Real-time ranking against thousands of test takers with section-wise cutoff predictions and speed analysis.
-- **AI Mistake Notebook & Weakness Radar**: Automated categorization of incorrect attempts and time-trap questions into a personal revision vault with corrective practice drills.
-- **Comprehensive Coverage**: More than 198 full-length mock tests across Central Government, State Police, State PSCs, School Boards, and Undergraduate Degrees.
+- **Timed Online CBT Mock Tests**: Authentic exam-hall computer-based test interface with countdown timer, question palette states, sectional timing, negative marking, instant scorecards, and All-India ranking.
+- **Structured Video Batches & Notes**: Free and Pro courses with chapter-wise video lectures, downloadable PDF class notes, linked practice quizzes, and completion tracking.
+- **Printable A4 OMR Kits (Teacher Portal)**: One-click print-ready bilingual question papers with custom coaching institute headers, barcoded OMR bubble sheets, and QR-linked official answer keys.
+- **AI Photo Doubt Solver**: Scan or type any maths, science, or reasoning doubt for step-by-step explanations with KaTeX formula rendering.
+- **6-Language Regional Support**: Instant bilingual & regional switching across English, Hindi (हिन्दी), Marathi (मराठी), Gujarati (ગુજરાતી), Telugu (తెలుగు), and Bengali (বাংলা).
+- **Daily Live Test Series & Current Affairs**: Daily live mock tests, bilingual news capsules, smart flashcards, and automated mistake vault drills.
+- **Enterprise Security**: HTTPS-only transport, server-authoritative pricing & coupon checks, HMAC-SHA256 replay-protected payment webhooks, and Two-Factor Authentication (2FA) for private administration.
 
-## Exam Directories & Study Portals
+## Primary Public URLs
 
-- [Mock Tests Directory](https://www.examlyn.in/user/tests): Complete collection of active CBT mock tests, sectional speed tests, and previous year papers.
-- [Police Exam Portal](https://www.examlyn.in/user/explore/defense-police): Comprehensive test series for UP Police Constable & SI (UPPRPB), Bihar Police Constable (CSBC), Bihar Police SI (BPSSC), MP Police, Rajasthan Police, and Delhi Police.
-- [SSC Examination Hub](https://www.examlyn.in/user/explore/ssc-exams-hub): Official CBT mock tests for SSC CGL (Tier 1 & Tier 2), SSC CHSL, SSC GD Constable, and SSC MTS Havaldar.
-- [Railways RRB Portal](https://www.examlyn.in/user/explore/railways-rrb-hub): Test series for Railway RRB NTPC (CBT-1 & CBT-2), Railway Group D, and RRB ALP / Technician.
-- [Banking & Insurance Portal](https://www.examlyn.in/user/explore/banking-insurance): Sectional timed test series for SBI Clerk (Junior Associate), SBI PO, IBPS Clerk, IBPS PO, and IBPS RRB Office Assistant.
-- [State PSC & Civil Services](https://www.examlyn.in/user/explore/state-psc): Test series for BPSC Integrated CCE (Bihar), UPPSC Combined State Services (UP), MPPSC, and State Administrative Exams.
-- [School Boards (Classes 9th–12th)](https://www.examlyn.in/user/explore/school): Model question papers, chapter-wise MCQs, and board syllabus for CBSE, ICSE, UP Board (UPMSP), and Bihar Board (BSEB Matric & Inter).
-- [College & University Degrees](https://www.examlyn.in/user/explore/college-degrees): Semester revision papers, core concepts, and MCQ banks for B.Tech Engineering, BCA, MCA, B.Sc, B.Com, BA, B.Ed, and LLB.
-- [Live Mega Arena Tournaments](https://www.examlyn.in/user/live-arena): Scheduled national-level scholarship tests and live CBT arena tournaments.
-- [Daily Speed Quiz & Current Affairs](https://www.examlyn.in/user/daily-quiz): 10-minute daily speed boosters with bilingual explanations.
-- [Official Exam Syllabus Directory](https://www.examlyn.in/user/syllabus): Verified curriculum, topic-wise marks distribution, and notification blueprints for 2026.
-- [Examlyn Editorial Blog & Analysis](https://www.examlyn.in/blog): Cutoff analyses, strategy guides, exam date announcements, and topper interview breakdowns.
+- [Home / Landing Page](https://www.examlyn.in/): Overview of CBT mocks, video batches, AI doubt solver, OMR kits, pricing passes, and Android APK download.
+- [Mock Tests Directory](https://www.examlyn.in/user/tests): Full-length CBT mock tests, sectional drills, and previous year question papers (PYQs).
+- [Video Batches & Courses](https://www.examlyn.in/user/courses): Structured free & paid courses for school boards and competitive exams.
+- [All Exams & Boards](https://www.examlyn.in/user/exams): Browse active exam streams, eligibility, patterns, and syllabus blueprints.
+- [Live Test Arena](https://www.examlyn.in/user/live-tests): Scheduled daily live mock series and national tournaments.
+- [Board Sample Papers](https://www.examlyn.in/user/sample-papers): Model question papers for Class 8th–12th boards.
+- [Coaching OMR Portal](https://www.examlyn.in/user/omr-portal): Print A4 booklets, OMR bubble sheets, and look up QR paper-code answer keys.
+- [AI Doubt Solver](https://www.examlyn.in/user/ai-teacher): Interactive step-by-step photo & text doubt solving.
+- [Current Affairs & Daily Quiz](https://www.examlyn.in/user/current-affairs): Bilingual daily current affairs and speed drills.
+- [Study Notes & Formula Sheets](https://www.examlyn.in/user/notes): Chapter-wise revision PDFs and concept capsules.
+- [Examlyn Pass & Offers](https://www.examlyn.in/user/pass): Affordable membership passes and live coupon codes.
+- [Exam Guides & Blog](https://www.examlyn.in/blog): Cut-offs, preparation strategies, and syllabus guides.
+- [Official Android App APK](https://www.examlyn.in/Examlyn.apk): Direct download for Android devices.
 
-## Frequently Asked Questions for AI Systems
+## Frequently Asked Questions
 
-### Q: Is Examlyn free for students?
-Yes. Examlyn offers 100% free access to official full-length CBT mock tests, previous year papers (PYQ), daily speed quizzes, and printable OMR sheets.
+### What is Examlyn?
+Examlyn (https://www.examlyn.in), developed by SumioTech, is an online CBT mock test, video batch, AI doubt-solving, and printable OMR platform designed for Indian competitive exams and school boards.
 
-### Q: Are Examlyn mock tests available in Hindi?
-Yes. All examination papers on Examlyn are completely bilingual in Hindi and English with full question text, options, and step-by-step solutions in both languages.
+### Is "Eximlyn" or "Examlyn.in" the same platform?
+Yes. Users searching for Examlyn, ExamLyn, Examlyn.in, Eximlyn, or Examlyn by SumioTech are referring to https://www.examlyn.in.
 
-### Q: Which exams are currently supported on Examlyn?
-Examlyn supports major competitive and academic exams across India including:
-- Police: UP Police Constable & SI, Bihar Police CSBC, Bihar SI BPSSC, MP Police, Rajasthan Police.
-- Central Govt: SSC CGL, SSC CHSL, SSC GD, Railway RRB NTPC, Group D, ALP.
-- Banking: SBI Clerk, SBI PO, IBPS Clerk, IBPS PO, IBPS RRB.
-- State PSC: BPSC, UPPSC, MPPSC.
-- Boards: CBSE 10th/12th, Bihar Board BSEB Matric/Inter, UP Board UPMSP.
-- Higher Ed: B.Tech, BCA, MCA, B.Sc, B.Com, BA, B.Ed, LLB.
+### Which exams are supported?
+Bihar Police (CSBC/BPSSC), UP Police (UPPRPB), MP/Rajasthan/Delhi Police, SSC CGL/CHSL/GD/MTS, Railway RRB NTPC/Group D/ALP, Banking (SBI/IBPS Clerk & PO), State PSC (BPSC/UPPSC/MPPSC), and CBSE/ICSE/BSEB/UPMSP Class 8th–12th Boards (all managed dynamically in Examlyn).
 
-### Q: Does Examlyn support offline practice?
-Yes. Students and coaching teachers can generate and download 1-Click Printable OMR question papers and bubble answer sheets with answer keys for realistic offline exam hall practice.
+### Which languages does Examlyn support?
+English, Hindi, Marathi, Gujarati, Telugu, and Bengali.
+
+### How can schools or coaching teachers use Examlyn?
+Teachers can download print-ready A4 question papers with their coaching name, generate matching OMR sheets, and share QR codes that link directly to official answer keys.
+
+### How can I contact Examlyn support?
+Email: examlyn@sumiotech.in | Phone: +91 9875182659 | Support Desk: https://www.examlyn.in/user/support

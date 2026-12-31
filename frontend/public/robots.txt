@@ -1,10 +1,10 @@
 # ==============================================================================
-# EXAMLYN ENTERPRISE SEARCH & AI DIRECTIVES (SEO + AEO + GEO)
-# Website: https://www.examlyn.in | India's Premier Govt & Board Exam Prep Platform
+# EXAMLYN BY SUMIOTECH — ENTERPRISE SEO + AEO + GEO DIRECTIVES
+# Website: https://www.examlyn.in | API: https://api.examlyn.in
+# Supports Google, Bing, ChatGPT Search, Gemini, Perplexity, Claude & Applebot
 # ==============================================================================
 
 User-agent: *
-# Allow Core Public Crawlable Index & Landing
 Allow: /
 Allow: /landing
 Allow: /blog
@@ -12,22 +12,23 @@ Allow: /blog/*
 Allow: /privacy-policy
 Allow: /terms-and-conditions
 Allow: /refund-policy
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
+Allow: /Examlyn.apk
 
-# Allow Public Candidate Preparation Hubs
+# Public Learning & Exam Preparation Hubs
 Allow: /user/home
 Allow: /user/explore
 Allow: /user/explore/*
 Allow: /user/exams
 Allow: /user/exams/*
-Allow: /user/exam/*
 Allow: /user/tests
 Allow: /user/courses
 Allow: /user/courses/*
 Allow: /user/sample-papers
 Allow: /user/ai-teacher
-Allow: /user/live-arena
 Allow: /user/live-tests
-Allow: /user/daily-quiz
 Allow: /user/current-affairs
 Allow: /user/current-affairs/*
 Allow: /user/notes
@@ -39,26 +40,21 @@ Allow: /user/syllabus
 Allow: /user/omr-portal
 Allow: /user/support
 
-# ── STRICT DISALLOW: ADMINISTRATIVE & PRIVATE CONTROL PANELS ──
+# Strict Disallow: Private Admin, APIs, Active Exam Sessions, Checkout & User Data
 Disallow: /admin
 Disallow: /admin/
-Disallow: /admin/*
 Disallow: /superadmin
 Disallow: /superadmin/
-Disallow: /superadmin/*
 Disallow: /super-admin
-Disallow: /super-admin/*
+Disallow: /super-admin/
 Disallow: /api/
-Disallow: /api/*
-
-# ── STRICT DISALLOW: LIVE TEST SESSIONS, PRIVATE CHECKOUT & USER DATA ──
 Disallow: /user/tests/*/engine
 Disallow: /user/test/*/engine
 Disallow: /user/tests/*/instructions
-Disallow: /user/results/*
+Disallow: /user/results/
 Disallow: /user/profile
 Disallow: /user/checkout
-Disallow: /user/checkout/*
+Disallow: /user/checkout/
 Disallow: /user/mistakes
 Disallow: /user/bookmarks
 Disallow: /user/notifications
@@ -66,15 +62,45 @@ Disallow: /*?*token=
 Disallow: /*?*userId=
 Disallow: /*?*attemptId=
 
-# ── EXPLICIT RULES FOR AI SEARCH & OVERVIEW BOTS ──
+# ── Major Search Engines ──
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+Disallow: /user/tests/*/engine
+Disallow: /user/checkout
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+Disallow: /user/tests/*/engine
+Disallow: /user/checkout
+
+# ── AI Answer & Generative Search Engines (GEO) ──
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+Disallow: /user/tests/*/engine
+Disallow: /user/profile
+Disallow: /user/checkout
+
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /superadmin
+Disallow: /api/
 Disallow: /user/tests/*/engine
 Disallow: /user/profile
+Disallow: /user/checkout
 
 User-agent: ChatGPT-User
 Allow: /
@@ -82,23 +108,7 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /superadmin
-Disallow: /user/tests/*/engine
-
-User-agent: PerplexityBot
-Allow: /
-Allow: /llms.txt
-Allow: /llms-full.txt
-Disallow: /admin
-Disallow: /superadmin
-Disallow: /user/tests/*/engine
-
-User-agent: ClaudeBot
-Allow: /
-Allow: /llms.txt
-Allow: /llms-full.txt
-Disallow: /admin
-Disallow: /superadmin
-Disallow: /user/tests/*/engine
+Disallow: /api/
 
 User-agent: Google-Extended
 Allow: /
@@ -106,7 +116,31 @@ Allow: /llms.txt
 Allow: /llms-full.txt
 Disallow: /admin
 Disallow: /superadmin
-Disallow: /user/tests/*/engine
+Disallow: /api/
 
-# ── SITEMAP DECLARATION ──
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /api/
+
+# ── Sitemap & AI Index Declarations ──
 Sitemap: https://www.examlyn.in/sitemap.xml

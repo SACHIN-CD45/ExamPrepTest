@@ -2,8 +2,11 @@
 <html lang="en" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/examlyn-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/examlyn-icon-192.png" />
     <link rel="icon" type="image/webp" href="/examlyn.webp" />
     <link rel="manifest" href="/manifest.json" />
+    <link rel="llms" type="text/plain" href="https://www.examlyn.in/llms.txt" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0B5CAD" />
@@ -14,7 +17,7 @@
     <!-- ── ZERO-DOWNTIME RELEASE AUTO-SYNC & SERVICE WORKER PURGER ── -->
     <script>
       (function() {
-        var APP_RELEASE_VERSION = 'examlyn-v2027-01-01-r4';
+        var APP_RELEASE_VERSION = 'examlyn-v2027-01-01-r5';
         try {
           var savedVersion = localStorage.getItem('examlyn_release_ver');
           if (savedVersion !== APP_RELEASE_VERSION) {
@@ -43,6 +46,7 @@
     </script>
 
     <!-- ── PERFORMANCE RESOURCE HINTS: FAST API & ZERO-BLOCKING ASSETS ── -->
+    <link rel="preload" as="image" href="/images/hero-edtech-aspirants.jpg" />
     <link rel="preconnect" href="https://api.examlyn.in" crossorigin />
     <link rel="dns-prefetch" href="https://api.examlyn.in" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -51,9 +55,10 @@
 
     <!-- ── Primary SEO Meta Tags ── -->
     <title>Examlyn — Online CBT Mock Tests & Printable OMR Practice</title>
-    <meta name="description" content="Practice timed Computer-Based Tests (CBT), Previous Year Papers, leaderboards, and printable OMR question papers with bilingual Hindi-English solutions." />
-    <meta name="author" content="EXAMLYN.IN" />
-    <meta name="publisher" content="EXAMLYN.IN" />
+    <meta name="description" content="Examlyn by SumioTech — Practice timed CBT mock tests, video batches, AI doubt solving, Previous Year Papers, and printable A4 OMR sheets in English, Hindi, Marathi, Gujarati, Telugu & Bengali for SSC, Police, Railways, Banking, PSC & Board exams." />
+    <meta name="keywords" content="Examlyn, Examlyn.in, Examlyn by SumioTech, online CBT mock test, free mock test series, Bihar Police mock test, UP Police mock test, SSC CGL mock test, RRB NTPC mock test, Class 10th 12th board sample papers, printable OMR sheet generator, AI doubt solver, bilingual test series" />
+    <meta name="author" content="Examlyn by SumioTech" />
+    <meta name="publisher" content="SumioTech" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://www.examlyn.in/" />
     <link rel="alternate" hreflang="en-IN" href="https://www.examlyn.in/" />
@@ -80,7 +85,7 @@
     <meta name="twitter:description" content="Timed CBT mock tests, Previous Year Papers, leaderboards, and printable OMR question papers with bilingual Hindi-English solutions." />
     <meta name="twitter:image" content="https://www.examlyn.in/weblogoexamlyn.webp" />
 
-    <!-- ── Structured Data (factual only; real ratings injected dynamically by SeoHead) ── -->
+    <!-- ── Structured Data (Entity Graph for Google, ChatGPT, Gemini & Perplexity) ── -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -90,30 +95,59 @@
           "@id": "https://www.examlyn.in/#website",
           "url": "https://www.examlyn.in/",
           "name": "Examlyn",
-          "description": "Online CBT mock tests and printable OMR practice platform for competitive, college, and board examinations.",
+          "alternateName": ["Examlyn.in", "ExamLyn", "Examlyn by SumioTech", "Eximlyn", "Examly CBT"],
+          "description": "Online CBT mock tests, video batches, AI doubt solving, and printable OMR practice platform for competitive, college, and board examinations in India.",
           "publisher": { "@id": "https://www.examlyn.in/#organization" },
           "potentialAction": {
             "@type": "SearchAction",
-            "target": "https://www.examlyn.in/user/tests?q={search_term_string}",
+            "target": "https://www.examlyn.in/user/tests?search={search_term_string}",
             "query-input": "required name=search_term_string"
           },
-          "inLanguage": ["en", "hi"]
+          "inLanguage": ["en-IN", "hi-IN", "mr-IN", "gu-IN", "te-IN", "bn-IN"]
         },
         {
           "@type": "EducationalOrganization",
           "@id": "https://www.examlyn.in/#organization",
-          "name": "EXAMLYN.IN",
+          "name": "Examlyn",
+          "alternateName": ["EXAMLYN.IN", "Examlyn by SumioTech", "Eximlyn"],
           "url": "https://www.examlyn.in/",
-          "logo": "https://www.examlyn.in/weblogoexamlyn.webp",
-          "email": "support@examlyn.in",
-          "areaServed": "IN"
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://www.examlyn.in/examlyn-icon-512.png",
+            "width": 512,
+            "height": 512
+          },
+          "image": "https://www.examlyn.in/weblogoexamlyn.webp",
+          "email": "examlyn@sumiotech.in",
+          "telephone": "+91-9875182659",
+          "parentOrganization": {
+            "@type": "Organization",
+            "name": "SumioTech",
+            "url": "https://sumiotech.in"
+          },
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "examlyn@sumiotech.in",
+            "telephone": "+91-9875182659",
+            "areaServed": "IN",
+            "availableLanguage": ["English", "Hindi", "Marathi", "Gujarati", "Telugu", "Bengali"]
+          },
+          "areaServed": "IN",
+          "sameAs": [
+            "https://www.examlyn.in/",
+            "https://examlyn.in/"
+          ]
         },
         {
           "@type": "SoftwareApplication",
           "@id": "https://www.examlyn.in/#software",
           "name": "Examlyn",
+          "alternateName": ["Examlyn Android App", "Examlyn CBT"],
           "operatingSystem": "Web, Android, iOS, Windows, macOS",
-          "applicationCategory": "EducationalApplication"
+          "applicationCategory": "EducationalApplication",
+          "downloadUrl": "https://www.examlyn.in/Examlyn.apk",
+          "publisher": { "@id": "https://www.examlyn.in/#organization" }
         }
       ]
     }
@@ -167,7 +201,7 @@
       }
     </style>
   </head>
-  <body class="bg-[#FAF9F6] text-slate-900 dark:bg-[#0D1414] dark:text-slate-100 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen">
+  <body class="bg-[#F6F8FB] text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 font-sans antialiased selection:bg-brand-700 selection:text-white min-h-screen">
     <!-- Headless Regional Translation Engine (Zero-UI, Zero-Flicker, Full-Page DOM Mutation) -->
     <div id="google_translate_element" style="position:fixed; bottom:0; left:0; width:1px; height:1px; opacity:0.01; overflow:hidden; pointer-events:none; z-index:-9999;"></div>
     <script type="text/javascript">
@@ -226,6 +260,21 @@
       }, { once: true });
     </script>
 
+    <noscript>
+      <div style="max-width:720px;margin:2rem auto;padding:1.5rem;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>Examlyn by SumioTech — Online CBT Mock Tests, Video Batches &amp; Printable OMR</h1>
+        <p>Examlyn (https://www.examlyn.in) is India's exam preparation platform for Police (Bihar/UP/MP/Rajasthan), SSC (CGL, CHSL, GD, MTS), Railways (RRB NTPC, Group D, ALP), Banking (SBI, IBPS), State PSC (BPSC, UPPSC), and Class 8th–12th Boards (CBSE, ICSE, BSEB, UPMSP).</p>
+        <ul>
+          <li><a href="https://www.examlyn.in/user/tests">Online CBT Mock Tests</a></li>
+          <li><a href="https://www.examlyn.in/user/courses">Video Batches &amp; Notes</a></li>
+          <li><a href="https://www.examlyn.in/user/omr-portal">Printable A4 OMR Kits</a></li>
+          <li><a href="https://www.examlyn.in/user/ai-teacher">AI Photo Doubt Solver</a></li>
+          <li><a href="https://www.examlyn.in/user/pass">Examlyn Pass &amp; Offers</a></li>
+          <li><a href="https://www.examlyn.in/Examlyn.apk">Download Examlyn Android App (APK)</a></li>
+        </ul>
+        <p>Support: examlyn@sumiotech.in | +91 9875182659</p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

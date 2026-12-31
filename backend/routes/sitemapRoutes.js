@@ -1,7 +1,8 @@
 import express from 'express';
 import { Category } from '../models/Category.js';
 import { Exam } from '../models/Exam.js';
-import { Test } from '../models/Test.js';
+import { Course } from '../models/Course.js';
+import { Note } from '../models/Note.js';
 import Blog from '../models/Blog.js';
 import { cacheEngine } from '../utils/cache.js';
 
@@ -31,11 +32,12 @@ export async function generateSitemapXml() {
     { loc: `${BASE_URL}/user/tests`, priority: '0.95', changefreq: 'daily' },
     { loc: `${BASE_URL}/user/exams`, priority: '0.95', changefreq: 'daily' },
     { loc: `${BASE_URL}/user/live-tests`, priority: '0.90', changefreq: 'daily' },
-    { loc: `${BASE_URL}/user/daily-quiz`, priority: '0.90', changefreq: 'daily' },
     { loc: `${BASE_URL}/user/current-affairs`, priority: '0.90', changefreq: 'daily' },
     { loc: `${BASE_URL}/user/omr-portal`, priority: '0.85', changefreq: 'weekly' },
     { loc: `${BASE_URL}/user/pass`, priority: '0.90', changefreq: 'weekly' },
     { loc: `${BASE_URL}/user/notes`, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${BASE_URL}/user/flashcards`, priority: '0.80', changefreq: 'weekly' },
+    { loc: `${BASE_URL}/user/leaderboard`, priority: '0.75', changefreq: 'daily' },
     { loc: `${BASE_URL}/user/syllabus`, priority: '0.85', changefreq: 'weekly' },
     { loc: `${BASE_URL}/blog`, priority: '0.85', changefreq: 'daily' },
     { loc: `${BASE_URL}/privacy-policy`, priority: '0.30', changefreq: 'monthly' },
@@ -104,11 +106,40 @@ export async function generateSitemapXml() {
     console.warn('Sitemap blogs fetch fallback:', e.message);
   }
 
+  // 6. Dynamic Published Video Courses & Notes (Live from MongoDB)
+  let courseUrls = [];
+  try {
+    const courses = await Course.find({ isPublished: true }).select('_id slug updatedAt createdAt').lean();
+    courseUrls = courses.map(c => ({
+      loc: `${BASE_URL}/user/courses/${encodeURIComponent(c.slug || String(c._id))}`,
+      lastmod: c.updatedAt ? new Date(c.updatedAt).toISOString() : now,
+      priority: '0.85',
+      changefreq: 'weekly'
+    }));
+  } catch (e) {
+    console.warn('Sitemap courses fetch fallback:', e.message);
+  }
+
+  let noteUrls = [];
+  try {
+    const notes = await Note.find().select('_id updatedAt createdAt').limit(200).lean();
+    noteUrls = notes.map(n => ({
+      loc: `${BASE_URL}/user/notes/${n._id}`,
+      lastmod: n.updatedAt ? new Date(n.updatedAt).toISOString() : now,
+      priority: '0.70',
+      changefreq: 'monthly'
+    }));
+  } catch (e) {
+    console.warn('Sitemap notes fetch fallback:', e.message);
+  }
+
   const allUrls = [
     ...staticUrls.map(u => ({ ...u, lastmod: now })),
     ...categoryUrls,
     ...examUrls,
     ...testUrls,
+    ...courseUrls,
+    ...noteUrls,
     ...blogUrls
   ];
 

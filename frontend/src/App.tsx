@@ -51,10 +51,13 @@ const CourseDetailScreen = lazyWithRetry(() => import('./pages/userpanelapp/Cour
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
-  <div className="min-h-[60vh] flex items-center justify-center p-8">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-9 h-9 border-3 border-brand-500/20 border-t-brand-700 rounded-full animate-spin" />
-      <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase">Loading...</span>
+  <div className="min-h-[60vh] w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 animate-pulse" aria-busy="true" aria-label="Loading page">
+    <div className="h-7 w-48 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
+    <div className="h-36 w-full rounded-2xl bg-slate-200/70 dark:bg-slate-800/80" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="h-28 rounded-xl bg-slate-200/70 dark:bg-slate-800/80" />
+      <div className="h-28 rounded-xl bg-slate-200/70 dark:bg-slate-800/80" />
+      <div className="h-28 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 hidden lg:block" />
     </div>
   </div>
 );
