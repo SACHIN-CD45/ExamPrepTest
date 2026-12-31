@@ -385,6 +385,18 @@ export const printDocument = (htmlContent: string, title: string) => {
   const isNativeAndroid =
     typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
 
+  const nativePrintBridge =
+    typeof window !== 'undefined' ? (window as any).ExamlynNativePrint : undefined;
+
+  const triggerNativePrintPdf = () => {
+    const cleanHtmlForPdf = fullHtml.replace(/window\.print\(\);?/g, '/* handled natively */');
+    if (nativePrintBridge && typeof nativePrintBridge.printHtml === 'function') {
+      nativePrintBridge.printHtml(cleanHtmlForPdf, String(title || 'Examlyn-Document').slice(0, 60));
+      return true;
+    }
+    return false;
+  };
+
   // Desktop/standard browsers: open dedicated print tab when allowed
   if (!isNativeAndroid) {
     const printWindow = window.open('', '_blank', 'width=950,height=800');
@@ -396,7 +408,7 @@ export const printDocument = (htmlContent: string, title: string) => {
     }
   }
 
-  // Android Capacitor WebView / popup-blocked fallback: inline preview modal with Print + Download
+  // Android Capacitor WebView / popup-blocked fallback: inline preview modal with Native Android PDF Save & Print
   const existing = document.getElementById('examlyn-print-preview-overlay');
   if (existing) existing.remove();
 
@@ -407,10 +419,10 @@ export const printDocument = (htmlContent: string, title: string) => {
   overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;display:flex;flex-direction:column;';
 
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top,0px));background:#0B5CAD;color:#fff;font-family:Inter,sans-serif;';
+  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top,0px));background:#041D3D;color:#fff;font-family:Inter,sans-serif;';
 
   const heading = document.createElement('span');
-  heading.textContent = String(title || 'Printable Document').slice(0, 38);
+  heading.textContent = String(title || 'Printable Document').slice(0, 32);
   heading.style.cssText = 'font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
 
   const actions = document.createElement('div');
@@ -420,7 +432,7 @@ export const printDocument = (htmlContent: string, title: string) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.style.cssText = `padding:7px 12px;border-radius:8px;border:none;background:${bg};color:${color};font-size:12px;font-weight:700;cursor:pointer;`;
+    b.style.cssText = `padding:8px 12px;border-radius:8px;border:none;background:${bg};color:${color};font-size:12px;font-weight:700;cursor:pointer;min-height:36px;`;
     return b;
   };
 
@@ -430,7 +442,11 @@ export const printDocument = (htmlContent: string, title: string) => {
 
   const downloadBtn = makeBtn('Save HTML', '#ffffff', '#0B5CAD');
   downloadBtn.onclick = () => {
-    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+    if (isNativeAndroid && triggerNativePrintPdf()) {
+      return;
+    }
+    const cleanHtml = fullHtml.replace(/window\.print\(\);?/g, '/* saved */');
+    const blob = new Blob([cleanHtml], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -441,8 +457,11 @@ export const printDocument = (htmlContent: string, title: string) => {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 
-  const printBtn = makeBtn('Print / PDF', '#F59E0B', '#0f172a');
+  const printBtn = makeBtn(isNativeAndroid ? 'Save PDF / Print' : 'Print / PDF', '#0B5CAD', '#ffffff');
   printBtn.onclick = () => {
+    if (triggerNativePrintPdf()) {
+      return;
+    }
     try {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
@@ -454,7 +473,7 @@ export const printDocument = (htmlContent: string, title: string) => {
   const closeBtn = makeBtn('Close', 'rgba(255,255,255,0.2)', '#ffffff');
   closeBtn.onclick = () => overlay.remove();
 
-  actions.append(printBtn, downloadBtn, closeBtn);
+  actions.append(...(isNativeAndroid ? [printBtn, closeBtn] : [printBtn, downloadBtn, closeBtn]));
   bar.append(heading, actions);
   overlay.append(bar, iframe);
   document.body.appendChild(overlay);

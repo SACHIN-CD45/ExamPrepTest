@@ -116,13 +116,13 @@ export function isGoalMatch(
   const combinedEntity = `${entityTitle} ${entityExam} ${entityCategory} ${entitySubject} ${entityTopic} ${entityDesc}`.trim();
 
   // 1. Hard Domain Barrier: School vs Govt / Recruitment
-  const isGoalSchool = goalName.includes('class 9') || goalName.includes('class 10') || goalName.includes('class 11') || goalName.includes('class 12') || goalName.includes('school') || goalName.includes('matric') || goalName.includes('inter') || goalName.includes('cbse') || goalName.includes('icse');
-  const isEntityGovtRecruitment = combinedEntity.includes('railway') || combinedEntity.includes('rrb') || combinedEntity.includes('ntpc') || combinedEntity.includes('sbi') || combinedEntity.includes('ibps') || combinedEntity.includes('bank') || combinedEntity.includes('ssc') || combinedEntity.includes('cgl') || combinedEntity.includes('police') || combinedEntity.includes('constable') || combinedEntity.includes('daroga') || combinedEntity.includes('bpsc') || combinedEntity.includes('upsc');
+  const isGoalSchool = /\b(class\s*(8|9|10|11|12)|(8|9|10|11|12)th|school|matric|inter|intermediate|cbse|icse|bseb|upmsp|mpbse|rbse|bihar board|up board|mp board|rajasthan board|board exam)\b/i.test(goalName);
+  const isEntityGovtRecruitment = /\b(railway|railways|rrb|ntpc|group d|alp|sbi|ibps|rbi|bank|banking|clerk|po|ssc|cgl|chsl|mts|gd constable|police|constable|daroga|si|bpssc|csbc|upprpb|bpsc|upsc|uppsc|mppsc|cds|nda|army|navy|airforce|ctet|tet|up tet|stet)\b/i.test(combinedEntity);
 
-  // If a student's goal is School (e.g. Class 9th / 10th / 12th), NEVER show Railway/Banking/Police/SSC!
+  // If a student's goal is School (e.g. Class 8th / 9th / 10th / 11th / 12th), NEVER show Railway/Banking/Police/SSC!
   if (isGoalSchool && isEntityGovtRecruitment) return false;
   // If a student's goal is Govt Exam, don't show School classes
-  if (!isGoalSchool && (combinedEntity.includes('class 9') || combinedEntity.includes('class 10') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12'))) return false;
+  if (!isGoalSchool && /\b(class\s*(8|9|10|11|12)|(8|9|10|11|12)th|matric|bseb|upmsp|mpbse|rbse)\b/i.test(combinedEntity)) return false;
 
   // 1B. Hard Domain Barrier: Police vs Non-Police
   const isEntityPolice = combinedEntity.includes('police') || combinedEntity.includes('csbc') || combinedEntity.includes('upprpb') || combinedEntity.includes('bpssc') || combinedEntity.includes('daroga');
@@ -161,23 +161,30 @@ export function isGoalMatch(
 
   // Class 10th (Matric):
   if (goalName.includes('class 10') || goalName.includes('10th') || goalName.includes('matric')) {
-    if (combinedEntity.includes('class 9') || combinedEntity.includes('9th') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12') || combinedEntity.includes('inter')) return false;
-    
-    // If specifically Bihar Board Class 10th:
+    if (combinedEntity.includes('class 8') || combinedEntity.includes('class 9') || combinedEntity.includes('9th') || combinedEntity.includes('class 11') || combinedEntity.includes('class 12') || combinedEntity.includes('inter')) return false;
+
     if (goalName.includes('bihar') || goalName.includes('bseb')) {
-      if (combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      if (combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('mp board') || combinedEntity.includes('mpbse') || combinedEntity.includes('rajasthan') || combinedEntity.includes('rbse') || combinedEntity.includes('icse')) return false;
       return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('bseb') || combinedEntity.includes('bihar');
     }
 
-    // If specifically UP Board Class 10th:
     if (goalName.includes('up board') || goalName.includes('upmsp')) {
-      if (combinedEntity.includes('bihar board') || combinedEntity.includes('bseb') || combinedEntity.includes('icse')) return false;
+      if (combinedEntity.includes('bihar board') || combinedEntity.includes('bseb') || combinedEntity.includes('mp board') || combinedEntity.includes('mpbse') || combinedEntity.includes('rajasthan') || combinedEntity.includes('rbse') || combinedEntity.includes('icse')) return false;
       return combinedEntity.includes('class 10') || combinedEntity.includes('10th') || combinedEntity.includes('matric') || combinedEntity.includes('upmsp') || combinedEntity.includes('up board');
     }
 
-    // If specifically CBSE Board Class 10th:
+    if (goalName.includes('mp board') || goalName.includes('mpbse')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('rbse') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('mpbse') || combinedEntity.includes('mp board') || (combinedEntity.includes('class 10') && !combinedEntity.includes('bihar') && !combinedEntity.includes('up'));
+    }
+
+    if (goalName.includes('rajasthan') || goalName.includes('rbse')) {
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('mpbse') || combinedEntity.includes('icse')) return false;
+      return combinedEntity.includes('rbse') || combinedEntity.includes('rajasthan') || (combinedEntity.includes('class 10') && !combinedEntity.includes('bihar') && !combinedEntity.includes('up'));
+    }
+
     if (goalName.includes('cbse')) {
-      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('icse')) return false;
+      if (combinedEntity.includes('bihar') || combinedEntity.includes('bseb') || combinedEntity.includes('up board') || combinedEntity.includes('upmsp') || combinedEntity.includes('mpbse') || combinedEntity.includes('rbse') || combinedEntity.includes('icse')) return false;
       return combinedEntity.includes('cbse') || (combinedEntity.includes('class 10') && !combinedEntity.includes('bihar') && !combinedEntity.includes('up'));
     }
 

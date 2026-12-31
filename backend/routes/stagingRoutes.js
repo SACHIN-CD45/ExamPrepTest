@@ -304,8 +304,8 @@ router.post('/packages', protectAdmin, async (req, res) => {
         }
       }
 
-      const defaultPkgPos = Number(pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : (pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.positiveMarks !== undefined ? pkg.positiveMarks : 2)));
-      const defaultPkgNeg = Math.abs(Number(pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : (pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.negativeMarks !== undefined ? pkg.negativeMarks : 0.50))));
+      const defaultPkgPos = Number(pkg.testMeta?.positiveMarks !== undefined ? pkg.testMeta.positiveMarks : (pkg.marking_scheme?.correct !== undefined ? pkg.marking_scheme.correct : (pkg.positiveMarks !== undefined ? pkg.positiveMarks : 1)));
+      const defaultPkgNeg = Math.abs(Number(pkg.testMeta?.negativeMarks !== undefined ? pkg.testMeta.negativeMarks : (pkg.marking_scheme?.incorrect !== undefined ? pkg.marking_scheme.incorrect : (pkg.negativeMarks !== undefined ? pkg.negativeMarks : 0))));
 
       const processedSections = [];
 

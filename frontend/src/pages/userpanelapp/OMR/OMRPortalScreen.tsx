@@ -519,6 +519,10 @@ export const OMRPortalScreen: React.FC = () => {
 
       if (serverResponse?.success && serverResponse?.result) {
         setEvalResult(serverResponse.result);
+        setShowSolutionsBreakdown(false);
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         return;
       }
       setEvalError(serverResponse?.error || 'Server could not evaluate this OMR sheet right now.');
@@ -1188,25 +1192,51 @@ export const OMRPortalScreen: React.FC = () => {
             </div>
           )}
 
-          {/* EVALUATION RESULTS CARD */}
+          {/* FINAL OMR RESULT SCREEN (Full-Focus Overlay — Never buried below!) */}
           {evalResult && (
-            <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white border border-brand-500/40 shadow-lg space-y-6 animate-scale-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                <div>
-                  <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold mb-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Verified OMR Assessment
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="OMR Final Result"
+              className="fixed inset-0 z-[99990] bg-slate-950/90 backdrop-blur-sm overflow-y-auto p-0 sm:p-6 flex items-start justify-center animate-fade-in"
+            >
+            <div className="w-full max-w-2xl min-h-screen sm:min-h-0 sm:rounded-2xl bg-gradient-to-br from-slate-900 via-[#041D3D] to-slate-950 text-white border-0 sm:border border-brand-500/40 shadow-xl p-5 sm:p-6 pt-[max(20px,env(safe-area-inset-top,0px))] pb-[max(28px,env(safe-area-inset-bottom,0px))] space-y-6 my-auto">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-white/10">
+                <div className="min-w-0">
+                  <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold mb-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Final AI OMR Assessment Result
                   </div>
-                  <h3 className="text-xl font-bold text-white tracking-tight">
+                  <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight">
                     {activeTest?.title} ({totalQ} Questions)
                   </h3>
                 </div>
 
                 <button
+                  type="button"
+                  onClick={() => setEvalResult(null)}
+                  aria-label="Close result"
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
                   onClick={() => setShowCertModal(true)}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[42px]"
                 >
                   <Trophy className="w-4 h-4" />
                   <span>Download Merit Certificate</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEvalResult(null)}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[42px]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Evaluate Another Sheet</span>
                 </button>
               </div>
 
@@ -1301,6 +1331,7 @@ export const OMRPortalScreen: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
             </div>
           )}
         </div>

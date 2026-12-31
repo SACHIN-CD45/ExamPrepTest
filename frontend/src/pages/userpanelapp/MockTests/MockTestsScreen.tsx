@@ -44,7 +44,7 @@ export const MockTestsScreen: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlExamFilter = searchParams.get('exam');
 
-  const { user, requireAuth, targetGoal, startTest } = useStore();
+  const { user, isAuthenticated, requireAuth, targetGoal, startTest, attempts: storeAttempts } = useStore();
   const hasActivePass = user?.subscription?.status === 'pro' || user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [selectedExamId, setSelectedExamId] = useState<string>(urlExamFilter || 'all');
@@ -189,6 +189,30 @@ export const MockTestsScreen: React.FC = () => {
     queryFn: () => studentApi.getSubjects(),
     staleTime: 1000 * 60 * 5,
   });
+
+  const { data: serverAttempts = [] } = useQuery({
+    queryKey: ['student-my-attempts-list', user?.id, isAuthenticated],
+    queryFn: () => studentApi.getMyAttempts(user?.id),
+    enabled: Boolean(isAuthenticated && user?.id),
+    staleTime: 1000 * 30,
+  });
+
+  // Map testId -> latest completed attempt (merges server MongoDB attempts + local store attempts)
+  const latestAttemptByTestId = useMemo(() => {
+    const map = new Map<string, any>();
+    const all = [...(Array.isArray(storeAttempts) ? storeAttempts : []), ...(Array.isArray(serverAttempts) ? serverAttempts : [])];
+    for (const a of all) {
+      const tid = String(a?.testId?._id || a?.testId || '');
+      if (!tid) continue;
+      const existing = map.get(tid);
+      const aTime = new Date(a?.submittedAt || a?.createdAt || 0).getTime();
+      const eTime = existing ? new Date(existing?.submittedAt || existing?.createdAt || 0).getTime() : -1;
+      if (!existing || aTime >= eTime) {
+        map.set(tid, a);
+      }
+    }
+    return map;
+  }, [serverAttempts, storeAttempts]);
 
   const { data: serverExams = [] } = useQuery({
     queryKey: ['student-exams'],
@@ -442,21 +466,9 @@ export const MockTestsScreen: React.FC = () => {
       return false;
     }
 
-    // Goal Filter: Only filter strictly if matching tests exist for this goal,
-    // but if the candidate specifically clicked on a subject, ensure available subject tests are visible!
-    if (filterByGoal && targetGoal && targetGoal.examId !== 'all' && hasGoalMatches) {
-      if (isSubjectFiltered) {
-        const goalHasMatchingSubjectTests = tests.some((t: any) => isGoalMatch(targetGoal, t) && (
-          String(t.subjectId || '').toLowerCase() === targetSub ||
-          isSubjectEquivalent(String(t.subjectName || ''), targetSubName) ||
-          isSubjectEquivalent(String(t.title || ''), targetSubName)
-        ));
-        if (goalHasMatchingSubjectTests && !isGoalMatch(targetGoal, test)) {
-          return false;
-        }
-      } else {
-        if (!isGoalMatch(targetGoal, test)) return false;
-      }
+    // Strict Goal Filter: NEVER leak SSC/Police tests when Class 10th (or any specific goal) is selected!
+    if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
+      if (!isGoalMatch(targetGoal, test)) return false;
     }
 
     // Exam Filter
@@ -544,7 +556,7 @@ export const MockTestsScreen: React.FC = () => {
       if (test.type === 'daily_quiz' || test.type === 'quiz' || test.isDailyQuiz) {
         return false;
       }
-      if (filterByGoal && targetGoal && targetGoal.examId !== 'all' && hasGoalMatches) {
+      if (filterByGoal && targetGoal && targetGoal.examId !== 'all') {
         if (!isGoalMatch(targetGoal, test)) return false;
       }
       if (selectedExamId !== 'all') {
@@ -678,7 +690,7 @@ export const MockTestsScreen: React.FC = () => {
             )}
             {filterByGoal && !hasGoalMatches && (
               <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[10px] border border-amber-500/20">
-                Showing all tests (No papers yet for this goal)
+                Strict Goal Filter · No papers published yet
               </span>
             )}
           </div>
@@ -1004,6 +1016,7 @@ export const MockTestsScreen: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => {
+                  setFilterByGoal(false);
                   setSelectedExamId('all');
                   setSelectedSubjectId('all');
                   setSelectedTopic('all');
@@ -1018,7 +1031,17 @@ export const MockTestsScreen: React.FC = () => {
         )
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredTests.map((test: any, idx: number) => {
+          {filteredTests.map((test: any) => {
+            const completedAttempt = latestAttemptByTestId.get(String(test.id));
+            const isCompleted = Boolean(completedAttempt);
+            const attemptId = completedAttempt?._id || completedAttempt?.id;
+            const attemptPct = completedAttempt
+              ? Math.round(
+                  completedAttempt.totalMarks > 0
+                    ? (Number(completedAttempt.score || 0) / Number(completedAttempt.totalMarks)) * 100
+                    : Number(completedAttempt.accuracy || 0)
+                )
+              : 0;
             return (
               <Card
                 key={test.id}
@@ -1056,6 +1079,13 @@ export const MockTestsScreen: React.FC = () => {
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
                           <Lock className="h-2.5 w-2.5 text-slate-400" />
                           Other Goal
+                        </span>
+                      )}
+
+                      {isCompleted && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">
+                          <CheckCircle2 className="h-3 w-3" />
+                          Completed
                         </span>
                       )}
 
@@ -1129,9 +1159,32 @@ export const MockTestsScreen: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Completed Score Strip */}
+                  {isCompleted && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60 text-[11px]">
+                      <span className="font-semibold text-emerald-800 dark:text-emerald-300">
+                        Last Score: <strong>{Number(completedAttempt.score ?? 0).toFixed(completedAttempt.score % 1 === 0 ? 0 : 2)}/{completedAttempt.totalMarks || test.totalMarks}</strong> ({attemptPct}%)
+                      </span>
+                      {attemptId && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/user/results/${attemptId}`)}
+                          className="font-bold text-emerald-700 dark:text-emerald-300 underline cursor-pointer shrink-0"
+                        >
+                          View Result
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {/* Marking Scheme & Real Participants */}
                   <div className="flex items-center justify-between text-[11px] px-0.5 text-slate-500 dark:text-slate-400">
-                    <span>Marking: <strong className="text-emerald-600 font-semibold">+{test.positiveMarks}</strong> / <strong className="text-rose-500 font-semibold">-{test.negativeMarks}</strong></span>
+                    <span>
+                      Marking: <strong className="text-emerald-600 font-semibold">+{test.positiveMarks}</strong> /{' '}
+                      <strong className={test.negativeMarks > 0 ? 'text-rose-500 font-semibold' : 'text-slate-500 font-semibold'}>
+                        {test.negativeMarks > 0 ? `-${test.negativeMarks}` : '0 (No Neg)'}
+                      </strong>
+                    </span>
                     <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
                       <Users className="h-3.5 w-3.5 text-slate-400" />
                       {formatNumber(test.attemptsCount || 0)} Aspirants
@@ -1159,7 +1212,9 @@ export const MockTestsScreen: React.FC = () => {
                         )
                       }
                     >
-                      {test.isFree || hasActivePass ? "Start CBT" : "Pass (₹49)"}
+                      {isCompleted
+                        ? (test.isFree || hasActivePass ? "Retake Test" : "Pass (₹49)")
+                        : (test.isFree || hasActivePass ? "Start CBT" : "Pass (₹49)")}
                     </Button>
 
                     <Button

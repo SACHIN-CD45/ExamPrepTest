@@ -146,13 +146,18 @@ router.post('/create-test', async (req, res) => {
       });
     }
 
-    const defaultPos = Number(testMeta.positiveMarks) || 2;
-    const defaultNeg = Number(testMeta.negativeMarks) || 0.50;
+    const parseNeg = (v, fallback) => {
+      if (v === undefined || v === null || v === '') return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.abs(n) : fallback;
+    };
+    const defaultPos = testMeta.positiveMarks !== undefined && testMeta.positiveMarks !== '' && Number(testMeta.positiveMarks) > 0 ? Number(testMeta.positiveMarks) : 1;
+    const defaultNeg = parseNeg(testMeta.negativeMarks, 0);
 
     // Build Question Snapshots
     const questionSnapshots = questions.map((q, idx) => {
-      const qPos = Number(q.positiveMarks) || defaultPos;
-      const qNeg = Number(q.negativeMarks) || defaultNeg;
+      const qPos = q.positiveMarks !== undefined && q.positiveMarks !== '' && Number(q.positiveMarks) > 0 ? Number(q.positiveMarks) : defaultPos;
+      const qNeg = parseNeg(q.negativeMarks, defaultNeg);
 
       return {
         questionText: (q.questionText || `Question ${idx + 1}`).trim(),

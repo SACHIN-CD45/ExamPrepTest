@@ -616,7 +616,7 @@ router.post('/tests/generate-from-blueprint', protectAdmin, async (req, res) => 
           subjectName: subject?.name || 'General',
           difficulty: q.difficulty || 'medium',
           marks: q.marks || positiveMarks,
-          negativeMarks: q.negativeMarks || negativeMarks
+          negativeMarks: q.negativeMarks !== undefined && q.negativeMarks !== null ? Math.abs(Number(q.negativeMarks)) : Math.abs(Number(negativeMarks) || 0)
         });
       });
 
@@ -1096,9 +1096,9 @@ router.post('/publish-content', protectAdmin, async (req, res) => {
         difficulty,
         isMegaMock,
         duration: Number(duration) || 60,
-        totalMarks: Number(totalMarks) || (linkedQuestionIds.length * positiveMarks) || 200,
-        positiveMarks: Number(positiveMarks) || 2,
-        negativeMarks: Number(negativeMarks) || 0.50,
+        totalMarks: Number(totalMarks) || (linkedQuestionIds.length * (Number(positiveMarks) > 0 ? Number(positiveMarks) : 1)) || 100,
+        positiveMarks: (positiveMarks !== undefined && positiveMarks !== '' && Number(positiveMarks) > 0) ? Number(positiveMarks) : 1,
+        negativeMarks: (negativeMarks !== undefined && negativeMarks !== '' && Number.isFinite(Number(negativeMarks))) ? Math.abs(Number(negativeMarks)) : 0,
         questionIds: linkedQuestionIds,
         questionSnapshots,
         startAt: startAtDate,

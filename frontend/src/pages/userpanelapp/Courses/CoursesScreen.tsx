@@ -17,6 +17,7 @@ import { courseApi, studentApi } from '../../../lib/api';
 import { useStore } from '../../../store/useStore';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { triggerHaptic, cn } from '../../../lib/utils';
+import { isGoalMatch } from '../../../lib/goalEngine';
 
 export const CoursesScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -25,9 +26,12 @@ export const CoursesScreen: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>(targetGoal?.categoryId || 'all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const [filterByGoal, setFilterByGoal] = useState<boolean>(Boolean(targetGoal && targetGoal.examId !== 'all'));
+
   React.useEffect(() => {
     setSelectedCategory(targetGoal?.categoryId || 'all');
-  }, [targetGoal?.categoryId]);
+    setFilterByGoal(Boolean(targetGoal && targetGoal.examId !== 'all'));
+  }, [targetGoal?.categoryId, targetGoal?.examId]);
 
   const { data: courses = [], isLoading } = useQuery({
     queryKey: ['student-courses', selectedCategory],
@@ -54,6 +58,17 @@ export const CoursesScreen: React.FC = () => {
       ? myEnrollments.map((e: any) => ({ ...e.courseId, isEnrolled: true, progressPercent: e.progressPercent || 0 }))
       : courses;
 
+    // Strict Goal Filter when browsing (never show SSC/Police courses when Class 10th is selected!)
+    if (activeTab !== 'enrolled' && filterByGoal && selectedCategory === 'all' && targetGoal && targetGoal.examId !== 'all') {
+      list = list.filter((c: any) => isGoalMatch(targetGoal, {
+        title: c.title,
+        name: c.targetLabel,
+        category: c.categoryName || '',
+        description: c.subtitle || c.description || '',
+        examId: c.examId,
+      }));
+    }
+
     if (activeTab === 'free') list = list.filter((c: any) => c.isFree);
     if (activeTab === 'paid') list = list.filter((c: any) => !c.isFree);
 
@@ -64,7 +79,7 @@ export const CoursesScreen: React.FC = () => {
       );
     }
     return list;
-  }, [activeTab, courses, myEnrollments, searchQuery]);
+  }, [activeTab, courses, myEnrollments, searchQuery, filterByGoal, selectedCategory, targetGoal]);
 
   const handleTabChange = (tab: typeof activeTab) => {
     triggerHaptic('light');
@@ -148,16 +163,30 @@ export const CoursesScreen: React.FC = () => {
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3">
             <button
               type="button"
-              onClick={() => setSelectedCategory('all')}
+              onClick={() => { setSelectedCategory('all'); setFilterByGoal(false); }}
               className={cn(
                 'px-3 py-1.5 rounded-full text-xs font-medium shrink-0 border transition-colors cursor-pointer',
-                selectedCategory === 'all'
+                selectedCategory === 'all' && !filterByGoal
                   ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-950/60 dark:text-brand-300'
                   : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
               )}
             >
               All Categories
             </button>
+            {targetGoal && targetGoal.examId !== 'all' && (
+              <button
+                type="button"
+                onClick={() => { setSelectedCategory('all'); setFilterByGoal(true); }}
+                className={cn(
+                  'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition-colors cursor-pointer',
+                  filterByGoal && selectedCategory === 'all'
+                    ? 'border-brand-600 bg-brand-700 text-white'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                )}
+              >
+                For {targetGoal.examName}
+              </button>
+            )}
             {categories.slice(0, 12).map((cat: any) => (
               <button
                 key={cat._id}
