@@ -1,249 +1,292 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { 
-  Zap, 
-  CheckCircle2, 
-  Crown, 
-  ShieldCheck, 
-  Sparkles, 
-  Tag, 
-  ArrowRight, 
-  Clock, 
-  Flame, 
-  Check, 
-  IndianRupee, 
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import {
+  CheckCircle2,
+  Tag,
+  Clock,
+  Check,
+  Copy,
   HelpCircle,
-  Lock,
   ChevronDown,
-  Trophy
+  ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
-import { Card, Badge, Button, Modal } from '../../../components/ui';
+import { Card, Button } from '../../../components/ui';
 import { studentApi } from '../../../lib/api';
-import { formatNumber, triggerHaptic } from '../../../lib/utils';
+import { triggerHaptic } from '../../../lib/utils';
 
 export const SubscriptionScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { user, setUser, isAuthenticated, openAuthModal } = useStore();
-  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const { isAuthenticated, openAuthModal } = useStore();
 
-  const [selectedPlan, setSelectedPlan] = useState<any | null>(null);
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
-  const [couponError, setCouponError] = useState('');
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const initialCoupon = (searchParams.get('coupon') || '').trim().toUpperCase();
+  const [selectedCoupon, setSelectedCoupon] = useState(initialCoupon);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
-  // Fetch real plans from MongoDB
   const { data: plans = [], isLoading } = useQuery({
     queryKey: ['student-subscription-plans'],
     queryFn: () => studentApi.getPlans(),
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60 * 2,
   });
 
-  const validateCouponMutation = useMutation({
-    mutationFn: ({ code, amount }: { code: string; amount: number }) => 
-      studentApi.validateCoupon(code, amount),
-    onSuccess: (data: any) => {
-      triggerHaptic('success');
-      setAppliedCoupon(data.coupon);
-      setCouponError('');
-    },
-    onError: (err: any) => {
-      triggerHaptic('heavy');
-      setAppliedCoupon(null);
-      setCouponError(err?.response?.data?.error || 'Invalid promo coupon');
-    },
+  const { data: activeOffers = [] } = useQuery({
+    queryKey: ['student-active-offers'],
+    queryFn: () => studentApi.getActiveCoupons(),
+    staleTime: 1000 * 60 * 2,
   });
+
+  const handleCopyCode = (code: string) => {
+    triggerHaptic('light');
+    navigator.clipboard?.writeText(code);
+    setSelectedCoupon(code);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 2000);
+  };
 
   const handleSelectPlan = (plan: any) => {
-    triggerHaptic('heavy');
-    const pId = plan._id || plan.id || plan.slug || 'pro_yearly';
+    triggerHaptic('medium');
+    const pId = plan._id || plan.id || plan.slug;
+    const targetUrl = selectedCoupon
+      ? `/user/checkout/${pId}?coupon=${encodeURIComponent(selectedCoupon)}`
+      : `/user/checkout/${pId}`;
     if (!isAuthenticated) {
-      openAuthModal(() => {
-        navigate(`/user/checkout/${pId}`);
-      });
+      openAuthModal(() => navigate(targetUrl));
       return;
     }
-    navigate(`/user/checkout/${pId}`);
-  };
-
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!couponCode.trim() || !selectedPlan) return;
-    validateCouponMutation.mutate({ code: couponCode, amount: selectedPlan.price });
-  };
-
-  const calculateFinalPrice = () => {
-    if (!selectedPlan) return 0;
-    if (appliedCoupon) {
-      return appliedCoupon.finalPayableAmount;
-    }
-    return selectedPlan.price;
-  };
-
-  const handlePayNow = () => {
-    if (!selectedPlan) return;
-    triggerHaptic('heavy');
-    const pId = selectedPlan._id || selectedPlan.id || selectedPlan.slug;
-    setIsCheckoutOpen(false);
-    navigate(`/user/checkout/${pId}`);
+    navigate(targetUrl);
   };
 
   const faqs = [
     {
-      q: 'Kya subscription lene ke baad sare mock tests unlock ho jayenge?',
-      a: 'Ji haan! Pass lene ke baad State PSC, SSC, Banking, Railway, aur Sunday Mega Mocks ke 500+ tests unmetered unlock ho jate hain.'
+      q: 'Will all mock tests unlock right after activating the pass?',
+      a: 'Yes. Once your payment is verified via SumioPay webhook or Admin approval, all full-length CBT mocks, previous year papers, and solutions unlock automatically.',
     },
     {
-      q: 'Kya bilingual language switch dono English & Hindi me available hai?',
-      a: 'Bikul! Har question aur explanation ko aap exam dete waqt 1-click me English ya हिन्दी me switch kar sakte hain.'
+      q: 'Are both English and Hindi available in every test?',
+      a: 'Yes. You can switch question language live between English, Hindi, and regional languages during any mock test or solution review.',
     },
     {
-      q: 'Payment kaise ho sakta hai?',
-      a: 'Aap UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards, ya NetBanking ke zariye 1-click me secure payment kar sakte hain.'
+      q: 'How do offer codes work?',
+      a: 'Select or copy any active offer code shown above. It is automatically validated on the server during checkout and the discount is deducted before payment.',
     },
     {
-      q: 'Mistake Vault aur AI Performance Coach kaise kaam karega?',
-      a: 'Aapke galat answers automatically aapke Mistake Vault me save ho jate hain jahan se aap unka 1-click custom re-attempt drill generate kar sakte hain.'
-    }
+      q: 'Can coaching teachers also use OMR kits with a pass?',
+      a: 'Yes. Check the OMR Kits quota displayed on each pass card — unlimited passes let teachers print A4 papers and QR answer keys freely.',
+    },
   ];
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-8 animate-fade-in pb-16">
-      
-      {/* ── HERO BANNER ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-        <div className="relative z-10 max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-xs font-semibold">
-            All-Access Test Pass
-          </div>
+    <div className="w-full max-w-6xl mx-auto space-y-8 animate-fade-in pb-16">
+      {/* Minimal Header */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-4">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
+          Examlyn Pass
+        </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-            Unlock full mock tests and printable OMR packs
-          </h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight max-w-2xl">
+          One pass for all mock tests, PYQs, and printable OMR sheets
+        </h1>
 
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Get full-length timed CBT tests, bilingual Hindi-English explanations, mistake tracking, and sectional analysis with a single pass.
-          </p>
+        <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
+          Simple pricing managed directly from Examlyn. Choose a plan below and apply any active offer code at checkout.
+        </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Official exam patterns
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> English &amp; Hindi toggle
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Mistake vault drills
-            </span>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
+          <span className="flex items-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Instant activation on verify
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Bilingual Hindi &amp; English
+          </span>
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Server-verified secure checkout
+          </span>
         </div>
       </div>
 
-      {/* ── PRICING PASSES CARDS GRID ── */}
+      {/* Live Offers Strip (Controlled by SuperAdmin Coupons) */}
+      {activeOffers.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Tag className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+              Active Offers
+            </h2>
+            {selectedCoupon && (
+              <span className="text-xs font-medium text-brand-700 dark:text-teal-400">
+                Selected for checkout: <strong className="font-mono">{selectedCoupon}</strong>
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {activeOffers.map((offer: any) => {
+              const isSelected = selectedCoupon === offer.code;
+              const discountText =
+                offer.discountType === 'percentage'
+                  ? `${offer.discountValue}% OFF`
+                  : `Flat ₹${offer.discountValue} OFF`;
+
+              return (
+                <div
+                  key={offer.code}
+                  className={`p-4 rounded-xl bg-white dark:bg-slate-900 border flex items-center justify-between gap-3 transition-colors ${
+                    isSelected
+                      ? 'border-brand-700 dark:border-teal-500 ring-1 ring-brand-700/20'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700">
+                        {offer.code}
+                      </span>
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        {discountText}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                      {offer.description || 'Applicable on Examlyn Pass'}
+                      {offer.minOrderAmount > 0 ? ` · Min ₹${offer.minOrderAmount}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCode(offer.code)}
+                    className="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-brand-700 inline-flex items-center gap-1 cursor-pointer min-h-[36px]"
+                  >
+                    {copiedCode === offer.code ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Applied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Use</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Plans Grid */}
       {isLoading ? (
-        <div className="p-16 text-center text-xs text-slate-400">Loading live subscription passes...</div>
+        <div className="p-16 text-center text-sm text-slate-500">Loading active passes...</div>
       ) : plans.length === 0 ? (
-        <div className="text-center py-12 text-slate-400">No active passes available currently.</div>
+        <div className="text-center py-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+          No passes are published right now. Please check back shortly.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {plans.map((p: any) => {
-            const discountPct = p.originalPrice > p.price
-              ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
-              : 0;
+            const discountPct =
+              p.originalPrice > p.price
+                ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
+                : 0;
 
             return (
               <Card
                 key={p._id || p.id}
-                className={`p-6 sm:p-7 flex flex-col justify-between border relative transition-all rounded-3xl ${
+                className={`p-6 flex flex-col justify-between rounded-2xl border bg-white dark:bg-slate-900 transition-colors ${
                   p.isPopular
-                    ? 'border-brand-500 ring-4 ring-brand-500/20 shadow-xl bg-gradient-to-b from-brand-50/20 to-white dark:from-brand-950/20 dark:to-slate-900'
+                    ? 'border-brand-700 dark:border-teal-500 ring-1 ring-brand-700/15 shadow-sm'
                     : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
-                {/* Header Tag */}
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  {p.badge ? (
-                    <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-                      {p.badge}
-                    </span>
-                  ) : <div />}
-                  {p.isPopular && (
-                    <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-xs">
-                      🔥 Most Popular
-                    </span>
-                  )}
-                </div>
-
-                {/* Plan Info */}
                 <div>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                    {p.name}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 min-h-[32px]">
-                    {p.description}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 mb-4 min-h-[24px]">
+                    {p.badge ? (
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        {p.badge}
+                      </span>
+                    ) : <span />}
+                    {p.isPopular && (
+                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-brand-700 text-white">
+                        Recommended
+                      </span>
+                    )}
+                  </div>
 
-                  <div className="mt-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800">
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">{p.name}</h3>
+                  {p.description && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                      {p.description}
+                    </p>
+                  )}
+
+                  <div className="mt-5 pb-5 border-b border-slate-100 dark:border-slate-800 space-y-2">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+                      <span className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                         ₹{p.price}
                       </span>
                       {p.originalPrice > p.price && (
-                        <span className="text-sm font-semibold text-slate-400 line-through">
+                        <span className="text-sm text-slate-400 line-through tabular-nums">
                           ₹{p.originalPrice}
                         </span>
                       )}
                       {discountPct > 0 && (
-                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 ml-auto">
-                          {discountPct}% OFF
+                        <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 ml-auto">
+                          Save {discountPct}%
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1 font-bold">
-                      <Clock className="h-3.5 w-3.5 text-brand-500" />
-                      Validity: {p.durationLabel || `${p.durationDays} Days`}
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 font-medium">
+                      <Clock className="h-3.5 w-3.5" />
+                      {p.durationLabel || `${p.durationDays} Days Validity`}
                     </p>
+                  </div>
 
-                    {/* Mock Tests & OMR Quotas */}
-                    <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px] font-bold">
-                      <div className="p-2 rounded-xl bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border border-brand-200/50 dark:border-brand-900/50">
-                        <span className="block text-[9px] uppercase font-black tracking-wider text-brand-500">Mocks Included</span>
-                        {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined ? '🔥 Unlimited' : `🎯 ${p.mockTestsLimit} Tests`}
-                      </div>
-                      <div className="p-2 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">
-                        <span className="block text-[9px] uppercase font-black tracking-wider text-purple-500">OMR Kits</span>
-                        {p.omrDownloadsLimit === -1 || p.omrDownloadsLimit === undefined ? '🔥 Unlimited' : `📄 ${p.omrDownloadsLimit} OMRs`}
-                      </div>
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        Mock Tests
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined
+                          ? 'Unlimited'
+                          : `${p.mockTestsLimit} Tests`}
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        OMR Kits
+                      </span>
+                      <span className="font-semibold text-slate-900 dark:text-white">
+                        {p.omrDownloadsLimit === -1 || p.omrDownloadsLimit === undefined
+                          ? 'Unlimited'
+                          : `${p.omrDownloadsLimit} Kits`}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Features */}
-                  <div className="mt-5 space-y-2.5">
-                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Features Included:</p>
-                    <ul className="space-y-2">
-                      {p.features && p.features.map((feat: string, idx: number) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                          <Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                          <span className="font-medium leading-snug">{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <ul className="mt-5 space-y-2.5">
+                    {(p.features || []).map((feat: string, idx: number) => (
+                      <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+                        <Check className="h-4 w-4 text-brand-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                        <span className="leading-snug">{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                {/* Select Pass CTA Button */}
-                <div className="pt-6 mt-6 border-t border-slate-100 dark:border-slate-800">
+                <div className="pt-6 mt-6">
                   <Button
-                    variant={p.isPopular ? 'primary' : 'secondary'}
+                    variant={p.isPopular ? 'primary' : 'outline'}
                     size="lg"
-                    className="w-full font-black text-xs sm:text-sm shadow-md"
+                    className="w-full font-semibold text-sm rounded-xl"
+                    rightIcon={<ArrowRight className="w-4 h-4" />}
                     onClick={() => handleSelectPlan(p)}
                   >
-                    Get {p.name} (₹{p.price})
+                    {selectedCoupon ? `Continue with ${selectedCoupon}` : `Get ${p.name}`}
                   </Button>
                 </div>
               </Card>
@@ -252,29 +295,25 @@ export const SubscriptionScreen: React.FC = () => {
         </div>
       )}
 
-      {/* ── FAQ SECTION ── */}
+      {/* FAQ */}
       <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-slate-800">
-        <div className="text-center space-y-1">
-          <h2 className="text-xl font-black text-slate-900 dark:text-white">
-            Frequently Asked Questions
-          </h2>
-          <p className="text-xs text-slate-500">
-            Instant clarity on pass access, validity, and features
-          </p>
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Frequently asked questions</h2>
+          <p className="text-xs text-slate-500">Clear details on activation, offers, and validity</p>
         </div>
 
-        <div className="space-y-3 max-w-3xl mx-auto">
+        <div className="space-y-2.5 max-w-3xl">
           {faqs.map((faq, idx) => {
             const isOpen = activeFaq === idx;
             return (
-              <Card
+              <div
                 key={idx}
-                className="p-4 border-slate-200 dark:border-slate-800 cursor-pointer select-none"
+                className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer"
                 onClick={() => setActiveFaq(isOpen ? null : idx)}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <HelpCircle className="h-4 w-4 text-brand-500 shrink-0" />
+                  <h3 className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <HelpCircle className="h-4 w-4 text-slate-400 shrink-0" />
                     {faq.q}
                   </h3>
                   <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -284,144 +323,11 @@ export const SubscriptionScreen: React.FC = () => {
                     {faq.a}
                   </p>
                 )}
-              </Card>
+              </div>
             );
           })}
         </div>
       </div>
-
-      {/* ── CHECKOUT MODAL ── */}
-      {selectedPlan && (
-        <Modal
-          isOpen={isCheckoutOpen}
-          onClose={() => setIsCheckoutOpen(false)}
-          title={`Activate ${selectedPlan.name}`}
-          description="Complete your instant 1-click test pass checkout"
-        >
-          <div className="space-y-4">
-            
-            {/* Selected Plan Summary */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{selectedPlan.name}</span>
-                <span className="text-sm font-black text-slate-900 dark:text-white">₹{selectedPlan.price}</span>
-              </div>
-              <div className="flex justify-between items-center text-xs text-slate-500">
-                <span>Duration</span>
-                <span>{selectedPlan.durationLabel || `${selectedPlan.durationDays} Days`}</span>
-              </div>
-              {appliedCoupon && (
-                <div className="flex justify-between items-center text-xs text-emerald-600 dark:text-emerald-400 font-bold pt-2 border-t border-slate-200 dark:border-slate-700">
-                  <span>Coupon Discount ({appliedCoupon.code})</span>
-                  <span>-₹{appliedCoupon.discountAmount}</span>
-                </div>
-              )}
-              <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-slate-700 text-sm font-black text-brand-600 dark:text-brand-400">
-                <span>Total Payable:</span>
-                <span>₹{calculateFinalPrice()}</span>
-              </div>
-            </div>
-
-            {/* Coupon Box */}
-            <form onSubmit={handleApplyCoupon} className="space-y-2">
-              <label className="text-[11px] font-bold uppercase text-slate-500">Have a Promo Code?</label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="e.g. FIRSTPASS or DIWALI50"
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-xs uppercase font-mono font-bold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                />
-                <Button
-                  type="submit"
-                  variant="outline"
-                  size="sm"
-                  isLoading={validateCouponMutation.isPending}
-                >
-                  Apply
-                </Button>
-              </div>
-              {appliedCoupon && (
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Coupon '{appliedCoupon.code}' applied! Saved ₹{appliedCoupon.discountAmount}.
-                </p>
-              )}
-              {couponError && (
-                <p className="text-xs text-rose-600 font-bold">{couponError}</p>
-              )}
-            </form>
-
-            {/* Simulated Payment Methods */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <label className="text-[11px] font-bold uppercase text-slate-500">Payment Mode:</label>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="p-2.5 rounded-xl border border-brand-500 bg-brand-50/50 dark:bg-brand-950/30 text-center text-xs font-bold text-brand-700 dark:text-brand-300">
-                  ⚡ Instant UPI
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-600 dark:text-slate-400">
-                  💳 Card
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-600 dark:text-slate-400">
-                  🏦 NetBanking
-                </div>
-              </div>
-            </div>
-
-            {/* Pay Button */}
-            <div className="pt-3">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full font-semibold"
-                onClick={handlePayNow}
-              >
-                Continue to Checkout (₹{calculateFinalPrice()})
-              </Button>
-              <p className="text-[11px] text-center text-slate-500 mt-2 flex items-center justify-center gap-1">
-                <Lock className="h-3 w-3" /> UPI Payment &amp; UTR Verification
-              </p>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* ── SUCCESS MODAL ── */}
-      {isSuccessModalOpen && (
-        <Modal
-          isOpen={isSuccessModalOpen}
-          onClose={() => setIsSuccessModalOpen(false)}
-          title="🎉 Test Pass Activated Successfully!"
-          description="Your account has been upgraded to Verified Pro Aspirant."
-        >
-          <div className="text-center space-y-4 py-3">
-            <div className="h-16 w-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mx-auto text-2xl shadow-inner">
-              ✓
-            </div>
-            <div>
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
-                All 500+ Mocks & Mistake Drills Unlocked!
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                You can now attempt unlimited Sunday Mega Mocks, Sectional Timed tests, and high-yield revision capsules.
-              </p>
-            </div>
-
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full font-bold"
-              onClick={() => {
-                setIsSuccessModalOpen(false);
-                window.location.href = '/user/tests';
-              }}
-            >
-              Start Practicing Mocks Now
-            </Button>
-          </div>
-        </Modal>
-      )}
-
     </div>
   );
 };

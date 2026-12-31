@@ -521,7 +521,7 @@ export const LiveTestsScreen: React.FC = () => {
 
                   <button
                     onClick={() => handleJoinTest(test)}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white font-black text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-rose-600/30 active:scale-98 cursor-pointer"
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-brand-700 hover:from-rose-700 hover:to-brand-700 text-white font-black text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-rose-600/30 active:scale-98 cursor-pointer"
                   >
                     <Play className="h-4 w-4 fill-current" />
                     Enter Live Examination Hall ➔

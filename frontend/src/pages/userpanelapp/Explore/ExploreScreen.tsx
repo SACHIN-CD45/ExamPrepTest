@@ -28,7 +28,7 @@ const getCategoryIcon = (iconName?: string, type?: string) => {
   switch (iconName || type) {
     case 'School':
     case 'schooling':
-      return <School className="h-6 w-6 text-purple-500" />;
+      return <School className="h-6 w-6 text-brand-600" />;
     case 'GraduationCap':
     case 'college':
       return <GraduationCap className="h-6 w-6 text-emerald-500" />;
@@ -225,7 +225,7 @@ export const ExploreScreen: React.FC = () => {
       {/* ── HEADER HERO BANNER ── */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-600/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-4">
           <div className="flex items-center gap-2">
@@ -362,7 +362,7 @@ export const ExploreScreen: React.FC = () => {
                               {icon}
                             </div>
                             {cat.board && (
-                              <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                              <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-brand-600/10 text-brand-700 dark:text-brand-400">
                                 {cat.board}
                               </span>
                             )}

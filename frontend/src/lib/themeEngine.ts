@@ -20,7 +20,7 @@ export interface EntityTheme {
 const PRESET_PALETTES: EntityTheme[] = [
   {
     name: 'ocean-indigo',
-    gradientBg: 'from-blue-600 via-brand-600 to-violet-700',
+    gradientBg: 'from-brand-700 to-brand-900',
     cardBg: 'from-blue-900/40 via-brand-950/40 to-slate-900',
     lightBg: 'bg-blue-500/10 dark:bg-blue-500/15',
     borderColor: 'border-blue-500/30 dark:border-blue-500/25',
@@ -32,15 +32,15 @@ const PRESET_PALETTES: EntityTheme[] = [
   },
   {
     name: 'cyber-purple',
-    gradientBg: 'from-purple-600 via-violet-600 to-brand-700',
-    cardBg: 'from-purple-900/40 via-violet-950/40 to-slate-900',
-    lightBg: 'bg-purple-500/10 dark:bg-purple-500/15',
-    borderColor: 'border-purple-500/30 dark:border-purple-500/25',
-    textColor: 'text-purple-600 dark:text-purple-400',
-    glowShadow: 'shadow-lg shadow-purple-500/15 hover:shadow-purple-500/25',
-    badgeGradient: 'bg-gradient-to-r from-purple-500 to-violet-600 text-white',
+    gradientBg: 'from-slate-800 to-brand-900',
+    cardBg: 'from-slate-900 to-slate-950',
+    lightBg: 'bg-brand-600/10 dark:bg-brand-600/15',
+    borderColor: 'border-brand-600/30 dark:border-brand-600/25',
+    textColor: 'text-brand-700 dark:text-brand-400',
+    glowShadow: 'shadow-lg shadow-brand-600/15 hover:shadow-brand-600/25',
+    badgeGradient: 'bg-gradient-to-r from-brand-700 to-brand-800 text-white',
     accentColor: '#a855f7',
-    accentIconColor: 'text-purple-500'
+    accentIconColor: 'text-brand-600'
   },
   {
     name: 'emerald-aurora',
@@ -68,13 +68,13 @@ const PRESET_PALETTES: EntityTheme[] = [
   },
   {
     name: 'crimson-pulse',
-    gradientBg: 'from-rose-600 via-pink-600 to-purple-700',
-    cardBg: 'from-rose-900/40 via-pink-950/40 to-slate-900',
+    gradientBg: 'from-slate-800 to-slate-900',
+    cardBg: 'from-slate-900 to-slate-950',
     lightBg: 'bg-rose-500/10 dark:bg-rose-500/15',
     borderColor: 'border-rose-500/30 dark:border-rose-500/25',
     textColor: 'text-rose-600 dark:text-rose-400',
     glowShadow: 'shadow-lg shadow-rose-500/15 hover:shadow-rose-500/25',
-    badgeGradient: 'bg-gradient-to-r from-rose-500 to-pink-600 text-white',
+    badgeGradient: 'bg-gradient-to-r from-brand-700 to-brand-800 text-white',
     accentColor: '#f43f5e',
     accentIconColor: 'text-rose-500'
   },

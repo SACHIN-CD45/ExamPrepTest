@@ -92,7 +92,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
         <div className="hidden md:flex md:w-[35%] p-7 bg-gradient-to-br from-[#0c0e2a] via-[#141747] to-[#090a1f] text-white flex-col justify-between relative overflow-hidden border-r border-brand-500/20 shrink-0">
           {/* Ambient Glow */}
           <div className="absolute -top-16 -left-16 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
 
           {/* Top Brand Tag */}
           <div className="space-y-2 relative z-10">

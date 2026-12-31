@@ -1,8 +1,55 @@
 import express from 'express';
 import { Coupon } from '../models/Coupon.js';
+import { Notification } from '../models/Notification.js';
 import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
+
+const broadcastOfferNotification = async (coupon, isUpdate = false) => {
+  try {
+    if (!coupon?.isActive) return;
+    const discountLabel = coupon.discountType === 'percentage'
+      ? `${coupon.discountValue}% OFF`
+      : `Flat ₹${coupon.discountValue} OFF`;
+    const expiry = coupon.validTill
+      ? ` Valid till ${new Date(coupon.validTill).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.`
+      : '';
+    await Notification.create({
+      title: isUpdate
+        ? `Offer Updated: ${discountLabel} with ${coupon.code}`
+        : `New Pass Offer: ${discountLabel} (${coupon.code})`,
+      message: `${coupon.description || 'Limited-time discount on Examlyn Pass.'} Use code ${coupon.code} at checkout${coupon.minOrderAmount ? ` (min order ₹${coupon.minOrderAmount})` : ''}.${expiry}`,
+      type: 'offer',
+      targetAudience: 'All Candidates',
+      promoCode: coupon.code,
+      discountLabel,
+      link: `/user/pass?coupon=${encodeURIComponent(coupon.code)}`,
+    });
+  } catch (err) {
+    console.warn('[Offer Broadcast Warning]:', err?.message || err);
+  }
+};
+
+// ── 0. PUBLIC: GET ACTIVE NON-EXPIRED OFFERS / COUPONS (For /user/pass & Landing) ──
+router.get('/active', async (req, res) => {
+  try {
+    const now = new Date();
+    const coupons = await Coupon.find({
+      isActive: true,
+      validTill: { $gte: now },
+      $or: [{ validFrom: { $exists: false } }, { validFrom: null }, { validFrom: { $lte: now } }],
+      $expr: { $lt: ['$usedCount', '$maxUses'] },
+    })
+      .select('code description discountType discountValue minOrderAmount maxDiscountAmount validTill')
+      .sort({ discountValue: -1, createdAt: -1 })
+      .limit(10)
+      .lean();
+
+    res.json({ success: true, count: coupons.length, coupons });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 // ── 1. STUDENT: VALIDATE COUPON CODE (Public) ──
 router.post('/validate', async (req, res) => {
@@ -81,7 +128,7 @@ router.get('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, r
 // ── 3. ADMIN: CREATE COUPON (Protected) ──
 router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
-    const { code, description, discountType, discountValue, minOrderAmount, maxDiscountAmount, maxUses, validTill, isActive } = req.body;
+    const { code, description, discountType, discountValue, minOrderAmount, maxDiscountAmount, maxUses, validTill, isActive, notifyUsers = true } = req.body;
     
     if (!code) {
       return res.status(400).json({ success: false, error: 'Coupon code is required.' });
@@ -99,7 +146,11 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
       isActive: isActive !== undefined ? isActive : true
     });
 
-    res.status(201).json({ success: true, coupon });
+    if (notifyUsers && coupon.isActive) {
+      await broadcastOfferNotification(coupon, false);
+    }
+
+    res.status(201).json({ success: true, coupon, notified: Boolean(notifyUsers && coupon.isActive) });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -108,9 +159,16 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
 // ── 4. ADMIN: UPDATE COUPON (Protected) ──
 router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
-    const coupon = await Coupon.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const { notifyUsers = false, ...updates } = req.body;
+    if (updates.code) updates.code = String(updates.code).trim().toUpperCase();
+    const coupon = await Coupon.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (!coupon) return res.status(404).json({ success: false, error: 'Coupon not found' });
-    res.json({ success: true, coupon });
+
+    if (notifyUsers && coupon.isActive) {
+      await broadcastOfferNotification(coupon, true);
+    }
+
+    res.json({ success: true, coupon, notified: Boolean(notifyUsers && coupon.isActive) });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

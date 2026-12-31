@@ -62,7 +62,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           {/* Pulsing Aura */}
           <div className="absolute -inset-4 bg-gradient-to-tr from-brand-600 to-brand-600 rounded-3xl blur-xl opacity-60 animate-pulse" />
           
-          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-brand-600 via-brand-600 to-purple-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/40 border border-white/20">
+          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-brand-700 to-brand-800 flex items-center justify-center text-white shadow-2xl shadow-brand-500/40 border border-white/20">
             <Sparkles className="h-12 w-12 animate-bounce" />
           </div>
         </div>

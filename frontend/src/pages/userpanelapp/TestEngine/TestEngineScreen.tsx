@@ -769,9 +769,9 @@ export const TestEngineScreen: React.FC = () => {
       case 'answered':
         return 'bg-emerald-500 text-white border-emerald-600 font-black';
       case 'marked_for_review':
-        return 'bg-purple-600 text-white border-purple-700 font-bold';
+        return 'bg-brand-700 text-white border-brand-700 font-bold';
       case 'answered_and_marked':
-        return 'bg-purple-600 text-white border-purple-700 font-bold relative after:content-[""] after:absolute after:bottom-1 after:right-1 after:w-2 after:h-2 after:bg-emerald-400 after:rounded-full';
+        return 'bg-brand-700 text-white border-brand-700 font-bold relative after:content-[""] after:absolute after:bottom-1 after:right-1 after:w-2 after:h-2 after:bg-emerald-400 after:rounded-full';
       case 'not_answered':
         return 'bg-amber-500 text-white border-amber-600 font-bold';
       case 'unvisited':
@@ -1372,9 +1372,9 @@ export const TestEngineScreen: React.FC = () => {
                 <span className="text-emerald-700 dark:text-emerald-300 font-bold">Answered</span>
                 <span className="font-black text-emerald-800 dark:text-emerald-200">{answeredCount}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/60 dark:border-purple-900/40 flex items-center justify-between">
-                <span className="text-purple-700 dark:text-purple-300 font-bold">Review</span>
-                <span className="font-black text-purple-800 dark:text-purple-200">{markedCount}</span>
+              <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/40 flex items-center justify-between">
+                <span className="text-brand-700 dark:text-slate-300 font-bold">Review</span>
+                <span className="font-black text-slate-700 dark:text-slate-200">{markedCount}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex items-center justify-between">
                 <span className="text-amber-700 dark:text-amber-300 font-bold">Not Answered</span>
@@ -1530,7 +1530,7 @@ export const TestEngineScreen: React.FC = () => {
           className={cn(
             "touch-target px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all shadow-2xs",
             currentAnswer?.status === 'marked_for_review' || currentAnswer?.status === 'answered_and_marked'
-              ? "bg-purple-600 text-white border-purple-700"
+              ? "bg-brand-700 text-white border-brand-700"
               : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200"
           )}
         >
@@ -1591,8 +1591,8 @@ export const TestEngineScreen: React.FC = () => {
               <p className="text-base font-black text-emerald-600">{answeredCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Answered</p>
             </div>
-            <div className="p-2 rounded-lg bg-purple-50 dark:bg-purple-950/40">
-              <p className="text-base font-black text-purple-600">{markedCount}</p>
+            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900/40">
+              <p className="text-base font-black text-brand-700">{markedCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Review</p>
             </div>
             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
@@ -1750,9 +1750,9 @@ export const TestEngineScreen: React.FC = () => {
               <span className="text-[10px] text-slate-500 block">Answered</span>
               <span className="font-black text-emerald-600 text-base">{answeredCount}</span>
             </div>
-            <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200">
+            <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200">
               <span className="text-[10px] text-slate-500 block">Review</span>
-              <span className="font-black text-purple-600 text-base">{markedCount}</span>
+              <span className="font-black text-brand-700 text-base">{markedCount}</span>
             </div>
             <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200">
               <span className="text-[10px] text-slate-500 block">Not Ans</span>

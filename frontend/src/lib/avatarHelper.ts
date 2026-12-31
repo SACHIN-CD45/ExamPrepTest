@@ -42,7 +42,7 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Male Topper',
     gender: 'male',
     icon: '🧑‍💻',
-    bgGradient: 'from-brand-600 to-violet-800',
+    bgGradient: 'from-brand-700 to-slate-900',
     textColor: 'text-brand-100',
     borderColor: 'border-brand-400'
   },
@@ -53,25 +53,25 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Female Scholar',
     gender: 'female',
     icon: '👩‍🎓',
-    bgGradient: 'from-pink-600 to-rose-800',
-    textColor: 'text-pink-100',
-    borderColor: 'border-pink-400'
+    bgGradient: 'from-slate-700 to-slate-900',
+    textColor: 'text-slate-100',
+    borderColor: 'border-brand-400'
   },
   {
     id: 'female-officer',
     name: 'Female Officer',
     gender: 'female',
     icon: '👩‍💼',
-    bgGradient: 'from-purple-700 to-brand-900',
-    textColor: 'text-purple-100',
-    borderColor: 'border-purple-400'
+    bgGradient: 'from-slate-800 to-slate-950',
+    textColor: 'text-slate-100',
+    borderColor: 'border-brand-400'
   },
   {
     id: 'female-aspirant',
     name: 'Female Aspirant',
     gender: 'female',
     icon: '👧',
-    bgGradient: 'from-rose-500 to-pink-600',
+    bgGradient: 'from-brand-700 to-brand-800',
     textColor: 'text-rose-100',
     borderColor: 'border-rose-400'
   },
@@ -80,9 +80,9 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Female Topper',
     gender: 'female',
     icon: '👩‍💻',
-    bgGradient: 'from-fuchsia-600 to-pink-700',
-    textColor: 'text-fuchsia-100',
-    borderColor: 'border-fuchsia-400'
+    bgGradient: 'from-slate-700 to-slate-900',
+    textColor: 'text-slate-100',
+    borderColor: 'border-brand-400'
   }
 ];
 

@@ -50,11 +50,11 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
     },
     {
       badge: '🧠 ERROR ELIMINATOR',
-      badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+      badgeColor: 'bg-brand-600/10 text-brand-700 dark:text-brand-400 border-brand-600/20',
       title: 'AI Mistake Notebook Vault',
       subtitle: 'Every question you answer incorrectly is automatically preserved in your private Mistake Vault for 1-click re-attempts to achieve 100% mastery.',
-      icon: <RotateCcw className="h-12 w-12 text-purple-500" />,
-      bgGradient: 'from-purple-500/15 via-pink-500/10 to-transparent',
+      icon: <RotateCcw className="h-12 w-12 text-brand-600" />,
+      bgGradient: 'from-slate-100 to-transparent',
       highlights: ['Automatic Mistake Auto-Saving', 'Targeted Re-Attempt Mode', 'Concept & Trick Explanations']
     },
     {

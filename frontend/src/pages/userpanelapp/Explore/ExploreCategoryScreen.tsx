@@ -39,11 +39,11 @@ import { getExamEligibility } from '../../../lib/goalEngine';
 
 // Type → color mapping
 const typeThemes: Record<string, { bg: string; border: string; text: string; gradient: string; hoverBorder: string; darkBg: string }> = {
-  schooling: { bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-600 dark:text-purple-400', gradient: 'from-purple-500 to-violet-600', hoverBorder: 'hover:border-purple-500', darkBg: 'from-purple-950 via-slate-900 to-slate-950' },
+  schooling: { bg: 'bg-brand-600/10', border: 'border-brand-600/20', text: 'text-brand-700 dark:text-brand-400', gradient: 'from-brand-700 to-brand-800', hoverBorder: 'hover:border-brand-600', darkBg: 'from-slate-900 via-slate-900 to-slate-950' },
   college: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', gradient: 'from-emerald-500 to-teal-600', hoverBorder: 'hover:border-emerald-500', darkBg: 'from-emerald-950 via-slate-900 to-slate-950' },
   central: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-600 dark:text-blue-400', gradient: 'from-blue-500 to-brand-600', hoverBorder: 'hover:border-blue-500', darkBg: 'from-blue-950 via-slate-900 to-slate-950' },
   banking: { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-600 dark:text-amber-400', gradient: 'from-amber-500 to-orange-600', hoverBorder: 'hover:border-amber-500', darkBg: 'from-amber-950 via-slate-900 to-slate-950' },
-  police: { bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', gradient: 'from-rose-500 to-pink-600', hoverBorder: 'hover:border-rose-500', darkBg: 'from-rose-950 via-slate-900 to-slate-950' },
+  police: { bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', gradient: 'from-brand-700 to-brand-800', hoverBorder: 'hover:border-rose-500', darkBg: 'from-rose-950 via-slate-900 to-slate-950' },
   state: { bg: 'bg-teal-500/10', border: 'border-teal-500/20', text: 'text-teal-600 dark:text-teal-400', gradient: 'from-teal-500 to-cyan-600', hoverBorder: 'hover:border-teal-500', darkBg: 'from-teal-950 via-slate-900 to-slate-950' },
   teaching: { bg: 'bg-brand-500/10', border: 'border-brand-500/20', text: 'text-brand-700 dark:text-brand-400', gradient: 'from-brand-500 to-blue-600', hoverBorder: 'hover:border-brand-500', darkBg: 'from-brand-950 via-slate-900 to-slate-950' },
   custom: { bg: 'bg-slate-500/10', border: 'border-slate-500/20', text: 'text-slate-600 dark:text-slate-400', gradient: 'from-slate-500 to-gray-600', hoverBorder: 'hover:border-slate-500', darkBg: 'from-slate-950 via-slate-900 to-slate-950' },
@@ -232,7 +232,7 @@ export const ExploreCategoryScreen: React.FC = () => {
             {(category.board || category.classStandard || category.stream) && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {category.classStandard && (
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-brand-600/20 text-slate-300 border border-brand-600/30">
                     📚 {category.classStandard}th Standard
                   </span>
                 )}
@@ -386,7 +386,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                           </span>
                         )}
                         {child.classStandard && (
-                          <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                          <span className="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-brand-600/10 text-brand-700 dark:text-brand-400">
                             Class {child.classStandard}
                           </span>
                         )}

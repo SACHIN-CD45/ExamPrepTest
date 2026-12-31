@@ -222,7 +222,7 @@ export const ExamDetailScreen: React.FC = () => {
       {/* ── EXAM HERO COMMAND BANNER ── */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,7 +245,7 @@ export const ExamDetailScreen: React.FC = () => {
                 🎓 {getExamEligibility(exam)}
               </span>
               {exam.mode === 'offline_omr' ? (
-                <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-extrabold">
+                <span className="px-3 py-1 rounded-full bg-brand-600/20 text-slate-300 border border-brand-600/30 text-xs font-extrabold">
                   📝 Pen & Paper (OMR)
                 </span>
               ) : exam.mode === 'hybrid' ? (
@@ -291,7 +291,7 @@ export const ExamDetailScreen: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
-              <FileText className="h-4 w-4 text-violet-400 shrink-0" />
+              <FileText className="h-4 w-4 text-brand-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-brand-300 font-sans">Mock Tests</p>
                 <p className="text-xs font-black text-brand-300">{tests.length} Papers</p>
@@ -418,7 +418,7 @@ export const ExamDetailScreen: React.FC = () => {
                             {test.type === 'live' ? '🔴 LIVE ARENA' : test.type?.replace('_', ' ') || 'MOCK'}
                           </span>
                           {test.mode === 'offline_omr' ? (
-                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-600/10 text-brand-700 dark:text-brand-400 border border-brand-600/20">
                               📝 OMR
                             </span>
                           ) : test.mode === 'hybrid' ? (

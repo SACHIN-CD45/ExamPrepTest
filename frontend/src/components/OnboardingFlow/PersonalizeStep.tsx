@@ -172,7 +172,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
         <button
           type="button"
           onClick={handleContinue}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Continue</span>
           <ArrowRight className="h-4 w-4" />

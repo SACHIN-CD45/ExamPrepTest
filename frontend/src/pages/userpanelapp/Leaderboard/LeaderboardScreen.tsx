@@ -58,7 +58,7 @@ export const LeaderboardScreen: React.FC = () => {
       case 'OBC_CL':
         return 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
       case 'EWS':
-        return 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30';
+        return 'bg-brand-600/15 text-brand-700 dark:text-brand-400 border-brand-600/30';
       case 'SC':
         return 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30';
       case 'ST':

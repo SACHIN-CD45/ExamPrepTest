@@ -47,6 +47,7 @@ export const CouponsScreen: React.FC = () => {
     new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   );
   const [isActive, setIsActive] = useState(true);
+  const [notifyUsers, setNotifyUsers] = useState(true);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-coupons'],
@@ -92,6 +93,7 @@ export const CouponsScreen: React.FC = () => {
     setMaxUses('1000');
     setValidTill(new Date(Date.now() + 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     setIsActive(true);
+    setNotifyUsers(true);
   };
 
   const handleOpenEdit = (c: CouponItem) => {
@@ -105,6 +107,7 @@ export const CouponsScreen: React.FC = () => {
     setMaxUses(String(c.maxUses || 1000));
     setValidTill(c.validTill ? c.validTill.split('T')[0] : '');
     setIsActive(c.isActive);
+    setNotifyUsers(true);
     setIsModalOpen(true);
   };
 
@@ -121,7 +124,8 @@ export const CouponsScreen: React.FC = () => {
       maxDiscountAmount: Number(maxDiscountAmount || 100),
       maxUses: Number(maxUses || 1000),
       validTill,
-      isActive
+      isActive,
+      notifyUsers
     };
 
     if (editingCoupon) {
@@ -320,7 +324,7 @@ export const CouponsScreen: React.FC = () => {
             />
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 space-y-2.5">
             <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -329,6 +333,15 @@ export const CouponsScreen: React.FC = () => {
                 className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
               />
               Active & Valid for student checkout
+            </label>
+            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs font-semibold text-teal-900 dark:text-teal-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={notifyUsers}
+                onChange={(e) => setNotifyUsers(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              />
+              <span>Broadcast this offer code notification to all students automatically</span>
             </label>
           </div>
 

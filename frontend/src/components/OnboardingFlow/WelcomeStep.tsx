@@ -65,7 +65,7 @@ export const WelcomeStep: React.FC<WelcomeStepProps> = ({ onNext }) => {
         </div>
         
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-          Welcome to <span className="bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 bg-clip-text text-transparent">Examlyn</span>
+          Welcome to <span className="bg-gradient-to-r from-brand-700 to-brand-800 bg-clip-text text-transparent">Examlyn</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-lg mx-auto leading-relaxed">
           Master Central Govt, Banking, Police, State PSC & School Boards with authentic computer-based testing.
@@ -108,7 +108,7 @@ export const WelcomeStep: React.FC<WelcomeStepProps> = ({ onNext }) => {
             triggerHaptic('medium');
             onNext();
           }}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Choose Your Target Goal</span>
           <ArrowRight className="h-4 w-4" />

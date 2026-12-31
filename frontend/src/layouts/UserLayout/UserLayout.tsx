@@ -53,7 +53,6 @@ import { GlobalSearchModal } from '../../components/Search/GlobalSearchModal';
 import { OnboardingFlowContainer } from '../../components/OnboardingFlow/OnboardingFlowContainer';
 import { GoalSelectorModal } from '../../components/Goal/GoalSelectorModal';
 import { LanguageSelectorModal } from '../../components/Language/LanguageSelectorModal';
-import { HomeHeaderAbstractBackground } from '../../components/layout/HomeHeaderAbstractBackground';
 import { t, SUPPORTED_LANGUAGES, changePlatformLanguage } from '../../lib/i18n/translations';
 import { ExamlynStudyAssistant } from '../../components/Assistant/ExamlynStudyAssistant';
 
@@ -315,7 +314,7 @@ export const UserLayout: React.FC = () => {
       path: '/user/live-tests',
       icon: <Radio className="h-5 w-5 text-rose-500" />,
       badge: 'Live',
-      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
       label: 'Video Batches & Courses',
@@ -363,7 +362,7 @@ export const UserLayout: React.FC = () => {
       path: '/user/mistakes',
       icon: <RotateCcw className="h-5 w-5 text-rose-500" />,
       badge: 'Review',
-      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
       label: 'Leaderboard',
@@ -419,7 +418,7 @@ export const UserLayout: React.FC = () => {
       path: '/user/notifications',
       icon: <Bell className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
       badge: unreadNotifsCount > 0 ? `${unreadNotifsCount} New` : undefined,
-      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
       label: 'App Tour',
@@ -515,7 +514,7 @@ export const UserLayout: React.FC = () => {
         path: '/user/live-tests', 
         icon: <Radio className="h-4 w-4 text-rose-500" />, 
         badge: 'Live', 
-        badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' 
+        badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' 
       });
     }
 
@@ -550,7 +549,7 @@ export const UserLayout: React.FC = () => {
     const performanceGroup = {
       group: 'PERFORMANCE & TOOLS',
       items: [
-        { label: 'AI Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+        { label: 'AI Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
         { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" />, badge: 'AIR Rank', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
         { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
         { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
@@ -573,7 +572,7 @@ export const UserLayout: React.FC = () => {
         { label: 'Video Batches & Classes', path: '/user/courses', icon: <PlayCircle className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Classes', badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' },
         { label: 'All Exams & Boards', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'All Govt', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
         { label: 'Examlyn Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-600 dark:text-amber-400" />, badge: 'Pro', badgeColor: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
-        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
+        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
       ]
     },
     {
@@ -585,7 +584,7 @@ export const UserLayout: React.FC = () => {
         { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />, badge: 'Drills', badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
         { label: 'Coaching OMR Arena', path: '/user/omr-portal', icon: <Camera className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Print', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
         { label: 'Daily Affairs & Quiz', path: '/user/current-affairs', icon: <Globe2 className="h-4 w-4 text-brand-600 dark:text-brand-400" />, badge: 'Daily', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
-        { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'Review', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
+        { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'Review', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
         { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
       ]
     },
@@ -656,7 +655,7 @@ export const UserLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#091112] flex font-sans antialiased text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F14] flex font-sans antialiased text-slate-900 dark:text-slate-100">
       
       {/* ─────────────────────────────────────────────────────────────
           ENTERPRISE DESKTOP SIDEBAR (>= 1024px) (COLLAPSIBLE)
@@ -945,19 +944,19 @@ export const UserLayout: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
-        {/* ── ANDROID MATERIAL 3 TOP APP BAR (< 1024px) ── */}
+        {/* ── NATIVE ANDROID APP HEADER (< 1024px) ── */}
         <header
           className={cn(
-            "lg:hidden sticky top-0 z-40 w-full bg-white dark:bg-[#0D1414] border-b transition-colors pt-safe",
+            "lg:hidden sticky top-0 z-40 w-full bg-white dark:bg-[#0F141B] border-b transition-all pt-safe",
             isScrolled
-              ? "border-slate-200 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+              ? "border-slate-200 dark:border-slate-800 shadow-[0_1px_4px_rgba(15,23,42,0.06)]"
               : "border-slate-200/70 dark:border-slate-800/70"
           )}
         >
-          <div className="w-full h-14 px-2 flex items-center justify-between gap-1">
-            {/* Left: Back Button on sub-pages, or Goal Switcher on root tabs */}
-            {!isRootTab ? (
-              <div className="flex items-center gap-1 min-w-0 max-w-[70%]">
+          {!isRootTab ? (
+            /* Sub-page Material 3 Back Header */
+            <div className="w-full h-14 px-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={handleMobileBack}
@@ -970,77 +969,153 @@ export const UserLayout: React.FC = () => {
                   {getMobilePageTitle(location.pathname)}
                 </span>
               </div>
-            ) : (
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic('light');
-                openGoalModal();
-              }}
-              aria-label="Change target category or exam"
-              className="flex items-center gap-2 min-w-0 max-w-[66%] h-11 px-2 rounded-lg active:bg-slate-100 dark:active:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <img
-                src="/mobileappexamlyn.webp"
-                alt="Examlyn"
-                className="w-7 h-7 rounded-md object-contain shrink-0"
-              />
-              <span className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
-                {targetGoal.examId !== 'all' ? targetGoal.examName : (language === 'hi' ? 'लक्ष्य चुनें' : 'Select Goal')}
-              </span>
-              <ChevronRight className="w-4 h-4 text-slate-500 rotate-90 shrink-0" />
-            </button>
-            )}
 
-            {/* Right: Clean borderless native actions (Search, Language, Notifications) */}
-            <div className="flex items-center shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setSearchModalOpen(true);
-                }}
-                aria-label="Search"
-                className="w-11 h-11 rounded-full text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <Search className="w-5 h-5" strokeWidth={2} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setLangModalOpen(true);
-                }}
-                aria-label="Change language"
-                className="h-11 px-2.5 rounded-full text-brand-700 dark:text-brand-300 active:bg-slate-100 dark:active:bg-slate-800 text-[12px] font-bold flex items-center justify-center transition-colors cursor-pointer"
-              >
-                {currentLang.shortLabel}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  navigate('/user/notifications');
-                }}
-                aria-label="Notifications"
-                className="relative w-11 h-11 rounded-full text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <Bell className="w-5 h-5" strokeWidth={2} />
-                {unreadNotifsCount > 0 && (
-                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-600" />
-                )}
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setLangModalOpen(true);
+                  }}
+                  aria-label="Change language"
+                  className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center justify-center cursor-pointer"
+                >
+                  {currentLang.shortLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    navigate('/user/notifications');
+                  }}
+                  aria-label="Notifications"
+                  className="relative w-10 h-10 rounded-full text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center cursor-pointer"
+                >
+                  <Bell className="w-5 h-5" strokeWidth={2} />
+                  {unreadNotifsCount > 0 && (
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-700" />
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
+          ) : (
+            /* Root Tab Clean Native App Header: Row 1 (Examlyn | Profile), Row 2 (Search | Lang | Bell) */
+            <div className="w-full px-3.5">
+              {/* Row 1: Official Brand Left, Profile Right */}
+              <div className="h-[52px] flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    navigate('/user/home');
+                  }}
+                  className="flex items-center gap-2 min-w-0 cursor-pointer"
+                  aria-label="Examlyn Home"
+                >
+                  <img
+                    src="/examlyn-icon-192.png"
+                    alt="Examlyn"
+                    className="w-8 h-8 rounded-lg object-cover shrink-0 shadow-xs"
+                  />
+                  <div className="flex flex-col text-left leading-none">
+                    <span className="text-[17px] font-extrabold tracking-tight text-slate-900 dark:text-white">
+                      Examlyn
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate max-w-[160px] mt-0.5">
+                      {targetGoal.examId !== 'all' ? targetGoal.examName : 'Mock Tests & Batches'}
+                    </span>
+                  </div>
+                </button>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {isAuthenticated ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        navigate('/user/profile');
+                      }}
+                      aria-label="Open profile"
+                      className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 active:bg-slate-100 cursor-pointer"
+                    >
+                      <UserAvatar avatarId={user.avatar} name={user.name} size="xs" />
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[72px] truncate">
+                        {studentDisplayName}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        openAuthModal();
+                      }}
+                      className="h-9 px-3.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <UserIcon className="w-3.5 h-3.5" />
+                      <span>Sign In</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Row 2: Compact Search + Language Switcher + Notification Bell (collapses smoothly on scroll) */}
+              <div
+                className={cn(
+                  "overflow-hidden transition-all duration-200 ease-out",
+                  isScrolled ? "max-h-0 opacity-0 pb-0 pointer-events-none" : "max-h-14 opacity-100 pb-2.5"
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSearchModalOpen(true);
+                    }}
+                    className="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-2 text-left text-xs text-slate-500 dark:text-slate-400 cursor-pointer"
+                  >
+                    <Search className="w-4 h-4 shrink-0 text-slate-400" />
+                    <span className="truncate">
+                      {language === 'hi' ? 'टेस्ट, परीक्षा, नोट्स खोजें...' : 'Search exams, tests, notes...'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setLangModalOpen(true);
+                    }}
+                    aria-label="Change language"
+                    className="h-10 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <Globe2 className="w-3.5 h-3.5 text-brand-700 dark:text-teal-400" />
+                    <span>{currentLang.shortLabel}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      navigate('/user/notifications');
+                    }}
+                    aria-label="Notifications"
+                    className="relative w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <Bell className="w-4 h-4" strokeWidth={2} />
+                    {unreadNotifsCount > 0 && (
+                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-brand-700 ring-2 ring-white dark:ring-slate-900" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </header>
 
         {/* ── DESKTOP TOP COMMAND BAR (>= 1024px) ── */}
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-[#FAF9F6]/90 dark:bg-[#091112]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
-          {location.pathname === '/user/home' && (
-            <HomeHeaderAbstractBackground className="opacity-70" />
-          )}
+        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/95 dark:bg-[#0F141B]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20">
 
           <div className="flex items-center gap-3 relative z-10">
             {/* Desktop Sidebar Quick Collapse/Expand Toggle */}

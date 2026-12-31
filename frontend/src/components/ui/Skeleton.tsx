@@ -41,30 +41,30 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 
 // ── 1. HERO PROMO & LIVE ARENA BANNER SKELETON ──
 export const HeroBannerSkeleton: React.FC = () => (
-  <div className="relative overflow-hidden rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 space-y-4 shadow-xl">
+  <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Skeleton className="h-6 w-28 rounded-full bg-slate-800" />
-        <Skeleton className="h-6 w-32 rounded-full bg-slate-800 hidden sm:block" />
+        <Skeleton className="h-5 w-24 rounded-md" />
+        <Skeleton className="h-5 w-28 rounded-md hidden sm:block" />
       </div>
-      <Skeleton className="h-5 w-24 rounded-full bg-slate-800" />
+      <Skeleton className="h-4 w-16 rounded-md" />
     </div>
 
-    <div className="space-y-2 py-2">
-      <Skeleton className="h-7 w-3/4 sm:w-1/2 bg-slate-800" />
-      <Skeleton className="h-4 w-full sm:w-2/3 bg-slate-800" />
+    <div className="space-y-2 py-1">
+      <Skeleton className="h-6 w-3/4 sm:w-1/2 rounded-md" />
+      <Skeleton className="h-4 w-full sm:w-2/3 rounded-md" />
     </div>
 
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-      <Skeleton className="h-12 rounded-xl bg-slate-800/80" />
-      <Skeleton className="h-12 rounded-xl bg-slate-800/80" />
-      <Skeleton className="h-12 rounded-xl bg-slate-800/80" />
-      <Skeleton className="h-12 rounded-xl bg-slate-800/80" />
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+      <Skeleton className="h-11 rounded-xl" />
+      <Skeleton className="h-11 rounded-xl" />
+      <Skeleton className="h-11 rounded-xl" />
+      <Skeleton className="h-11 rounded-xl" />
     </div>
 
-    <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-      <Skeleton className="h-4 w-40 bg-slate-800" />
-      <Skeleton className="h-11 w-44 rounded-2xl bg-slate-700" />
+    <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+      <Skeleton className="h-4 w-32 rounded-md" />
+      <Skeleton className="h-10 w-36 rounded-xl" />
     </div>
   </div>
 );

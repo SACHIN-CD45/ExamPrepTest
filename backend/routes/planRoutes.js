@@ -5,6 +5,7 @@ import { Course } from '../models/Course.js';
 import { Enrollment } from '../models/Enrollment.js';
 import { User } from '../models/User.js';
 import { Coupon } from '../models/Coupon.js';
+import { Notification } from '../models/Notification.js';
 import { SubscriptionRequest } from '../models/SubscriptionRequest.js';
 import { PaymentSettings } from '../models/PaymentSettings.js';
 import { OMRSettings } from '../models/OMRSettings.js';
@@ -187,7 +188,7 @@ router.get('/:id', async (req, res) => {
 // ── 3. ADMIN: CREATE SUBSCRIPTION PLAN (Protected) ──
 router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
-    const { name, price, originalPrice, durationDays, durationLabel, badge, features, isPopular, isActive, order } = req.body;
+    const { name, price, originalPrice, durationDays, durationLabel, badge, features, isPopular, isActive, order, notifyUsers = true } = req.body;
     
     if (!name || price === undefined) {
       return res.status(400).json({ success: false, error: 'Plan name and price are required.' });
@@ -198,6 +199,7 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
     const plan = await Plan.create({
       name,
       slug,
+      description: req.body.description || '',
       price: Number(price),
       originalPrice: Number(originalPrice || price * 2),
       durationDays: Number(durationDays || 30),
@@ -212,6 +214,18 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
       order: Number(order || 0)
     });
 
+    if (notifyUsers && plan.isActive) {
+      const savings = plan.originalPrice > plan.price ? ` (Save ₹${plan.originalPrice - plan.price})` : '';
+      await Notification.create({
+        title: `New Examlyn Pass: ${plan.name} at ₹${plan.price}`,
+        message: `${plan.durationLabel || `${plan.durationDays} Days`} access${savings}. Unlock full mock tests, bilingual solutions & printable OMR kits.`,
+        type: 'offer',
+        targetAudience: 'All Candidates',
+        discountLabel: `₹${plan.price}`,
+        link: '/user/pass',
+      }).catch(() => {});
+    }
+
     res.status(201).json({ success: true, plan });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -224,12 +238,25 @@ router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (r
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(404).json({ success: false, error: 'Plan not found' });
     }
-    const updateData = { ...req.body };
+    const { notifyUsers = false, ...updateData } = req.body;
     if (updateData.features && typeof updateData.features === 'string') {
       updateData.features = updateData.features.split(',').map(f => f.trim());
     }
     const plan = await Plan.findByIdAndUpdate(req.params.id, updateData, { new: true });
     if (!plan) return res.status(404).json({ success: false, error: 'Plan not found' });
+
+    if (notifyUsers && plan.isActive) {
+      const savings = plan.originalPrice > plan.price ? ` (Save ₹${plan.originalPrice - plan.price})` : '';
+      await Notification.create({
+        title: `Pass Updated: ${plan.name} — ₹${plan.price}`,
+        message: `${plan.durationLabel || `${plan.durationDays} Days`} pass is now updated${savings}. Check the latest features on Examlyn Pass.`,
+        type: 'offer',
+        targetAudience: 'All Candidates',
+        discountLabel: `₹${plan.price}`,
+        link: '/user/pass',
+      }).catch(() => {});
+    }
+
     res.json({ success: true, plan });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });

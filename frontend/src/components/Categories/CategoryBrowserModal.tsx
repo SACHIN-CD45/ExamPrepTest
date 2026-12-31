@@ -74,10 +74,10 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
     const slug = (cat.slug || cat.name || '').toLowerCase();
     if (slug.includes('school') || slug.includes('board') || slug.includes('cbse') || slug.includes('matric')) {
       return {
-        icon: <School className="h-6 w-6 text-purple-600 dark:text-purple-400" />,
-        bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+        icon: <School className="h-6 w-6 text-brand-700 dark:text-brand-400" />,
+        bg: 'bg-brand-600/10 text-brand-700 dark:text-brand-400 border-brand-600/20',
         badge: 'Schools & Boards',
-        accentText: 'text-purple-600 dark:text-purple-400'
+        accentText: 'text-brand-700 dark:text-brand-400'
       };
     }
     if (slug.includes('college') || slug.includes('degree') || slug.includes('university') || slug.includes('neet') || slug.includes('jee')) {

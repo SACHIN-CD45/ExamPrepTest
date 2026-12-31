@@ -69,7 +69,7 @@ const getMegaCategoryIcon = (type?: string, name = '') => {
 
 const getMegaCategoryColor = (type?: string, name = '') => {
   const s = `${type || ''} ${name}`.toLowerCase();
-  if (s.includes('police') || s.includes('defence')) return 'text-rose-600 bg-rose-50 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400';
+  if (s.includes('police') || s.includes('defence')) return 'text-slate-700 bg-slate-100 border-slate-200 dark:bg-slate-800 dark:text-slate-300';
   if (s.includes('bank') || s.includes('school')) return 'text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400';
   if (s.includes('college') || s.includes('jee') || s.includes('neet')) return 'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400';
   return 'text-brand-700 bg-brand-50 border-brand-200 dark:bg-brand-950/40 dark:text-brand-400';
@@ -407,11 +407,10 @@ export const PublicHeader: React.FC = () => {
             {/* Live Arena */}
             <button 
               onClick={() => navigate('/user/live-tests')} 
-              className="px-3 py-2 rounded-xl hover:bg-rose-50/60 dark:hover:bg-rose-950/40 text-rose-600 hover:text-rose-700 transition-colors flex items-center gap-1.5 cursor-pointer font-bold"
+              className="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-200 hover:text-brand-700 transition-colors flex items-center gap-1.5 cursor-pointer font-semibold"
             >
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-600" />
               </span>
               <span>Live Arena</span>
             </button>

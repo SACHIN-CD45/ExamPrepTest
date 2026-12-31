@@ -117,12 +117,12 @@ export const AITeacherScreen: React.FC = () => {
 
   // Teacher Personas definitions
   const TEACHER_PERSONAS = [
-    { id: 'auto', label: 'Auto Guru', icon: '🤖', badge: 'Smart AI Auto-Detect', color: 'from-brand-600 to-purple-600' },
+    { id: 'auto', label: 'Auto Guru', icon: '🤖', badge: 'Smart AI Auto-Detect', color: 'from-brand-600 to-brand-700' },
     { id: 'maths', label: 'Maths Guru', icon: '📐', badge: 'Ramanujan Formula Master', color: 'from-amber-500 to-orange-600' },
     { id: 'science', label: 'Science Guru', icon: '⚡', badge: 'Physics & Chemistry Faculty', color: 'from-emerald-500 to-teal-600' },
-    { id: 'reasoning', label: 'Reasoning Master', icon: '🧠', badge: 'Chanakya Logic Specialist', color: 'from-purple-500 to-brand-600' },
+    { id: 'reasoning', label: 'Reasoning Master', icon: '🧠', badge: 'Chanakya Logic Specialist', color: 'from-brand-600 to-brand-600' },
     { id: 'gs', label: 'GS & Polity Guru', icon: '🏛️', badge: 'Constitution & History Mentor', color: 'from-blue-500 to-cyan-600' },
-    { id: 'language', label: 'Language Guru', icon: '📖', badge: 'English & Hindi Vyakaran', color: 'from-rose-500 to-pink-600' },
+    { id: 'language', label: 'Language Guru', icon: '📖', badge: 'English & Hindi Vyakaran', color: 'from-brand-700 to-brand-800' },
   ];
 
   // Load sample doubts and stored history on mount
@@ -286,7 +286,7 @@ export const AITeacherScreen: React.FC = () => {
       <div className="max-w-6xl mx-auto px-3 sm:px-6 space-y-6">
 
         {/* ── TOP HERO HEADER ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-900 via-brand-800 to-purple-900 p-5 sm:p-8 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-900 via-brand-800 to-slate-800 p-5 sm:p-8 text-white shadow-xl">
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
           
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
@@ -521,7 +521,7 @@ export const AITeacherScreen: React.FC = () => {
                 variant="primary"
                 onClick={handleSolveDoubt}
                 disabled={isScanning || (!questionText.trim() && !selectedImage)}
-                className="w-full justify-center py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-500 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-extrabold text-sm shadow-md shadow-brand-600/30 active:scale-98 transition-all"
+                className="w-full justify-center py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-500 to-brand-700 hover:from-brand-800 hover:to-brand-900 text-white font-extrabold text-sm shadow-md shadow-brand-600/30 active:scale-98 transition-all"
                 leftIcon={isScanning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
               >
                 {isScanning ? 'AI Guru is Solving...' : 'Solve Doubt with AI Guru'}

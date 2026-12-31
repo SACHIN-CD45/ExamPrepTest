@@ -307,6 +307,13 @@ export const LandingScreen: React.FC = () => {
     staleTime: 1000 * 60 * 5,
   });
 
+  // Dynamic Active Offer Codes from SuperAdmin
+  const { data: activeOffers = [] } = useQuery({
+    queryKey: ['public-active-offers'],
+    queryFn: () => studentApi.getActiveCoupons(),
+    staleTime: 1000 * 60 * 2,
+  });
+
   // Dynamic Landing Page CMS Settings from MongoDB Atlas (Controlled by SuperAdmin)
   const { data: landingSettings } = useQuery({
     queryKey: ['public-landing-settings'],
@@ -431,7 +438,7 @@ export const LandingScreen: React.FC = () => {
   }, [dbExams, activeTab, dynamicCategories]);
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#091112] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-700 selection:text-white w-full antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F14] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-700 selection:text-white w-full antialiased">
       <SeoHead 
         title="Examlyn: Enterprise CBT Mock Tests & 1-Click Printable OMR Kits | SSC, Police, Railways, Boards"
         description="Attempt 100% authentic Online CBT Mock Tests, Real-Time AIR Leaderboards, 1-Click Printable OMR Question Papers, AI Mistake Vault, and Bilingual Speed Drills for SSC, Banking, Railways, State Police (Bihar/UP/MP/Rajasthan), State PSC & School Boards."
@@ -470,29 +477,55 @@ export const LandingScreen: React.FC = () => {
             {/* Left Column */}
             <div className="lg:col-span-7 flex flex-col justify-between space-y-6">
               
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800/70 text-brand-800 dark:text-brand-300 text-xs font-semibold">
-                  {landingSettings?.heroBadgeText || 'Video Batches, CBT Mock Tests & Printable OMR'}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold">
+                  {landingSettings?.heroBadgeText || "India's Exam Prep & Test Series Platform"}
                 </span>
               </div>
 
               <div className="space-y-4">
-                <h1 className="text-3xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+                <h1 className="text-3xl sm:text-4xl lg:text-[3rem] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
                   {landingSettings?.heroTitle ? (
                     <span>{landingSettings.heroTitle}</span>
                   ) : (
                     <>
-                      Learn, practice, and rank:{' '}
-                      <span className="text-brand-700 dark:text-brand-400">
-                        batches, mocks &amp; OMR
+                      Mock tests, video batches &amp; printable OMR —{' '}
+                      <span className="text-brand-700 dark:text-teal-400">
+                        in one simple app
                       </span>
                     </>
                   )}
                 </h1>
 
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-[60ch]">
-                  {landingSettings?.heroSubtitle || 'Structured free & Pro video batches, timed Computer-Based Tests, bilingual Hindi-English solutions, and print-ready OMR booklets for Class 8th–12th Boards, Bihar/UP/MP Police, SSC, Railways, and Banking.'}
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-[58ch]">
+                  {landingSettings?.heroSubtitle || 'Built for Class 8th–12th Board students, Police, SSC, Railway, Banking & PSC aspirants, and coaching teachers. Practice real CBT papers in English or Hindi, clear doubts with AI, and print A4 OMR sheets.'}
                 </p>
+
+                {/* Primary & App Download CTAs visible immediately on first glance */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      navigate(landingSettings?.heroCtaPrimaryLink || '/user/home');
+                    }}
+                    className="h-11 px-6 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>Start Free Mock Test</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setAppPopupOpen(true);
+                    }}
+                    className="h-11 px-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 text-slate-900 dark:text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+                    <span>Download Android App</span>
+                  </button>
+                </div>
               </div>
 
               {/* Search Bar */}
@@ -723,6 +756,52 @@ export const LandingScreen: React.FC = () => {
 
             </div>
 
+          </div>
+
+          {/* Clear 4-Card "What Examlyn Does" Explainer Band */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-slate-100 dark:border-slate-800">
+            {[
+              {
+                title: 'Timed CBT Mock Tests',
+                desc: 'Real exam-hall timer, palette states, negative marking & instant rank.',
+                icon: Laptop,
+                to: '/user/tests',
+              },
+              {
+                title: 'Video Batches & Notes',
+                desc: 'Structured classes by exam stream with downloadable PDF chapter notes.',
+                icon: PlayCircle,
+                to: '/user/courses',
+              },
+              {
+                title: 'AI Doubt Solver',
+                desc: 'Snap a photo or type any question for step-by-step bilingual answers.',
+                icon: Sparkles,
+                to: '/user/ai-teacher',
+              },
+              {
+                title: 'Printable OMR Kits',
+                desc: 'Generate A4 question booklets, barcoded OMR sheets & QR answer keys.',
+                icon: Printer,
+                to: '/user/omr-portal',
+              },
+            ].map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <button
+                  key={feat.title}
+                  type="button"
+                  onClick={() => navigate(feat.to)}
+                  className="text-left p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer space-y-1.5"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-brand-700 dark:text-teal-400">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">{feat.title}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{feat.desc}</p>
+                </button>
+              );
+            })}
           </div>
 
           {/* Metrics Strip — real database counts */}
@@ -1031,15 +1110,32 @@ export const LandingScreen: React.FC = () => {
         <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-10">
           
           <div className="text-center space-y-2 max-w-2xl mx-auto">
-            <span className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800">
-              Transparent Membership
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700">
+              Examlyn Pass
             </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-              One Pass to Unlock All {totalMockTestsDisplay} Mock Tests
+            <h2 className="text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+              Simple pass pricing for every exam
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-              No individual test purchasing required. Unlock every Central, State Police, Railway and Board test series with a single, highly affordable subscription.
+              Managed directly by Examlyn. Unlock mock tests, bilingual solutions, and printable OMR sheets with one pass.
             </p>
+            {activeOffers.length > 0 && (
+              <div className="pt-2 flex flex-wrap justify-center gap-2">
+                {activeOffers.slice(0, 3).map((offer: any) => (
+                  <button
+                    key={offer.code}
+                    type="button"
+                    onClick={() => navigate(`/user/pass?coupon=${encodeURIComponent(offer.code)}`)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-brand-700 cursor-pointer"
+                  >
+                    <span className="font-mono font-bold text-brand-700 dark:text-teal-400">{offer.code}</span>
+                    <span>
+                      {offer.discountType === 'percentage' ? `${offer.discountValue}% OFF` : `₹${offer.discountValue} OFF`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
@@ -1083,7 +1179,7 @@ export const LandingScreen: React.FC = () => {
                     key={plan._id || plan.id}
                     className={`p-6 rounded-3xl flex flex-col justify-between space-y-6 relative ${
                       isHighlight
-                        ? 'bg-gradient-to-b from-brand-800 to-brand-950 text-white border-2 border-brand-500 shadow-xl'
+                        ? 'bg-slate-900 text-white border border-slate-800 shadow-md'
                         : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
                     }`}
                   >
@@ -1295,20 +1391,20 @@ export const LandingScreen: React.FC = () => {
 
       {/* ── PLAY STORE-STYLE ANDROID APP DOWNLOAD SECTION ── */}
       <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 py-10">
-        <div className="rounded-3xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 border border-brand-600/30 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 text-white shadow-lg">
+        <div className="rounded-2xl bg-slate-900 dark:bg-slate-900 border border-slate-800 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 text-white">
           <div className="flex items-center gap-4">
             <img
-              src="/examlyn.webp"
+              src="/examlyn-icon-192.png"
               alt="Examlyn Android App"
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-white/20 shadow-md shrink-0"
+              className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-white/15 shadow-sm shrink-0"
             />
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                <Smartphone className="w-3.5 h-3.5" /> Official Android App • By SumioTech
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                <Smartphone className="w-3.5 h-3.5" /> Official Android App · By SumioTech
               </div>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight">Download Examlyn Mobile App</h2>
-              <p className="text-xs sm:text-sm text-teal-100/90 max-w-xl">
-                Attempt timed CBT mocks, Daily Live Series, Video Batches, Offline OMR Scanning &amp; AI Doubt Solving with native Android speed.
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight">Download Examlyn Mobile App</h2>
+              <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
+                Timed CBT mocks, video batches, offline OMR sheets, and AI doubt solving in a clean native Android experience.
               </p>
             </div>
           </div>
@@ -1316,7 +1412,7 @@ export const LandingScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setAppPopupOpen(true)}
-              className="w-full md:w-auto px-6 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+              className="w-full md:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" />
               Download APK ({publicIntegrations?.apkVersionLabel || 'Android'})

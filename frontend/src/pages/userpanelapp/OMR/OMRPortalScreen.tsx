@@ -1236,7 +1236,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Percentile</span>
-                  <span className="text-xl sm:text-2xl font-black text-purple-300 mt-1 block">
+                  <span className="text-xl sm:text-2xl font-black text-slate-300 mt-1 block">
                     {evalResult.percentile}%ile
                   </span>
                 </div>

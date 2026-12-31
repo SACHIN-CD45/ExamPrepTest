@@ -29,7 +29,7 @@ const getGoalIcon = (name: string, type?: string) => {
   if (n.includes('police') || n.includes('defen') || n.includes('constable') || n.includes('army')) return <ShieldCheck className="h-6 w-6 text-teal-500" />;
   if (n.includes('college') || n.includes('degree') || n.includes('b.tech') || n.includes('gate')) return <GraduationCap className="h-6 w-6 text-emerald-500" />;
   if (n.includes('state') || n.includes('psc') || n.includes('bpsc') || n.includes('uppsc') || n.includes('tet')) return <Award className="h-6 w-6 text-blue-500" />;
-  return <Building2 className="h-6 w-6 text-purple-600 dark:text-purple-400" />;
+  return <Building2 className="h-6 w-6 text-brand-700 dark:text-brand-400" />;
 };
 
 export const ChooseGoalStep: React.FC<ChooseGoalStepProps> = ({
@@ -150,7 +150,7 @@ export const ChooseGoalStep: React.FC<ChooseGoalStepProps> = ({
         <button
           type="button"
           onClick={handleContinue}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Continue ({selected.length} Selected)</span>
           <ArrowRight className="h-4 w-4" />

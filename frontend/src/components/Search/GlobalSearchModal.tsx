@@ -210,9 +210,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
                 <button
                   onClick={() => { onClose(); navigate('/user/notes'); }}
-                  className="p-3 rounded-2xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200/50 dark:border-purple-900/30 text-left hover:border-purple-400 transition-all"
+                  className="p-3 rounded-2xl bg-slate-100/50 dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-800/30 text-left hover:border-brand-400 transition-all"
                 >
-                  <div className="p-1.5 w-fit rounded-lg bg-purple-500 text-white mb-2">
+                  <div className="p-1.5 w-fit rounded-lg bg-brand-600 text-white mb-2">
                     <BookOpen className="w-4 h-4" />
                   </div>
                   <p className="text-xs font-black text-slate-900 dark:text-white">Revision Capsules</p>
@@ -251,7 +251,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                                 {test.examId?.name || test.examName || 'Exam'}
                               </span>
                               {(test.type === 'pyq' || test.isPyq || test.title?.toLowerCase().includes('pyq') || test.title?.toLowerCase().includes('previous')) && (
-                                <span className="px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[9px] font-black">
+                                <span className="px-1.5 py-0.2 rounded bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[9px] font-black">
                                   📜 PYQ
                                 </span>
                               )}
@@ -319,7 +319,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               {/* 3. REVISION NOTES */}
               {filteredNotes.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-purple-500 flex items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5" /> Revision Notes & Capsules ({filteredNotes.length})
                   </span>
                   <div className="space-y-1.5">
@@ -327,17 +327,17 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                       <div
                         key={note._id || note.id}
                         onClick={() => handleSelectNote(note)}
-                        className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-purple-50 dark:hover:bg-purple-950/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between cursor-pointer transition-all group"
+                        className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between cursor-pointer transition-all group"
                       >
                         <div>
-                          <span className="text-[10px] font-bold text-purple-500">
+                          <span className="text-[10px] font-bold text-brand-600">
                             {note.subjectId?.name || 'Subject Note'}
                           </span>
                           <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                             {note.title}
                           </h4>
                         </div>
-                        <span className="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1">
+                        <span className="text-xs font-bold text-brand-700 dark:text-brand-400 flex items-center gap-1">
                           Read <ArrowRight className="w-3 h-3" />
                         </span>
                       </div>

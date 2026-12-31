@@ -146,6 +146,7 @@ export const PlansScreen: React.FC = () => {
   const [targetRole, setTargetRole] = useState<'ALL' | 'STUDENT' | 'TEACHER'>('ALL');
   const [isPopular, setIsPopular] = useState(false);
   const [isActive, setIsActive] = useState(true);
+  const [notifyUsers, setNotifyUsers] = useState(true);
   const [order, setOrder] = useState('1');
 
   const { data, isLoading } = useQuery({
@@ -197,6 +198,7 @@ export const PlansScreen: React.FC = () => {
     setTargetRole('ALL');
     setIsPopular(false);
     setIsActive(true);
+    setNotifyUsers(true);
     setOrder('1');
   };
 
@@ -216,6 +218,7 @@ export const PlansScreen: React.FC = () => {
     setTargetRole(p.targetRole || 'ALL');
     setIsPopular(p.isPopular);
     setIsActive(p.isActive);
+    setNotifyUsers(true);
     setOrder(String(p.order || 0));
     setIsModalOpen(true);
   };
@@ -244,6 +247,7 @@ export const PlansScreen: React.FC = () => {
       targetRole,
       isPopular,
       isActive,
+      notifyUsers,
       order: Number(order || 0)
     };
 
@@ -789,7 +793,6 @@ export const PlansScreen: React.FC = () => {
               label="Selling Price (₹) *"
               type="number"
               min="0"
-              max="999"
               placeholder="49"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
@@ -799,7 +802,6 @@ export const PlansScreen: React.FC = () => {
               label="Strikethrough Price (₹)"
               type="number"
               min="0"
-              max="999"
               placeholder="199"
               value={originalPrice}
               onChange={(e) => setOriginalPrice(e.target.value)}
@@ -922,6 +924,16 @@ export const PlansScreen: React.FC = () => {
               Make Active on Student App
             </label>
           </div>
+
+          <label className="flex items-center gap-2.5 p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs font-semibold text-teal-900 dark:text-teal-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notifyUsers}
+              onChange={(e) => setNotifyUsers(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+            />
+            <span>Notify all users about this pass / price update (shows in app Notification Bell)</span>
+          </label>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
             <Button

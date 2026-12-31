@@ -238,7 +238,7 @@ export const ProfileScreen: React.FC = () => {
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-purple-300" /> Category: {socialCategory}
+              <ShieldCheck className="h-3.5 w-3.5 text-slate-300" /> Category: {socialCategory}
             </span>
             <span>•</span>
             <span className="flex items-center gap-1">
@@ -490,7 +490,7 @@ export const ProfileScreen: React.FC = () => {
                 }}
                 className={`px-3 py-1 rounded-lg transition-all ${
                   selectedGender === 'female'
-                    ? 'bg-pink-600 text-white shadow-xs font-black'
+                    ? 'bg-brand-700 text-white shadow-xs font-black'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >

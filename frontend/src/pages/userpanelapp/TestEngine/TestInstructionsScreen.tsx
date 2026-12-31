@@ -645,7 +645,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-purple-500/10 text-purple-600 font-black flex items-center justify-center shrink-0 text-xs">4</span>
+                  <span className="h-6 w-6 rounded-xl bg-brand-600/10 text-brand-700 font-black flex items-center justify-center shrink-0 text-xs">4</span>
                   <p>
                     {isHindi
                       ? 'अंतिम जमा करने से पहले समीक्षा करने के लिए आप किसी भी प्रश्न को समीक्षा के लिए चिह्नित (बैंगनी स्थिति) कर सकते हैं।'
@@ -666,8 +666,8 @@ export const TestInstructionsScreen: React.FC = () => {
                   <div className="flex items-center gap-2 p-2 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 font-bold border border-rose-500/20">
                     <span className="h-3.5 w-3.5 rounded-full bg-rose-500" /> {isHindi ? 'उत्तर नहीं दिया' : 'Not Answered'}
                   </div>
-                  <div className="flex items-center gap-2 p-2 rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300 font-bold border border-violet-500/20">
-                    <span className="h-3.5 w-3.5 rounded-full bg-violet-500" /> {isHindi ? 'समीक्षा हेतु चिह्नित' : 'Marked Review'}
+                  <div className="flex items-center gap-2 p-2 rounded-xl bg-brand-600/10 text-brand-700 dark:text-slate-300 font-bold border border-brand-600/20">
+                    <span className="h-3.5 w-3.5 rounded-full bg-brand-600" /> {isHindi ? 'समीक्षा हेतु चिह्नित' : 'Marked Review'}
                   </div>
                   <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold border border-slate-200 dark:border-slate-700">
                     <span className="h-3.5 w-3.5 rounded-full bg-slate-400 dark:bg-slate-600" /> {isHindi ? 'देखा नहीं गया' : 'Not Visited'}

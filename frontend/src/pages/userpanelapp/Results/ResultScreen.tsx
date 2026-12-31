@@ -252,7 +252,7 @@ export const ResultScreen: React.FC = () => {
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
               <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Best AIR</span>
-              <span className="text-xl sm:text-2xl font-black text-purple-300 mt-1 block">#{bestRank === 9999 ? 1 : bestRank}</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-300 mt-1 block">#{bestRank === 9999 ? 1 : bestRank}</span>
             </div>
           </div>
         </div>

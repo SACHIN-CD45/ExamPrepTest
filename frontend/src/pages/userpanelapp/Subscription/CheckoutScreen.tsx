@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -32,11 +32,13 @@ type PaymentTab = 'gateway' | 'upi';
 
 export const CheckoutScreen: React.FC = () => {
   const { planId } = useParams<{ planId: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, isAuthenticated, openAuthModal, setUser } = useStore();
   const isNativeApk = Capacitor.isNativePlatform();
 
-  const [couponCode, setCouponCode] = useState('');
+  const initialCoupon = (searchParams.get('coupon') || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const [couponCode, setCouponCode] = useState(initialCoupon);
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountPercent?: number; discountAmount?: number } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);

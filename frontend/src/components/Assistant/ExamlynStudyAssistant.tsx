@@ -204,7 +204,7 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
           {/* Header */}
           <div className="p-4 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="relative p-2 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 text-white shadow-md shadow-brand-500/20">
+              <div className="relative p-2 rounded-xl bg-gradient-to-br from-brand-700 to-brand-800 text-white shadow-md shadow-brand-500/20">
                 <Bot className="w-5 h-5" />
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-slate-950" />
               </div>

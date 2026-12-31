@@ -358,9 +358,9 @@ export const BlogListScreen: React.FC = () => {
             </div>
 
             {/* 2. SMART FLASHCARDS ACTIVE RECALL WIDGET */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-fuchsia-200/80 dark:border-fuchsia-900/60 shadow-xs space-y-3">
+            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/60 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 text-[10px] font-black uppercase tracking-wider border border-fuchsia-500/20">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[10px] font-black uppercase tracking-wider border border-brand-600/20">
                   🧠 Active Recall
                 </span>
                 <span className="text-[11px] font-bold text-amber-500 flex items-center gap-1">
@@ -377,7 +377,7 @@ export const BlogListScreen: React.FC = () => {
 
               <button
                 onClick={() => navigate('/user/flashcards')}
-                className="w-full py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-black shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-700 text-white text-xs font-black shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Brain className="h-4 w-4" />
                 <span>Practice Flashcard Decks</span>

@@ -187,7 +187,7 @@ export const MistakeNotebookScreen: React.FC = () => {
             <Button
               onClick={handleStartMistakeDrill}
               disabled={totalMistakes === 0}
-              className="bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-black shadow-lg shadow-rose-500/20 px-6 py-3.5 text-sm rounded-2xl flex items-center gap-2"
+              className="bg-gradient-to-r from-brand-700 to-brand-800 hover:from-rose-400 hover:to-brand-600 text-white font-black shadow-lg shadow-rose-500/20 px-6 py-3.5 text-sm rounded-2xl flex items-center gap-2"
             >
               <Target className="h-4 w-4" />
               Start 1-Click Error Drill ({totalMistakes})

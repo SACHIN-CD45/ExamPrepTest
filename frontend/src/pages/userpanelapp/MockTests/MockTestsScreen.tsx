@@ -1031,7 +1031,7 @@ export const MockTestsScreen: React.FC = () => {
                         {test.examName}
                       </span>
                       {test.mode === 'offline_omr' ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900/40">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900/50 text-brand-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-800/40">
                           📝 Pen & Paper (OMR)
                         </span>
                       ) : test.mode === 'hybrid' ? (

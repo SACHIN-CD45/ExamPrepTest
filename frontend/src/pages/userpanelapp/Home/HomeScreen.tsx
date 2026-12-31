@@ -607,15 +607,6 @@ export const HomeScreen: React.FC = () => {
                     ? `Hi, ${user?.name?.split(' ')[0] || 'Student'}`
                     : (language === 'hi' ? 'आज क्या पढ़ें?' : 'Explore & Learn')}
                 </h1>
-                {!isAuthenticated && (
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal()}
-                    className="px-3.5 py-1.5 rounded-full bg-brand-700 text-white text-[12px] font-semibold shrink-0 cursor-pointer active:scale-95 transition-transform"
-                  >
-                    {language === 'hi' ? 'लॉग इन' : 'Sign In'}
-                  </button>
-                )}
               </div>
 
               {/* Dynamic SuperAdmin-Controlled Categories & Video Batches */}
@@ -740,7 +731,7 @@ export const HomeScreen: React.FC = () => {
                 <HeroBannerSkeleton />
               ) : carouselItems.length > 0 ? (
                 <div 
-                  className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#092B29] via-[#0F4C46] to-[#081F1E] text-white p-5 sm:p-6 shadow-md border border-brand-700/40 select-none"
+                  className="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-5 sm:p-6 shadow-sm border border-slate-800 select-none"
                   onMouseEnter={() => setIsPaused(true)}
                   onMouseLeave={() => setIsPaused(false)}
                 >
@@ -1030,7 +1021,7 @@ export const HomeScreen: React.FC = () => {
                         </span>
                       </span>
                       <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                        <Brain className="w-3.5 h-3.5 text-purple-300" />
+                        <Brain className="w-3.5 h-3.5 text-slate-300" />
                         <span>{realQuestions} Questions</span>
                       </span>
                     </div>
@@ -1467,21 +1458,21 @@ export const HomeScreen: React.FC = () => {
                         if (isAuthenticated) navigate('/user/mistakes');
                         else openAuthModal();
                       }}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-purple-50/90 via-white to-fuchsia-50/50 dark:from-purple-950/30 dark:via-slate-900 dark:to-slate-900 border border-purple-200/80 dark:border-purple-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-purple-400 dark:hover:border-purple-600 transition-all active:scale-98"
+                      className="p-3 rounded-2xl bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-brand-400 dark:hover:border-brand-700 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-purple-700 dark:text-purple-300">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-brand-700 dark:text-slate-300">
                           Mistake Vault
                         </span>
-                        <RotateCcw className="w-3.5 h-3.5 text-purple-500" />
+                        <RotateCcw className="w-3.5 h-3.5 text-brand-600" />
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-purple-600 dark:text-purple-400 font-mono">
+                        <span className="text-lg font-black text-brand-700 dark:text-brand-400 font-mono">
                           {isAuthenticated ? (mistakesData?.mistakes?.length || 0) : '--'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400">Errors</span>
                       </div>
-                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-bold flex items-center gap-0.5">
+                      <span className="text-[10px] text-brand-700 dark:text-brand-400 font-bold flex items-center gap-0.5">
                         {!isAuthenticated ? 'Sign In to Track ➔' : (mistakesData?.mistakes?.length || 0) > 0 ? 'Practice Drill ➔' : 'All Clear ✨'}
                       </span>
                     </div>
@@ -1696,7 +1687,7 @@ export const HomeScreen: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-purple-500" />
+                            <BookOpen className="w-4 h-4 text-brand-600" />
                             Goal Revision Formula Capsules
                           </h3>
                           <p className="text-xs text-slate-500">Fast memory aids, tricky theorems & GS capsules</p>
@@ -1718,20 +1709,20 @@ export const HomeScreen: React.FC = () => {
                               triggerHaptic('light');
                               navigate(`/user/notes/${note._id || note.id}`);
                             }}
-                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500/50 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 group"
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-600/50 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 group"
                           >
                             <div className="space-y-1 min-w-0">
-                              <span className="text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                              <span className="text-[9px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
                                 {note.subject || 'Revision Note'}
                               </span>
-                              <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-purple-600 transition-colors">
+                              <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-700 transition-colors">
                                 {note.title}
                               </h4>
                               <p className="text-[10px] text-slate-400 line-clamp-1">
                                 {note.readTimeMinutes || 5} min read • High-yield formulas
                               </p>
                             </div>
-                            <button className="px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 text-xs font-bold shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                            <button className="px-3 py-1.5 rounded-xl bg-brand-600/10 text-brand-700 dark:text-brand-400 text-xs font-bold shrink-0 group-hover:bg-brand-700 group-hover:text-white transition-colors">
                               Read ➔
                             </button>
                           </div>
@@ -2279,7 +2270,7 @@ export const HomeScreen: React.FC = () => {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded">
+                            <span className="text-[9px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
                               {note.subject || 'Formula Sheet'}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono">
@@ -2295,7 +2286,7 @@ export const HomeScreen: React.FC = () => {
                           </p>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400">
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-brand-700 dark:text-brand-400">
                           <span>Read Full Capsule</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </div>
@@ -2608,16 +2599,16 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   {/* AI Mistake Notebook Vault Card */}
-                  <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/20 to-brand-950/20 border border-purple-500/25 space-y-3">
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-brand-600/25 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                          <RotateCcw className="w-4 h-4 text-purple-500" />
+                          <RotateCcw className="w-4 h-4 text-brand-600" />
                           AI Error Eliminator & Mistake Vault
                         </h3>
                         <p className="text-xs text-slate-500">Auto-saved incorrect questions from your mock attempts</p>
                       </div>
-                      <span className="text-xs font-mono font-black text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-xl">
+                      <span className="text-xs font-mono font-black text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2.5 py-1 rounded-xl">
                         {isAuthenticated ? `${mistakesData?.mistakes?.length || 0} Bookmarked` : 'Sign In Required'}
                       </span>
                     </div>
@@ -2630,7 +2621,7 @@ export const HomeScreen: React.FC = () => {
 
                     <button
                       onClick={() => requireAuth(() => navigate('/user/mistakes'))}
-                      className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>{isAuthenticated ? 'Launch Mistakes Re-Test Drill' : 'Sign In to Access Vault ➔'}</span>
@@ -2829,9 +2820,9 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Widget 3: AI Mistake Notebook */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-950/20 to-brand-950/20 border border-purple-500/20 shadow-xs space-y-2.5">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-brand-600/20 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1">
                 <RotateCcw className="h-3 w-3" /> Error Eliminator
               </span>
               <span className="text-[10px] text-slate-400">Auto Saved</span>
@@ -2840,12 +2831,12 @@ export const HomeScreen: React.FC = () => {
             {isAuthenticated ? (
               <>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                  You have <strong className="text-purple-600 dark:text-purple-400 font-mono">{mistakesData?.mistakes?.length || 0}</strong> bookmarked questions for revision.
+                  You have <strong className="text-brand-700 dark:text-brand-400 font-mono">{mistakesData?.mistakes?.length || 0}</strong> bookmarked questions for revision.
                 </p>
 
                 <button
                   onClick={() => navigate('/user/mistakes')}
-                  className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <span>Practice Mistakes</span>
                   <ArrowRight className="h-3 w-3" />
@@ -2859,7 +2850,7 @@ export const HomeScreen: React.FC = () => {
 
                 <button
                   onClick={() => openAuthModal()}
-                  className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <span>Sign In to Track Mistakes ➔</span>
                 </button>

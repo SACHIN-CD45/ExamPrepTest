@@ -281,6 +281,7 @@ export const studentApi = {
 
   // ── SUBSCRIPTION & TEST PASS MONETIZATION ──
   getPlans: () => api.get('/plans').then((r: any) => r.data.plans || []),
+  getActiveCoupons: () => api.get('/coupons/active').then((r: any) => r.data.coupons || []),
   getPaymentSettings: () => api.get('/plans/payment-settings').then((r: any) => r.data.settings),
   validateCoupon: (code: string, orderAmount: number) => 
     api.post('/coupons/validate', { code, orderAmount }).then((r: any) => r.data),

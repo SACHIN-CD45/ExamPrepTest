@@ -285,7 +285,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             {/* SECTION 6 */}
             <section id="cookies" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Eye className="h-5 w-5 text-purple-600 shrink-0" /> 
+                <Eye className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>6. Cookies & Client-Side Local Storage</span>
               </h2>
               <p>
