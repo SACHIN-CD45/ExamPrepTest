@@ -26,63 +26,6 @@ import { PublicHeader } from '../../components/layout/PublicHeader';
 import { PublicFooter } from '../../components/layout/PublicFooter';
 import { SeoHead } from '../../components/seo/SeoHead';
 
-const FALLBACK_ARTICLES = [
-  {
-    id: 'blog_1',
-    _id: 'blog_1',
-    title: 'UP Police Constable 2026 Expected Cut-Off & Shift-Wise Safe Score Analysis',
-    titleHi: 'यूपी पुलिस कांस्टेबल 2026 संभावित कट-ऑफ एवं शिफ्ट-वार सेफ स्कोर विश्लेषण',
-    slug: 'up-police-constable-2026-expected-cut-off-analysis',
-    category: 'Cut-Off Analysis',
-    summary: 'Comprehensive analysis of UP Police Constable exam normalization, category-wise safe scores (General, OBC, SC, ST), and expected cut-off benchmarks based on student attempts.',
-    featuredImage: '/weblogoexamlyn.webp',
-    author: { name: 'Dr. Vivek Verma', role: 'Chief Exam Analyst & Ex-Invigilator' },
-    tags: ['UP Police', 'Cut Off 2026', 'Safe Score', 'Exam Pattern'],
-    relatedExamName: 'UP Police Constable (CSBC)',
-    readTimeMinutes: 5,
-    isPublished: true,
-    isFeatured: true,
-    viewsCount: 14280,
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
-  },
-  {
-    id: 'blog_2',
-    _id: 'blog_2',
-    title: 'SSC CGL 2026 Tier-1 Complete Syllabus, Section-Wise Weightage & 60-Day Study Plan',
-    titleHi: 'एसएससी सीजीएल 2026 टियर-1 संपूर्ण पाठ्यक्रम, टॉपिक वेटेज एवं 60-दिवसीय स्टडी प्लान',
-    slug: 'ssc-cgl-2026-tier-1-complete-syllabus-study-plan',
-    category: 'Syllabus & Pattern',
-    summary: 'Detailed chapter weightage breakdown for Quantitative Aptitude, General Intelligence, English Language, and General Awareness along with a high-efficiency 60-day timetable.',
-    featuredImage: '/weblogoexamlyn.webp',
-    author: { name: 'Pooja Kashyap', role: 'Senior SSC Faculty & Content Lead' },
-    tags: ['SSC CGL', 'Syllabus PDF', 'Study Plan', 'Quantitative Aptitude'],
-    relatedExamName: 'SSC CGL Tier-1',
-    readTimeMinutes: 6,
-    isPublished: true,
-    isFeatured: false,
-    viewsCount: 22410,
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString()
-  },
-  {
-    id: 'blog_3',
-    _id: 'blog_3',
-    title: 'Railway RRB NTPC Shift-Wise Question Trends: Science & Static GK Repeated Patterns',
-    titleHi: 'रेलवे आरआरबी एनटीपीसी शिफ्ट-वार प्रश्न प्रवृत्तियां: विज्ञान एवं स्टेटिक जीके रिपीटेड पैटर्न',
-    slug: 'railway-rrb-ntpc-shift-wise-question-trends-repeated-patterns',
-    category: 'Preparation Strategy',
-    summary: 'Analysis of past 5 years of RRB NTPC CBT-1 questions reveals 45+ concepts that repeat in every single shift. Master these high-yield topics to lock in 35+ marks in General Awareness.',
-    featuredImage: '/weblogoexamlyn.webp',
-    author: { name: 'Examlyn Research Wing', role: 'Railway Exam Specialists' },
-    tags: ['RRB NTPC', 'Railway Exams', 'Static GK', 'Science MCQs'],
-    relatedExamName: 'Railway RRB NTPC Non-Tech',
-    readTimeMinutes: 4,
-    isPublished: true,
-    isFeatured: false,
-    viewsCount: 18950,
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 7).toISOString()
-  }
-];
-
 export const BlogListScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
@@ -101,19 +44,21 @@ export const BlogListScreen: React.FC = () => {
   const regularBlogs = blogs.filter((b: any) => (b._id || b.id || b.slug) !== (featuredBlog?._id || featuredBlog?.id || featuredBlog?.slug));
 
   const categories = [
-    { id: 'all', label: '🔥 All Guides', count: blogs.length },
-    { id: 'Cut-Off Analysis', label: '📊 Cut-Off & Safe Scores', count: blogs.filter((b: any) => b.category === 'Cut-Off Analysis').length },
-    { id: 'Syllabus & Pattern', label: '📖 Syllabus & Pattern', count: blogs.filter((b: any) => b.category === 'Syllabus & Pattern').length },
-    { id: 'Preparation Strategy', label: '🎯 60-Day Study Plans', count: blogs.filter((b: any) => b.category === 'Preparation Strategy').length },
-    { id: 'Exam Notifications', label: '📢 Exam Notifications', count: blogs.filter((b: any) => b.category === 'Exam Notifications').length },
-    { id: 'Current Affairs & GK', label: '🌍 Static GK & Affairs', count: blogs.filter((b: any) => b.category === 'Current Affairs & GK').length }
+    { id: 'all', label: 'All Guides', count: blogs.length },
+    { id: 'Board Exams', label: 'Board Exams (10th–12th)', count: blogs.filter((b: any) => b.category === 'Board Exams').length },
+    { id: 'Cut-Off Analysis', label: 'Cut-Off & Safe Scores', count: blogs.filter((b: any) => b.category === 'Cut-Off Analysis').length },
+    { id: 'Syllabus & Pattern', label: 'Syllabus & Pattern', count: blogs.filter((b: any) => b.category === 'Syllabus & Pattern').length },
+    { id: 'Preparation Strategy', label: 'Repeated Questions & Plans', count: blogs.filter((b: any) => b.category === 'Preparation Strategy').length },
+    { id: 'Exam Notifications', label: 'Exam Notifications', count: blogs.filter((b: any) => b.category === 'Exam Notifications').length },
+    { id: 'Current Affairs & GK', label: 'Static GK & Affairs', count: blogs.filter((b: any) => b.category === 'Current Affairs & GK').length }
   ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans antialiased selection:bg-brand-500 selection:text-white">
       <SeoHead 
-        title="Official Exam Guides, Cut-Offs & Syllabus Breakdown | Examlyn Insights"
-        description="Data-backed analysis of shift-wise question trends, normalization safe scores, chapter weightage, and proven topper strategies for SSC, Railways, Banking, Police & State PSC exams."
+        title="Board Important Questions 2027, Cut-Offs & Exam Guides | Examlyn"
+        description="Free guides on Bihar Board, CBSE, UP Board, MP Board & Rajasthan Board Class 10 & 12 important questions, RRB NTPC repeated questions, SSC CGL study plans, UP Police & Bihar Police cut-offs."
+        keywords="10th board most important questions 2027, 12th board most important questions 2027, Bihar Board, CBSE, UP Board, MP Board, Rajasthan Board, RRB NTPC repeated questions, UP Police cut off, SSC CGL syllabus"
         canonicalUrl="https://www.examlyn.in/blog"
         breadcrumbs={[
           { name: 'Home', url: '/' },
@@ -142,7 +87,7 @@ export const BlogListScreen: React.FC = () => {
           </h1>
 
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed font-medium">
-            Data-backed analysis of shift-wise question trends, normalization safe scores, chapter weightage, and proven topper strategies for 2026 competitive examinations.
+            Data-backed analysis of shift-wise question trends, normalization safe scores, Board Class 10th &amp; 12th important questions (BSEB, CBSE, UPMSP, MPBSE, RBSE), and study blueprints for 2026–27 exams.
           </p>
 
           {/* Search Input Bar */}
@@ -176,7 +121,7 @@ export const BlogListScreen: React.FC = () => {
               <Award className="h-3.5 w-3.5 text-brand-400" /> Verified by Ex-Invigilators
             </span>
             <span className="flex items-center gap-1.5 font-bold text-slate-300">
-              <Flame className="h-3.5 w-3.5 text-amber-400" /> Updated for 2026 Syllabus
+              <Flame className="h-3.5 w-3.5 text-amber-400" /> Updated for 2026–27 Syllabus
             </span>
           </div>
 

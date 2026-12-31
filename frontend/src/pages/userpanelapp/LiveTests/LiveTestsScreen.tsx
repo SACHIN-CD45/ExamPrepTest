@@ -30,6 +30,7 @@ import { Card, Badge, Button, Modal, TestGridSkeleton } from '../../../component
 import { formatNumber, triggerHaptic, cn } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { isGoalMatch } from '../../../lib/goalEngine';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 import { useMemo } from 'react';
 
@@ -227,6 +228,15 @@ export const LiveTestsScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in pb-16 w-full max-w-[1600px] mx-auto">
+      <SeoHead
+        title="Free Daily Live Mock Test Series & All-India Ranking | Examlyn"
+        description="Join daily free live mock tests and All-India ranking tournaments for SSC CGL, RRB NTPC, Bihar Police, UP Police, Banking & Board exams on Examlyn."
+        canonicalUrl="https://www.examlyn.in/user/live-tests"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Live Test Series', url: '/user/live-tests' }
+        ]}
+      />
       
       {/* ── HEADER & SEARCH BAR ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

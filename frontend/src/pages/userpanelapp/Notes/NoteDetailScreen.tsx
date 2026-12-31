@@ -20,6 +20,7 @@ import { studentApi } from '../../../lib/api';
 import { Card, Badge, Button } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { downloadNotePDF } from '../../../lib/pdfExport';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const NoteDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -73,6 +74,16 @@ export const NoteDetailScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-20 select-none relative">
+      <SeoHead
+        title={`${note.title} — Study Notes & Revision Capsule | Examlyn`}
+        description={(note.summary || note.title || 'Bilingual study notes and revision capsule on Examlyn.').slice(0, 155)}
+        canonicalUrl={`https://www.examlyn.in/user/notes/${note._id || id}`}
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Study Notes', url: '/user/notes' },
+          { name: note.title, url: `/user/notes/${note._id || id}` }
+        ]}
+      />
 
       {/* ── PRINTABLE BRAND WATERMARK (Renders cleanly in native print mode) ── */}
       <div className="printable-watermark hidden" aria-hidden="true">

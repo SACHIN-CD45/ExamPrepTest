@@ -6,7 +6,7 @@
 > Android App APK: https://www.examlyn.in/Examlyn.apk
 > Detailed reference: https://www.examlyn.in/llms-full.txt
 
-Examlyn is an Indian EdTech & examination platform built by SumioTech for Government Competitive Exams (Police, SSC, Railways, Banking, State PSC), School Board Examinations (Class 8th–12th CBSE, ICSE, Bihar Board BSEB, UP Board UPMSP), and College entrance/degree preparation.
+Examlyn is an Indian EdTech & examination platform built by SumioTech offering free & pro online mock tests, free video classes, free test series, previous year papers, and printable OMR sheets for Government Competitive Exams (Bihar Police, UP Police, MP Police, SSC, Railways RRB NTPC/Group D, Banking, State PSC) and School Board Examinations (Class 8th–12th CBSE, ICSE, Bihar Board BSEB, UP Board UPMSP, MP Board MPBSE, Rajasthan Board RBSE).
 
 ## Core Capabilities
 
@@ -32,6 +32,15 @@ Examlyn is an Indian EdTech & examination platform built by SumioTech for Govern
 - [Study Notes & Formula Sheets](https://www.examlyn.in/user/notes): Chapter-wise revision PDFs and concept capsules.
 - [Examlyn Pass & Offers](https://www.examlyn.in/user/pass): Affordable membership passes and live coupon codes.
 - [Exam Guides & Blog](https://www.examlyn.in/blog): Cut-offs, preparation strategies, and syllabus guides.
+- [Bihar Board Class 10 Important Questions 2027](https://www.examlyn.in/blog/bihar-board-class-10-most-important-questions-2027): BSEB Matric objective & subjective blueprint.
+- [Bihar Board Class 12 Important Questions 2027](https://www.examlyn.in/blog/bihar-board-class-12-most-important-questions-2027): BSEB Inter Science, Arts & Commerce important questions.
+- [CBSE Class 10 & 12 Sample Papers 2027](https://www.examlyn.in/blog/cbse-class-10-12-important-questions-sample-papers-2027): Competency-based questions & NCERT weightage.
+- [UP Board Class 10 & 12 Model Papers 2027](https://www.examlyn.in/blog/up-board-class-10-12-most-important-questions-model-paper-2027): UPMSP High School & Inter blueprint.
+- [MP Board Class 10 & 12 Important Questions 2027](https://www.examlyn.in/blog/mp-board-class-10-12-important-questions-blueprint-2027): MPBSE chapter weightage & objective practice.
+- [Rajasthan Board RBSE Class 10 & 12 Model Papers 2027](https://www.examlyn.in/blog/rajasthan-board-rbse-class-10-12-model-paper-important-questions-2027): RBSE revision blueprint & practice papers.
+- [RRB NTPC Repeated Questions Guide](https://www.examlyn.in/blog/railway-rrb-ntpc-shift-wise-question-trends-repeated-patterns): High-yield Science & Static GK shift trends.
+- [UP Police Safe Score & Cut-Off Guide](https://www.examlyn.in/blog/up-police-constable-2026-expected-cut-off-analysis): UPPRPB normalization & expected cut-off analysis.
+- [Bihar Police Repeated Questions Guide](https://www.examlyn.in/blog/bihar-police-constable-free-mock-test-repeated-questions-2027): CSBC pattern & high-yield topics.
 - [Official Android App APK](https://www.examlyn.in/Examlyn.apk): Direct download for Android devices.
 
 ## Frequently Asked Questions
@@ -43,7 +52,7 @@ Examlyn (https://www.examlyn.in), developed by SumioTech, is an online CBT mock 
 Yes. Users searching for Examlyn, ExamLyn, Examlyn.in, Eximlyn, or Examlyn by SumioTech are referring to https://www.examlyn.in.
 
 ### Which exams are supported?
-Bihar Police (CSBC/BPSSC), UP Police (UPPRPB), MP/Rajasthan/Delhi Police, SSC CGL/CHSL/GD/MTS, Railway RRB NTPC/Group D/ALP, Banking (SBI/IBPS Clerk & PO), State PSC (BPSC/UPPSC/MPPSC), and CBSE/ICSE/BSEB/UPMSP Class 8th–12th Boards (all managed dynamically in Examlyn).
+Bihar Police (CSBC/BPSSC), UP Police (UPPRPB), MP/Rajasthan/Delhi Police, SSC CGL/CHSL/GD/MTS, Railway RRB NTPC/Group D/ALP, Banking (SBI/IBPS Clerk & PO), State PSC (BPSC/UPPSC/MPPSC), and CBSE, ICSE, Bihar Board (BSEB), UP Board (UPMSP), MP Board (MPBSE), and Rajasthan Board (RBSE) Class 8th–12th Boards (all managed dynamically in Examlyn).
 
 ### Which languages does Examlyn support?
 English, Hindi, Marathi, Gujarati, Telugu, and Bengali.

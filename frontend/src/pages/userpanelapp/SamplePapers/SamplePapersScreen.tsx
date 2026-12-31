@@ -78,6 +78,8 @@ export const SamplePapersScreen: React.FC = () => {
     { id: 'BSEB', label: 'बिहार बोर्ड (BSEB Patna)' },
     { id: 'CBSE', label: 'CBSE (Central Board)' },
     { id: 'UPMSP', label: 'यूपी बोर्ड (UPMSP Prayagraj)' },
+    { id: 'MPBSE', label: 'एमपी बोर्ड (MPBSE Bhopal)' },
+    { id: 'RBSE', label: 'राजस्थान बोर्ड (RBSE Ajmer)' },
     { id: 'ICSE', label: 'ICSE / ISC Board' }
   ], []);
 
@@ -243,8 +245,9 @@ export const SamplePapersScreen: React.FC = () => {
   return (
     <div className="space-y-6 pb-20 max-w-7xl mx-auto">
       <SeoHead 
-        title="Board Model Papers & Sample Papers 2026 | CBSE, BSEB, UPMSP Class 10 & 12 | Examlyn"
-        description="Download authentic official Board Sample Papers with bilingual Hindi/English Question Booklets, complete Marking Scheme blueprints, OMR sheets and step-by-step model answers for Class 10th Matric and Class 12th Intermediate."
+        title="Board Model Papers & Important Questions 2027 | Bihar, CBSE, UP, MP, Rajasthan | Examlyn"
+        description="Download free Class 10th, 11th & 12th Board model papers, sample papers, and most important questions with Hindi-English solutions and printable OMR sheets for Bihar Board (BSEB), CBSE, UP Board (UPMSP), MP Board (MPBSE), Rajasthan Board (RBSE) & ICSE."
+        keywords="10th board most important questions 2027, 12th board most important questions 2027, Bihar Board model paper 2027, CBSE sample paper 2027, UP Board model paper 2027, MP Board important questions 2027, Rajasthan Board RBSE model paper 2027"
         canonicalUrl="https://www.examlyn.in/user/sample-papers"
         breadcrumbs={[
           { name: 'Home', url: '/' },

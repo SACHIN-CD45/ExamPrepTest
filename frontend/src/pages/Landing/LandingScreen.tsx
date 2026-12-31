@@ -440,8 +440,10 @@ export const LandingScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-700 selection:text-white w-full antialiased">
       <SeoHead 
-        title="Examlyn: Enterprise CBT Mock Tests & 1-Click Printable OMR Kits | SSC, Police, Railways, Boards"
-        description="Attempt 100% authentic Online CBT Mock Tests, Real-Time AIR Leaderboards, 1-Click Printable OMR Question Papers, AI Mistake Vault, and Bilingual Speed Drills for SSC, Banking, Railways, State Police (Bihar/UP/MP/Rajasthan), State PSC & School Boards."
+        title="Examlyn — Free Mock Tests, Video Classes, Board Important Questions & OMR Sheets"
+        description="Free online CBT mock tests, free video classes, free test series, and most important questions for Class 10th, 11th & 12th Boards (Bihar Board BSEB, CBSE, UP Board UPMSP, MP Board MPBSE, Rajasthan Board RBSE), RRB NTPC, SSC CGL, Bihar Police, UP Police & Banking in Hindi and English."
+        keywords="free mock test, free video class, free test series, most important questions 10th Bihar Board, most important questions 12th Bihar Board, CBSE 10th 12th sample paper 2027, UP Board model paper 2027, MP Board important questions 2027, Rajasthan Board RBSE model paper 2027, RRB NTPC repeated questions, SSC CGL free mock test, UP Police Bihar Police mock test, Examlyn"
+        ogImage="https://www.examlyn.in/images/hero-edtech-aspirants.jpg"
         canonicalUrl="https://www.examlyn.in/"
         reviewStats={reviewStats?.totalReviews ? reviewStats : undefined}
         breadcrumbs={[{ name: 'Home', url: '/' }]}
@@ -1385,6 +1387,54 @@ export const LandingScreen: React.FC = () => {
             >
               View Pass Plans
             </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* ── CURATED BOARD & EXAM RESOURCE HUBS (SEO INTERNAL LINKING) ── */}
+      <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 pt-10 pb-2">
+        <div className="space-y-5">
+          <div className="space-y-1">
+            <h2 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Board Exams &amp; Free Preparation Guides (2026–27)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Explore syllabus blueprints, model papers, most important questions, and free mock tests across India&apos;s top school boards and government exams.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Class 10th, 11th &amp; 12th Boards</h3>
+              <ul className="space-y-2 text-xs text-brand-700 dark:text-brand-400 font-medium">
+                <li><Link to="/blog/bihar-board-class-10-most-important-questions-2027" className="hover:underline">Bihar Board (BSEB) Class 10 Important Questions 2027</Link></li>
+                <li><Link to="/blog/bihar-board-class-12-most-important-questions-2027" className="hover:underline">Bihar Board (BSEB) Class 12 Important Questions 2027</Link></li>
+                <li><Link to="/blog/cbse-class-10-12-important-questions-sample-papers-2027" className="hover:underline">CBSE Class 10 &amp; 12 Sample Papers &amp; Questions 2027</Link></li>
+                <li><Link to="/blog/up-board-class-10-12-most-important-questions-model-paper-2027" className="hover:underline">UP Board (UPMSP) Class 10 &amp; 12 Model Papers 2027</Link></li>
+                <li><Link to="/blog/mp-board-class-10-12-important-questions-blueprint-2027" className="hover:underline">MP Board (MPBSE) Class 10 &amp; 12 Important Questions 2027</Link></li>
+                <li><Link to="/blog/rajasthan-board-rbse-class-10-12-model-paper-important-questions-2027" className="hover:underline">Rajasthan Board (RBSE) Class 10 &amp; 12 Model Papers 2027</Link></li>
+              </ul>
+            </div>
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">SSC, Railways &amp; Police Guides</h3>
+              <ul className="space-y-2 text-xs text-brand-700 dark:text-brand-400 font-medium">
+                <li><Link to="/blog/railway-rrb-ntpc-shift-wise-question-trends-repeated-patterns" className="hover:underline">RRB NTPC Most Repeated Questions (2026–27)</Link></li>
+                <li><Link to="/blog/up-police-constable-2026-expected-cut-off-analysis" className="hover:underline">UP Police Constable Safe Score &amp; Cut-Off Guide</Link></li>
+                <li><Link to="/blog/bihar-police-constable-free-mock-test-repeated-questions-2027" className="hover:underline">Bihar Police Constable Repeated GK &amp; Science Guide</Link></li>
+                <li><Link to="/blog/ssc-cgl-2026-tier-1-complete-syllabus-study-plan" className="hover:underline">SSC CGL Tier-1 Syllabus &amp; 60-Day Study Plan</Link></li>
+                <li><Link to="/blog/free-online-mock-test-series-video-classes-guide-2027" className="hover:underline">Free Mock Tests, Video Classes &amp; Test Series Guide</Link></li>
+              </ul>
+            </div>
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Free Study Hubs</h3>
+              <ul className="space-y-2 text-xs text-brand-700 dark:text-brand-400 font-medium">
+                <li><Link to="/user/tests" className="hover:underline">Free Online CBT Mock Tests</Link></li>
+                <li><Link to="/user/courses" className="hover:underline">Free &amp; Pro Video Batches</Link></li>
+                <li><Link to="/user/live-tests" className="hover:underline">Daily Live Test Series Arena</Link></li>
+                <li><Link to="/user/sample-papers" className="hover:underline">Board Model &amp; Sample Question Papers</Link></li>
+                <li><Link to="/user/notes" className="hover:underline">Bilingual PDF Study Notes &amp; Formula Sheets</Link></li>
+                <li><Link to="/user/omr-portal" className="hover:underline">Printable A4 OMR Sheets &amp; QR Answer Keys</Link></li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>

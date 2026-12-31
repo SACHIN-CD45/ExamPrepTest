@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
 import { triggerHaptic, cn } from '../../../lib/utils';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 // Icon resolver
 const getCategoryIcon = (iconName?: string, type?: string) => {
@@ -221,6 +222,15 @@ export const ExploreScreen: React.FC = () => {
 
   return (
     <div className="space-y-8 animate-fade-in w-full max-w-[1700px] mx-auto pb-16">
+      <SeoHead
+        title="Explore All Boards & Competitive Exams — Bihar, CBSE, UP, MP, Rajasthan, SSC & Railways | Examlyn"
+        description="Browse all active Class 8th–12th school boards (BSEB, CBSE, UPMSP, MPBSE, RBSE, ICSE), SSC, Railways RRB, Banking, Police & State PSC mock test categories."
+        canonicalUrl="https://www.examlyn.in/user/explore"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Explore Exams & Boards', url: '/user/explore' }
+        ]}
+      />
 
       {/* ── HEADER HERO BANNER ── */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">

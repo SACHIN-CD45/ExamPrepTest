@@ -78,8 +78,14 @@ export const CoursesScreen: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in pb-20 w-full max-w-[1440px] mx-auto">
       <SeoHead
-        title="Video Batches & Courses — Examlyn"
-        description="Structured video lectures, chapter-wise classes, PDF notes, and linked CBT mock tests for Board Exams, Police, SSC, Railways & State PSC."
+        title="Free Video Classes & Online Batches (2026–27) | Boards, SSC, Railways & Police | Examlyn"
+        description="Watch free and pro chapter-wise video classes, download PDF class notes, and attempt practice quizzes for Bihar Board, CBSE, UP Board, MP Board, Rajasthan Board, SSC, RRB NTPC & Police exams."
+        keywords="free video class, free online batch, Bihar Board Class 10 12 video class, CBSE video lecture, RRB NTPC SSC free class, Examlyn"
+        canonicalUrl="https://www.examlyn.in/user/courses"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Video Batches', url: '/user/courses' }
+        ]}
       />
 
       {/* ── Header Banner ── */}

@@ -18,6 +18,7 @@ import { Card, Badge, Button, Modal, NotesSkeleton } from '../../../components/u
 import { formatNumber, triggerHaptic, cn } from '../../../lib/utils';
 import { studentApi } from '../../../lib/api';
 import { isGoalMatch } from '../../../lib/goalEngine';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const NotesScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -98,6 +99,15 @@ export const NotesScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in pb-16">
+      <SeoHead
+        title="Free Study Notes, Formula Sheets & Important Questions PDF | Examlyn"
+        description="Download concise bilingual Hindi-English revision notes, formula sheets, and chapter-wise important questions for Class 10th & 12th Boards, SSC, Railways & Police exams."
+        canonicalUrl="https://www.examlyn.in/user/notes"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Study Notes', url: '/user/notes' }
+        ]}
+      />
       
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

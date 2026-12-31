@@ -31,6 +31,7 @@ import { Card, Badge, Button, ExamGridSkeleton } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { getEntityTheme } from '../../../lib/themeEngine';
 import { downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPDF } from '../../../lib/pdfExport';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const ExamDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -196,6 +197,17 @@ export const ExamDetailScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in max-w-6xl mx-auto pb-16">
+      <SeoHead
+        title={`${exam.name} Free Mock Tests, PYQs & Syllabus (2026–27) | Examlyn`}
+        description={exam.description || `Practice timed ${exam.name} online CBT mock tests, previous year question papers, printable OMR booklets, and bilingual Hindi-English solutions on Examlyn.`}
+        keywords={`${exam.name}, ${exam.name} free mock test, ${exam.name} test series, ${exam.name} previous year paper, ${exam.name} important questions 2027, Examlyn`}
+        canonicalUrl={`https://www.examlyn.in/user/exams/${exam._id || id}`}
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Exams & Boards', url: '/user/exams' },
+          { name: exam.name, url: `/user/exams/${exam._id || id}` }
+        ]}
+      />
 
       {/* ── BREADCRUMB & BACK BUTTON ── */}
       <div className="flex items-center justify-between">

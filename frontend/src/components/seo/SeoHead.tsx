@@ -34,10 +34,10 @@ export interface SeoHeadProps {
   noIndex?: boolean;
 }
 
-const DEFAULT_TITLE = "Examlyn — Online CBT Mock Tests & Printable OMR Practice";
-const DEFAULT_DESCRIPTION = "Practice timed Computer-Based Tests (CBT), Live Mock Arenas, Printable OMR Question Papers, and bilingual study notes for SSC, Banking, Railways, Police, State PSC, College & Board exams.";
-const DEFAULT_KEYWORDS = "Examlyn, online CBT mock test, test series, printable OMR sheet, live mock test, SSC CGL, RRB NTPC, IBPS SBI, UP Police, Bihar Police, State PSC, CBSE, BSEB, bilingual mock test";
-const DEFAULT_OG_IMAGE = "https://www.examlyn.in/weblogoexamlyn.webp";
+const DEFAULT_TITLE = "Examlyn — Free Mock Tests, Video Classes, Board Important Questions & OMR Sheets";
+const DEFAULT_DESCRIPTION = "Attempt free online mock tests, free video classes, free test series, and previous year papers with Hindi-English solutions for Class 10th, 11th & 12th Boards (CBSE, Bihar Board BSEB, UP Board UPMSP, MP Board MPBSE, Rajasthan Board RBSE), SSC CGL, Railways RRB NTPC, Bihar/UP/MP Police & Banking.";
+const DEFAULT_KEYWORDS = "Examlyn, free mock test, free video class, free test series, 10th board most important questions, 12th board most important questions, Bihar Board 10th 12th model paper 2027, CBSE sample paper 2027, UP Board model paper 2027, MP Board important questions 2027, Rajasthan Board RBSE model paper 2027, RRB NTPC repeated questions, SSC CGL mock test, Bihar Police UP Police mock test, printable OMR sheet";
+const DEFAULT_OG_IMAGE = "https://www.examlyn.in/images/hero-edtech-aspirants.jpg";
 const BASE_URL = "https://www.examlyn.in";
 
 const getCleanCanonicalUrl = (raw?: string): string => {

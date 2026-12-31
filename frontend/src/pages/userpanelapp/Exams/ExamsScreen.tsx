@@ -28,6 +28,7 @@ import { studentApi } from '../../../lib/api';
 import { triggerHaptic } from '../../../lib/utils';
 import { getEntityTheme } from '../../../lib/themeEngine';
 import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const ExamsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -229,6 +230,15 @@ export const ExamsScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-fade-in w-full pb-16">
+      <SeoHead
+        title="All Govt & Board Exams Directory — Free Mock Tests & Syllabus (2026–27) | Examlyn"
+        description="Find free mock tests, syllabus, and previous year question papers for RRB NTPC, Group D, SSC CGL, CHSL, GD, Bihar Police, UP Police, MP Police, CBSE, BSEB, UPMSP, MPBSE & RBSE."
+        canonicalUrl="https://www.examlyn.in/user/exams"
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'All Exams', url: '/user/exams' }
+        ]}
+      />
       
       {/* ── DYNAMIC SCREEN HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

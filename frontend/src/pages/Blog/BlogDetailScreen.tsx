@@ -27,88 +27,6 @@ import { PublicHeader } from '../../components/layout/PublicHeader';
 import { PublicFooter } from '../../components/layout/PublicFooter';
 import { SeoHead } from '../../components/seo/SeoHead';
 
-const FALLBACK_ARTICLES = [
-  {
-    id: 'blog_1',
-    _id: 'blog_1',
-    title: 'UP Police Constable 2026 Expected Cut-Off & Shift-Wise Safe Score Analysis',
-    titleHi: 'यूपी पुलिस कांस्टेबल 2026 संभावित कट-ऑफ एवं शिफ्ट-वार सेफ स्कोर विश्लेषण',
-    slug: 'up-police-constable-2026-expected-cut-off-analysis',
-    category: 'Cut-Off Analysis',
-    summary: 'Comprehensive analysis of UP Police Constable exam normalization, category-wise safe scores (General, OBC, SC, ST), and expected cut-off benchmarks based on student attempts.',
-    summaryHi: 'यूपी पुलिस कांस्टेबल परीक्षा के नॉर्मलाइजेशन, श्रेणी-वार सेफ स्कोर और अपेक्षित कट-ऑफ का विस्तृत विश्लेषण।',
-    content: `## UP Police Constable 2026: Expected Cut-Off & Safe Score Overview
-
-The Uttar Pradesh Police Recruitment and Promotion Board (UPPRPB) conducts the Constable recruitment across multiple shifts with negative marking (-0.50 per incorrect MCQ).
-
-### 1. Category-Wise Expected Cut-Off (Out of 300 Marks)
-
-| Category | Expected Safe Score (Male) | Expected Safe Score (Female) |
-|---|---|---|
-| **Unreserved (UR / General)** | **215 - 225 Marks** | **200 - 210 Marks** |
-| **OBC (Other Backward Classes)** | **208 - 218 Marks** | **195 - 205 Marks** |
-| **EWS (Economically Weaker Section)** | **205 - 215 Marks** | **190 - 200 Marks** |
-| **SC (Scheduled Caste)** | **180 - 190 Marks** | **170 - 180 Marks** |
-| **ST (Scheduled Tribe)** | **155 - 165 Marks** | **145 - 155 Marks** |
-
-### 2. Shift Normalization Impact
-Because questions vary across morning and evening shifts, the board applies the formula-based percentile normalization. Attempting questions with **85%+ accuracy** gives a significant boost during score equalization.
-
-### 3. Golden Tips for Physical Standard Test (PST/PET)
-Candidates scoring above 210 marks should immediately start 4.8 km endurance running practice (completed in 25 minutes for males).`,
-    featuredImage: '/weblogoexamlyn.webp',
-    author: { name: 'Dr. Vivek Verma', role: 'Chief Exam Analyst & Ex-Invigilator' },
-    tags: ['UP Police', 'Cut Off 2026', 'Safe Score', 'Exam Pattern'],
-    relatedExamName: 'UP Police Constable (CSBC)',
-    metaTitle: 'UP Police Constable Cut Off 2026 Expected (UR, OBC, SC, ST Safe Score)',
-    metaDescription: 'Check UP Police Constable 2026 expected cut-off marks, safe attempt strategy, normalization rules, and physical eligibility benchmarks.',
-    schemaType: 'Article',
-    viewsCount: 14280,
-    readTimeMinutes: 5,
-    isPublished: true,
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
-  },
-  {
-    id: 'blog_2',
-    _id: 'blog_2',
-    title: 'SSC CGL 2026 Tier-1 Complete Syllabus, Section-Wise Weightage & 60-Day Study Plan',
-    titleHi: 'एसएससी सीजीएल 2026 टियर-1 संपूर्ण पाठ्यक्रम, टॉपिक वेटेज एवं 60-दिवसीय स्टडी प्लान',
-    slug: 'ssc-cgl-2026-tier-1-complete-syllabus-study-plan',
-    category: 'Syllabus & Pattern',
-    summary: 'Detailed chapter weightage breakdown for Quantitative Aptitude, General Intelligence, English Language, and General Awareness along with a high-efficiency 60-day timetable.',
-    summaryHi: 'एसएससी सीजीएल टियर-1 के सभी विषयों का विस्तृत पाठ्यक्रम और 60 दिनों की सर्वोत्तम तैयारी रणनीति।',
-    content: `## SSC CGL 2026: Tier-1 Exam Pattern & Syllabus Strategy
-
-Staff Selection Commission (SSC) conducts CGL for premier Group B and Group C central government posts. The Tier-1 exam consists of 100 questions (200 marks) in 60 minutes.
-
-### 1. Section-Wise Marks Breakdown
-
-- **General Intelligence & Reasoning:** 25 Questions (50 Marks) — Target: 44+ Marks in 14 mins.
-- **General Awareness:** 25 Questions (50 Marks) — Target: 30+ Marks in 6 mins.
-- **Quantitative Aptitude:** 25 Questions (50 Marks) — Target: 42+ Marks in 22 mins.
-- **English Comprehension:** 25 Questions (50 Marks) — Target: 40+ Marks in 12 mins.
-
-### 2. High-Yield Topics (80% Weightage)
-- **Maths:** Arithmetic (Percentage, Profit & Loss, Time & Work), Algebra identities, Geometry circles & triangles.
-- **Reasoning:** Syllogisms, Number Series, Coding-Decoding, Mirror Images.
-- **GK:** Indian Constitution Articles (14-32, 280, 324), Modern History (1857-1947), Science NCERT fundamentals.
-
-### 3. Weekly Mock Test Schedule
-Attempt at least **3 Full Length Mocks weekly** and dedicate 90 minutes to review the Mistake Notebook and time-sinker questions.`,
-    featuredImage: '/weblogoexamlyn.webp',
-    author: { name: 'Pooja Kashyap', role: 'Senior SSC Faculty & Content Lead' },
-    tags: ['SSC CGL', 'Syllabus PDF', 'Study Plan', 'Quantitative Aptitude'],
-    relatedExamName: 'SSC CGL Tier-1',
-    metaTitle: 'SSC CGL 2026 Tier 1 Syllabus, Topic-wise Weightage & 60-Day Strategy',
-    metaDescription: 'Download SSC CGL 2026 syllabus PDF, chapter weightage for Quant, Reasoning, English, and GK with a proven 60-day timetable.',
-    schemaType: 'Article',
-    viewsCount: 22410,
-    readTimeMinutes: 6,
-    isPublished: true,
-    publishedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString()
-  }
-];
-
 export const BlogDetailScreen: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -155,6 +73,25 @@ export const BlogDetailScreen: React.FC = () => {
     window.open(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${text}`, '_blank');
   };
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
+        <PublicHeader />
+        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-5 animate-pulse">
+          <div className="h-5 w-44 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-10 w-4/5 rounded-lg bg-slate-200 dark:bg-slate-800" />
+          <div className="h-64 w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          <div className="space-y-3 pt-2">
+            <div className="h-4 w-full rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-11/12 rounded bg-slate-200 dark:bg-slate-800" />
+            <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </main>
+        <PublicFooter />
+      </div>
+    );
+  }
+
   if (!blog) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
@@ -192,7 +129,7 @@ export const BlogDetailScreen: React.FC = () => {
         keywords={blog.keywords ? blog.keywords.join(', ') : `${blog.category}, Examlyn exam guide, syllabus, cut off`}
         canonicalUrl={`https://www.examlyn.in/blog/${blog.slug}`}
         ogType="article"
-        ogImage={blog.featuredImage?.startsWith('http') ? blog.featuredImage : `https://www.examlyn.in${blog.featuredImage || '/weblogoexamlyn.webp'}`}
+        ogImage={blog.featuredImage?.startsWith('http') ? blog.featuredImage : `https://www.examlyn.in${blog.featuredImage || '/images/blog-railways-ssc.jpg'}`}
         breadcrumbs={[
           { name: 'Home', url: '/' },
           { name: 'Exam Guides & Insights', url: '/blog' },
@@ -372,7 +309,13 @@ export const BlogDetailScreen: React.FC = () => {
                     </h3>
                   );
                 }
-                // Table rendering
+                // Table rendering (safe inline bold JSX)
+                const renderBold = (txt: string) =>
+                  txt.split(/(\*\*[^*]+\*\*)/g).map((part, pIdx) =>
+                    part.startsWith('**') && part.endsWith('**')
+                      ? <strong key={pIdx} className="font-semibold text-slate-900 dark:text-white">{part.slice(2, -2)}</strong>
+                      : part.replace(/^\*([^*]+)\*$/, '$1')
+                  );
                 if (block.includes('|')) {
                   const rows = block.trim().split('\n').map(r => r.split('|').filter(c => c.trim() !== ''));
                   if (rows.length >= 2) {
@@ -384,7 +327,7 @@ export const BlogDetailScreen: React.FC = () => {
                           <thead className="bg-slate-100 dark:bg-slate-850 text-slate-900 dark:text-white font-bold">
                             <tr>
                               {headerRow.map((col, cIdx) => (
-                                <th key={cIdx} className="py-2.5 px-3 border-b border-slate-200 dark:border-slate-800 font-extrabold">{col.trim()}</th>
+                                <th key={cIdx} className="py-2.5 px-3 border-b border-slate-200 dark:border-slate-800 font-extrabold">{renderBold(col.trim())}</th>
                               ))}
                             </tr>
                           </thead>
@@ -392,7 +335,7 @@ export const BlogDetailScreen: React.FC = () => {
                             {dataRows.map((row, rIdx) => (
                               <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                 {row.map((cell, cIdx) => (
-                                  <td key={cIdx} className="py-2 px-3 text-slate-700 dark:text-slate-300">{cell.trim()}</td>
+                                  <td key={cIdx} className="py-2 px-3 text-slate-700 dark:text-slate-300">{renderBold(cell.trim())}</td>
                                 ))}
                               </tr>
                             ))}
@@ -408,8 +351,8 @@ export const BlogDetailScreen: React.FC = () => {
                   return (
                     <ul key={idx} className="space-y-1.5 list-disc list-inside pl-2 text-slate-700 dark:text-slate-300">
                       {items.map((item, iIdx) => (
-                        <li key={iIdx} className="text-xs sm:text-sm">
-                          {item.replace(/^[-*]\s+|\d+\.\s+/, '')}
+                        <li key={iIdx} className="text-xs sm:text-sm leading-relaxed">
+                          {renderBold(item.replace(/^[-*]\s+|\d+\.\s+/, ''))}
                         </li>
                       ))}
                     </ul>
@@ -418,7 +361,7 @@ export const BlogDetailScreen: React.FC = () => {
                 // Regular Paragraph
                 return (
                   <p key={idx} className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    {block}
+                    {renderBold(block)}
                   </p>
                 );
               })}

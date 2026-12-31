@@ -36,6 +36,7 @@ import { triggerHaptic, cn } from '../../../lib/utils';
 import { useStore } from '../../../store/useStore';
 import { getEntityTheme } from '../../../lib/themeEngine';
 import { getExamEligibility } from '../../../lib/goalEngine';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 // Type → color mapping
 const typeThemes: Record<string, { bg: string; border: string; text: string; gradient: string; hoverBorder: string; darkBg: string }> = {
@@ -168,6 +169,17 @@ export const ExploreCategoryScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-16">
+      <SeoHead
+        title={`${category.name} — Free Mock Tests, Important Questions & Syllabus | Examlyn`}
+        description={category.description || `Attempt free mock tests, previous year papers, syllabus blueprints, and most important questions for ${category.name} in Hindi and English on Examlyn.`}
+        keywords={`${category.name}, ${category.name} free mock test, ${category.name} important questions 2027, ${category.name} syllabus, ${category.name} previous year paper, Examlyn`}
+        canonicalUrl={`https://www.examlyn.in/user/explore/${category.slug || slug}`}
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Explore Exams & Boards', url: '/user/explore' },
+          { name: category.name, url: `/user/explore/${category.slug || slug}` }
+        ]}
+      />
 
       {/* ── BREADCRUMB TRAIL ── */}
       <nav className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 overflow-x-auto pb-1 no-scrollbar">

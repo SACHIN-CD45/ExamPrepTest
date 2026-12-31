@@ -603,8 +603,9 @@ export const MockTestsScreen: React.FC = () => {
   return (
     <div className="space-y-6 pb-20">
       <SeoHead 
-        title="Mock Test Series, Live National Arena & Chapter Mastery | Examlyn"
-        description="Attempt 100% authentic CBT mock tests, sectional tests, and downloadable printable OMR question papers for SSC, Banking, Railways, State Police & State PSC exams."
+        title="Free Online Mock Tests & Test Series (2026–27) | SSC, RRB NTPC, Police & Boards | Examlyn"
+        description="Attempt free online CBT mock tests, free test series, sectional drills, and printable OMR papers in Hindi & English for SSC CGL, RRB NTPC, Bihar Police, UP Police, MP Police, Banking & Class 10th–12th Boards."
+        keywords="free mock test, free test series, RRB NTPC free mock test, SSC CGL free mock test, Bihar Police free mock test, UP Police mock test, Examlyn"
         canonicalUrl="https://www.examlyn.in/user/tests"
         breadcrumbs={[
           { name: 'Home', url: '/' },

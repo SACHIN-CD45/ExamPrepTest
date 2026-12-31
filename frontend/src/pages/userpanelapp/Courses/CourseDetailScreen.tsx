@@ -25,6 +25,7 @@ import {
 import { courseApi, studentApi } from '../../../lib/api';
 import { useStore } from '../../../store/useStore';
 import { triggerHaptic, cn, isSafeCheckoutUrl, isSafeUpiUri, isSafeImageUrl } from '../../../lib/utils';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 function getEmbedUrl(url: string, provider?: string): { type: 'iframe' | 'video'; src: string } | null {
   if (!url) return null;
@@ -288,6 +289,18 @@ export const CourseDetailScreen: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fade-in pb-24 w-full max-w-[1440px] mx-auto">
+      <SeoHead
+        title={`${course.title} — ${course.isFree ? 'Free' : 'Online'} Video Batch & Notes | Examlyn`}
+        description={course.description || `Learn with ${course.title} structured video lectures, chapter-wise PDF class notes, and practice mock tests on Examlyn.`}
+        keywords={`${course.title}, free video class, online batch, ${course.category || 'exam preparation'}, Examlyn`}
+        canonicalUrl={`https://www.examlyn.in/user/courses/${course.slug || course._id || id}`}
+        ogImage={course.thumbnail && isSafeImageUrl(course.thumbnail) ? (course.thumbnail.startsWith('http') ? course.thumbnail : `https://www.examlyn.in${course.thumbnail}`) : 'https://www.examlyn.in/images/hero-edtech-aspirants.jpg'}
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Video Batches', url: '/user/courses' },
+          { name: course.title, url: `/user/courses/${course.slug || course._id || id}` }
+        ]}
+      />
       {/* Top Back Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button

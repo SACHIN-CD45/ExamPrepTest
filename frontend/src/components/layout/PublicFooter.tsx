@@ -69,8 +69,11 @@ export const PublicFooter: React.FC = () => {
               <li><button onClick={() => navigate('/user/tests?search=Police')} className="hover:text-white transition-colors text-left cursor-pointer">State Police SI & Constable</button></li>
               <li><button onClick={() => navigate('/user/tests?search=BPSC')} className="hover:text-white transition-colors text-left cursor-pointer">State Civil Services (PSC)</button></li>
               <li><button onClick={() => navigate('/user/tests?search=CTET')} className="hover:text-white transition-colors text-left cursor-pointer">CTET & State TET</button></li>
-              <li><button onClick={() => navigate('/user/tests?search=Class+10')} className="hover:text-white transition-colors text-left cursor-pointer">Board Exams (Class 10th & 12th)</button></li>
-              <li><button onClick={() => navigate('/user/omr-portal')} className="hover:text-white transition-colors text-left cursor-pointer">Printable OMR Kits</button></li>
+              <li><Link to="/user/sample-papers?board=BSEB" className="hover:text-white transition-colors text-left block">Bihar Board (BSEB) 10th &amp; 12th</Link></li>
+              <li><Link to="/user/sample-papers?board=CBSE" className="hover:text-white transition-colors text-left block">CBSE Class 10th, 11th &amp; 12th</Link></li>
+              <li><Link to="/user/sample-papers?board=UPMSP" className="hover:text-white transition-colors text-left block">UP Board (UPMSP) 10th &amp; 12th</Link></li>
+              <li><Link to="/user/sample-papers?board=MPBSE" className="hover:text-white transition-colors text-left block">MP Board (MPBSE) &amp; RBSE</Link></li>
+              <li><Link to="/user/omr-portal" className="hover:text-white transition-colors text-left block">Printable OMR Kits</Link></li>
             </ul>
           </div>
 
@@ -81,9 +84,11 @@ export const PublicFooter: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li><Link to="/blog/up-police-constable-2026-expected-cut-off-analysis" className="hover:text-white transition-colors text-left block">UP Police Cut-Off Guide</Link></li>
+              <li><Link to="/blog/bihar-police-constable-free-mock-test-repeated-questions-2027" className="hover:text-white transition-colors text-left block">Bihar Police Repeated Questions</Link></li>
               <li><Link to="/blog/ssc-cgl-2026-tier-1-complete-syllabus-study-plan" className="hover:text-white transition-colors text-left block">SSC CGL Study Plan</Link></li>
               <li><Link to="/blog/railway-rrb-ntpc-shift-wise-question-trends-repeated-patterns" className="hover:text-white transition-colors text-left block">RRB NTPC Question Trends</Link></li>
-              <li><button onClick={() => navigate('/user/courses')} className="hover:text-white transition-colors text-brand-400 font-semibold text-left cursor-pointer">Video Batches & Classes</button></li>
+              <li><Link to="/blog/bihar-board-class-10-most-important-questions-2027" className="hover:text-white transition-colors text-left block">10th Bihar Board Important Qs</Link></li>
+              <li><button onClick={() => navigate('/user/courses')} className="hover:text-white transition-colors text-brand-400 font-semibold text-left cursor-pointer">Free Video Batches &amp; Classes</button></li>
               <li><Link to="/blog" className="hover:text-brand-300 font-semibold text-brand-400 flex items-center gap-1"><span>All Exam Articles</span> <ChevronRight className="h-3 w-3" /></Link></li>
               <li><button onClick={() => navigate('/user/flashcards')} className="hover:text-white transition-colors text-slate-300 font-medium text-left cursor-pointer flex items-center gap-1"><Brain className="h-3.5 w-3.5" /> Flashcards</button></li>
             </ul>

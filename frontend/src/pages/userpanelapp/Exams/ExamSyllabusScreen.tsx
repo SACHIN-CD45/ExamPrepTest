@@ -30,6 +30,7 @@ import { triggerHaptic } from '../../../lib/utils';
 import { downloadSyllabusPDF } from '../../../lib/pdfExport';
 import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { Download } from 'lucide-react';
+import { SeoHead } from '../../../components/seo/SeoHead';
 
 // Comprehensive subject chapter bank for deep CBT & Board Examination blueprint
 export const SUBJECT_CHAPTER_BANK: Record<string, { highYieldTopics: string[]; chapters: { name: string; weightage: string; description: string }[] }> = {
@@ -295,6 +296,17 @@ export const ExamSyllabusScreen: React.FC = () => {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 animate-fade-in pb-20">
+      <SeoHead
+        title={`${exam.name || exam.title} Syllabus, Exam Pattern & Weightage (2026–27) | Examlyn`}
+        description={`Official-standard chapter-wise syllabus, topic weightage, and marking scheme for ${exam.name || exam.title} in Hindi and English. Download syllabus PDF on Examlyn.`}
+        keywords={`${exam.name || exam.title} syllabus 2027, ${exam.name || exam.title} exam pattern, chapter weightage, Examlyn`}
+        canonicalUrl={id ? `https://www.examlyn.in/user/exams/${id}/syllabus` : 'https://www.examlyn.in/user/syllabus'}
+        breadcrumbs={[
+          { name: 'Home', url: '/' },
+          { name: 'Exams & Boards', url: '/user/exams' },
+          { name: `${exam.name || exam.title} Syllabus`, url: id ? `/user/exams/${id}/syllabus` : '/user/syllabus' }
+        ]}
+      />
       
       {/* ── BREADCRUMB & TOP HEADER ── */}
       <div className="flex items-center gap-3">
