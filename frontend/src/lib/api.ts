@@ -302,6 +302,8 @@ export const studentApi = {
     api.post('/coupons/validate', { code, orderAmount }).then((r: any) => r.data),
   createPlanGatewayOrder: (data: { planId: string; couponCode?: string; returnUrl?: string }) =>
     api.post('/plans/gateway/create-order', data).then((r: any) => r.data),
+  getPlanGatewayStatus: (orderId: string) =>
+    api.get(`/plans/gateway/status/${encodeURIComponent(orderId)}`).then((r: any) => r.data),
   submitUtrPayment: (data: {
     planId: string;
     userId: string;
@@ -448,6 +450,8 @@ export const courseApi = {
     api.get(`/courses/${courseId}/my-request`).then((r: any) => r.data?.request || null),
   createCourseGatewayOrder: (courseId: string, data: { couponCode?: string; returnUrl?: string }) =>
     api.post(`/courses/${courseId}/gateway/create-order`, data).then((r: any) => r.data),
+  getCourseGatewayStatus: (orderId: string) =>
+    api.get(`/courses/gateway/status/${encodeURIComponent(orderId)}`).then((r: any) => r.data),
   submitCourseUtr: (courseId: string, data: { utrNumber: string; couponCode?: string }) =>
     api.post(`/courses/${courseId}/submit-utr`, data).then((r: any) => r.data),
   setLectureProgress: (courseId: string, lectureId: string, completed: boolean) =>

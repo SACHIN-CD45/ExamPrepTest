@@ -79,9 +79,31 @@ const subscriptionRequestSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    sumioPayOrderId: {
+      type: String,
+      default: '',
+      trim: true,
+      index: true,
+    },
+    exactPayableAmount: {
+      type: Number,
+      default: null,
+    },
+    upiIntentUrl: {
+      type: String,
+      default: '',
+    },
+    checkoutUrl: {
+      type: String,
+      default: '',
+    },
+    expiresAt: {
+      type: Date,
+      default: null,
+    },
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected'],
+      enum: ['pending', 'approved', 'rejected', 'expired'],
       default: 'pending',
     },
     adminRemarks: {

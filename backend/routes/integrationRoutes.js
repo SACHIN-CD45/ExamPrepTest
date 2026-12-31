@@ -3,6 +3,7 @@ import { SystemConfig } from '../models/SystemConfig.js';
 import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
 import { sendTestSmtpEmail, getSmtpConfig } from '../utils/emailService.js';
+import { encryptSecret, decryptSecret, isEncrypted, maskSecret } from '../utils/cryptoVault.js';
 
 const router = express.Router();
 
@@ -11,15 +12,21 @@ router.get('/public', async (req, res) => {
   try {
     const cfg = await SystemConfig.findOne({ key: 'system_config' }).lean();
     const smtpReady = Boolean(await getSmtpConfig());
+    let hasKey = false;
+    try {
+      hasKey = Boolean(decryptSecret(cfg?.paymentGateway?.apiKey || ''));
+    } catch {
+      hasKey = Boolean(cfg?.paymentGateway?.apiKey);
+    }
     res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       success: true,
       integrations: {
         otpEnabled: smtpReady,
         gatewayProvider: cfg?.paymentGateway?.provider || 'sumiopay',
-        gatewayEnabled: Boolean(cfg?.paymentGateway?.enabled && cfg?.paymentGateway?.apiKey),
+        gatewayEnabled: Boolean(cfg?.paymentGateway?.enabled && hasKey),
         gatewayTestMode: Boolean(cfg?.paymentGateway?.testMode),
-        upiFallbackEnabled: cfg?.paymentGateway?.upiFallbackEnabled !== false,
+        upiFallbackEnabled: Boolean(cfg?.paymentGateway?.upiFallbackEnabled),
         apkDownloadUrl: cfg?.appDistribution?.apkDownloadUrl || '/Examlyn.apk',
         apkVersionLabel: cfg?.appDistribution?.apkVersionLabel || 'v1.3 Android APK',
         apkVersionCode: Number(cfg?.appDistribution?.apkVersionCode || 3),
@@ -34,7 +41,7 @@ router.get('/public', async (req, res) => {
   }
 });
 
-// ── 2. SUPER_ADMIN: GET MASKED SYSTEM INTEGRATIONS CONFIG ──
+// ── 2. SUPER_ADMIN: GET MASKED SYSTEM INTEGRATIONS CONFIG (SECRETS NEVER RETURNED) ──
 router.get('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res) => {
   try {
     let cfg = await SystemConfig.findOne({ key: 'system_config' }).lean();
@@ -42,9 +49,19 @@ router.get('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
       const created = await SystemConfig.create({ key: 'system_config' });
       cfg = created.toObject();
     }
+
+    const secretFields = [
+      cfg.smtp?.pass,
+      cfg.paymentGateway?.apiKey,
+      cfg.paymentGateway?.apiSecret,
+      cfg.paymentGateway?.webhookSecret,
+    ].filter(Boolean);
+
     res.json({
       success: true,
       config: {
+        encryptionActive: true,
+        allSecretsEncrypted: secretFields.length === 0 || secretFields.every((v) => isEncrypted(v)),
         smtp: {
           enabled: Boolean(cfg.smtp?.enabled),
           host: cfg.smtp?.host || '',
@@ -54,15 +71,25 @@ router.get('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
           fromName: cfg.smtp?.fromName || 'Examlyn by SumioTech',
           fromEmail: cfg.smtp?.fromEmail || 'examlyn@sumiotech.in',
           hasPassword: Boolean(cfg.smtp?.pass),
+          passwordMasked: maskSecret(cfg.smtp?.pass),
+          passwordEncrypted: isEncrypted(cfg.smtp?.pass),
         },
         paymentGateway: {
           provider: cfg.paymentGateway?.provider || 'sumiopay',
           enabled: Boolean(cfg.paymentGateway?.enabled),
           testMode: Boolean(cfg.paymentGateway?.testMode),
-          apiBaseUrl: cfg.paymentGateway?.apiBaseUrl || '',
-          upiFallbackEnabled: cfg.paymentGateway?.upiFallbackEnabled !== false,
+          apiBaseUrl: cfg.paymentGateway?.apiBaseUrl || 'https://apipay.sumiotech.in/api',
+          upiFallbackEnabled: Boolean(cfg.paymentGateway?.upiFallbackEnabled),
           hasApiKey: Boolean(cfg.paymentGateway?.apiKey),
+          apiKeyMasked: maskSecret(cfg.paymentGateway?.apiKey),
+          hasApiSecret: Boolean(cfg.paymentGateway?.apiSecret),
+          apiSecretMasked: maskSecret(cfg.paymentGateway?.apiSecret),
           hasWebhookSecret: Boolean(cfg.paymentGateway?.webhookSecret),
+          webhookSecretMasked: maskSecret(cfg.paymentGateway?.webhookSecret),
+          secretsEncrypted:
+            (!cfg.paymentGateway?.apiKey || isEncrypted(cfg.paymentGateway.apiKey)) &&
+            (!cfg.paymentGateway?.apiSecret || isEncrypted(cfg.paymentGateway.apiSecret)) &&
+            (!cfg.paymentGateway?.webhookSecret || isEncrypted(cfg.paymentGateway.webhookSecret)),
         },
         appDistribution: {
           apkDownloadUrl: cfg.appDistribution?.apkDownloadUrl || '/Examlyn.apk',
@@ -80,7 +107,7 @@ router.get('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
   }
 });
 
-// ── 3. SUPER_ADMIN: SAVE SMTP, SUMIOPAY & APK DISTRIBUTION CONFIG ──
+// ── 3. SUPER_ADMIN: SAVE SMTP, SUMIOPAY & APK DISTRIBUTION CONFIG (AES-256-GCM AT REST) ──
 router.put('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res) => {
   try {
     const { smtp, paymentGateway, appDistribution } = req.body;
@@ -96,21 +123,57 @@ router.put('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
       if (smtp.fromName !== undefined) cfg.smtp.fromName = String(smtp.fromName).trim().slice(0, 100);
       if (smtp.fromEmail !== undefined) cfg.smtp.fromEmail = String(smtp.fromEmail).trim().slice(0, 150);
       if (smtp.pass && String(smtp.pass).trim()) {
-        cfg.smtp.pass = String(smtp.pass);
+        cfg.smtp.pass = encryptSecret(String(smtp.pass).trim());
+      } else if (cfg.smtp.pass && !isEncrypted(cfg.smtp.pass)) {
+        cfg.smtp.pass = encryptSecret(cfg.smtp.pass);
       }
     }
 
     if (paymentGateway && typeof paymentGateway === 'object') {
-      if (paymentGateway.provider !== undefined) cfg.paymentGateway.provider = String(paymentGateway.provider).trim().slice(0, 40);
-      if (paymentGateway.enabled !== undefined) cfg.paymentGateway.enabled = Boolean(paymentGateway.enabled);
-      if (paymentGateway.testMode !== undefined) cfg.paymentGateway.testMode = Boolean(paymentGateway.testMode);
-      if (paymentGateway.apiBaseUrl !== undefined) cfg.paymentGateway.apiBaseUrl = String(paymentGateway.apiBaseUrl).trim().slice(0, 200);
-      if (paymentGateway.upiFallbackEnabled !== undefined) cfg.paymentGateway.upiFallbackEnabled = Boolean(paymentGateway.upiFallbackEnabled);
+      if (paymentGateway.provider !== undefined) {
+        cfg.paymentGateway.provider = String(paymentGateway.provider).trim().slice(0, 40);
+      }
+      if (paymentGateway.enabled !== undefined) {
+        cfg.paymentGateway.enabled = Boolean(paymentGateway.enabled);
+      }
+      if (paymentGateway.testMode !== undefined) {
+        cfg.paymentGateway.testMode = Boolean(paymentGateway.testMode);
+      }
+      if (paymentGateway.upiFallbackEnabled !== undefined) {
+        cfg.paymentGateway.upiFallbackEnabled = Boolean(paymentGateway.upiFallbackEnabled);
+      }
+      if (paymentGateway.apiBaseUrl !== undefined) {
+        const cleanUrl = String(paymentGateway.apiBaseUrl).trim().slice(0, 200);
+        if (cleanUrl) {
+          if (/^(sp_live_|sp_test_|sp_sec|whsec_)/i.test(cleanUrl)) {
+            return res.status(400).json({
+              success: false,
+              error: 'Gateway API Base URL cannot be an API key or secret. Use https://apipay.sumiotech.in/api here, and paste sp_live_... inside API Key.',
+            });
+          }
+          if (!/^https:\/\/[a-z0-9.-]+/i.test(cleanUrl)) {
+            return res.status(400).json({
+              success: false,
+              error: 'Gateway API Base URL must start with https:// (e.g. https://apipay.sumiotech.in/api).',
+            });
+          }
+        }
+        cfg.paymentGateway.apiBaseUrl = cleanUrl || 'https://apipay.sumiotech.in/api';
+      }
       if (paymentGateway.apiKey && String(paymentGateway.apiKey).trim()) {
-        cfg.paymentGateway.apiKey = String(paymentGateway.apiKey).trim();
+        cfg.paymentGateway.apiKey = encryptSecret(String(paymentGateway.apiKey).trim());
+      } else if (cfg.paymentGateway.apiKey && !isEncrypted(cfg.paymentGateway.apiKey)) {
+        cfg.paymentGateway.apiKey = encryptSecret(cfg.paymentGateway.apiKey);
+      }
+      if (paymentGateway.apiSecret && String(paymentGateway.apiSecret).trim()) {
+        cfg.paymentGateway.apiSecret = encryptSecret(String(paymentGateway.apiSecret).trim());
+      } else if (cfg.paymentGateway.apiSecret && !isEncrypted(cfg.paymentGateway.apiSecret)) {
+        cfg.paymentGateway.apiSecret = encryptSecret(cfg.paymentGateway.apiSecret);
       }
       if (paymentGateway.webhookSecret && String(paymentGateway.webhookSecret).trim()) {
-        cfg.paymentGateway.webhookSecret = String(paymentGateway.webhookSecret).trim();
+        cfg.paymentGateway.webhookSecret = encryptSecret(String(paymentGateway.webhookSecret).trim());
+      } else if (cfg.paymentGateway.webhookSecret && !isEncrypted(cfg.paymentGateway.webhookSecret)) {
+        cfg.paymentGateway.webhookSecret = encryptSecret(cfg.paymentGateway.webhookSecret);
       }
     }
 
@@ -135,10 +198,11 @@ router.put('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
     await logAdminAction(req, 'UPDATE_INTEGRATIONS', 'SYSTEM_CONFIG', cfg._id, {
       smtpEnabled: cfg.smtp.enabled,
       gatewayEnabled: cfg.paymentGateway.enabled,
+      encryptedAtRest: true,
       apkDownloadUrl: cfg.appDistribution.apkDownloadUrl,
     });
 
-    res.json({ success: true, message: 'SMTP, Payment Gateway & APK settings saved securely.' });
+    res.json({ success: true, message: 'All settings saved & secrets encrypted (AES-256-GCM) in MongoDB.' });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }

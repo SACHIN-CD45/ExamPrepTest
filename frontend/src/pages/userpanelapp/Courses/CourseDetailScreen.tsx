@@ -65,11 +65,19 @@ export const CourseDetailScreen: React.FC = () => {
   const [openChapters, setOpenChapters] = useState<Record<string, boolean>>({});
   const [feedbackBanner, setFeedbackBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [buyModalOpen, setBuyModalOpen] = useState(false);
-  const [buyTab, setBuyTab] = useState<'gateway' | 'upi'>('upi');
-  const [copiedCourseUpi, setCopiedCourseUpi] = useState(false);
-  const [gatewayOrder, setGatewayOrder] = useState<{ orderId: string; checkoutUrl: string; finalAmount: number } | null>(null);
+  const [gatewayOrder, setGatewayOrder] = useState<{
+    orderId: string;
+    sumioPayOrderId?: string;
+    checkoutUrl?: string;
+    qrImageUrl?: string;
+    upiLinks?: { raw?: string; gpay?: string; phonepe?: string; paytm?: string; other?: string };
+    exactAmount: number;
+    finalAmount: number;
+    expiresAt: string;
+  } | null>(null);
+  const [courseRemainingSec, setCourseRemainingSec] = useState(300);
+  const [courseSessionExpired, setCourseSessionExpired] = useState(false);
   const [startingGateway, setStartingGateway] = useState(false);
-  const [utrInput, setUtrInput] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
   const [couponStatus, setCouponStatus] = useState<string>('');
@@ -83,84 +91,78 @@ export const CourseDetailScreen: React.FC = () => {
   });
 
   const gatewayEnabled = Boolean(publicIntegrations?.gatewayEnabled);
-  const upiFallbackEnabled = publicIntegrations?.upiFallbackEnabled !== false;
 
-  React.useEffect(() => {
-    if (buyModalOpen && publicIntegrations) {
-      setBuyTab(gatewayEnabled ? 'gateway' : 'upi');
-    }
-  }, [buyModalOpen, publicIntegrations, gatewayEnabled]);
-
-  const { data: myCourseRequest, refetch: refetchMyRequest } = useQuery({
-    queryKey: ['student-course-request', id, isAuthenticated],
-    queryFn: () => courseApi.getMyCourseRequest(id!),
-    enabled: Boolean(id && isAuthenticated),
-    refetchInterval: (query) => {
-      const req = query.state.data as any;
-      return req?.status === 'pending' || Boolean(gatewayOrder) ? 4000 : false;
-    },
-    staleTime: 1000 * 15,
+  const { data: courseStatusRes } = useQuery({
+    queryKey: ['student-course-gateway-status', gatewayOrder?.orderId],
+    queryFn: () => courseApi.getCourseGatewayStatus(gatewayOrder!.orderId),
+    enabled: Boolean(buyModalOpen && isAuthenticated && gatewayOrder?.orderId && !courseSessionExpired),
+    refetchInterval: buyModalOpen && gatewayOrder?.orderId && !courseSessionExpired ? 3000 : false,
+    staleTime: 0,
   });
 
   React.useEffect(() => {
-    if (myCourseRequest?.status === 'approved') {
+    if (!gatewayOrder) return;
+    const expMs = new Date(gatewayOrder.expiresAt).getTime();
+    const tick = () => {
+      const rem = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+      setCourseRemainingSec(rem);
+      if (rem === 0) setCourseSessionExpired(true);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [gatewayOrder]);
+
+  React.useEffect(() => {
+    if (!courseStatusRes) return;
+    if (courseStatusRes.unlocked || courseStatusRes.status === 'PAID') {
       setGatewayOrder(null);
       setBuyModalOpen(false);
+      setFeedbackBanner({ type: 'success', text: 'Payment verified! Full batch unlocked.' });
       queryClient.invalidateQueries({ queryKey: ['student-course-detail', id] });
       queryClient.invalidateQueries({ queryKey: ['student-my-enrollments'] });
+    } else if (courseStatusRes.status === 'EXPIRED' || courseStatusRes.status === 'CANCELLED') {
+      setCourseSessionExpired(true);
+      setCourseRemainingSec(0);
     }
-  }, [myCourseRequest?.status, id, queryClient]);
+  }, [courseStatusRes, id, queryClient]);
 
-  const { data: paymentSettings } = useQuery({
-    queryKey: ['course-payment-settings'],
-    queryFn: () => studentApi.getPaymentSettings(),
-    enabled: buyModalOpen,
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const handleStartCourseGateway = async () => {
+  const handleStartCourseGateway = async (couponOverride?: string | null) => {
     if (!course) return;
     setOrderMsg(null);
     setStartingGateway(true);
+    setCourseSessionExpired(false);
     try {
+      const effectiveCoupon = couponOverride !== undefined ? (couponOverride || undefined) : (appliedCoupon?.code || undefined);
       const res = await courseApi.createCourseGatewayOrder(course._id, {
-        couponCode: appliedCoupon?.code || undefined,
+        couponCode: effectiveCoupon,
       });
-      if (!res?.success || !isSafeCheckoutUrl(res?.checkoutUrl)) {
-        setOrderMsg({ type: 'error', text: res?.error || 'Gateway unavailable — please use Direct UPI QR & UTR.' });
-        if (res?.fallbackToUpi && upiFallbackEnabled) setBuyTab('upi');
+      if (!res?.success) {
+        setGatewayOrder(null);
+        setOrderMsg({ type: 'error', text: res?.error || 'Unable to start SumioPay checkout right now.' });
         return;
       }
-      setGatewayOrder({ orderId: String(res.orderId), checkoutUrl: res.checkoutUrl, finalAmount: Number(res.finalAmount || course.price) });
-      window.open(res.checkoutUrl, '_blank', 'noopener,noreferrer');
-      setOrderMsg({ type: 'success', text: 'Secure payment page opened. Your batch unlocks automatically once confirmed.' });
-      refetchMyRequest();
+      const expMs = res.expiresAt
+        ? Math.min(new Date(res.expiresAt).getTime(), Date.now() + 5 * 60 * 1000)
+        : Date.now() + 5 * 60 * 1000;
+      setGatewayOrder({
+        orderId: String(res.orderId),
+        sumioPayOrderId: res.sumioPayOrderId || '',
+        checkoutUrl: isSafeCheckoutUrl(res.checkoutUrl) ? res.checkoutUrl : '',
+        qrImageUrl: res.qrImageUrl || '',
+        upiLinks: res.upiLinks || {},
+        exactAmount: Number(res.exactAmount || res.finalAmount || course.price),
+        finalAmount: Number(res.finalAmount || course.price),
+        expiresAt: new Date(expMs).toISOString(),
+      });
+      setCourseRemainingSec(Math.max(0, Math.floor((expMs - Date.now()) / 1000)));
     } catch (err: any) {
-      setOrderMsg({ type: 'error', text: err?.response?.data?.error || 'Could not start instant checkout.' });
-      if (upiFallbackEnabled) setBuyTab('upi');
+      setGatewayOrder(null);
+      setOrderMsg({ type: 'error', text: err?.response?.data?.error || 'Could not start SumioPay checkout.' });
     } finally {
       setStartingGateway(false);
     }
   };
-
-  const buyCourseMutation = useMutation({
-    mutationFn: () => courseApi.submitCourseUtr(course._id, {
-      utrNumber: utrInput.trim().toUpperCase(),
-      couponCode: appliedCoupon?.code || couponInput.trim().toUpperCase() || undefined
-    }),
-    onSuccess: (res: any) => {
-      triggerHaptic('medium');
-      setOrderMsg({ type: 'success', text: res?.message || 'Payment submitted! Admin verification unlocks your batch automatically.' });
-      setUtrInput('');
-      setCouponInput('');
-      setAppliedCoupon(null);
-      setCouponStatus('');
-      refetchMyRequest();
-    },
-    onError: (err: any) => {
-      setOrderMsg({ type: 'error', text: err?.response?.data?.error || 'Could not submit payment.' });
-    }
-  });
 
   const handleApplyCourseCoupon = async () => {
     const clean = couponInput.trim().toUpperCase();
@@ -169,8 +171,12 @@ export const CourseDetailScreen: React.FC = () => {
     try {
       const res = await studentApi.validateCoupon(clean, Number(course.price || 0));
       if (res?.coupon) {
-        setAppliedCoupon({ code: res.coupon.code, discountAmount: Number(res.coupon.discountAmount || 0) });
+        const next = { code: res.coupon.code, discountAmount: Number(res.coupon.discountAmount || 0) };
+        setAppliedCoupon(next);
         setCouponStatus(`Applied! You save ₹${res.coupon.discountAmount}`);
+        if (gatewayOrder) {
+          await handleStartCourseGateway(next.code);
+        }
       } else {
         setAppliedCoupon(null);
         setCouponStatus('Invalid coupon code.');
@@ -335,13 +341,6 @@ export const CourseDetailScreen: React.FC = () => {
           </span>
         )}
       </div>
-
-      {myCourseRequest?.status === 'pending' && !course.isEnrolled && (
-        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-          <span>Payment submitted (UTR: <code>{myCourseRequest.utrNumber}</code>) — awaiting Admin verification for ₹{myCourseRequest.finalAmount}.</span>
-          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-[10px] font-bold uppercase">Pending</span>
-        </div>
-      )}
 
       {feedbackBanner && (
         <div
@@ -612,14 +611,13 @@ export const CourseDetailScreen: React.FC = () => {
         </aside>
       </div>
 
-      {/* Direct Paid Course Purchase Modal (SumioPay Instant + UPI QR/UTR) */}
+      {/* Direct Paid Course Purchase Modal (SumioPay Auto-Verify — No Manual UTR) */}
       {buyModalOpen && (() => {
-        const payable = Math.max(1, Number(course.price || 0) - (appliedCoupon?.discountAmount || 0));
-        const rawUpi = paymentSettings?.upiId
-          ? `upi://pay?pa=${encodeURIComponent(paymentSettings.upiId)}&pn=${encodeURIComponent(paymentSettings.merchantName || 'Examlyn')}&am=${payable}&cu=INR&tn=${encodeURIComponent(String(course.title).slice(0, 30))}`
-          : '';
-        const safeUpiUri = isSafeUpiUri(rawUpi) ? rawUpi : '';
-        const safeQr = isSafeImageUrl(paymentSettings?.customQrImageUrl) ? paymentSettings.customQrImageUrl : '';
+        const payable = gatewayOrder
+          ? gatewayOrder.exactAmount
+          : Math.max(1, Number(course.price || 0) - (appliedCoupon?.discountAmount || 0));
+        const fmtSec = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        const okLink = (u?: string) => Boolean(u && /^(tez:\/\/upi\/pay\?|phonepe:\/\/pay\?|paytmmp:\/\/pay\?|upi:\/\/pay\?)/i.test(u));
 
         return (
           <div
@@ -637,41 +635,16 @@ export const CourseDetailScreen: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">Buy Batch: {course.title}</h3>
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
-                    <ShieldCheck className="w-3 h-3" /> Verified
+                    <ShieldCheck className="w-3 h-3" /> Auto-Verify
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Server-verified payable: <strong className="text-brand-700 dark:text-brand-400">₹{payable}</strong>
+                  Server-verified payable: <strong className="text-brand-700 dark:text-brand-400 font-mono">₹{Number(payable).toFixed(payable % 1 === 0 ? 0 : 2)}</strong>
                   {appliedCoupon ? <span className="line-through text-slate-400 ml-1">₹{course.price}</span> : null}
                 </p>
               </div>
 
-              {gatewayEnabled && upiFallbackEnabled && (
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setBuyTab('gateway')}
-                    className={cn(
-                      'min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1 cursor-pointer',
-                      buyTab === 'gateway' ? 'bg-white dark:bg-slate-900 text-brand-700 shadow-sm' : 'text-slate-500'
-                    )}
-                  >
-                    <Zap className="w-3.5 h-3.5 text-amber-500" /> Instant Verify
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBuyTab('upi')}
-                    className={cn(
-                      'min-h-[40px] rounded-lg text-xs font-bold cursor-pointer',
-                      buyTab === 'upi' ? 'bg-white dark:bg-slate-900 text-brand-700 shadow-sm' : 'text-slate-500'
-                    )}
-                  >
-                    UPI QR &amp; UTR
-                  </button>
-                </div>
-              )}
-
-              {/* Coupon Row (shared across both tabs) */}
+              {/* Coupon Row */}
               <div className="space-y-1.5">
                 <div className="flex gap-2">
                   <input
@@ -692,84 +665,83 @@ export const CourseDetailScreen: React.FC = () => {
                 {couponStatus && <p className="text-[11px] font-semibold text-brand-700 dark:text-brand-400">{couponStatus}</p>}
               </div>
 
-              {buyTab === 'gateway' && gatewayEnabled ? (
+              {!gatewayOrder ? (
+                <button
+                  type="button"
+                  disabled={startingGateway || !gatewayEnabled}
+                  onClick={() => handleStartCourseGateway()}
+                  className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                >
+                  {startingGateway ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-amber-300" />}
+                  <span>{startingGateway ? 'Creating Secure QR...' : `Pay ₹${payable} Securely`}</span>
+                </button>
+              ) : (
                 <div className="space-y-3">
-                  {gatewayOrder ? (
-                    <div className="p-3.5 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 text-xs space-y-2">
-                      <div className="flex items-center gap-2 font-bold text-brand-800 dark:text-brand-300">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Checking payment status every 4s...</span>
-                      </div>
-                      <a
-                        href={gatewayOrder.checkoutUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block w-full text-center py-2.5 rounded-lg bg-brand-700 text-white font-bold"
-                      >
-                        Re-open Payment Page
-                      </a>
-                    </div>
-                  ) : (
+                  <div className={cn(
+                    'px-3 py-2 rounded-xl border flex items-center justify-between text-xs font-bold',
+                    courseSessionExpired
+                      ? 'bg-rose-50 border-rose-200 text-rose-700'
+                      : courseRemainingSec <= 60
+                        ? 'bg-amber-50 border-amber-200 text-amber-800'
+                        : 'bg-brand-50 border-brand-200 text-brand-800'
+                  )}>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      {courseSessionExpired ? 'Session expired' : 'Expires in'}
+                    </span>
+                    <span className="font-mono">{fmtSec(courseRemainingSec)}</span>
+                  </div>
+
+                  {courseSessionExpired ? (
                     <button
                       type="button"
                       disabled={startingGateway}
-                      onClick={handleStartCourseGateway}
-                      className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                      onClick={() => handleStartCourseGateway()}
+                      className="w-full min-h-[46px] rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold cursor-pointer"
                     >
-                      {startingGateway ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-amber-300" />}
-                      <span>{startingGateway ? 'Creating Order...' : `Pay ₹${payable} Securely`}</span>
+                      {startingGateway ? 'Regenerating...' : 'Generate New Payment QR'}
                     </button>
+                  ) : (
+                    <>
+                      {gatewayOrder.qrImageUrl && (
+                        <div className="text-center space-y-1.5">
+                          <img src={gatewayOrder.qrImageUrl} alt="SumioPay QR" className="w-44 h-44 mx-auto rounded-xl bg-white p-2 border border-slate-200" />
+                          <p className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                            Pay Exact Amount: ₹{Number(gatewayOrder.exactAmount).toFixed(2)}
+                          </p>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 gap-2">
+                        {okLink(gatewayOrder.upiLinks?.gpay) && (
+                          <a href={gatewayOrder.upiLinks!.gpay} className="min-h-[42px] rounded-xl bg-[#1A73E8] text-white text-xs font-bold flex items-center justify-center">Google Pay</a>
+                        )}
+                        {okLink(gatewayOrder.upiLinks?.phonepe) && (
+                          <a href={gatewayOrder.upiLinks!.phonepe} className="min-h-[42px] rounded-xl bg-[#5F259F] text-white text-xs font-bold flex items-center justify-center">PhonePe</a>
+                        )}
+                        {okLink(gatewayOrder.upiLinks?.paytm) && (
+                          <a href={gatewayOrder.upiLinks!.paytm} className="min-h-[42px] rounded-xl bg-[#00BAF2] text-slate-950 text-xs font-bold flex items-center justify-center">Paytm</a>
+                        )}
+                        {okLink(gatewayOrder.upiLinks?.other) && (
+                          <a href={gatewayOrder.upiLinks!.other} className="min-h-[42px] rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center">Other UPI</a>
+                        )}
+                      </div>
+                      {gatewayOrder.checkoutUrl && (
+                        <a
+                          href={gatewayOrder.checkoutUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block w-full text-center min-h-[42px] py-2.5 rounded-xl border border-brand-200 bg-brand-50 text-brand-800 text-xs font-bold"
+                        >
+                          Pay with UPI ID / SumioPay Checkout
+                        </a>
+                      )}
+                      <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center gap-2 text-xs font-semibold text-emerald-800">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Auto-verifying payment (no UTR needed)...</span>
+                      </div>
+                    </>
                   )}
                 </div>
-              ) : (
-                <>
-                  {(paymentSettings?.upiId || safeQr) ? (
-                    <div className="p-3 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-xs space-y-2">
-                      {safeQr && (
-                        <img src={safeQr} alt="UPI QR" className="w-36 h-36 mx-auto rounded-lg bg-white p-1 border" />
-                      )}
-                      {paymentSettings?.upiId && (
-                        <>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-bold text-slate-800 dark:text-slate-100 truncate">{paymentSettings.upiId}</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard?.writeText(paymentSettings.upiId);
-                                setCopiedCourseUpi(true);
-                                setTimeout(() => setCopiedCourseUpi(false), 2000);
-                              }}
-                              className="px-2.5 py-1.5 rounded-md bg-brand-700 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
-                            >
-                              {copiedCourseUpi ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                              <span>{copiedCourseUpi ? 'Copied' : 'Copy'}</span>
-                            </button>
-                          </div>
-                          {safeUpiUri && (
-                            <a
-                              href={safeUpiUri}
-                              className="block w-full text-center min-h-[44px] py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold"
-                            >
-                              Open UPI App to Pay ₹{payable}
-                            </a>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 text-xs text-amber-800 dark:text-amber-300">
-                      Merchant UPI details are being configured in SuperAdmin. Please check back shortly.
-                    </div>
-                  )}
-
-                  <input
-                    type="text"
-                    value={utrInput}
-                    onChange={(e) => setUtrInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24))}
-                    placeholder="Enter 10-24 char UPI UTR / Transaction ID *"
-                    className="w-full min-h-[46px] px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold uppercase"
-                  />
-                </>
               )}
 
               {orderMsg && (
@@ -791,16 +763,6 @@ export const CourseDetailScreen: React.FC = () => {
                 >
                   Close
                 </button>
-                {buyTab === 'upi' && (
-                  <button
-                    type="button"
-                    disabled={utrInput.trim().length < 10 || buyCourseMutation.isPending}
-                    onClick={() => buyCourseMutation.mutate()}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
-                  >
-                    {buyCourseMutation.isPending ? 'Submitting...' : 'Submit Payment UTR'}
-                  </button>
-                )}
               </div>
             </div>
           </div>

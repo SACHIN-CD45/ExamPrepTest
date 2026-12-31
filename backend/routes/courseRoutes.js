@@ -8,7 +8,7 @@ import { PaymentSettings } from '../models/PaymentSettings.js';
 import { Coupon } from '../models/Coupon.js';
 import { protectAdmin, protectStudent, optionalAuth, requireRole, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
-import { computeServerOrderTotals, createSumioPayGatewayOrder } from '../utils/paymentGatewayService.js';
+import { computeServerOrderTotals, createSumioPayGatewayOrder, verifySumioPayOrderStatus, unlockPaidOrderAtomic } from '../utils/paymentGatewayService.js';
 
 const router = express.Router();
 
@@ -277,7 +277,6 @@ router.post('/:id/gateway/create-order', protectStudent, async (req, res) => {
     if (!gwResult.ok) {
       return res.status(200).json({
         success: false,
-        fallbackToUpi: Boolean(gwResult.fallbackToUpi),
         error: gwResult.reason,
       });
     }
@@ -298,6 +297,11 @@ router.post('/:id/gateway/create-order', protectStudent, async (req, res) => {
       finalAmount: totals.finalAmount,
       couponCode: totals.appliedCouponCode,
       utrNumber: gwResult.gatewayRef,
+      sumioPayOrderId: gwResult.sumioPayOrderId || '',
+      exactPayableAmount: gwResult.exactAmount || totals.finalAmount,
+      upiIntentUrl: gwResult.upiIntentUrl || '',
+      checkoutUrl: gwResult.checkoutUrl || '',
+      expiresAt: gwResult.expiresAt,
       upiIdUsed: 'sumiopay-gateway',
       status: 'pending',
     });
@@ -305,14 +309,71 @@ router.post('/:id/gateway/create-order', protectStudent, async (req, res) => {
     res.status(201).json({
       success: true,
       orderId: order._id,
+      sumioPayOrderId: gwResult.sumioPayOrderId,
       checkoutUrl: gwResult.checkoutUrl,
+      qrImageUrl: gwResult.qrImageUrl,
+      upiIntentUrl: gwResult.upiIntentUrl,
+      upiLinks: gwResult.upiLinks,
+      exactAmount: gwResult.exactAmount,
+      baseAmount: totals.baseAmount,
+      discountAmount: totals.discountAmount,
+      finalAmount: totals.finalAmount,
+      couponCode: totals.appliedCouponCode,
+      expiresAt: gwResult.expiresAt,
       provider: gwResult.provider,
       testMode: gwResult.testMode,
-      finalAmount: totals.finalAmount,
       request: order,
     });
   } catch (err) {
     res.status(err?.status || 500).json({ success: false, error: err.message });
+  }
+});
+
+// Check & Auto-Verify Course Order Status (Server-to-Server, Ownership Locked)
+router.get('/gateway/status/:orderId', protectStudent, async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({ success: false, error: 'Invalid order ID.' });
+    }
+    const order = await SubscriptionRequest.findOne({ _id: orderId, userId: req.user._id });
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found.' });
+    }
+    if (order.status === 'approved') {
+      return res.json({ success: true, status: 'PAID', unlocked: true, order });
+    }
+    if (order.sumioPayOrderId) {
+      const remote = await verifySumioPayOrderStatus(order.sumioPayOrderId);
+      if (remote.ok && remote.status === 'PAID') {
+        const unlock = await unlockPaidOrderAtomic({
+          request: order,
+          numericExactAmount: remote.exactAmount,
+          utr: remote.utrNumber,
+          sourceLabel: 'SumioPay Status Verify',
+        });
+        if (unlock.unlocked) {
+          return res.json({ success: true, status: 'PAID', unlocked: true, order: unlock.request });
+        }
+        return res.json({ success: true, status: 'ERROR', unlocked: false, error: unlock.error });
+      }
+      if (remote.ok && (remote.status === 'EXPIRED' || remote.status === 'CANCELLED')) {
+        await SubscriptionRequest.findByIdAndUpdate(order._id, { status: 'expired' });
+        return res.json({ success: true, status: remote.status, unlocked: false });
+      }
+    }
+    if (order.expiresAt && Date.now() > new Date(order.expiresAt).getTime()) {
+      await SubscriptionRequest.findByIdAndUpdate(order._id, { status: 'expired' });
+      return res.json({ success: true, status: 'EXPIRED', unlocked: false });
+    }
+    return res.json({
+      success: true,
+      status: order.status === 'expired' ? 'EXPIRED' : 'PENDING',
+      unlocked: false,
+      expiresAt: order.expiresAt,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 

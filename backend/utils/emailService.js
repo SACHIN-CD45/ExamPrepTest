@@ -1,17 +1,18 @@
 import nodemailer from 'nodemailer';
 import { SystemConfig } from '../models/SystemConfig.js';
+import { decryptSecret } from './cryptoVault.js';
 
 const BRAND_FOOTER = `
   <div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;text-align:center;">
     <strong>Examlyn</strong> by <strong>SumioTech</strong><br/>
-    Support: <a href="mailto:examlyn@sumiotech.in" style="color:#0F766E;text-decoration:none;">examlyn@sumiotech.in</a> • +91 9875182659
+    Support: <a href="mailto:examlyn@sumiotech.in" style="color:#0B5CAD;text-decoration:none;">examlyn@sumiotech.in</a> • +91 9875182659
   </div>
 `;
 
 const wrapHtml = (title, bodyHtml) => `
-  <div style="background:#FAF9F6;padding:24px;font-family:Inter,Arial,sans-serif;color:#0f172a;">
+  <div style="background:#F6F8FB;padding:24px;font-family:Inter,Arial,sans-serif;color:#0f172a;">
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-      <div style="background:linear-gradient(135deg,#0F766E,#115E59);padding:18px 24px;color:#ffffff;">
+      <div style="background:linear-gradient(135deg,#041D3D,#0B5CAD);padding:18px 24px;color:#ffffff;">
         <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;opacity:0.85;font-weight:700;">Examlyn • By SumioTech</div>
         <h2 style="margin:4px 0 0;font-size:18px;font-weight:800;">${title}</h2>
       </div>
@@ -34,7 +35,10 @@ export async function getSmtpConfig() {
   try {
     const cfg = await SystemConfig.findOne({ key: 'system_config' }).lean();
     if (cfg?.smtp?.enabled && cfg.smtp.host && cfg.smtp.user && cfg.smtp.pass) {
-      return cfg.smtp;
+      return {
+        ...cfg.smtp,
+        pass: decryptSecret(cfg.smtp.pass),
+      };
     }
   } catch (err) {
     console.warn('[EmailService] Config read warning:', err.message);

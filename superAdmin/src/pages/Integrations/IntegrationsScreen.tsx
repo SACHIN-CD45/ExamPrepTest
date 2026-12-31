@@ -38,12 +38,18 @@ export const IntegrationsScreen: React.FC = () => {
     provider: 'sumiopay',
     enabled: false,
     testMode: false,
-    apiBaseUrl: '',
+    apiBaseUrl: 'https://apipay.sumiotech.in/api',
     apiKey: '',
+    apiSecret: '',
     webhookSecret: '',
-    upiFallbackEnabled: true,
+    upiFallbackEnabled: false,
     hasApiKey: false,
+    apiKeyMasked: '',
+    hasApiSecret: false,
+    apiSecretMasked: '',
     hasWebhookSecret: false,
+    webhookSecretMasked: '',
+    secretsEncrypted: false,
   });
 
   const [appDist, setAppDist] = useState({
@@ -68,7 +74,7 @@ export const IntegrationsScreen: React.FC = () => {
         setSmtp(prev => ({ ...prev, ...c.smtp, pass: '' }));
       }
       if (c.paymentGateway) {
-        setGateway(prev => ({ ...prev, ...c.paymentGateway, apiKey: '', webhookSecret: '' }));
+        setGateway(prev => ({ ...prev, ...c.paymentGateway, apiKey: '', apiSecret: '', webhookSecret: '' }));
       }
       if (c.appDistribution) {
         setAppDist(prev => ({ ...prev, ...c.appDistribution }));
@@ -100,6 +106,7 @@ export const IntegrationsScreen: React.FC = () => {
         apiBaseUrl: gateway.apiBaseUrl,
         upiFallbackEnabled: gateway.upiFallbackEnabled,
         ...(gateway.apiKey.trim() ? { apiKey: gateway.apiKey.trim() } : {}),
+        ...(gateway.apiSecret.trim() ? { apiSecret: gateway.apiSecret.trim() } : {}),
         ...(gateway.webhookSecret.trim() ? { webhookSecret: gateway.webhookSecret.trim() } : {})
       },
       appDistribution: appDist
@@ -225,34 +232,45 @@ export const IntegrationsScreen: React.FC = () => {
         <div className="flex flex-wrap gap-4 text-xs font-bold">
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={gateway.enabled} onChange={(e) => setGateway({ ...gateway, enabled: e.target.checked })} className="w-4 h-4 accent-brand-700" />
-            <span>Enable SumioPay Gateway</span>
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={gateway.upiFallbackEnabled} onChange={(e) => setGateway({ ...gateway, upiFallbackEnabled: e.target.checked })} className="w-4 h-4 accent-brand-700" />
-            <span>Keep Direct UPI QR + UTR Fallback</span>
+            <span>Enable SumioPay Auto-Verify Gateway</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={gateway.testMode} onChange={(e) => setGateway({ ...gateway, testMode: e.target.checked })} className="w-4 h-4 accent-amber-600" />
             <span>Test / Sandbox Mode</span>
           </label>
+          <Badge variant={gateway.secretsEncrypted ? 'success' : 'secondary'}>
+            {gateway.secretsEncrypted ? 'AES-256-GCM ENCRYPTED IN DB' : 'ENCRYPT ON SAVE'}
+          </Badge>
         </div>
 
+        <Input
+          label="Gateway API Base URL (Must start with https:// — NOT your sp_live key!)"
+          value={gateway.apiBaseUrl}
+          onChange={(e) => setGateway({ ...gateway, apiBaseUrl: e.target.value })}
+          placeholder="https://apipay.sumiotech.in/api"
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label="Gateway API Base URL" value={gateway.apiBaseUrl} onChange={(e) => setGateway({ ...gateway, apiBaseUrl: e.target.value })} placeholder="https://api.sumiopay.in" />
           <Input
-            label={`API Key ${gateway.hasApiKey ? '(Saved — leave blank to keep)' : ''}`}
+            label={`API Key / x-api-key ${gateway.hasApiKey ? `(Saved: ${gateway.apiKeyMasked || '••••'} — blank keeps)` : ''}`}
             type="password"
             value={gateway.apiKey}
             onChange={(e) => setGateway({ ...gateway, apiKey: e.target.value })}
-            placeholder={gateway.hasApiKey ? '••••••••••••' : 'Enter SumioPay API Key'}
+            placeholder={gateway.hasApiKey ? gateway.apiKeyMasked || '••••••••' : 'sp_live_...'}
+          />
+          <Input
+            label={`API Secret / x-api-secret ${gateway.hasApiSecret ? `(Saved: ${gateway.apiSecretMasked || '••••'} — blank keeps)` : ''}`}
+            type="password"
+            value={gateway.apiSecret}
+            onChange={(e) => setGateway({ ...gateway, apiSecret: e.target.value })}
+            placeholder={gateway.hasApiSecret ? gateway.apiSecretMasked || '••••••••' : 'sp_sec_...'}
           />
         </div>
         <Input
-          label={`Webhook Signing Secret ${gateway.hasWebhookSecret ? '(Saved — leave blank to keep)' : ''}`}
+          label={`Webhook Signing Secret ${gateway.hasWebhookSecret ? `(Saved: ${gateway.webhookSecretMasked || '••••'} — blank keeps)` : ''}`}
           type="password"
           value={gateway.webhookSecret}
           onChange={(e) => setGateway({ ...gateway, webhookSecret: e.target.value })}
-          placeholder={gateway.hasWebhookSecret ? '••••••••••••' : 'Paste x-sumiopay-signature HMAC secret'}
+          placeholder={gateway.hasWebhookSecret ? gateway.webhookSecretMasked || '••••••••' : 'whsec_...'}
         />
       </Card>
 

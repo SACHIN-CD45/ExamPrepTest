@@ -22,10 +22,11 @@ const systemConfigSchema = new mongoose.Schema(
       provider: { type: String, default: 'sumiopay', trim: true },
       enabled: { type: Boolean, default: false },
       testMode: { type: Boolean, default: false },
-      apiBaseUrl: { type: String, default: '', trim: true },
+      apiBaseUrl: { type: String, default: 'https://apipay.sumiotech.in/api', trim: true },
       apiKey: { type: String, default: '' },
+      apiSecret: { type: String, default: '' },
       webhookSecret: { type: String, default: '' },
-      upiFallbackEnabled: { type: Boolean, default: true },
+      upiFallbackEnabled: { type: Boolean, default: false },
     },
     appDistribution: {
       apkDownloadUrl: { type: String, default: '/Examlyn.apk', trim: true },
