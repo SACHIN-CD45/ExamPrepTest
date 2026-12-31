@@ -55,6 +55,7 @@ import { GoalSelectorModal } from '../../components/Goal/GoalSelectorModal';
 import { LanguageSelectorModal } from '../../components/Language/LanguageSelectorModal';
 import { t, SUPPORTED_LANGUAGES, changePlatformLanguage } from '../../lib/i18n/translations';
 import { ExamlynStudyAssistant } from '../../components/Assistant/ExamlynStudyAssistant';
+import { AppUpdateChecker } from '../../components/AppDownload/AppUpdateChecker';
 
 export const UserLayout: React.FC = () => {
   const location = useLocation();
@@ -1208,6 +1209,7 @@ export const UserLayout: React.FC = () => {
 
         {/* Native-feeling Swipe-Down Pull-to-Refresh for Android / Mobile Web */}
         <PullToRefresh onRefresh={handleGlobalRefresh} disabled={moreSheetOpen || goalModalOpen || searchModalOpen || langModalOpen} />
+        <AppUpdateChecker />
 
         {/* ── ROUTE OUTLET CONTENT (CRISP DESKTOP MAX-WIDTH & ANDROID MOBILE PADDING) ── */}
         <main className="flex-1 px-4 py-3.5 sm:p-5 lg:p-8 pb-24 lg:pb-10 w-full max-w-[1440px] mx-auto overflow-x-clip">

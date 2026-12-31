@@ -5,7 +5,8 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { EmailOtp } from '../models/EmailOtp.js';
-import { sendOtpEmail, sendWelcomeEmail } from '../utils/emailService.js';
+import { sendOtpEmail, sendWelcomeEmail, sendAdmin2faOtpEmail } from '../utils/emailService.js';
+import { generateBase32Secret, verifyTotpCode, buildOtpAuthUri, generateBackupCodes, hashSecretCode } from '../utils/totp.js';
 import { protectAdmin, JWT_SECRET, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
 
@@ -139,6 +140,38 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ success: false, error: 'Administrative password not configured.' });
     }
 
+    // ── TWO-FACTOR AUTHENTICATION GATE (TOTP Authenticator or Email OTP) ──
+    if (admin.twoFactorEnabled && ['totp', 'email'].includes(admin.twoFactorMethod)) {
+      const challengeToken = jwt.sign(
+        { id: admin._id, email: admin.email, role: admin.role, purpose: '2fa_challenge' },
+        JWT_SECRET,
+        { expiresIn: '5m' }
+      );
+
+      if (admin.twoFactorMethod === 'email') {
+        const otp = String(crypto.randomInt(100000, 1000000));
+        await EmailOtp.deleteMany({ email: admin.email, purpose: 'admin_2fa' });
+        await EmailOtp.create({
+          email: admin.email,
+          otpHash: hashOtp(admin.email, otp),
+          purpose: 'admin_2fa',
+          expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        });
+        await sendAdmin2faOtpEmail(admin.email, otp);
+      }
+
+      const [local, domain] = admin.email.split('@');
+      const maskedEmail = `${local.slice(0, 2)}***@${domain}`;
+
+      return res.json({
+        success: true,
+        requires2FA: true,
+        method: admin.twoFactorMethod,
+        challengeToken,
+        maskedEmail,
+      });
+    }
+
     const token = jwt.sign(
       { id: admin._id, email: admin.email, role: admin.role },
       JWT_SECRET,
@@ -155,7 +188,9 @@ router.post('/login', async (req, res) => {
         name: admin.name,
         email: admin.email,
         role: admin.role,
-        avatar: admin.avatar
+        avatar: admin.avatar,
+        twoFactorEnabled: Boolean(admin.twoFactorEnabled),
+        twoFactorMethod: admin.twoFactorMethod || 'none',
       }
     });
   } catch (err) {
@@ -436,9 +471,220 @@ router.get('/me', protectAdmin, async (req, res) => {
       role: user.role || 'SUPER_ADMIN',
       avatar: user.avatar || '',
       selectedState: user.selectedState || 'All India',
-      qualification: user.qualification || 'Graduate'
+      qualification: user.qualification || 'Graduate',
+      twoFactorEnabled: Boolean(user.twoFactorEnabled),
+      twoFactorMethod: user.twoFactorMethod || 'none',
     }
   });
+});
+
+// ── 7B. ADMIN TWO-FACTOR AUTHENTICATION (2FA): VERIFY, RESEND, SETUP & DISABLE ──
+router.post('/login/verify-2fa', async (req, res) => {
+  try {
+    const { challengeToken, code, isRecoveryCode = false } = req.body;
+    if (!challengeToken || !code) {
+      return res.status(400).json({ success: false, error: 'Verification token and code are required.' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(challengeToken, JWT_SECRET);
+    } catch {
+      return res.status(401).json({ success: false, error: '2FA session expired. Please sign in again.' });
+    }
+    if (decoded?.purpose !== '2fa_challenge') {
+      return res.status(401).json({ success: false, error: 'Invalid verification token.' });
+    }
+
+    const admin = await User.findById(decoded.id);
+    if (!admin || !ADMIN_ROLES.includes(admin.role) || admin.status === 'blocked') {
+      return res.status(403).json({ success: false, error: 'Administrative account unavailable.' });
+    }
+
+    let verified = false;
+    if (isRecoveryCode) {
+      const normalized = String(code).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const providedHash = hashSecretCode(normalized);
+      const idx = (admin.twoFactorBackupHashes || []).indexOf(providedHash);
+      if (idx !== -1) {
+        admin.twoFactorBackupHashes.splice(idx, 1);
+        await admin.save();
+        verified = true;
+      }
+    } else if (admin.twoFactorMethod === 'totp') {
+      verified = verifyTotpCode(admin.twoFactorSecret, code, 1);
+    } else if (admin.twoFactorMethod === 'email') {
+      const cleanCode = String(code).trim();
+      const record = await EmailOtp.findOne({ email: admin.email, purpose: 'admin_2fa' }).sort({ createdAt: -1 });
+      if (!record || record.expiresAt < new Date()) {
+        return res.status(400).json({ success: false, error: 'OTP expired. Please resend a new code.' });
+      }
+      if (record.attempts >= 5) {
+        await EmailOtp.deleteMany({ email: admin.email, purpose: 'admin_2fa' });
+        return res.status(429).json({ success: false, error: 'Too many invalid attempts. Please sign in again.' });
+      }
+      const expectedBuf = Buffer.from(record.otpHash, 'utf8');
+      const providedBuf = Buffer.from(hashOtp(admin.email, cleanCode), 'utf8');
+      if (expectedBuf.length === providedBuf.length && crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+        await EmailOtp.deleteMany({ email: admin.email, purpose: 'admin_2fa' });
+        verified = true;
+      } else {
+        record.attempts += 1;
+        await record.save();
+      }
+    }
+
+    if (!verified) {
+      return res.status(401).json({ success: false, error: 'Invalid 2FA verification code.' });
+    }
+
+    const token = jwt.sign(
+      { id: admin._id, email: admin.email, role: admin.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    await logAdminAction(req, 'ADMIN_LOGIN_2FA', 'AUTH', admin._id, { method: admin.twoFactorMethod, recovery: Boolean(isRecoveryCode) });
+
+    res.json({
+      success: true,
+      token,
+      admin: {
+        id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+        avatar: admin.avatar,
+        twoFactorEnabled: Boolean(admin.twoFactorEnabled),
+        twoFactorMethod: admin.twoFactorMethod || 'none',
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/2fa/resend-email', async (req, res) => {
+  try {
+    const { challengeToken } = req.body;
+    const decoded = jwt.verify(String(challengeToken || ''), JWT_SECRET);
+    if (decoded?.purpose !== '2fa_challenge') {
+      return res.status(401).json({ success: false, error: 'Invalid challenge token.' });
+    }
+    const admin = await User.findById(decoded.id).select('email twoFactorEnabled twoFactorMethod status');
+    if (!admin || !admin.twoFactorEnabled || admin.twoFactorMethod !== 'email') {
+      return res.status(400).json({ success: false, error: 'Email 2FA is not enabled for this account.' });
+    }
+    const otp = String(crypto.randomInt(100000, 1000000));
+    await EmailOtp.deleteMany({ email: admin.email, purpose: 'admin_2fa' });
+    await EmailOtp.create({
+      email: admin.email,
+      otpHash: hashOtp(admin.email, otp),
+      purpose: 'admin_2fa',
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    });
+    const mailRes = await sendAdmin2faOtpEmail(admin.email, otp);
+    if (!mailRes.sent) {
+      return res.status(503).json({ success: false, error: mailRes.reason || 'SMTP unavailable.' });
+    }
+    res.json({ success: true, message: 'A fresh 2FA code has been emailed.' });
+  } catch {
+    res.status(401).json({ success: false, error: '2FA session expired. Please sign in again.' });
+  }
+});
+
+router.get('/2fa/status', protectAdmin, async (req, res) => {
+  const admin = await User.findById(req.user._id).select('twoFactorEnabled twoFactorMethod twoFactorBackupHashes');
+  res.json({
+    success: true,
+    enabled: Boolean(admin?.twoFactorEnabled),
+    method: admin?.twoFactorMethod || 'none',
+    remainingBackupCodes: admin?.twoFactorBackupHashes?.length || 0,
+  });
+});
+
+router.post('/2fa/totp/init', protectAdmin, async (req, res) => {
+  try {
+    const admin = await User.findById(req.user._id);
+    const secret = generateBase32Secret(20);
+    admin.twoFactorPendingSecret = secret;
+    await admin.save();
+    const otpauthUri = buildOtpAuthUri({ secret, accountName: admin.email, issuer: 'Examlyn SuperAdmin' });
+    res.json({ success: true, secret, otpauthUri });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/2fa/totp/enable', protectAdmin, async (req, res) => {
+  try {
+    const { code } = req.body;
+    const admin = await User.findById(req.user._id);
+    if (!admin?.twoFactorPendingSecret) {
+      return res.status(400).json({ success: false, error: 'Start Authenticator setup first.' });
+    }
+    if (!verifyTotpCode(admin.twoFactorPendingSecret, code, 1)) {
+      return res.status(400).json({ success: false, error: 'Invalid 6-digit Authenticator code. Check device time and try again.' });
+    }
+    const { plainCodes, hashes } = generateBackupCodes(8);
+    admin.twoFactorSecret = admin.twoFactorPendingSecret;
+    admin.twoFactorPendingSecret = '';
+    admin.twoFactorEnabled = true;
+    admin.twoFactorMethod = 'totp';
+    admin.twoFactorBackupHashes = hashes;
+    await admin.save();
+    await logAdminAction(req, 'ENABLE_2FA_TOTP', 'AUTH', admin._id, { email: admin.email });
+    res.json({ success: true, message: 'Authenticator App 2FA enabled!', backupCodes: plainCodes });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/2fa/email/enable', protectAdmin, async (req, res) => {
+  try {
+    const { password } = req.body;
+    const admin = await User.findById(req.user._id);
+    const ok = password && admin.passwordHash && (await bcrypt.compare(String(password), admin.passwordHash));
+    if (!ok) return res.status(401).json({ success: false, error: 'Current password is required to enable Email 2FA.' });
+
+    // Test SMTP works before locking admin behind email 2FA
+    const testOtp = String(crypto.randomInt(100000, 1000000));
+    const mailRes = await sendAdmin2faOtpEmail(admin.email, testOtp);
+    if (!mailRes.sent) {
+      return res.status(400).json({
+        success: false,
+        error: 'Configure & verify SMTP inside Integrations first so you never get locked out of Email 2FA.',
+      });
+    }
+    const { plainCodes, hashes } = generateBackupCodes(8);
+    admin.twoFactorEnabled = true;
+    admin.twoFactorMethod = 'email';
+    admin.twoFactorBackupHashes = hashes;
+    await admin.save();
+    await logAdminAction(req, 'ENABLE_2FA_EMAIL', 'AUTH', admin._id, { email: admin.email });
+    res.json({ success: true, message: 'Email OTP 2FA enabled! Save your recovery codes.', backupCodes: plainCodes });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/2fa/disable', protectAdmin, async (req, res) => {
+  try {
+    const { password } = req.body;
+    const admin = await User.findById(req.user._id);
+    const ok = password && admin.passwordHash && (await bcrypt.compare(String(password), admin.passwordHash));
+    if (!ok) return res.status(401).json({ success: false, error: 'Current password is required to disable 2FA.' });
+
+    admin.twoFactorEnabled = false;
+    admin.twoFactorMethod = 'none';
+    admin.twoFactorSecret = '';
+    admin.twoFactorPendingSecret = '';
+    admin.twoFactorBackupHashes = [];
+    await admin.save();
+    await logAdminAction(req, 'DISABLE_2FA', 'AUTH', admin._id, { email: admin.email });
+    res.json({ success: true, message: 'Two-factor authentication disabled.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 // ── 8. EMAIL OTP LOGIN / VERIFY (SHA-256 hashed OTP, 10m TTL, max 5 attempts) ──

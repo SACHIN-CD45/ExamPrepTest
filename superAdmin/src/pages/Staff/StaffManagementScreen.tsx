@@ -88,7 +88,7 @@ export const StaffManagementScreen: React.FC = () => {
 
   const createStaffMutation = useMutation({
     mutationFn: (payload: any) => staffApi.createStaff(payload),
-    onSuccess: () => {
+    onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['admin-staff-list'] });
       setStaffModalOpen(false);
       setStaffForm({
@@ -101,7 +101,12 @@ export const StaffManagementScreen: React.FC = () => {
         staffPermissions: ['UPLOAD_QUESTIONS', 'UPLOAD_PAPERS'],
         instituteName: ''
       });
-      notify('success', 'Staff member added.');
+      notify(
+        'success',
+        res?.emailSent
+          ? 'Staff added & login credentials emailed!'
+          : (res?.emailNote || 'Staff member added. Configure SMTP in Integrations to auto-email login ID & password.')
+      );
     },
     onError: (err: any) => notify('error', err?.response?.data?.error || 'Could not create staff member.')
   });

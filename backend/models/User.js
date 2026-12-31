@@ -71,13 +71,22 @@ const userSchema = new mongoose.Schema({
     planName: { type: String, default: 'Free Aspirant' },
     purchasedAt: { type: Date },
     expiresAt: { type: Date }
-  }
+  },
+  // Two-Factor Authentication (SuperAdmin & Staff Security)
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorMethod: { type: String, enum: ['none', 'totp', 'email'], default: 'none' },
+  twoFactorSecret: { type: String, default: '' },
+  twoFactorPendingSecret: { type: String, default: '' },
+  twoFactorBackupHashes: [{ type: String }]
 }, { timestamps: true });
 
-// Strict Security: Never expose passwordHash in API JSON responses
+// Strict Security: Never expose passwordHash or 2FA secrets in API JSON responses
 userSchema.set('toJSON', {
   transform: function(doc, ret) {
     delete ret.passwordHash;
+    delete ret.twoFactorSecret;
+    delete ret.twoFactorPendingSecret;
+    delete ret.twoFactorBackupHashes;
     return ret;
   }
 });
@@ -85,6 +94,9 @@ userSchema.set('toJSON', {
 userSchema.set('toObject', {
   transform: function(doc, ret) {
     delete ret.passwordHash;
+    delete ret.twoFactorSecret;
+    delete ret.twoFactorPendingSecret;
+    delete ret.twoFactorBackupHashes;
     return ret;
   }
 });

@@ -7,18 +7,44 @@ export interface AdminUser {
   email: string;
   role: 'SUPER_ADMIN' | 'ADMIN' | 'CONTENT_MANAGER' | 'MODERATOR';
   avatar?: string;
+  twoFactorEnabled?: boolean;
+  twoFactorMethod?: 'none' | 'totp' | 'email';
+}
+
+export interface TwoFactorChallenge {
+  requires2FA: true;
+  method: 'totp' | 'email';
+  challengeToken: string;
+  maskedEmail: string;
 }
 
 interface AuthContextType {
   user: AdminUser | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password?: string) => Promise<void>;
+  login: (email: string, password?: string) => Promise<TwoFactorChallenge | void>;
+  verify2FA: (challengeToken: string, code: string, isRecoveryCode?: boolean) => Promise<void>;
   setupSuperAdmin: (name: string, email: string, password?: string) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const persistAdminSession = (
+  token: string,
+  admin: AdminUser,
+  setToken: (t: string) => void,
+  setUser: (u: AdminUser) => void
+) => {
+  const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
+  if (!admin || !allowedRoles.includes(admin.role)) {
+    throw new Error('Access Denied: Only authorized staff or administrators can enter this portal.');
+  }
+  setToken(token);
+  setUser(admin);
+  localStorage.setItem('prepmaster_admin_token', token);
+  localStorage.setItem('prepmaster_admin_user', JSON.stringify(admin));
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AdminUser | null>(() => {
@@ -48,22 +74,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkAuth();
   }, []);
 
-  const login = async (email: string, password?: string) => {
+  const login = async (email: string, password?: string): Promise<TwoFactorChallenge | void> => {
     if (!email || !password) {
       throw new Error('Email and password are required.');
     }
     const res = await authApi.login({ email, password });
+    if (res.success && res.requires2FA && res.challengeToken) {
+      return {
+        requires2FA: true,
+        method: res.method,
+        challengeToken: res.challengeToken,
+        maskedEmail: res.maskedEmail,
+      };
+    }
     if (res.success && res.token) {
-      const allowedRoles = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
-      if (!res.admin || !allowedRoles.includes(res.admin.role)) {
-        throw new Error('Access Denied: Only authorized Super Administrators can enter this portal.');
-      }
-      setToken(res.token);
-      setUser(res.admin);
-      localStorage.setItem('prepmaster_admin_token', res.token);
-      localStorage.setItem('prepmaster_admin_user', JSON.stringify(res.admin));
+      persistAdminSession(res.token, res.admin, setToken, setUser);
     } else {
       throw new Error(res.error || 'Authentication failed');
+    }
+  };
+
+  const verify2FA = async (challengeToken: string, code: string, isRecoveryCode = false) => {
+    const res = await authApi.verify2FA({ challengeToken, code, isRecoveryCode });
+    if (res.success && res.token) {
+      persistAdminSession(res.token, res.admin, setToken, setUser);
+    } else {
+      throw new Error(res.error || 'Invalid verification code');
     }
   };
 
@@ -73,10 +109,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const res = await authApi.setupSuperAdmin({ name, email, password });
     if (res.success && res.token) {
-      setToken(res.token);
-      setUser(res.admin);
-      localStorage.setItem('prepmaster_admin_token', res.token);
-      localStorage.setItem('prepmaster_admin_user', JSON.stringify(res.admin));
+      persistAdminSession(res.token, res.admin, setToken, setUser);
     } else {
       throw new Error(res.error || 'Bootstrap failed');
     }
@@ -90,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, setupSuperAdmin, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, verify2FA, setupSuperAdmin, logout }}>
       {children}
     </AuthContext.Provider>
   );

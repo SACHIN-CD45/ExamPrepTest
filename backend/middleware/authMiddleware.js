@@ -35,6 +35,12 @@ export const protectAdmin = async (req, res, next) => {
     let decoded;
     try {
       decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded?.purpose === '2fa_challenge') {
+        return res.status(401).json({
+          success: false,
+          error: 'Unauthorized. Complete two-factor verification before accessing administrative resources.'
+        });
+      }
     } catch (jwtErr) {
       return res.status(401).json({
         success: false,
@@ -93,6 +99,12 @@ export const protectStudent = async (req, res, next) => {
     let decoded;
     try {
       decoded = jwt.verify(token, JWT_SECRET);
+      if (decoded?.purpose === '2fa_challenge') {
+        return res.status(401).json({
+          success: false,
+          error: 'Complete two-factor verification first.'
+        });
+      }
     } catch (jwtErr) {
       return res.status(401).json({
         success: false,

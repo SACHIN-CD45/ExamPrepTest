@@ -270,6 +270,8 @@ const paymentRateLimiter = createRateLimiter({
 
 app.use('/api', globalApiLimiter);
 app.use('/api/auth/login', authRateLimiter);
+app.use('/api/auth/login/verify-2fa', authRateLimiter);
+app.use('/api/auth/2fa/resend-email', authRateLimiter);
 app.use('/api/auth/student/login', authRateLimiter);
 app.use('/api/auth/student/register', authRateLimiter);
 app.use('/api/auth/send-otp', authRateLimiter);

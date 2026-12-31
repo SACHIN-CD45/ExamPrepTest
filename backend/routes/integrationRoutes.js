@@ -21,7 +21,11 @@ router.get('/public', async (req, res) => {
         gatewayTestMode: Boolean(cfg?.paymentGateway?.testMode),
         upiFallbackEnabled: cfg?.paymentGateway?.upiFallbackEnabled !== false,
         apkDownloadUrl: cfg?.appDistribution?.apkDownloadUrl || '/Examlyn.apk',
-        apkVersionLabel: cfg?.appDistribution?.apkVersionLabel || 'v1.0 Android APK',
+        apkVersionLabel: cfg?.appDistribution?.apkVersionLabel || 'v1.2 Android APK',
+        apkVersionCode: Number(cfg?.appDistribution?.apkVersionCode || 2),
+        webReleaseVersion: cfg?.appDistribution?.webReleaseVersion || '2026.12.31.r3',
+        forceUpdate: Boolean(cfg?.appDistribution?.forceUpdate),
+        updateMessage: cfg?.appDistribution?.updateMessage || '',
         showDownloadPopup: cfg?.appDistribution?.showDownloadPopup !== false,
       },
     });
@@ -62,7 +66,11 @@ router.get('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
         },
         appDistribution: {
           apkDownloadUrl: cfg.appDistribution?.apkDownloadUrl || '/Examlyn.apk',
-          apkVersionLabel: cfg.appDistribution?.apkVersionLabel || 'v1.0 Android APK',
+          apkVersionLabel: cfg.appDistribution?.apkVersionLabel || 'v1.2 Android APK',
+          apkVersionCode: Number(cfg.appDistribution?.apkVersionCode || 2),
+          webReleaseVersion: cfg.appDistribution?.webReleaseVersion || '2026.12.31.r3',
+          forceUpdate: Boolean(cfg.appDistribution?.forceUpdate),
+          updateMessage: cfg.appDistribution?.updateMessage || '',
           showDownloadPopup: cfg.appDistribution?.showDownloadPopup !== false,
         },
       },
@@ -114,6 +122,10 @@ router.put('/config', protectAdmin, requireRole('SUPER_ADMIN'), async (req, res)
         }
       }
       if (appDistribution.apkVersionLabel !== undefined) cfg.appDistribution.apkVersionLabel = String(appDistribution.apkVersionLabel).trim().slice(0, 40);
+      if (appDistribution.apkVersionCode !== undefined) cfg.appDistribution.apkVersionCode = Math.max(1, Number(appDistribution.apkVersionCode) || 1);
+      if (appDistribution.webReleaseVersion !== undefined) cfg.appDistribution.webReleaseVersion = String(appDistribution.webReleaseVersion).trim().slice(0, 40);
+      if (appDistribution.forceUpdate !== undefined) cfg.appDistribution.forceUpdate = Boolean(appDistribution.forceUpdate);
+      if (appDistribution.updateMessage !== undefined) cfg.appDistribution.updateMessage = String(appDistribution.updateMessage).trim().slice(0, 240);
       if (appDistribution.showDownloadPopup !== undefined) cfg.appDistribution.showDownloadPopup = Boolean(appDistribution.showDownloadPopup);
     }
 

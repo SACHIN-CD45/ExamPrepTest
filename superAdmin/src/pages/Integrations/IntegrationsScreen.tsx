@@ -48,7 +48,11 @@ export const IntegrationsScreen: React.FC = () => {
 
   const [appDist, setAppDist] = useState({
     apkDownloadUrl: '/Examlyn.apk',
-    apkVersionLabel: 'v1.0 Android APK',
+    apkVersionLabel: 'v1.2 Android APK',
+    apkVersionCode: 2,
+    webReleaseVersion: '2026.12.31.r3',
+    forceUpdate: false,
+    updateMessage: '',
     showDownloadPopup: true,
   });
 
@@ -252,19 +256,30 @@ export const IntegrationsScreen: React.FC = () => {
         />
       </Card>
 
-      {/* 3. Android APK Distribution */}
+      {/* 3. Android APK Distribution & Auto-Update Control */}
       <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
         <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-brand-700" /> Android APK Download &amp; Landing Popup
+          <Smartphone className="w-4 h-4 text-brand-700" /> Android APK Download, Live Sync &amp; Auto-Update
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Input label="APK Download URL" value={appDist.apkDownloadUrl} onChange={(e) => setAppDist({ ...appDist, apkDownloadUrl: e.target.value })} placeholder="/Examlyn.apk" />
-          <Input label="Version Label" value={appDist.apkVersionLabel} onChange={(e) => setAppDist({ ...appDist, apkVersionLabel: e.target.value })} placeholder="v1.0 Android APK" />
+          <Input label="Version Label" value={appDist.apkVersionLabel} onChange={(e) => setAppDist({ ...appDist, apkVersionLabel: e.target.value })} placeholder="v1.2 Android APK" />
+          <Input label="APK Version Code (Bump to notify installed APKs)" type="number" value={String(appDist.apkVersionCode)} onChange={(e) => setAppDist({ ...appDist, apkVersionCode: Number(e.target.value) || 1 })} />
         </div>
-        <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-          <input type="checkbox" checked={appDist.showDownloadPopup} onChange={(e) => setAppDist({ ...appDist, showDownloadPopup: e.target.checked })} className="w-4 h-4 accent-brand-700" />
-          <span>Show Play Store-style "Install Examlyn App" popup on Landing Website</span>
-        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Input label="Live Web Release Version (Triggers auto cache-refresh inside APK)" value={appDist.webReleaseVersion} onChange={(e) => setAppDist({ ...appDist, webReleaseVersion: e.target.value })} placeholder="2026.12.31.r3" />
+          <Input label="Update Message (Optional)" value={appDist.updateMessage} onChange={(e) => setAppDist({ ...appDist, updateMessage: e.target.value })} placeholder="New mock tests, UI & bug fixes" />
+        </div>
+        <div className="flex flex-wrap gap-5 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={appDist.showDownloadPopup} onChange={(e) => setAppDist({ ...appDist, showDownloadPopup: e.target.checked })} className="w-4 h-4 accent-brand-700" />
+            <span>Show &quot;Install Examlyn App&quot; popup on Website</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" checked={appDist.forceUpdate} onChange={(e) => setAppDist({ ...appDist, forceUpdate: e.target.checked })} className="w-4 h-4 accent-amber-600" />
+            <span>Require Update (Hide Dismiss button)</span>
+          </label>
+        </div>
       </Card>
     </div>
   );

@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { StaffTask } from '../models/StaffTask.js';
 import { protectAdmin, requireRole, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
+import { sendStaffInviteEmail, sendStaffTaskAssignedEmail } from '../utils/emailService.js';
 
 const router = express.Router();
 router.use(protectAdmin);
@@ -100,7 +101,26 @@ router.post('/', requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
       designation: newStaff.staffDesignation,
       permissions: validPermissions
     });
-    res.status(201).json({ success: true, staff: newStaff.toJSON() });
+
+    const mailResult = await sendStaffInviteEmail(newStaff.email, {
+      name: newStaff.name,
+      email: newStaff.email,
+      tempPassword: String(password),
+      role: newStaff.role,
+      designation: newStaff.staffDesignation,
+      permissions: validPermissions,
+      isReset: false,
+      dashboardUrl: process.env.ADMIN_PORTAL_URL || 'https://superadmin.examlyn.in/login',
+    }).catch(() => ({ sent: false, reason: 'Email delivery error.' }));
+
+    res.status(201).json({
+      success: true,
+      staff: newStaff.toJSON(),
+      emailSent: Boolean(mailResult?.sent),
+      emailNote: mailResult?.sent
+        ? `Login credentials emailed to ${newStaff.email}.`
+        : (mailResult?.reason || 'Staff created (configure SMTP in Integrations to auto-email credentials).'),
+    });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -140,14 +160,32 @@ router.patch('/:id', requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
       }
       target.role = role;
     }
+    let passwordResetPlain = '';
     if (password && String(password).length >= 6) {
       const salt = await bcrypt.genSalt(10);
       target.passwordHash = await bcrypt.hash(String(password), salt);
+      passwordResetPlain = String(password);
     }
 
     await target.save();
     await logAdminAction(req, 'UPDATE_STAFF', 'USER', target._id, { role: target.role, status: target.status });
-    res.json({ success: true, staff: target.toJSON() });
+
+    let emailSent = false;
+    if (passwordResetPlain) {
+      const resMail = await sendStaffInviteEmail(target.email, {
+        name: target.name,
+        email: target.email,
+        tempPassword: passwordResetPlain,
+        role: target.role,
+        designation: target.staffDesignation,
+        permissions: target.staffPermissions || [],
+        isReset: true,
+        dashboardUrl: process.env.ADMIN_PORTAL_URL || 'https://superadmin.examlyn.in/login',
+      }).catch(() => ({ sent: false }));
+      emailSent = Boolean(resMail?.sent);
+    }
+
+    res.json({ success: true, staff: target.toJSON(), emailSent });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -237,7 +275,21 @@ router.post('/tasks', requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
       .populate('assignedTo', 'name email role')
       .populate('assignedBy', 'name email role')
       .lean();
-    res.status(201).json({ success: true, task: populated });
+
+    let emailSent = false;
+    if (populated?.assignedTo?.email) {
+      const mailRes = await sendStaffTaskAssignedEmail(populated.assignedTo.email, {
+        name: populated.assignedTo.name,
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+        dueDate: task.dueDate,
+        dashboardUrl: (process.env.ADMIN_PORTAL_URL || 'https://superadmin.examlyn.in').replace(/\/login\/?$/, '') + '/staff',
+      }).catch(() => ({ sent: false }));
+      emailSent = Boolean(mailRes?.sent);
+    }
+
+    res.status(201).json({ success: true, task: populated, emailSent });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
