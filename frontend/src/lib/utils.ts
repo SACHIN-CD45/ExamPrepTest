@@ -44,3 +44,45 @@ export function formatNumber(num: number): string {
   const val = Number(num);
   return new Intl.NumberFormat('en-IN').format(isNaN(val) ? 0 : val);
 }
+
+/**
+ * Strict HTTPS URL validator for hosted payment gateway redirects.
+ * Blocks javascript:, data:, http:, file:, and localhost/private IPs.
+ */
+export function isSafeCheckoutUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
+      host === '169.254.169.254'
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Strict validator for UPI payment deep-links (Android APK & mobile browsers).
+ */
+export function isSafeUpiUri(rawUri?: string | null): boolean {
+  if (!rawUri || typeof rawUri !== 'string') return false;
+  return rawUri.trim().startsWith('upi://pay?');
+}
+
+/**
+ * Safe image URL guard for custom QR codes / media.
+ */
+export function isSafeImageUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  const trimmed = rawUrl.trim();
+  return trimmed.startsWith('https://') || trimmed.startsWith('/');
+}

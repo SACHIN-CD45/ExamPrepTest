@@ -134,12 +134,12 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
       </div>
 
       {/* Strategic Pacing Recommendation */}
-      <div className="p-4 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-black text-indigo-900 dark:text-indigo-300 uppercase tracking-wider">
+      <div className="p-4 rounded-2xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 space-y-2">
+        <div className="flex items-center gap-2 text-xs font-black text-brand-900 dark:text-brand-300 uppercase tracking-wider">
           <TrendingUp className="h-4 w-4 text-brand-600" />
           AI Sectional Pacing Rebalance Recommendation
         </div>
-        <p className="text-xs sm:text-sm text-indigo-950 dark:text-indigo-200 leading-relaxed font-sans">
+        <p className="text-xs sm:text-sm text-brand-950 dark:text-brand-200 leading-relaxed font-sans">
           💡 <strong>Topper Strategy Rebalancing:</strong> Shave off <strong>3-4 minutes from General Awareness & Reasoning</strong> by quick pattern recognition, and reinvest that saved time into <strong>Quantitative Aptitude Data Interpretation</strong> to convert borderline cut-offs into top 1% merit rank.
         </p>
       </div>

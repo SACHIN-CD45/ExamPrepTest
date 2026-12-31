@@ -42,15 +42,35 @@ api.interceptors.request.use((config) => {
 const inFlightRequests = new Map<string, Promise<any>>();
 const clientReadCache = new Map<string, { data: any; expiry: number }>();
 
+export const clearApiReadCache = (urlPrefix?: string) => {
+  if (!urlPrefix) {
+    clientReadCache.clear();
+    return;
+  }
+  for (const key of clientReadCache.keys()) {
+    if (key.includes(urlPrefix)) {
+      clientReadCache.delete(key);
+    }
+  }
+};
+
 export const getDeduplicatedGet = async <T = any>(url: string, params?: any, ttlMs = 15000): Promise<T> => {
   const cacheKey = `GET:${url}:${params ? JSON.stringify(params) : ''}`;
   const now = Date.now();
+
+  // Periodically prune expired entries to prevent unbounded memory growth
+  if (clientReadCache.size > 100) {
+    for (const [k, entry] of clientReadCache.entries()) {
+      if (entry.expiry <= now) clientReadCache.delete(k);
+    }
+  }
 
   // 1. Check in-memory fast cache
   const cached = clientReadCache.get(cacheKey);
   if (cached && cached.expiry > now) {
     return cached.data;
   }
+  if (cached) clientReadCache.delete(cacheKey);
 
   // 2. Check if identical request is currently in-flight
   if (inFlightRequests.has(cacheKey)) {
@@ -73,14 +93,24 @@ export const getDeduplicatedGet = async <T = any>(url: string, params?: any, ttl
   return promise;
 };
 
-// Cleanly handle 401 Unauthorized responses
+// Invalidate cached GET reads on mutations & cleanly handle 401 Unauthorized responses
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = response.config?.method?.toLowerCase();
+    if (method && ['post', 'put', 'patch', 'delete'].includes(method)) {
+      const resource = response.config?.url?.split('?')[0]?.split('/').slice(0, 2).join('/');
+      if (resource) clearApiReadCache(resource);
+    }
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401) {
-      const isAuthRoute = error.config?.url?.includes('/auth/student/login') || error.config?.url?.includes('/auth/student/register');
+      const url = error.config?.url || '';
+      const isAuthRoute = url.includes('/auth/student/login') || url.includes('/auth/student/register');
       if (!isAuthRoute && localStorage.getItem('student_token')) {
-        console.warn('Student authentication token expired or invalid.');
+        console.warn('Student authentication token expired or invalid — clearing session.');
+        localStorage.removeItem('student_token');
+        clearApiReadCache();
       }
     }
     return Promise.reject(error);
@@ -111,13 +141,31 @@ export const studentApi = {
 
   // Mock Tests & Live Mocks (Deduplicated)
   getTests: (params?: any) => getDeduplicatedGet('/tests', params, 15000).then((d: any) => d?.tests || []),
-  getTestById: (id: string) => getDeduplicatedGet(`/tests/${id}`, undefined, 20000).then((d: any) => d?.test),
+  getTestById: (id: string, opts?: { includeAnswers?: boolean }) =>
+    getDeduplicatedGet(
+      `/tests/${id}`,
+      opts?.includeAnswers ? { includeAnswers: 'true' } : undefined,
+      opts?.includeAnswers ? 0 : 20000
+    ).then((d: any) => d?.test),
   getSamplePapers: (params?: any) => getDeduplicatedGet('/tests/sample-papers', params, 30000).then((d: any) => d?.samplePapers || []),
   getPlatformStats: () => getDeduplicatedGet('/tests/public-stats', undefined, 60000).then((d: any) => d?.stats || {}),
   registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then((r: any) => r.data),
 
-  // Live Arena Tests
+  // Runtime App Layout & Module Visibility Control (SuperAdmin synced)
+  getAppConfig: () => getDeduplicatedGet('/settings/app-config', undefined, 60000).then((d: any) => d?.config || null),
+  getPublicIntegrations: () => getDeduplicatedGet('/integrations/public', undefined, 60000).then((d: any) => d?.integrations || null),
+
+  // Email OTP Login / Verify
+  sendEmailOtp: (email: string) => api.post('/auth/send-otp', { email }).then((r: any) => r.data),
+  verifyEmailOtp: (data: { email: string; otp: string; name?: string }) => api.post('/auth/verify-otp', data).then((r: any) => r.data),
+
+  // Live Arena Tests & Daily Live Series
   getLiveTests: () => getDeduplicatedGet('/tests', { type: 'live' }, 15000).then((d: any) => d?.tests || []),
+  getDailyLiveSeries: () => getDeduplicatedGet('/tests/daily-live-series', undefined, 15000),
+
+  // Official Answer Key (Teacher / QR Paper Code Lookup)
+  getAnswerKeyById: (id: string) => api.get(`/tests/${encodeURIComponent(id)}/answer-key`).then((r: any) => r.data?.answerKey),
+  getAnswerKeyByCode: (paperCode: string) => api.get(`/tests/by-code/${encodeURIComponent(paperCode)}/answer-key`).then((r: any) => r.data?.answerKey),
 
   // Real Leaderboard from MongoDB
   getLeaderboard: (testId?: string, category?: string) => 
@@ -236,6 +284,8 @@ export const studentApi = {
   getPaymentSettings: () => api.get('/plans/payment-settings').then((r: any) => r.data.settings),
   validateCoupon: (code: string, orderAmount: number) => 
     api.post('/coupons/validate', { code, orderAmount }).then((r: any) => r.data),
+  createPlanGatewayOrder: (data: { planId: string; couponCode?: string; returnUrl?: string }) =>
+    api.post('/plans/gateway/create-order', data).then((r: any) => r.data),
   submitUtrPayment: (data: {
     planId: string;
     userId: string;
@@ -359,13 +409,33 @@ export const assistantApi = {
   solveDoubt: (formDataOrData: FormData | { questionText: string; subjectGuru?: string; examTarget?: string }) => {
     if (formDataOrData instanceof FormData) {
       return api.post('/assistant/solve-doubt', formDataOrData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
       }).then((r: any) => r.data);
     }
-    return api.post('/assistant/solve-doubt', formDataOrData).then((r: any) => r.data);
+    return api.post('/assistant/solve-doubt', formDataOrData, { timeout: 45000 }).then((r: any) => r.data);
   },
   getSampleDoubts: () =>
     api.get('/assistant/sample-doubts').then((r: any) => r.data.samples)
+};
+
+export const courseApi = {
+  getCourses: (params?: { categoryId?: string; examId?: string; isFree?: string; search?: string; featured?: string }) =>
+    getDeduplicatedGet('/courses', params, 20000).then((d: any) => d?.courses || []),
+  getCourseById: (id: string) =>
+    api.get(`/courses/${id}`).then((r: any) => r.data),
+  getMyEnrollments: () =>
+    api.get('/courses/my/enrollments').then((r: any) => r.data?.enrollments || []),
+  enrollFree: (courseId: string) =>
+    api.post(`/courses/${courseId}/enroll-free`).then((r: any) => r.data),
+  getMyCourseRequest: (courseId: string) =>
+    api.get(`/courses/${courseId}/my-request`).then((r: any) => r.data?.request || null),
+  createCourseGatewayOrder: (courseId: string, data: { couponCode?: string; returnUrl?: string }) =>
+    api.post(`/courses/${courseId}/gateway/create-order`, data).then((r: any) => r.data),
+  submitCourseUtr: (courseId: string, data: { utrNumber: string; couponCode?: string }) =>
+    api.post(`/courses/${courseId}/submit-utr`, data).then((r: any) => r.data),
+  setLectureProgress: (courseId: string, lectureId: string, completed: boolean) =>
+    api.post(`/courses/${courseId}/lectures/${lectureId}/progress`, { completed }).then((r: any) => r.data),
 };
 
 

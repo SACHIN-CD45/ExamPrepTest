@@ -209,7 +209,7 @@ export const ResultScreen: React.FC = () => {
       <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
         
         {/* ── TOP HERO BANNER ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white p-6 sm:p-8 border border-brand-800/40 shadow-xl space-y-4">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white p-6 sm:p-8 border border-brand-800/40 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 font-mono">
@@ -452,7 +452,7 @@ export const ResultScreen: React.FC = () => {
       <div className="space-y-6 sm:space-y-8 animate-fade-in pb-16 w-full max-w-[1600px] mx-auto pt-2">
         
         {/* Top Status Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-indigo-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40 text-center space-y-4">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40 text-center space-y-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-black uppercase tracking-wider">
             <Radio className="h-3.5 w-3.5 animate-pulse text-rose-500" />
             Live Arena Mega Mock Submission
@@ -687,7 +687,7 @@ export const ResultScreen: React.FC = () => {
       )}
 
       {/* ── TOP SCORECARD HERO ── */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-900 via-brand-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           
@@ -803,7 +803,7 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 col-span-2 sm:col-span-1">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">Percentile</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-indigo-300">{attempt.percentile}%ile</span>
+              <span className="text-2xl sm:text-3xl font-black text-brand-300">{attempt.percentile}%ile</span>
             </div>
           </div>
 
@@ -812,7 +812,7 @@ export const ResultScreen: React.FC = () => {
       </div>
 
       {/* ── VIRAL MERIT CERTIFICATE CALLOUT BANNER ── */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-yellow-500/15 to-indigo-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-yellow-500/15 to-brand-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-3 text-center sm:text-left">
           <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center text-2xl shrink-0 shadow-inner">
             🏆

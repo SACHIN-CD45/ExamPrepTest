@@ -58,7 +58,7 @@ Explanation: (25/100 * 400) + (50/100 * 200) = 100 + 100 = 200.`;
     <div className="space-y-8 max-w-6xl mx-auto pb-16 animate-fade-in">
       
       {/* ── HEADER HERO ── */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-950 via-slate-900 to-indigo-950 border border-brand-500/30 text-white relative overflow-hidden space-y-3">
+      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-950 via-slate-900 to-brand-950 border border-brand-500/30 text-white relative overflow-hidden space-y-3">
         <div className="flex items-center gap-2">
           <Badge variant="warning" pulse>
             Step-by-Step Visual Guide
@@ -77,17 +77,17 @@ Explanation: (25/100 * 400) + (50/100 * 200) = 100 + 100 = 200.`;
       {/* ── 1. THE 4-TIER HIERARCHY ── */}
       <div className="space-y-4">
         <h2 className="text-lg font-black text-white flex items-center gap-2">
-          <Layers className="h-5 w-5 text-indigo-400" />
+          <Layers className="h-5 w-5 text-brand-400" />
           1. Content Hierarchy (Ek Ke Andar Ek Kaise Judta Hai?)
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Level 1 */}
           <Card className="p-5 border-slate-800 space-y-3 bg-slate-900/90 relative">
-            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-brand-500/20 text-brand-300">
               Level 1: Exam & Syllabus
             </span>
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 w-fit">
+            <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 w-fit">
               <Award className="h-6 w-6" />
             </div>
             <h3 className="text-sm font-black text-white">1. Exam Master</h3>
@@ -181,7 +181,7 @@ Explanation: (25/100 * 400) + (50/100 * 200) = 100 + 100 = 200.`;
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-slate-850 border border-slate-800 space-y-2">
-            <div className="text-xs font-bold text-indigo-400">Step 1: Test Dete Waqt (CBT Screen)</div>
+            <div className="text-xs font-bold text-brand-400">Step 1: Test Dete Waqt (CBT Screen)</div>
             <p className="text-xs text-slate-300 leading-relaxed">
               Student jab test de raha hota hai, to use timer dikhta hai aur 4 options milte hain. Cheating rokne ke liye <strong className="text-rose-400">test ke dauran answer nahi dikhta</strong>.
             </p>
@@ -209,7 +209,7 @@ Explanation: (25/100 * 400) + (50/100 * 200) = 100 + 100 = 200.`;
       </div>
 
       {/* ── 3. UPLOAD QUESTION PAPER IN 1 CLICK (PRACTICE BOX) ── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-indigo-950/50 border border-indigo-500/30 space-y-4">
+      <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 to-brand-950/50 border border-brand-500/30 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-black text-white flex items-center gap-2">
@@ -270,7 +270,7 @@ Explanation: (25/100 * 400) + (50/100 * 200) = 100 + 100 = 200.`;
 
           <button
             onClick={() => navigate('/current-affairs')}
-            className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-indigo-500 text-left space-y-1 transition-all"
+            className="p-3 rounded-2xl bg-slate-900 border border-slate-800 hover:border-brand-500 text-left space-y-1 transition-all"
           >
             <p className="text-xs font-black text-white">🌐 Daily Current Affairs</p>
             <p className="text-[10px] text-slate-400">AI Capsule & 10-Min Quiz</p>

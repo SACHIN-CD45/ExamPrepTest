@@ -35,6 +35,12 @@ import sitemapRoutes from './routes/sitemapRoutes.js';
 import bookmarkRoutes from './routes/bookmarkRoutes.js';
 import digitizerRoutes from './routes/digitizerRoutes.js';
 import assistantRoutes from './routes/assistantRoutes.js';
+import courseRoutes from './routes/courseRoutes.js';
+import staffRoutes from './routes/staffRoutes.js';
+import integrationRoutes from './routes/integrationRoutes.js';
+import { handleSumioPayWebhook } from './routes/webhookRoutes.js';
+import { State } from './models/State.js';
+import { JWT_SECRET, ADMIN_ROLES } from './middleware/authMiddleware.js';
 
 // ── ENTERPRISE PROCESS CRASH PREVENTER (Zero Downtime Standard) ──
 process.on('uncaughtException', (err) => {
@@ -90,9 +96,8 @@ const corsOptions = {
     if (isOriginAllowed(origin)) {
       callback(null, true);
     } else {
-      console.warn(`⚠️ [CORS Warning] Origin not strictly whitelisted: ${origin}`);
-      // In production, you can choose strict mode or fallback to allow for smooth transition
-      callback(null, true);
+      console.warn(`⚠️ [CORS Blocked] Origin not whitelisted: ${origin}`);
+      callback(new Error(`Origin ${origin} is not allowed by CORS policy.`));
     }
   },
   credentials: true,
@@ -109,25 +114,44 @@ const io = new SocketIOServer(server, {
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     credentials: true
-  }
+  },
+  pingTimeout: 20000,
+  pingInterval: 25000,
+  maxHttpBufferSize: 1e6
 });
 
+// High-concurrency HTTP Keep-Alive tuning (helps proxies & 10k concurrent clients)
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+
 const PORT = process.env.PORT || 5001;
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:gHei9psxxb0qoeJh@cluster0.y0qukn6.mongodb.net/ExamlynHub';
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI) {
+  console.error('❌ FATAL: MONGODB_URI environment variable is not configured. Check backend/.env.');
+  process.exit(1);
+}
 
 // High-Performance Middleware
 app.use(compression({ level: 6, threshold: 512 }));
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions)); // Handle preflight for all routes
+
+// SumioPay HMAC-SHA256 Raw-Body Webhook Listener (MUST stay BEFORE express.json!)
+app.post('/api/webhook', express.raw({ type: 'application/json', limit: '1mb' }), handleSumioPayWebhook);
+app.post('/api/webhooks/sumiopay', express.raw({ type: 'application/json', limit: '1mb' }), handleSumioPayWebhook);
+
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Enterprise HTTP Security Headers
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('X-Frame-Options', req.path.startsWith('/api') ? 'DENY' : 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   res.removeHeader('X-Powered-By');
   next();
 });
@@ -135,13 +159,19 @@ app.use((req, res, next) => {
 // ── ENTERPRISE SECURITY: NOSQL INJECTION, OPERATOR SANITIZATION & PROTOTYPE POLLUTION DEFENSE ──
 const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype'];
 
-const sanitizeInput = (obj) => {
+const sanitizeInput = (obj, seen = new WeakSet()) => {
   if (!obj || typeof obj !== 'object') return;
+  if (seen.has(obj)) return;
+  seen.add(obj);
+  if (Array.isArray(obj)) {
+    for (const item of obj) sanitizeInput(item, seen);
+    return;
+  }
   for (const key of Object.keys(obj)) {
     if (key.startsWith('$') || key.includes('.') || DANGEROUS_KEYS.includes(key.toLowerCase())) {
       delete obj[key];
     } else if (typeof obj[key] === 'object' && obj[key] !== null) {
-      sanitizeInput(obj[key]);
+      sanitizeInput(obj[key], seen);
     }
   }
 };
@@ -153,35 +183,106 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── IN-MEMORY BRUTE-FORCE RATE LIMITER FOR AUTH ENDPOINTS ──
-const authRateLimitMap = new Map();
-const authRateLimiter = (req, res, next) => {
-  const ip = req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000; // 15 mins
-  const maxAttempts = 35;
+// ── TIERED IN-MEMORY RATE LIMITERS (User-Aware for Coaching WiFi/NAT + Strict IP Auth) ──
+const createRateLimiter = ({ windowMs, max, message, skip, keyByUser = false }) => {
+  const buckets = new Map();
+  const timer = setInterval(() => {
+    const now = Date.now();
+    for (const [key, rec] of buckets.entries()) {
+      if (now > rec.resetTime) buckets.delete(key);
+    }
+  }, Math.max(windowMs, 60 * 1000));
+  if (timer.unref) timer.unref();
 
-  const record = authRateLimitMap.get(ip);
-  if (!record || now > record.resetTime) {
-    authRateLimitMap.set(ip, { count: 1, resetTime: now + windowMs });
-    return next();
-  }
+  const resolveKey = (req) => {
+    if (keyByUser) {
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        try {
+          const token = authHeader.slice(7);
+          const decoded = jwt.verify(token, JWT_SECRET);
+          if (decoded?.id) return `u:${decoded.id}`;
+        } catch {
+          // Fall back to IP if token invalid/expired
+        }
+      }
+    }
+    const ip = String(req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').split(',')[0].trim();
+    return `ip:${ip}`;
+  };
 
-  if (record.count >= maxAttempts) {
-    return res.status(429).json({
-      success: false,
-      error: 'Too many authentication attempts from this IP. Please wait 15 minutes before trying again.'
-    });
-  }
+  return (req, res, next) => {
+    if (skip && skip(req)) return next();
+    const clientKey = resolveKey(req);
+    const now = Date.now();
+    const rec = buckets.get(clientKey);
 
-  record.count += 1;
-  next();
+    if (!rec || now > rec.resetTime) {
+      if (buckets.size > 50000) buckets.clear(); // bound memory under DDoS spray
+      buckets.set(clientKey, { count: 1, resetTime: now + windowMs });
+      res.setHeader('X-RateLimit-Limit', String(max));
+      res.setHeader('X-RateLimit-Remaining', String(max - 1));
+      return next();
+    }
+
+    if (rec.count >= max) {
+      const retryAfterSec = Math.max(1, Math.ceil((rec.resetTime - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.setHeader('X-RateLimit-Limit', String(max));
+      res.setHeader('X-RateLimit-Remaining', '0');
+      return res.status(429).json({ success: false, error: message });
+    }
+
+    rec.count += 1;
+    res.setHeader('X-RateLimit-Limit', String(max));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, max - rec.count)));
+    next();
+  };
 };
 
+const globalApiLimiter = createRateLimiter({
+  windowMs: 60 * 1000, // 1 min
+  max: 400, // High ceiling & user-aware so shared college/coaching WiFi doesn't block students
+  keyByUser: true,
+  message: 'Too many requests. Please slow down and try again shortly.',
+  skip: (req) => req.path === '/health' || req.path === '/sitemap.xml'
+});
+
+const authRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 mins
+  max: 35,
+  message: 'Too many authentication attempts from this IP. Please wait 15 minutes before trying again.'
+});
+
+const aiRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000, // 1 min
+  max: 25,
+  keyByUser: true,
+  message: 'AI & OCR rate limit reached (25 requests/min). Please wait a moment before scanning again.'
+});
+
+const paymentRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000, // 10 mins
+  max: 25,
+  keyByUser: true,
+  message: 'Too many payment/coupon requests. Please wait a few minutes and try again.'
+});
+
+app.use('/api', globalApiLimiter);
 app.use('/api/auth/login', authRateLimiter);
 app.use('/api/auth/student/login', authRateLimiter);
 app.use('/api/auth/student/register', authRateLimiter);
+app.use('/api/auth/send-otp', authRateLimiter);
+app.use('/api/auth/verify-otp', authRateLimiter);
 app.use('/api/auth/setup-superadmin', authRateLimiter);
+app.use('/api/assistant', aiRateLimiter);
+app.use('/api/digitizer', aiRateLimiter);
+app.use('/api/translate', aiRateLimiter);
+app.use('/api/plans/submit-utr', paymentRateLimiter);
+app.use('/api/plans/gateway/create-order', paymentRateLimiter);
+app.use('/api/courses/:id/submit-utr', paymentRateLimiter);
+app.use('/api/courses/:id/gateway/create-order', paymentRateLimiter);
+app.use('/api/coupons/validate', paymentRateLimiter);
 
 // Root Gateway Status Endpoint
 app.get('/', (req, res) => {
@@ -237,7 +338,10 @@ app.use('/api/attempts', attemptRoutes);
 app.use('/api/notes', noteRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/admin/notifications', notificationRoutes);
+app.use('/api/admin/staff', staffRoutes);
+app.use('/api/integrations', integrationRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/courses', courseRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/daily', dailyRoutes);
@@ -258,6 +362,16 @@ app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/digitizer', digitizerRoutes);
 app.use('/api/assistant', assistantRoutes);
 
+// Public States Directory endpoint
+app.get('/api/states', async (req, res) => {
+  try {
+    const states = await State.find({ isActive: { $ne: false } }).sort({ name: 1 }).lean();
+    res.json({ success: true, count: states.length, states });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Global 404 Route Handler for undefined API requests
 app.use('/api/*', (req, res) => {
   res.status(404).json({ success: false, message: `API Endpoint ${req.originalUrl} does not exist.` });
@@ -273,47 +387,66 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Socket.IO Real-Time Engine (Live Mocks & Leaderboard updates)
-io.on('connection', (socket) => {
-  console.log(`Candidate socket connected: ${socket.id}`);
-
-  // Join live test hall room
-  socket.on('join_live_test', ({ testId, userId }) => {
-    socket.join(`live_test_${testId}`);
-    io.to(`live_test_${testId}`).emit('candidate_joined', {
-      userId,
+// Socket.IO Real-Time Engine (Throttled Room Counts — prevents O(N^2) broadcast storm at 10k users)
+const roomBroadcastTimers = new Map();
+const scheduleRoomCountBroadcast = (roomName, testId) => {
+  if (roomBroadcastTimers.has(roomName)) return;
+  const t = setTimeout(() => {
+    roomBroadcastTimers.delete(roomName);
+    const room = io.sockets.adapter.rooms.get(roomName);
+    io.to(roomName).emit('room_occupancy', {
+      testId,
+      activeCandidates: room ? room.size : 0,
       timestamp: new Date().toISOString()
     });
+  }, 2000);
+  if (t.unref) t.unref();
+  roomBroadcastTimers.set(roomName, t);
+};
+
+io.on('connection', (socket) => {
+  // Join live test hall room
+  socket.on('join_live_test', ({ testId }) => {
+    if (!testId) return;
+    const roomName = `live_test_${String(testId)}`;
+    socket.join(roomName);
+    scheduleRoomCountBroadcast(roomName, String(testId));
   });
 
   // Admin broadcast trigger (Protected with token validation)
   socket.on('admin_broadcast', ({ testId, message, token }) => {
-    const secret = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
     const authToken = token || socket.handshake?.auth?.token;
     
     if (authToken) {
       try {
-        const decoded = jwt.verify(authToken, secret);
-        if (['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'].includes(decoded.role)) {
+        const decoded = jwt.verify(authToken, JWT_SECRET);
+        if (ADMIN_ROLES.includes(decoded.role)) {
           io.to(`live_test_${testId}`).emit('live_announcement', {
             message,
             timestamp: new Date().toISOString()
           });
           return;
         }
-      } catch (err) {}
+      } catch (err) {
+        console.warn('⚠️ [Socket] Rejected unauthorized admin_broadcast:', err.message);
+      }
     }
   });
 
   // Live timer sync from server
-  socket.on('sync_timer', ({ testId }) => {
+  socket.on('sync_timer', () => {
     socket.emit('server_time_sync', {
       serverTime: Date.now()
     });
   });
 
-  socket.on('disconnect', () => {
-    console.log(`Socket disconnected: ${socket.id}`);
+  socket.on('disconnecting', () => {
+    for (const roomName of socket.rooms) {
+      if (roomName.startsWith('live_test_')) {
+        const testId = roomName.slice('live_test_'.length);
+        scheduleRoomCountBroadcast(roomName, testId);
+      }
+    }
   });
 });
 
@@ -329,11 +462,11 @@ const connectDB = async () => {
     await mongoose.connect(MONGODB_URI, {
       serverSelectionTimeoutMS: 10000,
       connectTimeoutMS: 10000,
-      maxPoolSize: 50,
+      maxPoolSize: 100,
       minPoolSize: 10,
       socketTimeoutMS: 45000,
     });
-    console.log('✅ MongoDB connected with high-speed connection pool (50 max connections)');
+    console.log('✅ MongoDB connected with high-speed connection pool (100 max connections)');
     await ensureSuperAdmin();
     await ensureDefaultBanner();
     await seedPlans();
@@ -350,7 +483,7 @@ const connectDB = async () => {
 connectDB();
 
 server.listen(PORT, () => {
-  console.log(`🚀 PrepMaster Pro Backend running at http://localhost:${PORT}`);
+  console.log(`🚀 Examlyn Backend running at http://localhost:${PORT}`);
   // Activate 24/7 Render Keep-Alive AutoBot
   startKeepAliveBot();
 });

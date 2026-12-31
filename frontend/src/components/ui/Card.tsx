@@ -30,10 +30,10 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          'rounded-2xl text-slate-900 dark:text-slate-100 transition-all duration-200',
+          'rounded-xl text-slate-900 dark:text-slate-100 transition-colors duration-150',
           variantStyles[variant],
           glass && 'glass-card',
-          isHover && 'hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5 cursor-pointer',
+          isHover && 'hover:shadow-sm hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer',
           paddingStyles[padding],
           className
         )}
@@ -68,8 +68,8 @@ export const BentoCard: React.FC<BentoCardProps> = ({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/90 p-5 sm:p-6 shadow-bento transition-all duration-300 hover:shadow-premium hover:border-slate-300 dark:hover:border-slate-700',
-        gradient && 'bg-gradient-to-br from-brand-50/50 via-white to-slate-50 dark:from-brand-950/20 dark:via-slate-900 dark:to-slate-950',
+        'relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 transition-colors duration-150 hover:border-slate-300 dark:hover:border-slate-700',
+        gradient && 'bg-slate-50 dark:bg-slate-900',
         className
       )}
       {...props}

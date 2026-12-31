@@ -36,7 +36,14 @@ import {
   Palette,
   Sun,
   Moon,
-  UploadCloud
+  UploadCloud,
+  Video,
+  ClipboardList,
+  QrCode,
+  Layers,
+  IndianRupee,
+  SlidersHorizontal,
+  Webhook
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
@@ -103,9 +110,17 @@ export const AdminLayout: React.FC = () => {
     {
       title: "Content Management (CMS)",
       items: [
-        { label: "Universal Ingestion Studio", path: "/publishing-wizard", icon: UploadCloud, badge: "PUBLISHER" },
-        { label: "Mock Tests & Question Papers", path: "/mock-tests", icon: FileCheck2, badge: "PAPERS" },
+        { label: "Courses & Video Batches", path: "/courses", icon: Video, badge: "NEW" },
+        { label: "Universal Publish Wizard", path: "/publishing-wizard", icon: UploadCloud, badge: "PUBLISH" },
+        { label: "Model Paper Engine", path: "/model-paper-engine", icon: FileSpreadsheet, badge: "XLSX" },
+        { label: "Section & Q Arranger", path: "/paper-builder", icon: Layers, badge: "EDIT" },
+        { label: "Review & Approval Queue", path: "/review-queue", icon: ShieldCheck, badge: "CHECK" },
+        { label: "Universal JSON Studio", path: "/universal-studio", icon: FileCode },
+        { label: "Mock Tests & Papers", path: "/mock-tests", icon: FileCheck2, badge: "PAPERS" },
+        { label: "Paper Upload Studio", path: "/mock-tests/upload-studio", icon: FileSpreadsheet },
+        { label: "AI Paper Setter Studio", path: "/mock-tests/ai-studio", icon: Sparkles, badge: "AI" },
         { label: "Question Bank", path: "/questions", icon: HelpCircle },
+        { label: "Bulk Question Import", path: "/questions/import", icon: UploadCloud },
         { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" }
       ]
     },
@@ -113,7 +128,8 @@ export const AdminLayout: React.FC = () => {
       title: "Live Arena & Quizzes",
       items: [
         { label: "Live Test Arenas", path: "/live-tests", icon: Radio, badge: "Live" },
-        { label: "Current Affairs & Quiz", path: "/current-affairs", icon: Globe2, badge: "Daily" }
+        { label: "Current Affairs & Quiz", path: "/current-affairs", icon: Globe2, badge: "Daily" },
+        { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "AUTO" }
       ]
     },
     {
@@ -121,12 +137,14 @@ export const AdminLayout: React.FC = () => {
       items: [
         { label: "SEO Blogs & Guides", path: "/blogs", icon: FileText, badge: "SEO" },
         { label: "Hero Banners & Ads", path: "/banners", icon: Sparkles, badge: "Hero" },
-        { label: "Landing Page Studio", path: "/landing-settings", icon: Palette, badge: "New" }
+        { label: "Landing Page Studio", path: "/landing-settings", icon: Palette, badge: "New" },
+        { label: "App Layout & Control", path: "/app-control", icon: SlidersHorizontal, badge: "LIVE" }
       ]
     },
     {
       title: "Monetization & Plans",
       items: [
+        { label: "Payments & Revenue", path: "/revenue", icon: IndianRupee, badge: "INR" },
         { label: "Subscription Passes", path: "/plans", icon: CreditCard, badge: "Passes" },
         { label: "Discount Coupons", path: "/coupons", icon: Tag, badge: "Promo" }
       ]
@@ -134,12 +152,16 @@ export const AdminLayout: React.FC = () => {
     {
       title: "Operations & Governance",
       items: [
+        { label: "Staff & Task Board", path: "/staff", icon: ClipboardList, badge: "TEAM" },
+        { label: "Teacher & OMR Control", path: "/omr-settings", icon: QrCode, badge: "QR" },
         { label: "Student Directory", path: "/users", icon: Users },
         { label: "Results & Leaderboards", path: "/results", icon: Trophy },
         { label: "Candidate Doubts Desk", path: "/support-tickets", icon: MessageSquareQuote },
+        { label: "Student Feedbacks", path: "/feedbacks", icon: Star },
         { label: "Anti-Cheat Proctoring", path: "/proctoring", icon: ShieldAlert, badge: "Audit" },
         { label: "Push Broadcasts", path: "/notifications", icon: Bell },
-        { label: "Audit Logs & Settings", path: "/settings", icon: Settings }
+        { label: "Audit Logs & Settings", path: "/settings", icon: Settings },
+        { label: "SMTP & Payment Webhook", path: "/integrations", icon: Webhook, badge: "API" }
       ]
     }
   ];
@@ -190,7 +212,7 @@ export const AdminLayout: React.FC = () => {
           {navSections.map((section, sIdx) => (
             <div key={sIdx} className="space-y-1">
               {isSidebarOpen && (
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pb-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3 pb-1">
                   {section.title}
                 </div>
               )}
@@ -205,7 +227,7 @@ export const AdminLayout: React.FC = () => {
                       cn(
                         "flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 group relative",
                         isActive
-                          ? "bg-indigo-50 text-indigo-700 font-bold border border-indigo-200/80 shadow-xs dark:bg-indigo-600 dark:text-white dark:border-transparent dark:shadow-md dark:shadow-indigo-600/20"
+                          ? "bg-brand-50 text-brand-800 font-bold border border-brand-200/80 dark:bg-brand-700 dark:text-white dark:border-transparent"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
                       )
                     }
@@ -213,7 +235,7 @@ export const AdminLayout: React.FC = () => {
                     <Icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                     {isSidebarOpen && <span className="truncate grow">{item.label}</span>}
                     {isSidebarOpen && item.badge && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 dark:bg-brand-500/20 dark:text-teal-200 dark:border-brand-500/30">
                         {item.badge}
                       </span>
                     )}
@@ -241,13 +263,13 @@ export const AdminLayout: React.FC = () => {
 
           <div className="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800/60 shadow-2xs">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-8 h-8 rounded-lg bg-brand-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
                 {user?.name ? user.name[0].toUpperCase() : 'A'}
               </div>
               {isSidebarOpen && (
                 <div className="truncate">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{user?.name || 'Administrator'}</div>
-                  <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">SUPER_ADMIN</div>
+                  <div className="text-[10px] text-brand-700 dark:text-teal-300 font-mono font-bold">{user?.role || 'SUPER_ADMIN'}</div>
                 </div>
               )}
             </div>
@@ -261,6 +283,11 @@ export const AdminLayout: React.FC = () => {
               </button>
             )}
           </div>
+          {isSidebarOpen && (
+            <p className="text-[10px] text-center text-slate-400 dark:text-slate-500 font-medium pt-0.5">
+              Examlyn • Developed by SumioTech
+            </p>
+          )}
         </div>
       </aside>
 
@@ -296,15 +323,15 @@ export const AdminLayout: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                  <Moon className="w-3.5 h-3.5 text-brand-700" />
                   <span className="hidden sm:inline">Dark Mode</span>
                 </>
               )}
             </button>
 
-            <Badge variant="primary" className="hidden sm:inline-flex gap-1.5 py-1 bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-400 dark:border-indigo-500/20">
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span className="font-bold">Full Control Mode</span>
+            <Badge variant="primary" className="hidden sm:inline-flex gap-1.5 py-1 bg-brand-50 text-brand-800 border-brand-200 dark:bg-brand-500/15 dark:text-teal-300 dark:border-brand-500/30">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-700 dark:text-teal-300" />
+              <span className="font-semibold">Master Control</span>
             </Badge>
 
             <button

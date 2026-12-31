@@ -156,7 +156,7 @@ export const FeedbacksScreen: React.FC = () => {
                       {item.status.toUpperCase()}
                     </Badge>
                     {item.isFeatured && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30">
                         <Sparkles className="w-2.5 h-2.5" /> Featured on Landing
                       </span>
                     )}
@@ -225,7 +225,7 @@ export const FeedbacksScreen: React.FC = () => {
                     onClick={() => updateStatusMutation.mutate({ id: item._id, isFeatured: !item.isFeatured })}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
                       item.isFeatured
-                        ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
+                        ? 'bg-brand-500/20 text-brand-300 border-brand-500/40'
                         : 'text-slate-400 border-slate-800 hover:text-white'
                     }`}
                   >

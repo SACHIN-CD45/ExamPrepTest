@@ -557,7 +557,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <FileCode className="w-5 h-5 text-indigo-400" />
+            <FileCode className="w-5 h-5 text-brand-400" />
             Advanced Test Paper Creation & Upload Studio
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -571,7 +571,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             size="sm"
             onClick={() => setIsPasteModalOpen(true)}
             leftIcon={<ClipboardList className="w-3.5 h-3.5" />}
-            className="bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/30 font-bold text-xs"
+            className="bg-brand-700 hover:bg-brand-500 shadow-md shadow-brand-600/30 font-bold text-xs"
           >
             📋 Paste Full Test JSON
           </Button>
@@ -622,7 +622,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           onClick={() => setCurrentStep(1)}
           className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
             currentStep === 1
-              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              ? 'bg-brand-700 text-white font-bold shadow-md shadow-brand-600/30'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -634,7 +634,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           onClick={() => setCurrentStep(2)}
           className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
             currentStep === 2
-              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              ? 'bg-brand-700 text-white font-bold shadow-md shadow-brand-600/30'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -646,7 +646,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           onClick={() => setCurrentStep(3)}
           className={`flex items-center gap-2 p-2.5 rounded-xl transition-all ${
             currentStep === 3
-              ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+              ? 'bg-brand-700 text-white font-bold shadow-md shadow-brand-600/30'
               : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -661,16 +661,16 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
       {currentStep === 1 && (
         <Card className="p-6 space-y-5 border-slate-800">
           {/* Quick JSON Ingestion Banner */}
-          <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-brand-950/40 border border-brand-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-300">
+              <div className="p-2 rounded-xl bg-brand-500/20 text-brand-300">
                 <FileCode className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="text-xs sm:text-sm font-bold text-white">
                   Have a Full Test Paper in JSON? (SBI, SSC, Railway, State Exams)
                 </h4>
-                <p className="text-[11px] text-indigo-300/80">
+                <p className="text-[11px] text-brand-300/80">
                   Import multi-sectional question paper JSON with duration, negative marks, questions, passages & solutions automatically.
                 </p>
               </div>
@@ -682,7 +682,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                 size="sm"
                 onClick={() => setIsPasteModalOpen(true)}
                 leftIcon={<ClipboardList className="w-3.5 h-3.5" />}
-                className="bg-indigo-600 hover:bg-indigo-500 font-bold text-xs"
+                className="bg-brand-700 hover:bg-brand-500 font-bold text-xs"
               >
                 Paste Full JSON
               </Button>
@@ -709,7 +709,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           </div>
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              <Award className="w-4 h-4 text-indigo-400" />
+              <Award className="w-4 h-4 text-brand-400" />
               Test Paper Blueprint
             </h3>
             <Badge variant="primary">Phase 1</Badge>
@@ -879,7 +879,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
 
           {/* Conditional PYQ Details */}
           {testType === 'pyq' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-brand-950/40 border border-brand-500/30">
               <Input
                 label="PYQ Examination Year *"
                 type="number"
@@ -942,15 +942,15 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between pb-1">
               <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                <FileText className="w-3.5 h-3.5 text-brand-400" />
                 Examination Guidelines & Pattern Instructions
               </label>
               <button
                 type="button"
                 onClick={handleAutoGenerateInstructions}
-                className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1.5 transition-colors bg-indigo-950/60 hover:bg-indigo-900/60 px-3 py-1 rounded-lg border border-indigo-500/30"
+                className="text-xs text-brand-400 hover:text-brand-300 font-bold flex items-center gap-1.5 transition-colors bg-brand-950/60 hover:bg-brand-900/60 px-3 py-1 rounded-lg border border-brand-500/30"
               >
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                 Auto-Generate Syllabus Instructions
               </button>
             </div>
@@ -986,7 +986,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                     onClick={() => setActiveSectionIndex(idx)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
                       activeSectionIndex === idx
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                        ? 'bg-brand-700 text-white shadow-md shadow-brand-600/30'
                         : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1017,7 +1017,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                 <Card className="p-5 space-y-4 border-slate-800">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-indigo-400" />
+                      <Layers className="w-4 h-4 text-brand-400" />
                       <h3 className="text-sm font-bold text-slate-100">
                         Configure {sections[activeSectionIndex].name}
                       </h3>
@@ -1084,7 +1084,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <label className="font-bold text-slate-200 flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-indigo-400" />
+                        <FileText className="w-3.5 h-3.5 text-brand-400" />
                         Paste Raw Exam Paper (Word / Markdown / Text)
                       </label>
                       <span className="text-[11px] text-slate-400 font-mono">
@@ -1096,7 +1096,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                       value={sections[activeSectionIndex].rawText}
                       onChange={(e) => handleRawTextChange(e.target.value)}
                       placeholder={`1. Type your question here?\nA. Option 1\nB. Option 2\nC. Option 3\nD. Option 4\nAns: B\nExplanation: Step-by-step solution here...\n\n2. Next question prompt...`}
-                      className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scrollbar leading-relaxed"
+                      className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-brand-500 custom-scrollbar leading-relaxed"
                     />
                   </div>
                 </Card>
@@ -1132,7 +1132,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="font-semibold text-slate-100">
-                              <span className="text-indigo-400 font-mono font-bold mr-1.5">
+                              <span className="text-brand-400 font-mono font-bold mr-1.5">
                                 Q{q.questionNumber || qIdx + 1}.
                               </span>
                               {q.questionText}
@@ -1213,7 +1213,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             </div>
             <div>
               <div className="text-slate-500">Total Questions:</div>
-              <div className="text-sm font-bold text-indigo-400 mt-0.5">{totalQuestions} MCQs</div>
+              <div className="text-sm font-bold text-brand-400 mt-0.5">{totalQuestions} MCQs</div>
             </div>
             <div>
               <div className="text-slate-500">Total Marks:</div>
@@ -1247,7 +1247,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
                     return (
                       <tr key={sec.id} className="hover:bg-slate-800/30">
                         <td className="py-2.5 px-3 font-sans font-bold text-slate-200">{sec.name}</td>
-                        <td className="py-2.5 px-3 font-bold text-indigo-400">{validCount} Questions</td>
+                        <td className="py-2.5 px-3 font-bold text-brand-400">{validCount} Questions</td>
                         <td className="py-2.5 px-3 text-emerald-400">+{sec.positiveMarks}</td>
                         <td className="py-2.5 px-3 text-rose-400">-{sec.negativeMarks}</td>
                         <td className="py-2.5 px-3 font-bold text-white">{validCount * sec.positiveMarks} Marks</td>
@@ -1259,8 +1259,8 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
             </div>
           </div>
 
-          <div className="p-4 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl flex items-center gap-3 text-xs text-indigo-200">
-            <ShieldCheck className="w-5 h-5 text-indigo-400 shrink-0" />
+          <div className="p-4 bg-brand-500/10 border border-brand-500/30 rounded-2xl flex items-center gap-3 text-xs text-brand-200">
+            <ShieldCheck className="w-5 h-5 text-brand-400 shrink-0" />
             <span>
               All {totalQuestions} questions will be created in the Question Bank and locked into an immutable test snapshot on MongoDB.
             </span>
@@ -1291,14 +1291,14 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
           title="Paste Full Test Paper JSON (SBI Clerk, SSC, Railway, State PSC, etc.)"
         >
           <div className="space-y-4 p-2">
-            <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
+            <div className="p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 text-xs text-brand-300">
               Paste your complete multi-section CBT test paper JSON here. It automatically configures title, exam, time duration, positive/negative marking, sections, questions with passages, options (A to E), and solutions.
             </div>
             <textarea
               value={pasteModalContent}
               onChange={(e) => setPasteModalContent(e.target.value)}
               placeholder='Paste full test JSON here... (e.g. { "test_title": "SBI Clerk Prelims Mock 01", "exam": "SBI Clerk Prelims", "total_time_minutes": 60, "sections": [...] })'
-              className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono focus:ring-2 focus:ring-indigo-500 custom-scrollbar leading-relaxed"
+              className="w-full h-80 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-100 font-mono focus:ring-2 focus:ring-brand-500 custom-scrollbar leading-relaxed"
             />
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
               <Button
@@ -1314,7 +1314,7 @@ Explanation: The Kosi River is known as the Sorrow of Bihar due to its frequent 
               <Button
                 variant="primary"
                 size="sm"
-                className="bg-indigo-600 hover:bg-indigo-500 font-bold"
+                className="bg-brand-700 hover:bg-brand-500 font-bold"
                 onClick={() => {
                   if (!pasteModalContent.trim()) {
                     alert('Please paste JSON content first.');

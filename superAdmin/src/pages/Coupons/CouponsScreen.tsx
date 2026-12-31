@@ -137,7 +137,7 @@ export const CouponsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-700 border border-brand-500/20">
               Promotions & Growth
             </span>
             <span className="text-xs text-slate-500">• Test Pass Discounts</span>

@@ -69,6 +69,7 @@ export interface OMRKitOptions {
   examDate?: string;
   watermark?: string;
   testId?: string;
+  paperCode?: string;
   language?: PDFLanguageMode;
   showSolutions?: boolean;
   qrCodeUrl?: string;
@@ -80,6 +81,26 @@ export interface OMRKitOptions {
   classLevel?: string;
   isSamplePaper?: boolean;
 }
+
+/**
+ * Escape untrusted text before interpolating into generated HTML print documents
+ */
+const escapeHtml = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+const getLogoAssetUrl = (): string => {
+  if (typeof window !== 'undefined' && window.location.origin) {
+    return `${window.location.origin}/weblogoexamlyn.webp`;
+  }
+  return 'https://www.examlyn.in/weblogoexamlyn.webp';
+};
 
 /**
  * Generate razor-sharp vector QR Code data URL (pure offline, 300 DPI ready)
@@ -102,22 +123,25 @@ export const generateQRCodeDataUrl = async (url: string): Promise<string> => {
 };
 
 /**
- * Print & Save A4 Document with Professional Styling & Google Fonts
+ * Print & Save A4 Document with Professional Styling & Google Fonts.
+ * Works across Desktop browsers, Mobile Web, and native Android Capacitor WebView
+ * (where window.open / popups are blocked).
  */
 export const printDocument = (htmlContent: string, title: string) => {
-  const printWindow = window.open('', '_blank', 'width=950,height=800');
-  if (!printWindow) {
-    alert('Please allow popups in your browser to download/print the PDF document.');
-    return;
-  }
+  const safeTitle = escapeHtml(title);
+  const logoUrl = escapeHtml(getLogoAssetUrl());
+  const safeFileName = `${String(title || 'Examlyn-Paper')
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60) || 'Examlyn-Paper'}.html`;
 
-  printWindow.document.open();
-  printWindow.document.write(`
+  const fullHtml = `
     <!DOCTYPE html>
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>${title}</title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>${safeTitle}</title>
       <link rel="preconnect" href="https://fonts.googleapis.com">
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -333,17 +357,17 @@ export const printDocument = (htmlContent: string, title: string) => {
     </head>
     <body>
       <div class="watermark-overlay">
-        <img src="/weblogoexamlyn.webp" class="watermark-img" alt="Examlyn" />
-        <div class="watermark-sub">EXAMLYN NATIONAL ASSESSMENT SUITE • OFFICIAL PAPER</div>
+        <img src="${logoUrl}" class="watermark-img" alt="Examlyn" />
+        <div class="watermark-sub">EXAMLYN • PRINTABLE PRACTICE PAPER</div>
       </div>
       <div class="content-wrap">
         ${htmlContent}
         <div class="footer">
           <div>
-            <strong>Examlyn National CBT Assessment Council</strong> • Official Examination Blueprint & Verified Key
+            <strong>Examlyn</strong> • Developed by SumioTech • Printable A4 Booklet &amp; OMR Sheet
           </div>
-          <div style="font-weight: 700; color: #1e3a8a;">
-            https://www.examlyn.in • All-India Real-Time Merit System
+          <div style="font-weight: 700; color: #0F766E;">
+            https://www.examlyn.in
           </div>
         </div>
       </div>
@@ -356,13 +380,94 @@ export const printDocument = (htmlContent: string, title: string) => {
       </script>
     </body>
     </html>
-  `);
-  printWindow.document.close();
+  `;
+
+  const isNativeAndroid =
+    typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
+
+  // Desktop/standard browsers: open dedicated print tab when allowed
+  if (!isNativeAndroid) {
+    const printWindow = window.open('', '_blank', 'width=950,height=800');
+    if (printWindow) {
+      printWindow.document.open();
+      printWindow.document.write(fullHtml);
+      printWindow.document.close();
+      return;
+    }
+  }
+
+  // Android Capacitor WebView / popup-blocked fallback: inline preview modal with Print + Download
+  const existing = document.getElementById('examlyn-print-preview-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'examlyn-print-preview-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;display:flex;flex-direction:column;';
+
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top,0px));background:#0F766E;color:#fff;font-family:Inter,sans-serif;';
+
+  const heading = document.createElement('span');
+  heading.textContent = String(title || 'Printable Document').slice(0, 38);
+  heading.style.cssText = 'font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0;';
+
+  const makeBtn = (label: string, bg: string, color: string) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = `padding:7px 12px;border-radius:8px;border:none;background:${bg};color:${color};font-size:12px;font-weight:700;cursor:pointer;`;
+    return b;
+  };
+
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'flex:1;width:100%;border:none;background:#fff;';
+  iframe.srcdoc = fullHtml.replace(/window\.print\(\);?/g, '/* ready */');
+
+  const downloadBtn = makeBtn('Save HTML', '#ffffff', '#0F766E');
+  downloadBtn.onclick = () => {
+    const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = safeFileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const printBtn = makeBtn('Print / PDF', '#F59E0B', '#0f172a');
+  printBtn.onclick = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      downloadBtn.click();
+    }
+  };
+
+  const closeBtn = makeBtn('Close', 'rgba(255,255,255,0.2)', '#ffffff');
+  closeBtn.onclick = () => overlay.remove();
+
+  actions.append(printBtn, downloadBtn, closeBtn);
+  bar.append(heading, actions);
+  overlay.append(bar, iframe);
+  document.body.appendChild(overlay);
 };
 
-// Helper to generate official SVG barcode
+// Helper to generate deterministic SVG barcode from code string
 const generateBarcodeSvg = (code: string) => {
-  const bars = [2, 1, 3, 1, 2, 4, 1, 2, 3, 2, 1, 4, 2, 1, 3, 1, 2, 3, 4, 1, 2, 1, 3, 2, 1, 4, 2];
+  const input = String(code || 'EXAMLYN');
+  const bars: number[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    bars.push(((ch >> 0) % 3) + 1, ((ch >> 2) % 2) + 1, ((ch >> 4) % 3) + 1, 1);
+  }
   let currentX = 5;
   const rects = bars.map((w, i) => {
     const fill = i % 2 === 0 ? '#000' : 'transparent';
@@ -372,7 +477,7 @@ const generateBarcodeSvg = (code: string) => {
   }).join('');
 
   return `
-    <svg width="${currentX + 5}" height="24" viewBox="0 0 ${currentX + 5} 24" xmlns="http://www.w3.org/2000/svg">
+    <svg width="${currentX + 5}" height="24" viewBox="0 0 ${currentX + 5} 24" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(input)}">
       <rect x="0" y="0" width="${currentX + 5}" height="24" fill="#ffffff" />
       ${rects}
     </svg>
@@ -392,12 +497,16 @@ export const buildOMRSheetHtml = async (
   options: OMRKitOptions = {},
   isMultiPage: boolean = false
 ): Promise<string> => {
-  const coachingName = options.coachingName || '';
-  const tagline = options.tagline || '';
-  const bookletSet = options.bookletSet || 'A';
-  const examDate = options.examDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const coachingName = escapeHtml(options.coachingName || '');
+  const tagline = escapeHtml(options.tagline || '');
+  const bookletSet = escapeHtml(options.bookletSet || 'A');
+  const examDate = escapeHtml(options.examDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }));
+  const safeTestTitle = escapeHtml(testTitle);
+  const safeExamName = escapeHtml(examName);
+  const logoUrl = escapeHtml(getLogoAssetUrl());
   const testId = options.testId && options.testId !== 'EXAM-CBT-101' ? options.testId : '';
-  const barcodeNumber = `EX-${(testId || 'TEST').slice(-8).toUpperCase()}-${bookletSet}`;
+  const barcodeNumber = `EX-${(testId || 'TEST').slice(-8).toUpperCase()}-${options.bookletSet || 'A'}`;
+  const barcodeSvg = generateBarcodeSvg(barcodeNumber);
 
   // Dynamic marks configuration
   const posMarks = options.positiveMarks !== undefined ? Number(options.positiveMarks) : 1;
@@ -412,9 +521,12 @@ export const buildOMRSheetHtml = async (
     ? window.location.origin
     : 'https://www.examlyn.in';
 
+  const paperCodeParam = options.paperCode ? `&code=${encodeURIComponent(options.paperCode)}` : '';
   const qrTargetUrl = options.qrCodeUrl || (testId
-    ? `${origin}/user/omr-portal?testId=${encodeURIComponent(testId)}&set=${encodeURIComponent(bookletSet)}`
-    : `${origin}/user/omr-portal`);
+    ? `${origin}/user/omr-portal?testId=${encodeURIComponent(testId)}&set=${encodeURIComponent(bookletSet)}&view=answer-key${paperCodeParam}`
+    : (options.paperCode
+      ? `${origin}/user/omr-portal?view=answer-key&code=${encodeURIComponent(options.paperCode)}`
+      : `${origin}/user/omr-portal`));
   const qrCodeDataUrl = await generateQRCodeDataUrl(qrTargetUrl);
 
   const columns = qCount <= 50 ? 2 : (qCount <= 80 ? 4 : (qCount <= 100 ? 4 : 5));
@@ -457,20 +569,20 @@ export const buildOMRSheetHtml = async (
         <div style="border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 8px;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px;">
-              <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto;" alt="Examlyn" />
+              <img src="${logoUrl}" style="height: 38px; width: auto;" alt="Examlyn" />
               <div>
                 ${coachingName ? `
                   <div style="font-size: 15px; font-weight: 900; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">${coachingName}</div>
                   ${tagline ? `<div style="font-size: 9.5px; color: #475569; font-weight: 600;">${tagline}</div>` : ''}
-                  <div style="font-size: 8.5px; color: #64748b; font-weight: 600;">Academic Partner: EXAMLYN NATIONAL ASSESSMENT SUITE</div>
+                  <div style="font-size: 8.5px; color: #64748b; font-weight: 600;">Academic Partner: EXAMLYN</div>
                 ` : `
-                  <div style="font-size: 15px; font-weight: 900; color: #1e3a8a; text-transform: uppercase;">EXAMLYN NATIONAL TESTING COUNCIL</div>
+                  <div style="font-size: 15px; font-weight: 900; color: #1e3a8a; text-transform: uppercase;">EXAMLYN PRACTICE SHEET</div>
                 `}
                 <h2 style="margin: 1px 0 0 0; font-size: 13.5px; font-weight: 900; text-transform: uppercase; color: #0f172a; letter-spacing: 0.5px;">
-                  OFFICIAL OMR ANSWER RESPONSE SHEET
+                  OMR ANSWER RESPONSE SHEET
                 </h2>
                 <div style="font-size: 9.5px; font-weight: 700; color: #334155;">
-                  ${examName} • ${testTitle} (${qCount} Questions • ${totalMarks} Marks • Marking: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : '0 [No Negative]'})
+                  ${safeExamName} • ${safeTestTitle} (${qCount} Questions • ${totalMarks} Marks • Marking: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : '0 [No Negative]'})
                 </div>
               </div>
             </div>
@@ -534,9 +646,12 @@ export const buildOMRSheetHtml = async (
         </div>
 
         <!-- Callout Banner -->
-        <div style="margin-top: 5px; padding: 4px 8px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 5px; text-align: center; font-size: 8.5px; color: #1e3a8a;">
-          <strong style="color: #1d4ed8; font-size: 9.5px;">📱 SCAN QR CODE WITH ANY MOBILE CAMERA FOR INSTANT ALL-INDIA RANK:</strong><br/>
-          Scan the QR Code on top or visit <strong>${qrTargetUrl}</strong> to get your national rank percentile, error detection radar & AI explanations.
+        <div style="margin-top: 5px; padding: 4px 8px; background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 5px; text-align: center; font-size: 8.5px; color: #1e3a8a; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div style="text-align: left;">
+            <strong style="color: #1d4ed8; font-size: 9px;">SCAN QR CODE FOR ONLINE EVALUATION:</strong><br/>
+            Visit <strong>${escapeHtml(qrTargetUrl)}</strong> to view answer key &amp; analytics.
+          </div>
+          <div style="flex-shrink: 0;">${barcodeSvg}</div>
         </div>
 
         <!-- Signatures Footer -->
@@ -569,8 +684,11 @@ export const buildQuestionBookletHtml = async (
   questions: QuestionExportItem[] = [],
   options: OMRKitOptions = {}
 ): Promise<string> => {
-  const coachingName = options.coachingName || '';
-  const bookletSet = options.bookletSet || 'A';
+  const coachingName = escapeHtml(options.coachingName || '');
+  const bookletSet = escapeHtml(options.bookletSet || 'A');
+  const safeTestTitle = escapeHtml(testTitle);
+  const safeExamName = escapeHtml(examName);
+  const logoUrl = escapeHtml(getLogoAssetUrl());
   const effectiveTotal = questions.length || totalQuestions || 100;
 
   // Dynamic marking scheme
@@ -599,10 +717,14 @@ export const buildQuestionBookletHtml = async (
     ? window.location.origin
     : 'https://www.examlyn.in';
 
-  // Real Scannable QR code linking to test instructions/online solutions
+  // Real Scannable QR code linking to Teacher Answer Key / Evaluation Portal
+  const bookletSetParam = encodeURIComponent(options.bookletSet || 'A');
+  const paperCodeParam = options.paperCode ? `&code=${encodeURIComponent(options.paperCode)}` : '';
   const qrTargetUrl = options.qrCodeUrl || (testId
-    ? `${origin}/user/tests/${encodeURIComponent(testId)}/instructions`
-    : `${origin}/user/tests`);
+    ? `${origin}/user/omr-portal?testId=${encodeURIComponent(testId)}&set=${bookletSetParam}&view=answer-key${paperCodeParam}`
+    : (options.paperCode
+      ? `${origin}/user/omr-portal?view=answer-key&code=${encodeURIComponent(options.paperCode)}`
+      : `${origin}/user/tests`));
   const qrCodeDataUrl = await generateQRCodeDataUrl(qrTargetUrl);
 
   const langLabel = langMode === 'bilingual' ? 'Bilingual (English + हिन्दी)' : (langMode === 'hi' ? 'हिन्दी माध्यम' : 'English Edition');
@@ -613,16 +735,16 @@ export const buildQuestionBookletHtml = async (
       <div style="border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <img src="/weblogoexamlyn.webp" style="height: 42px; width: auto;" alt="Examlyn" />
+            <img src="${logoUrl}" style="height: 42px; width: auto;" alt="Examlyn" />
             <div>
               <div style="font-size: 11px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px;">
-                ${coachingName ? `${coachingName} • ` : ''}EXAMLYN NATIONAL ASSESSMENT SUITE
+                ${coachingName ? `${coachingName} • ` : ''}EXAMLYN QUESTION BOOKLET
               </div>
               <h2 style="margin: 2px 0 0 0; font-size: 17px; font-weight: 900; color: #0f172a; line-height: 1.25;">
-                ${testTitle}
+                ${safeTestTitle}
               </h2>
               <div style="font-size: 11px; color: #475569; font-weight: 600;">
-                ${examName} • ${langLabel} Question Paper Booklet
+                ${safeExamName} • ${escapeHtml(langLabel)} Question Paper Booklet
               </div>
             </div>
           </div>
@@ -693,9 +815,9 @@ export const buildQuestionBookletHtml = async (
             if (q.sectionName && q.sectionName !== lastSection) {
               lastSection = q.sectionName;
               sectionBannerHtml = `
-                <div style="margin: 20px 0 12px 0; background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; break-inside: avoid; page-break-after: avoid;">
-                  <span>📋 ${q.sectionName}</span>
-                  <span style="font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">अंक प्रति प्रश्न: +${qPosMarks}</span>
+                <div style="margin: 20px 0 12px 0; background: #1e3a8a; color: #fff; padding: 7px 14px; border-radius: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; display: flex; justify-content: space-between; align-items: center; break-inside: avoid; page-break-after: avoid;">
+                  <span>${escapeHtml(q.sectionName)}</span>
+                  <span style="font-size: 9.5px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 4px;">+${qPosMarks}</span>
                 </div>
               `;
             }
@@ -704,18 +826,18 @@ export const buildQuestionBookletHtml = async (
               ${sectionBannerHtml}
               <div class="page-break-avoid q-item" style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-                  <div style="font-weight: 800; font-size: 12px; color: #0f172a; line-height: 1.45;">
-                    <span style="color: #1e3a8a; font-weight: 900; margin-right: 4px;">Q${idx + 1}.</span>${showEnText ? q.questionText : (q.questionTextHi || q.questionText)}
+                  <div style="font-weight: 700; font-size: 12px; color: #0f172a; line-height: 1.45;">
+                    <span style="color: #1e3a8a; font-weight: 800; margin-right: 4px;">Q${idx + 1}.</span>${escapeHtml(showEnText ? q.questionText : (q.questionTextHi || q.questionText))}
                   </div>
-                  <div style="display: flex; align-items: center; gap: 4px; shrink: 0; margin-left: 8px;">
-                    <span style="font-size: 9px; font-weight: 900; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${qPosMarks} Mark${qPosMarks === 1 ? '' : 's'}]</span>
-                    ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 800; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">${q.subjectName}</span>` : ''}
+                  <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: 8px;">
+                    <span style="font-size: 9px; font-weight: 800; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${qPosMarks} Mark${qPosMarks === 1 ? '' : 's'}]</span>
+                    ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">${escapeHtml(q.subjectName)}</span>` : ''}
                   </div>
                 </div>
 
                 ${showHiText && langMode === 'bilingual' ? `
                   <div style="font-weight: 600; font-size: 11.5px; color: #334155; margin-bottom: 6px; padding-left: 18px; line-height: 1.45; border-left: 2px solid #cbd5e1;">
-                    ${q.questionTextHi}
+                    ${escapeHtml(q.questionTextHi)}
                   </div>
                 ` : ''}
 
@@ -729,19 +851,19 @@ export const buildQuestionBookletHtml = async (
                   <div style="margin: 8px 0 8px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
                     <div>
                       <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - I / स्तम्भ-I</strong>
-                      ${(q.columnA || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${String.fromCharCode(65 + cIdx)}.</strong> ${col.text || col}</div>`).join('')}
+                      ${(q.columnA || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${String.fromCharCode(65 + cIdx)}.</strong> ${escapeHtml(col.text || col)}</div>`).join('')}
                     </div>
                     <div>
                       <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - II / स्तम्भ-II</strong>
-                      ${(q.columnB || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${cIdx + 1}.</strong> ${col.text || col}</div>`).join('')}
+                      ${(q.columnB || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${cIdx + 1}.</strong> ${escapeHtml(col.text || col)}</div>`).join('')}
                     </div>
                   </div>
                   ${q.options && q.options.length > 0 ? `
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
                       ${q.options.map(opt => `
                         <div style="display: flex; align-items: baseline; gap: 4px;">
-                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; shrink: 0;">(${opt.id})</strong>
-                          <span style="color: #1e293b; font-weight: 500;">${opt.text}</span>
+                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; flex-shrink: 0;">(${escapeHtml(opt.id)})</strong>
+                          <span style="color: #1e293b; font-weight: 500;">${escapeHtml(opt.text)}</span>
                         </div>
                       `).join('')}
                     </div>
@@ -755,15 +877,15 @@ export const buildQuestionBookletHtml = async (
                   <!-- Standard Multiple Choice Options -->
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
                     ${(q.options || []).map(opt => {
-                      let optText = opt.text;
+                      let optText = escapeHtml(opt.text);
                       if (langMode === 'hi' && opt.textHi) {
-                        optText = opt.textHi;
+                        optText = escapeHtml(opt.textHi);
                       } else if (langMode === 'bilingual' && opt.textHi && opt.textHi !== opt.text) {
-                        optText = `${opt.text} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${opt.textHi}</span>`;
+                        optText = `${escapeHtml(opt.text)} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${escapeHtml(opt.textHi)}</span>`;
                       }
                       return `
                         <div style="display: flex; align-items: baseline; gap: 4px;">
-                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; shrink: 0;">(${opt.id})</strong>
+                          <strong style="color: #1e3a8a; font-size: 11px; width: 22px; flex-shrink: 0;">(${escapeHtml(opt.id)})</strong>
                           <span style="color: #1e293b; font-weight: 500;">${optText}</span>
                         </div>
                       `;
@@ -773,11 +895,11 @@ export const buildQuestionBookletHtml = async (
 
                 ${options.showSolutions && (q.explanation || q.correctAnswer) ? `
                   <div class="explanation" style="margin-left: 18px; margin-top: 8px; background: #f0fdf4; border-left: 3.5px solid #16a34a; padding: 7px 12px; border-radius: 4px;">
-                    <div style="font-size: 9.5px; font-weight: 900; color: #166534; text-transform: uppercase;">
-                      ✓ ${isSubjective ? 'मॉडल उत्तर एवं अंक विभाजन योजना (Official Model Answer & Marking Scheme):' : 'Official Detailed Solution:'}
+                    <div style="font-size: 9.5px; font-weight: 800; color: #166534; text-transform: uppercase;">
+                      ${isSubjective ? 'मॉडल उत्तर एवं अंक विभाजन योजना (Model Answer):' : 'Detailed Solution:'}
                     </div>
-                    <div style="font-size: 11px; color: #0f172a; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${q.explanation || `Correct Option: (${q.correctAnswer})`}</div>
-                    ${q.explanationHi ? `<div style="font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${q.explanationHi}</div>` : ''}
+                    <div style="font-size: 11px; color: #0f172a; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(q.explanation || `Correct Option: (${q.correctAnswer})`)}</div>
+                    ${q.explanationHi ? `<div style="font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(q.explanationHi)}</div>` : ''}
                   </div>
                 ` : ''}
               </div>
@@ -807,7 +929,7 @@ export const buildQuestionBookletHtml = async (
               <div style="display: flex; justify-content: space-between; padding: 3px 6px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 3px;">
                 <span style="font-weight: 800; color: #475569;">Q${idx + 1 < 10 ? '0' + (idx + 1) : idx + 1}</span>
                 <strong style="color: ${q.correctAnswer ? '#047857' : '#94a3b8'}; font-weight: 900;">
-                  ${q.correctAnswer || '-'}
+                  ${escapeHtml(q.correctAnswer || '-')}
                 </strong>
               </div>
             `).join('')}
@@ -874,6 +996,118 @@ export const downloadBoardSamplePaperWithSolutionsPDF = async (
   printDocument(html, `${cleanName}_Official_Marking_Scheme_Solutions.pdf`);
 };
 
+// Print Official Master Answer Key Only (with QR Code + Paper Code)
+export const downloadAnswerKeyOnlyPDF = async (
+  testTitle: string,
+  examName: string,
+  questions: QuestionExportItem[] = [],
+  options: OMRKitOptions = {}
+) => {
+  const safeTitle = escapeHtml(testTitle);
+  const safeExam = escapeHtml(examName);
+  const coaching = escapeHtml(options.coachingName || 'EXAMLYN');
+  const code = escapeHtml(options.paperCode || (options.testId ? options.testId.slice(-6).toUpperCase() : 'KEY'));
+  const origin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
+    ? window.location.origin
+    : 'https://www.examlyn.in';
+  const qrUrl = options.qrCodeUrl || (options.paperCode
+    ? `${origin}/user/omr-portal?view=answer-key&code=${encodeURIComponent(options.paperCode)}`
+    : (options.testId
+      ? `${origin}/user/omr-portal?testId=${encodeURIComponent(options.testId)}&view=answer-key`
+      : `${origin}/user/omr-portal`));
+  const qrData = await generateQRCodeDataUrl(qrUrl);
+
+  const keyCells = questions.map((q, idx) => `
+    <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
+      <div style="font-size: 9px; color: #64748b; font-weight: 700;">Q${idx + 1}</div>
+      <div style="font-size: 13px; font-weight: 900; color: #0F766E;">${escapeHtml(q.correctAnswer || '-')}</div>
+    </div>
+  `).join('');
+
+  const explanations = questions.map((q, idx) => {
+    const exp = q.explanation || q.explanationHi;
+    if (!exp) return '';
+    return `
+      <div style="padding: 6px 8px; border-bottom: 1px dashed #e2e8f0; font-size: 10.5px; break-inside: avoid;">
+        <strong>Q${idx + 1} (${escapeHtml(q.correctAnswer || '-')}):</strong> ${escapeHtml(exp)}
+      </div>
+    `;
+  }).join('');
+
+  const html = `
+    <div style="padding: 8px; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #0F766E; padding-bottom: 10px; margin-bottom: 14px;">
+        <div>
+          <div style="font-size: 10px; font-weight: 800; color: #0F766E; text-transform: uppercase;">${coaching} • OFFICIAL ANSWER KEY</div>
+          <h2 style="margin: 2px 0; font-size: 17px; font-weight: 900; color: #0f172a;">${safeTitle}</h2>
+          <div style="font-size: 11px; color: #475569;">${safeExam} • Set ${escapeHtml(options.bookletSet || 'A')} • Paper Code: <strong>${code}</strong> • ${questions.length} Questions</div>
+        </div>
+        <div style="text-align: center;">
+          <img src="${qrData}" style="width: 68px; height: 68px; border: 1.5px solid #0f172a; padding: 2px; background: #fff;" alt="Answer Key QR" />
+          <div style="font-size: 7.5px; font-weight: 800; color: #0F766E;">SCAN FOR KEY</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 18px;">
+        ${keyCells || '<div style="grid-column: span 8; padding: 12px; text-align: center; color: #64748b;">No questions loaded from server.</div>'}
+      </div>
+      ${explanations ? `<h3 style="font-size: 12px; font-weight: 900; color: #0F766E; border-bottom: 1.5px solid #0F766E; padding-bottom: 4px; margin-bottom: 6px;">Detailed Explanations</h3>${explanations}` : ''}
+    </div>
+  `;
+  printDocument(html, `${testTitle}_Answer_Key_${code}.pdf`);
+};
+
+// Download Standalone Scannable QR Code Card (PNG) for Teachers
+export const downloadQRCardPNG = async (url: string, title: string, paperCode?: string) => {
+  const qrDataUrl = await generateQRCodeDataUrl(url);
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = 580;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#0F766E';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+
+  ctx.fillStyle = '#0F766E';
+  ctx.font = 'bold 20px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('EXAMLYN • ANSWER KEY QR', canvas.width / 2, 54);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 16px Inter, sans-serif';
+  ctx.fillText(String(title || 'Question Paper').slice(0, 38), canvas.width / 2, 86);
+
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = (err) => reject(err);
+    img.src = qrDataUrl;
+  });
+  ctx.drawImage(img, 90, 108, 300, 300);
+
+  if (paperCode) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(`CODE: ${paperCode}`, canvas.width / 2, 450);
+  }
+  ctx.fillStyle = '#475569';
+  ctx.font = '13px Inter, sans-serif';
+  ctx.fillText('Scan with phone camera to view Official Answer Key', canvas.width / 2, 488);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillText('Examlyn • Developed by SumioTech', canvas.width / 2, 542);
+
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = `Examlyn_QR_${(paperCode || 'Paper').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+};
+
 // Print Complete Teacher Master Pack (OMR Answer Sheet + Question Booklet + Master Key)
 export const downloadOMRKitPDF = async (
   testTitle: string,
@@ -894,28 +1128,29 @@ export const downloadOMRKitPDF = async (
 
 // Print Candidate Scorecard with AIR Rank & Verification QR Code
 export const downloadScorecardPDF = async (data: ScorecardExportData) => {
-  const verificationUrl = `https://www.examlyn.in/user/results/${data.rollNumber || 'SCORECARD'}`;
+  const verificationUrl = `https://www.examlyn.in/user/results/${encodeURIComponent(data.rollNumber || 'SCORECARD')}`;
   const qrCodeDataUrl = await generateQRCodeDataUrl(verificationUrl);
+  const logoUrl = escapeHtml(getLogoAssetUrl());
 
   const html = `
     <div class="header">
       <div style="display: flex; align-items: center; gap: 12px;">
-        <img src="/weblogoexamlyn.webp" style="height: 40px; width: auto; object-fit: contain;" alt="Examlyn" />
+        <img src="${logoUrl}" style="height: 40px; width: auto; object-fit: contain;" alt="Examlyn" />
         <div>
-          <h1 class="header-title">Official Candidate Merit Scorecard</h1>
-          <div class="header-subtitle">${data.examName} • ${data.testTitle}</div>
+          <h1 class="header-title">Candidate Merit Scorecard</h1>
+          <div class="header-subtitle">${escapeHtml(data.examName)} • ${escapeHtml(data.testTitle)}</div>
         </div>
       </div>
       <div style="display: flex; align-items: center; gap: 10px;">
-        <span class="badge" style="font-size: 13px; padding: 4px 12px;">🏆 All India Rank #${data.allIndiaRank}</span>
+        <span class="badge" style="font-size: 13px; padding: 4px 12px;">All India Rank #${escapeHtml(data.allIndiaRank)}</span>
         <img src="${qrCodeDataUrl}" style="width: 50px; height: 50px; border: 1.5px solid #1e3a8a; padding: 1px;" alt="Verify Scorecard" />
       </div>
     </div>
 
     <div style="margin-bottom: 16px; display: flex; justify-content: space-between; font-size: 12px; color: #334155; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1.5px solid #cbd5e1;">
-      <div>Candidate Name: <strong>${data.userName}</strong></div>
-      <div>Roll Number: <strong style="font-family: monospace; color: #1e3a8a;">${data.rollNumber || 'EXM-2026-LIVE89'}</strong></div>
-      <div>Submission Date: <strong>${data.submitDate}</strong></div>
+      <div>Candidate Name: <strong>${escapeHtml(data.userName)}</strong></div>
+      <div>Roll Number: <strong style="font-family: monospace; color: #1e3a8a;">${escapeHtml(data.rollNumber || 'N/A')}</strong></div>
+      <div>Submission Date: <strong>${escapeHtml(data.submitDate)}</strong></div>
     </div>
 
     <div class="grid-stats">
@@ -966,10 +1201,10 @@ export const downloadScorecardPDF = async (data: ScorecardExportData) => {
         <tbody>
           ${data.sectionBreakdown.map(sec => `
             <tr>
-              <td><strong>${sec.sectionName}</strong></td>
-              <td style="font-weight: 700; color: #2563eb;">${sec.score}</td>
-              <td>${sec.maxScore}</td>
-              <td style="font-weight: 700; color: ${sec.accuracy >= 70 ? '#059669' : '#dc2626'};">${sec.accuracy}%</td>
+              <td><strong>${escapeHtml(sec.sectionName)}</strong></td>
+              <td style="font-weight: 700; color: #2563eb;">${escapeHtml(sec.score)}</td>
+              <td>${escapeHtml(sec.maxScore)}</td>
+              <td style="font-weight: 700; color: ${sec.accuracy >= 70 ? '#059669' : '#dc2626'};">${escapeHtml(sec.accuracy)}%</td>
             </tr>
           `).join('')}
         </tbody>
@@ -999,17 +1234,18 @@ export const downloadQuestionPaperPDF = async (
 
 // Print Official Exam Syllabus Sheet
 export const downloadSyllabusPDF = (data: SyllabusExportData) => {
+  const logoUrl = escapeHtml(getLogoAssetUrl());
   const html = `
     <div class="header">
       <div style="display: flex; align-items: center; gap: 12px;">
-        <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
+        <img src="${logoUrl}" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
         <div>
-          <h1 class="header-title">${data.examName} - Official Syllabus</h1>
-          <div class="header-subtitle">${data.conductingBody} • Official Notification Pattern</div>
+          <h1 class="header-title">${escapeHtml(data.examName)} - Syllabus</h1>
+          <div class="header-subtitle">${escapeHtml(data.conductingBody)} • Exam Pattern &amp; Weightage</div>
         </div>
       </div>
       <div>
-        <span class="badge">Official Blueprint</span>
+        <span class="badge">Syllabus Blueprint</span>
       </div>
     </div>
 
@@ -1045,9 +1281,9 @@ export const downloadSyllabusPDF = (data: SyllabusExportData) => {
         <tbody>
           ${data.sections.map(s => `
             <tr>
-              <td><strong>${s.name}</strong></td>
-              <td>${s.questionsCount} Questions</td>
-              <td style="font-weight: 700; color: #2563eb;">${s.marks} Marks</td>
+              <td><strong>${escapeHtml(s.name)}</strong></td>
+              <td>${escapeHtml(s.questionsCount)} Questions</td>
+              <td style="font-weight: 700; color: #2563eb;">${escapeHtml(s.marks)} Marks</td>
             </tr>
           `).join('')}
         </tbody>
@@ -1058,7 +1294,7 @@ export const downloadSyllabusPDF = (data: SyllabusExportData) => {
     ${data.chapters.map(ch => `
       <div class="page-break-avoid" style="margin-bottom: 16px;">
         <h4 style="font-size: 12.5px; font-weight: 800; color: #1e3a8a; margin: 0 0 6px 0; border-left: 3px solid #1e3a8a; padding-left: 6px;">
-          ${ch.subjectName}
+          ${escapeHtml(ch.subjectName)}
         </h4>
         <table>
           <thead>
@@ -1071,9 +1307,9 @@ export const downloadSyllabusPDF = (data: SyllabusExportData) => {
           <tbody>
             ${ch.topics.map(t => `
               <tr>
-                <td><strong>${t.name}</strong></td>
-                <td style="font-weight: 700; color: #d97706;">${t.weightage}</td>
-                <td style="color: #475569;">${t.description}</td>
+                <td><strong>${escapeHtml(t.name)}</strong></td>
+                <td style="font-weight: 700; color: #d97706;">${escapeHtml(t.weightage)}</td>
+                <td style="color: #475569;">${escapeHtml(t.description)}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -1106,6 +1342,11 @@ export const downloadNotePDF = (note: {
     let html = '';
     let inList = false;
 
+    const formatInline = (raw: string) =>
+      escapeHtml(raw)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+
     lines.forEach(line => {
       const trimmed = line.trim();
       if (!trimmed) {
@@ -1115,26 +1356,19 @@ export const downloadNotePDF = (note: {
 
       if (trimmed.startsWith('### ')) {
         if (inList) { html += '</ul>'; inList = false; }
-        const heading = trimmed.replace('### ', '');
-        html += `<h3 style="font-size: 13.5px; font-weight: 800; color: #1e3a8a; margin-top: 14px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1.5px solid #e2e8f0;">${heading}</h3>`;
+        html += `<h3 style="font-size: 13.5px; font-weight: 800; color: #1e3a8a; margin-top: 14px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1.5px solid #e2e8f0;">${formatInline(trimmed.replace('### ', ''))}</h3>`;
       } else if (trimmed.startsWith('## ')) {
         if (inList) { html += '</ul>'; inList = false; }
-        const heading = trimmed.replace('## ', '');
-        html += `<h2 style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 18px; margin-bottom: 8px; border-left: 3.5px solid #2563eb; padding-left: 8px;">${heading}</h2>`;
+        html += `<h2 style="font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 18px; margin-bottom: 8px; border-left: 3.5px solid #2563eb; padding-left: 8px;">${formatInline(trimmed.replace('## ', ''))}</h2>`;
       } else if (trimmed.startsWith('# ')) {
         if (inList) { html += '</ul>'; inList = false; }
-        const heading = trimmed.replace('# ', '');
-        html += `<h1 style="font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 20px; margin-bottom: 10px;">${heading}</h1>`;
+        html += `<h1 style="font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 20px; margin-bottom: 10px;">${formatInline(trimmed.replace('# ', ''))}</h1>`;
       } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
         if (!inList) { html += '<ul style="margin: 6px 0; padding-left: 18px;">'; inList = true; }
-        let item = trimmed.replace(/^[-*]\s+/, '');
-        item = item.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        html += `<li style="margin-bottom: 4px; color: #334155; font-size: 11.5px; line-height: 1.55;">${item}</li>`;
+        html += `<li style="margin-bottom: 4px; color: #334155; font-size: 11.5px; line-height: 1.55;">${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`;
       } else {
         if (inList) { html += '</ul>'; inList = false; }
-        let p = trimmed.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        p = p.replace(/\*(.*?)\*/g, '<em>$1</em>');
-        html += `<p style="margin: 6px 0; font-size: 11.5px; color: #334155; line-height: 1.55;">${p}</p>`;
+        html += `<p style="margin: 6px 0; font-size: 11.5px; color: #334155; line-height: 1.55;">${formatInline(trimmed)}</p>`;
       }
     });
 
@@ -1143,41 +1377,42 @@ export const downloadNotePDF = (note: {
   };
 
   const parsedBody = renderMarkdown(rawContent);
+  const logoUrl = escapeHtml(getLogoAssetUrl());
 
   const html = `
     <div class="header">
       <div style="display: flex; align-items: center; gap: 12px;">
-        <img src="/weblogoexamlyn.webp" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
+        <img src="${logoUrl}" style="height: 38px; width: auto; object-fit: contain;" alt="Examlyn" />
         <div>
-          <div style="font-size: 10.5px; font-weight: 900; letter-spacing: 2px; color: #1e3a8a; text-transform: uppercase;">
-            EXAMLYN PRO STUDY CAPSULE
+          <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 1.5px; color: #1e3a8a; text-transform: uppercase;">
+            EXAMLYN STUDY NOTE
           </div>
           <div style="font-size: 11px; color: #475569; font-weight: 600;">
-            Official Curriculum Mapped Revision Material • Clean Print Edition
+            Curriculum-Mapped Revision Material • Print Edition
           </div>
         </div>
       </div>
 
       <div style="text-align: right;">
-        <span class="badge">✓ Verified Capsule</span>
+        <span class="badge">Print Edition</span>
         <div style="font-size: 9.5px; color: #64748b; margin-top: 3px;">
           ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
         </div>
       </div>
     </div>
 
-    <div style="background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%); color: #fff; padding: 16px 20px; border-radius: 10px; margin-bottom: 14px;">
+    <div style="background: #1e3a8a; color: #fff; padding: 16px 20px; border-radius: 10px; margin-bottom: 14px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <span style="font-size: 9.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; background: rgba(255,255,255,0.15); padding: 2px 8px; border-radius: 4px;">
-          ${subject}
+          ${escapeHtml(subject)}
         </span>
-        <span style="font-size: 10.5px; opacity: 0.9;">⏱ ${readTime} Min High-Yield Read</span>
+        <span style="font-size: 10.5px; opacity: 0.9;">${escapeHtml(readTime)} min read</span>
       </div>
-      <h1 style="font-size: 19px; font-weight: 900; margin: 0 0 4px 0; line-height: 1.3; color: #ffffff;">
-        ${note.title}
+      <h1 style="font-size: 19px; font-weight: 800; margin: 0 0 4px 0; line-height: 1.3; color: #ffffff;">
+        ${escapeHtml(note.title)}
       </h1>
       <p style="font-size: 11.5px; opacity: 0.85; margin: 0; line-height: 1.45;">
-        ${note.description || 'Master key formulas, concepts, definitions, and high-frequency examination shortcuts.'}
+        ${escapeHtml(note.description || 'Key formulas, concepts, and revision highlights.')}
       </p>
     </div>
 

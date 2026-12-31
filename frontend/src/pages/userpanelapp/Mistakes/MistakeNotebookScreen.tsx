@@ -93,7 +93,7 @@ export const MistakeNotebookScreen: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1200px] mx-auto pb-16 pt-4">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white p-8 sm:p-12 border border-brand-500/30 shadow-2xl text-center space-y-6">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-8 sm:p-12 border border-brand-500/30 shadow-2xl text-center space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/20 text-brand-400 border border-brand-500/30 flex items-center justify-center mx-auto shadow-inner">
             <RotateCcw className="w-8 h-8 text-brand-400" />
           </div>
@@ -105,7 +105,7 @@ export const MistakeNotebookScreen: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
               Sign In to Track & Eliminate Exam Errors
             </h1>
-            <p className="text-sm text-indigo-100/80 leading-relaxed">
+            <p className="text-sm text-brand-100/80 leading-relaxed">
               Every incorrect question from your tests and daily speed drills is automatically captured here. Review step-by-step solutions and practice until you achieve 100% mastery.
             </p>
           </div>

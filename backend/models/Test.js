@@ -160,6 +160,31 @@ const testSchema = new mongoose.Schema({
   registeredUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   registeredCandidatesCount: { type: Number, default: 0 },
 
+  // DAILY LIVE SERIES & SERIES GROUPING
+  seriesName: { type: String, default: '', trim: true },
+  isDailyLiveSeries: { type: Boolean, default: false },
+  dailySlotDate: { type: String, default: '', trim: true }, // YYYY-MM-DD (IST)
+
+  // UNIQUE PAPER CODE FOR TEACHER QR & INSTANT ANSWER KEY LOOKUP
+  paperCode: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true,
+    uppercase: true
+  },
+
+  // STAFF REVIEW & APPROVAL WORKFLOW (Uploader -> Checker -> Publisher)
+  reviewStatus: {
+    type: String,
+    enum: ['pending', 'approved', 'changes_requested'],
+    default: 'approved'
+  },
+  reviewerNotes: { type: String, default: '' },
+  submittedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  reviewedAt: { type: Date, default: null },
+
   status: { 
     type: String, 
     enum: ['draft', 'review', 'scheduled', 'published', 'live', 'completed', 'archived'], 
@@ -188,12 +213,16 @@ const testSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
-// High-speed compound indexes for query execution
+// High-speed compound indexes for query execution & 10k concurrent reads
 testSchema.index({ status: 1, type: 1, createdAt: -1 });
 testSchema.index({ examId: 1, status: 1, type: 1 });
 testSchema.index({ subjectId: 1, status: 1 });
 testSchema.index({ type: 1, status: 1 });
 testSchema.index({ isSamplePaper: 1, status: 1 });
 testSchema.index({ board: 1, classLevel: 1, status: 1 });
+testSchema.index({ isDailyLiveSeries: 1, dailySlotDate: 1, status: 1 });
+testSchema.index({ isLive: 1, status: 1, liveStartDate: 1, liveEndDate: 1 });
+testSchema.index({ reviewStatus: 1, status: 1, createdAt: -1 });
+testSchema.index({ targetAudience: 1, status: 1 });
 
 export const Test = mongoose.model('Test', testSchema);

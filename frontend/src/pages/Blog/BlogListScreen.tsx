@@ -94,7 +94,7 @@ export const BlogListScreen: React.FC = () => {
   });
 
   const rawBlogs = blogResponse?.data || (Array.isArray(blogResponse) ? blogResponse : []) || [];
-  const blogs = rawBlogs.length > 0 ? rawBlogs : FALLBACK_ARTICLES;
+  const blogs = rawBlogs;
   
   // Featured article is the first featured or index 0
   const featuredBlog = blogs.find((b: any) => b.isFeatured) || blogs[0];
@@ -125,14 +125,14 @@ export const BlogListScreen: React.FC = () => {
       <PublicHeader />
 
       {/* ── 2. HERO SEARCH & CATEGORIES BANNER ── */}
-      <section className="bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 text-white pt-10 pb-16 px-4 sm:px-6 md:px-8 relative overflow-hidden border-b border-slate-800">
+      <section className="bg-gradient-to-b from-brand-950 via-slate-900 to-slate-950 text-white pt-10 pb-16 px-4 sm:px-6 md:px-8 relative overflow-hidden border-b border-slate-800">
         
         {/* Soft background glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-72 bg-indigo-600/15 blur-3xl pointer-events-none" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-72 bg-brand-700/15 blur-3xl pointer-events-none" />
 
         <div className="max-w-5xl mx-auto text-center space-y-4 relative z-10">
           
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-black uppercase tracking-wider shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30 text-xs font-black uppercase tracking-wider shadow-sm">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             <span>Official Exam Insights & Faculty Research</span>
           </div>
@@ -173,7 +173,7 @@ export const BlogListScreen: React.FC = () => {
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> 100% Free & Open Access
             </span>
             <span className="flex items-center gap-1.5 font-bold text-slate-300">
-              <Award className="h-3.5 w-3.5 text-indigo-400" /> Verified by Ex-Invigilators
+              <Award className="h-3.5 w-3.5 text-brand-400" /> Verified by Ex-Invigilators
             </span>
             <span className="flex items-center gap-1.5 font-bold text-slate-300">
               <Flame className="h-3.5 w-3.5 text-amber-400" /> Updated for 2026 Syllabus
@@ -218,14 +218,14 @@ export const BlogListScreen: React.FC = () => {
             
             {/* 🌟 FEATURED MASTER GUIDE (HERO CARD) */}
             {featuredBlog && !searchTerm && selectedCategory === 'all' && (
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-indigo-200/80 dark:border-indigo-900/60 p-6 sm:p-8 shadow-lg hover:shadow-xl transition-all relative overflow-hidden group">
+              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-brand-200/80 dark:border-brand-900/60 p-6 sm:p-8 shadow-lg hover:shadow-xl transition-all relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="flex flex-wrap items-center gap-2 mb-3">
                   <span className="px-3 py-1 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
                     ⭐ Featured Master Guide
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold border border-indigo-200 dark:border-indigo-900">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-extrabold border border-brand-200 dark:border-brand-900">
                     {featuredBlog.category}
                   </span>
                   {featuredBlog.relatedExamName && (
@@ -250,7 +250,7 @@ export const BlogListScreen: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-700 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                    <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white flex items-center justify-center font-black text-xs shadow-xs">
                       {(featuredBlog.author?.name || 'E')[0]}
                     </div>
                     <div>
@@ -291,7 +291,7 @@ export const BlogListScreen: React.FC = () => {
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold border border-indigo-200 dark:border-indigo-900">
+                      <span className="px-2.5 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-[11px] font-extrabold border border-brand-200 dark:border-brand-900">
                         {blog.category}
                       </span>
                       <span className="text-[11px] text-slate-400 flex items-center gap-1 font-medium">

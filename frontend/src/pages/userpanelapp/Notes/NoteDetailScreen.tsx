@@ -114,13 +114,13 @@ export const NoteDetailScreen: React.FC = () => {
       </div>
 
       {/* ── NOTE HEADER CARD ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl space-y-4">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
             {note.subjectId?.name || note.category || 'High-Yield Revision Capsule'}
           </span>
 
-          <span className="text-xs text-indigo-300 font-semibold flex items-center gap-1">
+          <span className="text-xs text-brand-300 font-semibold flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" /> 5 Min Read
           </span>
         </div>
@@ -129,7 +129,7 @@ export const NoteDetailScreen: React.FC = () => {
           {note.title}
         </h1>
 
-        <p className="text-xs sm:text-sm text-indigo-200/80 leading-relaxed max-w-2xl">
+        <p className="text-xs sm:text-sm text-brand-200/80 leading-relaxed max-w-2xl">
           {note.description || 'Master key formulas, concepts, and high-frequency examination facts.'}
         </p>
       </div>
@@ -191,13 +191,13 @@ This chapter introduces the core conceptual framework tested across central and 
       </Card>
 
       {/* ── CONVERT READING TO ACTIVE RECALL PRACTICE (HIDDEN IN PRINT) ── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg no-print">
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-brand-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg no-print">
         <div className="space-y-1 text-center sm:text-left">
           <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
             Active Recall Drill
           </span>
           <h3 className="text-base font-black">Test Your Knowledge on this Chapter</h3>
-          <p className="text-xs text-indigo-100">Attempt a 10-question high-yield sectional quiz now.</p>
+          <p className="text-xs text-brand-100">Attempt a 10-question high-yield sectional quiz now.</p>
         </div>
 
         <button

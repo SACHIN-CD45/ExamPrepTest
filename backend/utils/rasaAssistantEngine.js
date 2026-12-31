@@ -1058,7 +1058,8 @@ Provide a comprehensive, senior-faculty pedagogical solution. Return strictly JS
     });
 
     if (aiJsonStr) {
-      const parsed = JSON.parse(aiJsonStr);
+      const cleanedJson = String(aiJsonStr).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+      const parsed = JSON.parse(cleanedJson);
       if (parsed.coreConcept && parsed.steps && parsed.steps.length > 0) {
         solution = {
           coreConcept: parsed.coreConcept,

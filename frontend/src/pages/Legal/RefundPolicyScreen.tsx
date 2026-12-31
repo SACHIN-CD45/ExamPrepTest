@@ -123,7 +123,7 @@ export const RefundPolicyScreen: React.FC = () => {
               </nav>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 space-y-1">
-                <p><strong>Official Helpdesk:</strong> support@examlyn.in</p>
+                <p><strong>Official Helpdesk:</strong> examlyn@sumiotech.in</p>
                 <p><strong>Response Time:</strong> Under 24 Hours</p>
               </div>
             </div>
@@ -198,12 +198,12 @@ export const RefundPolicyScreen: React.FC = () => {
             {/* SECTION 4 */}
             <section id="procedure" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Mail className="h-5 w-5 text-indigo-600 shrink-0" /> 
+                <Mail className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>4. Step-by-Step Refund Application Protocol</span>
               </h2>
               <p>To request a refund, follow these simple steps:</p>
               <ol className="list-decimal pl-5 space-y-1.5">
-                <li>Send an email to <strong>support@examlyn.in</strong> from your registered account email.</li>
+                <li>Send an email to <strong>examlyn@sumiotech.in</strong> from your registered account email.</li>
                 <li>Use Subject Line: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded font-mono text-xs">Refund Request - [Order / Transaction ID]</code>.</li>
                 <li>Include: Registered Mobile Number, Payment Date, and screenshot of bank debit message or payment receipt.</li>
               </ol>
@@ -244,7 +244,7 @@ export const RefundPolicyScreen: React.FC = () => {
                 <span>7. Chargebacks & Payment Disputes</span>
               </h2>
               <p>
-                We strongly encourage candidates to reach out directly to <strong>support@examlyn.in</strong> prior to initiating a bank chargeback. Unwarranted chargebacks on consumed test papers will lead to permanent account debarment across all Examlyn educational applications.
+                We strongly encourage candidates to reach out directly to <strong>examlyn@sumiotech.in</strong> prior to initiating a bank chargeback. Unwarranted chargebacks on consumed test papers will lead to permanent account debarment across all Examlyn educational applications.
               </p>
             </section>
 
@@ -261,8 +261,8 @@ export const RefundPolicyScreen: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-slate-400 block font-bold">Billing & Invoicing Desk:</span>
-                    <a href="mailto:support@examlyn.in" className="font-bold text-brand-600 dark:text-brand-400 text-sm hover:underline">
-                      support@examlyn.in
+                    <a href="mailto:examlyn@sumiotech.in" className="font-bold text-brand-600 dark:text-brand-400 text-sm hover:underline">
+                      examlyn@sumiotech.in
                     </a>
                     <span className="text-[11px] text-slate-500 block">Direct refund escalations</span>
                   </div>

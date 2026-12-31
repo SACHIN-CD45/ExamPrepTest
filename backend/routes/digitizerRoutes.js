@@ -7,8 +7,10 @@ import { Exam } from '../models/Exam.js';
 import { Category } from '../models/Category.js';
 import { cacheEngine } from '../utils/cache.js';
 import { logAdminAction } from '../utils/auditLogger.js';
+import { protectStudent } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
+router.use(protectStudent);
 
 const upload = multer({
   storage: multer.memoryStorage(),

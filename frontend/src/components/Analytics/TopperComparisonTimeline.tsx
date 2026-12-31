@@ -88,8 +88,8 @@ export const TopperComparisonTimeline: React.FC<TopperComparisonProps> = ({ atte
             </p>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/50 space-y-1">
-            <span className="font-extrabold text-indigo-800 dark:text-indigo-300 flex items-center gap-1 text-[11px]">
+          <div className="p-2.5 rounded-xl bg-brand-50/50 dark:bg-brand-950/20 border border-brand-200 dark:border-brand-900/50 space-y-1">
+            <span className="font-extrabold text-brand-800 dark:text-brand-300 flex items-center gap-1 text-[11px]">
               <User className="h-3 w-3 text-brand-600" /> Your Exam Flow:
             </span>
             <p className="text-slate-600 dark:text-slate-400 font-medium">

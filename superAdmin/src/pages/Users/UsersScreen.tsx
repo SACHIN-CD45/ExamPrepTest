@@ -158,7 +158,7 @@ export const UsersScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Users className="w-5 h-5 text-indigo-400" />
+            <Users className="w-5 h-5 text-brand-400" />
             User & Instructor Directory
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -167,7 +167,7 @@ export const UsersScreen: React.FC = () => {
         </div>
         <Button
           onClick={() => setIsCreateModalOpen(true)}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1.5 shrink-0 text-xs shadow-lg shadow-indigo-500/20"
+          className="bg-brand-700 hover:bg-brand-500 text-white font-bold flex items-center gap-1.5 shrink-0 text-xs shadow-lg shadow-brand-500/20"
         >
           <UserPlus className="w-4 h-4" />
           <span>Add User / Super Admin</span>
@@ -183,7 +183,7 @@ export const UsersScreen: React.FC = () => {
             placeholder="Search candidate name or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -191,7 +191,7 @@ export const UsersScreen: React.FC = () => {
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="all">All Roles</option>
             <option value="STUDENT">Student</option>
@@ -204,7 +204,7 @@ export const UsersScreen: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active</option>
@@ -218,7 +218,7 @@ export const UsersScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading user records from MongoDB...</div>
       ) : users.length === 0 ? (
         <EmptyState
-          icon={<Users className="w-8 h-8 text-indigo-400" />}
+          icon={<Users className="w-8 h-8 text-brand-400" />}
           title="No users registered in database yet"
           description="When students or teachers register, their profiles and access controls will appear here."
         />
@@ -252,7 +252,7 @@ export const UsersScreen: React.FC = () => {
                         <Mail className="w-3 h-3 text-slate-500" /> {u.email}
                       </div>
                       {u.instituteName && (
-                        <div className="text-[10px] text-indigo-400 flex items-center gap-1 mt-0.5">
+                        <div className="text-[10px] text-brand-400 flex items-center gap-1 mt-0.5">
                           <School className="w-3 h-3" /> {u.instituteName}
                         </div>
                       )}
@@ -262,7 +262,7 @@ export const UsersScreen: React.FC = () => {
                         <select
                           value={u.role}
                           onChange={(e) => roleMutation.mutate({ id: u._id, role: e.target.value })}
-                          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 focus:ring-1 focus:ring-brand-500 cursor-pointer"
                         >
                           <option value="STUDENT">Student</option>
                           <option value="TEACHER">Teacher</option>
@@ -275,7 +275,7 @@ export const UsersScreen: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openTeacherModal(u)}
-                            className="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 flex items-center gap-1 transition-all"
+                            className="px-2 py-1 rounded-lg text-[11px] font-bold bg-brand-700/20 hover:bg-brand-700/30 text-brand-300 border border-brand-500/30 flex items-center gap-1 transition-all"
                             title="Assign Classes & Exams to Teacher"
                           >
                             <Settings2 className="w-3 h-3" /> Scope
@@ -348,12 +348,12 @@ export const UsersScreen: React.FC = () => {
                     onClick={() => toggleCategory(c._id || c.id)}
                     className={`text-left p-2 rounded-lg text-xs font-semibold flex items-center justify-between border transition-all ${
                       isSelected
-                        ? 'bg-indigo-600/30 text-indigo-200 border-indigo-500'
+                        ? 'bg-brand-700/30 text-brand-200 border-brand-500'
                         : 'bg-slate-900/60 text-slate-400 border-slate-800 hover:border-slate-700'
                     }`}
                   >
                     <span className="truncate">{c.name}</span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-brand-400 shrink-0" />}
                   </button>
                 );
               })}
@@ -399,7 +399,7 @@ export const UsersScreen: React.FC = () => {
               size="sm"
               onClick={handleSaveTeacherAssignments}
               disabled={teacherAssignMutation.isPending}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+              className="bg-brand-700 hover:bg-brand-500 text-white font-bold"
             >
               {teacherAssignMutation.isPending ? 'Saving...' : 'Save Teacher Scope'}
             </Button>
@@ -425,7 +425,7 @@ export const UsersScreen: React.FC = () => {
               placeholder="e.g. Master Administrator"
               value={newUserName}
               onChange={(e) => setNewUserName(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -439,7 +439,7 @@ export const UsersScreen: React.FC = () => {
               placeholder="e.g. admin@examlyn.com"
               value={newUserEmail}
               onChange={(e) => setNewUserEmail(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -454,7 +454,7 @@ export const UsersScreen: React.FC = () => {
               placeholder="••••••••••••"
               value={newUserPassword}
               onChange={(e) => setNewUserPassword(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -465,7 +465,7 @@ export const UsersScreen: React.FC = () => {
             <select
               value={newUserRole}
               onChange={(e) => setNewUserRole(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
               <option value="SUPER_ADMIN">👑 Super Admin (Full Platform Control)</option>
               <option value="ADMIN">🛡️ Admin (System Administrator)</option>
@@ -485,7 +485,7 @@ export const UsersScreen: React.FC = () => {
                 placeholder="e.g. All India / Uttar Pradesh"
                 value={newUserState}
                 onChange={(e) => setNewUserState(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
             <div>
@@ -497,7 +497,7 @@ export const UsersScreen: React.FC = () => {
                 placeholder="e.g. Graduate / B.Tech"
                 value={newUserQualification}
                 onChange={(e) => setNewUserQualification(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           </div>
@@ -512,7 +512,7 @@ export const UsersScreen: React.FC = () => {
                 placeholder="e.g. Apex Engineering Academy"
                 value={newUserInstitute}
                 onChange={(e) => setNewUserInstitute(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           )}
@@ -530,7 +530,7 @@ export const UsersScreen: React.FC = () => {
               type="submit"
               size="sm"
               disabled={createUserMutation.isPending}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold"
+              className="bg-brand-700 hover:bg-brand-500 text-white font-bold"
             >
               {createUserMutation.isPending ? 'Creating...' : 'Create Account'}
             </Button>

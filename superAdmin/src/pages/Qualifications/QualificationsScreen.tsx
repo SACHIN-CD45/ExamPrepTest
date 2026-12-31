@@ -103,7 +103,7 @@ export const QualificationsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <GraduationCap className="w-5 h-5 text-indigo-400" />
+            <GraduationCap className="w-5 h-5 text-brand-400" />
             Dynamic Qualifications & Schooling
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -127,7 +127,7 @@ export const QualificationsScreen: React.FC = () => {
             placeholder="Search qualification (e.g. Graduate, 12th)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </Card>
@@ -136,7 +136,7 @@ export const QualificationsScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading qualifications from MongoDB...</div>
       ) : qualifications.length === 0 ? (
         <EmptyState
-          icon={<GraduationCap className="w-8 h-8 text-indigo-400" />}
+          icon={<GraduationCap className="w-8 h-8 text-brand-400" />}
           title="No qualifications created yet"
           description="Create your first qualification tier (e.g., 10th Standard, 12th Pass, Graduate, Diploma) for student eligibility filtering."
           actionLabel="Create Qualification"
@@ -149,7 +149,7 @@ export const QualificationsScreen: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    <div className="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
                       <GraduationCap className="w-4 h-4" />
                     </div>
                     <span className="text-sm font-bold text-slate-100">{q.name}</span>

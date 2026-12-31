@@ -6,17 +6,17 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    cleartext: true
+    cleartext: false
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1500,
-      backgroundColor: '#4F46E5',
+      launchShowDuration: 1200,
+      backgroundColor: '#0F766E',
       showSpinner: false,
     },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#4F46E5',
+      style: 'LIGHT',
+      backgroundColor: '#0F766E',
     }
   }
 };

@@ -43,6 +43,8 @@ import {
   Hash
 } from 'lucide-react';
 import { useStore } from '../../../store/useStore';
+import { translateBatch } from '../../../lib/translateService';
+import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../../lib/i18n/translations';
 import { Button, Badge, Modal, BottomSheet } from '../../../components/ui';
 import { formatTime, triggerHaptic, cn } from '../../../lib/utils';
 import { QuestionAttemptStatus } from '../../../types';
@@ -59,6 +61,8 @@ export const TestEngineScreen: React.FC = () => {
   
   const { 
     user,
+    language: storeLanguage,
+    setLanguage: setStoreLanguage,
     activeTest, 
     questions, 
     selectOption, 
@@ -78,11 +82,22 @@ export const TestEngineScreen: React.FC = () => {
   const [isFullscreenActive, setIsFullscreenActive] = useState(true);
   
   const urlLang = searchParams.get('lang');
-  const storedLang = typeof window !== 'undefined' ? localStorage.getItem('examlyn_preferred_lang') : null;
-  const initialLang: 'en' | 'hi' = (urlLang === 'hi' || storedLang === 'hi') ? 'hi' : 'en';
-  const [activeLang, setActiveLang] = useState<'en' | 'hi'>(initialLang);
+  const validLangs: SupportedLanguage[] = ['en', 'hi', 'mr', 'gu', 'te', 'bn'];
+  const toValidLang = (val?: string | null): SupportedLanguage =>
+    (val && validLangs.includes(val as SupportedLanguage)) ? (val as SupportedLanguage) : 'en';
+  const storedLang = typeof window !== 'undefined' ? (localStorage.getItem('examlyn_lang') || localStorage.getItem('examlyn_preferred_lang')) : null;
+  const initialLang: SupportedLanguage = urlLang ? toValidLang(urlLang) : (storedLang ? toValidLang(storedLang) : toValidLang(storeLanguage));
+  const [activeLang, setActiveLang] = useState<SupportedLanguage>(initialLang);
+  const [isTranslatingQ, setIsTranslatingQ] = useState(false);
   const [langToast, setLangToast] = useState<string | null>(null);
   const [dynHiTranslations, setDynHiTranslations] = useState<Record<string, string>>({});
+
+  // Sync TestEngine language when global app language changes (supports all 6 regional languages)
+  useEffect(() => {
+    if (storeLanguage) {
+      setActiveLang(toValidLang(storeLanguage));
+    }
+  }, [storeLanguage]);
   const [pipMinimized, setPipMinimized] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState<{ message: string; timestamp?: string } | null>(null);
   const [timeExtensionNotice, setTimeExtensionNotice] = useState<string | null>(null);
@@ -276,14 +291,14 @@ export const TestEngineScreen: React.FC = () => {
                 return {
                   id: ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
                   text: opt,
-                  textHi: opt,
+                  textHi: '',
                   imageUrl: ''
                 };
               }
               return {
                 id: opt?.id || ['A','B','C','D','E','F'][optIdx] || String.fromCharCode(65 + optIdx),
                 text: opt?.text || '',
-                textHi: opt?.textHi || opt?.text || '',
+                textHi: opt?.textHi && opt.textHi !== opt.text ? opt.textHi : '',
                 imageUrl: opt?.imageUrl || opt?.image || ''
               };
             });
@@ -516,13 +531,77 @@ export const TestEngineScreen: React.FC = () => {
     }
   };
 
+  const [isSubmittingServer, setIsSubmittingServer] = useState(false);
+
+  const testHasAnyHindi = useMemo(() => {
+    if (!Array.isArray(questions) || questions.length === 0) return false;
+    return questions.some((q: any) => {
+      if (!q) return false;
+      const opts = Array.isArray(q.options) ? q.options : [];
+      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
+    });
+  }, [questions]);
+
+  // Real-time batch auto-translation for ALL regional languages (hi, mr, gu, te, bn)
+  useEffect(() => {
+    if (activeLang === 'en' || !activeTest.test || !Array.isArray(questions) || questions.length === 0) return;
+    const activeSec = (Array.isArray(activeTest.test.sections) && activeTest.test.sections.length > 0)
+      ? (activeTest.test.sections.find(s => s.id === activeTest.currentSectionId) || activeTest.test.sections[0])
+      : null;
+    const qId = activeSec?.questionIds?.[activeTest.currentQuestionIndex];
+    const q: any = (qId ? questions.find(item => item.id === qId || (item as any)._id === qId || String(item.id) === String(qId)) : undefined)
+      || questions[activeTest.currentQuestionIndex]
+      || questions[0];
+    if (!q) return;
+
+    const cacheKey = (txt: string) => `${activeLang}:${txt}`;
+    const toTranslate: string[] = [];
+    const promptEn = String(q.text || q.questionText || '').trim();
+    const hasNativeHi = activeLang === 'hi' && Boolean(q.textHi || q.questionTextHi);
+    if (promptEn && !hasNativeHi && !dynHiTranslations[cacheKey(promptEn)]) {
+      toTranslate.push(promptEn);
+    }
+    const passageEn = String(q.passage || q.direction || q.puzzleInfo || '').trim();
+    const hasNativePassageHi = activeLang === 'hi' && Boolean(q.passageHi);
+    if (passageEn && !hasNativePassageHi && !dynHiTranslations[cacheKey(passageEn)]) {
+      toTranslate.push(passageEn);
+    }
+    (Array.isArray(q.options) ? q.options : []).forEach((opt: any) => {
+      if (opt && typeof opt === 'object') {
+        const optEn = String(opt.text || '').trim();
+        const hasNativeOptHi = activeLang === 'hi' && Boolean(opt.textHi && opt.textHi !== optEn);
+        if (optEn && !hasNativeOptHi && !dynHiTranslations[cacheKey(optEn)]) {
+          toTranslate.push(optEn);
+        }
+      }
+    });
+
+    if (toTranslate.length === 0) return;
+    let cancelled = false;
+    setIsTranslatingQ(true);
+    translateBatch(toTranslate, activeLang)
+      .then((map) => {
+        if (!cancelled && map && Object.keys(map).length > 0) {
+          const prefixed: Record<string, string> = {};
+          for (const [k, v] of Object.entries(map)) {
+            prefixed[`${activeLang}:${k}`] = v;
+          }
+          setDynHiTranslations((prev) => ({ ...prev, ...prefixed }));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsTranslatingQ(false);
+      });
+    return () => { cancelled = true; };
+  }, [activeLang, activeTest.currentQuestionIndex, activeTest.currentSectionId, activeTest.test, questions]);
+
   if (!activeTest.test || activeTest.testId !== id || (!questions || questions.length === 0)) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 select-none">
-        <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-3xl p-8 text-center space-y-4 shadow-xl border border-slate-200 dark:border-slate-800 animate-fade-in">
-          <div className="h-10 w-10 rounded-full border-3 border-brand-500 border-t-transparent animate-spin mx-auto" />
-          <h3 className="text-base font-black text-slate-900 dark:text-white">Connecting CBT Exam Session...</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Verifying hall ticket credentials and question blueprints...</p>
+        <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl p-8 text-center space-y-4 shadow-sm border border-slate-200 dark:border-slate-800 animate-fade-in">
+          <div className="h-9 w-9 rounded-full border-2 border-brand-500/30 border-t-brand-600 animate-spin mx-auto" />
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Connecting CBT Exam Session...</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Verifying exam session and loading questions...</p>
         </div>
       </div>
     );
@@ -543,14 +622,6 @@ export const TestEngineScreen: React.FC = () => {
     questions[0];
 
   const currentAnswer = currentQId ? activeTest.answers?.[currentQId] : undefined;
-
-  const testHasAnyHindi = useMemo(() => {
-    return questions.some((q: any) => {
-      if (!q) return false;
-      const opts = Array.isArray(q.options) ? q.options : [];
-      return Boolean(q.textHi || q.questionTextHi || opts.some((o: any) => o && (typeof o === 'string' ? false : Boolean(o.textHi))));
-    });
-  }, [questions]);
 
   const currentQHasHindi = Boolean(
     currentQuestion?.textHi || 
@@ -626,8 +697,6 @@ export const TestEngineScreen: React.FC = () => {
       }
     }
   };
-
-  const [isSubmittingServer, setIsSubmittingServer] = useState(false);
 
   const handleFinalSubmit = async (reason?: string) => {
     triggerHaptic('heavy');
@@ -895,50 +964,34 @@ export const TestEngineScreen: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2.5">
-                {/* ── BILINGUAL DUAL MODE SWITCHER ── */}
-                <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold shadow-2xs">
-                  <button
-                    type="button"
-                    onClick={() => {
+                {/* ── FULL 6-LANGUAGE REGIONAL SWITCHER (EN · HI · MR · GU · TE · BN) ── */}
+                <div className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1 text-xs font-bold shadow-2xs">
+                  <Languages className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0" />
+                  <select
+                    aria-label="Question Language"
+                    value={activeLang}
+                    onChange={(e) => {
                       triggerHaptic('light');
-                      setActiveLang('en');
-                      localStorage.setItem('examlyn_preferred_lang', 'en');
-                    }}
-                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold cursor-pointer ${
-                      activeLang === 'en'
-                        ? 'bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    English
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      if (!testHasAnyHindi) {
-                        setLangToast('ℹ️ This examination paper was prepared in English only.');
-                        setTimeout(() => setLangToast(null), 3500);
-                        return;
-                      }
-                      setActiveLang('hi');
-                      localStorage.setItem('examlyn_preferred_lang', 'hi');
-                      if (!currentQHasHindi) {
-                        setLangToast('ℹ️ Hindi translation unavailable for this question — showing English.');
-                        setTimeout(() => setLangToast(null), 3500);
+                      const next = toValidLang(e.target.value);
+                      setActiveLang(next);
+                      setStoreLanguage(next);
+                      localStorage.setItem('examlyn_preferred_lang', next);
+                      localStorage.setItem('examlyn_lang', next);
+                      if (typeof document !== 'undefined') document.documentElement.lang = next;
+                      if (next !== 'en' && !(next === 'hi' && currentQHasHindi)) {
+                        const langObj = SUPPORTED_LANGUAGES.find(l => l.code === next);
+                        setLangToast(`Translating question to ${langObj?.nativeName || next.toUpperCase()}...`);
+                        setTimeout(() => setLangToast(null), 2200);
                       }
                     }}
-                    className={`px-2.5 py-1 rounded-lg transition-all text-xs font-bold cursor-pointer ${
-                      activeLang === 'hi'
-                        ? 'bg-amber-500 text-white shadow-xs font-black'
-                        : testHasAnyHindi
-                        ? 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                        : 'text-slate-400 dark:text-slate-500 hover:text-slate-600'
-                    }`}
-                    title={!testHasAnyHindi ? 'This paper is English only' : 'Switch to Hindi'}
+                    className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer pr-1"
                   >
-                    हिन्दी {!testHasAnyHindi && <span className="text-[9px] opacity-60 font-normal">(N/A)</span>}
-                  </button>
+                    {SUPPORTED_LANGUAGES.map(l => (
+                      <option key={l.code} value={l.code} className="text-slate-900 bg-white">
+                        {l.shortLabel} · {l.nativeName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="flex items-center gap-1.5 font-mono">
@@ -960,14 +1013,17 @@ export const TestEngineScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Question Text & Options */}
+            {/* Question Text & Options (protected from TreeWalker DOM mutation) */}
             {currentQuestion ? (
-              <div className="space-y-4">
+              <div className="space-y-4" data-no-dom-translate="true">
                 {/* ── PASSAGE / COMPREHENSION / PUZZLE DIRECTION BOX ── */}
                 {(() => {
-                  const passageText = (activeLang === 'hi' && (currentQuestion as any).passageHi)
-                    ? (currentQuestion as any).passageHi
-                    : ((currentQuestion as any).passage || (currentQuestion as any).direction || (currentQuestion as any).puzzleInfo || (currentQuestion as any).directionHi);
+                  const rawPassage = (currentQuestion as any).passage || (currentQuestion as any).direction || (currentQuestion as any).puzzleInfo || (currentQuestion as any).directionHi;
+                  const passageText = activeLang === 'en'
+                    ? rawPassage
+                    : (activeLang === 'hi' && (currentQuestion as any).passageHi)
+                      ? (currentQuestion as any).passageHi
+                      : ((rawPassage && dynHiTranslations[`${activeLang}:${String(rawPassage).trim()}`]) || rawPassage);
                   if (!passageText) return null;
                   return (
                     <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-slate-800 dark:text-slate-200 text-sm leading-relaxed whitespace-pre-line shadow-xs">
@@ -983,21 +1039,24 @@ export const TestEngineScreen: React.FC = () => {
                 })()}
                 <div className={cn(
                   "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
-                  activeLang === 'hi' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
+                  activeLang !== 'en' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
                 )}>
                   <MathRenderer
-                    text={
-                      (activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText]))
-                        ? (currentQuestion.textHi || (currentQuestion as any).questionTextHi || dynHiTranslations[currentQuestion.text || (currentQuestion as any).questionText])
-                        : (currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt')
-                    }
+                    text={(() => {
+                      const promptEn = String(currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt').trim();
+                      if (activeLang === 'en') return promptEn;
+                      if (activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi)) {
+                        return currentQuestion.textHi || (currentQuestion as any).questionTextHi;
+                      }
+                      return dynHiTranslations[`${activeLang}:${promptEn}`] || promptEn;
+                    })()}
                   />
                 </div>
 
-                {activeLang === 'hi' && !currentQHasHindi && (
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
-                    <Info className="w-3.5 h-3.5 shrink-0" />
-                    <span>Question displayed in English (Hindi translation not available for this question)</span>
+                {activeLang !== 'en' && isTranslatingQ && (
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800/60 text-brand-700 dark:text-brand-300 text-[11px] font-semibold">
+                    <RefreshCw className="w-3 h-3 animate-spin shrink-0" />
+                    <span>Translating question to {SUPPORTED_LANGUAGES.find(l => l.code === activeLang)?.nativeName || activeLang}...</span>
                   </div>
                 )}
 
@@ -1215,9 +1274,12 @@ export const TestEngineScreen: React.FC = () => {
                     <div className="space-y-3 pt-2">
                       {(currentQuestion?.options || []).map((opt) => {
                         const isSelected = currentAnswer?.selectedOptionId === opt.id;
-                        const optText = (activeLang === 'hi' && (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text]))
-                          ? (opt.textHi || (opt as any).textHi || dynHiTranslations[opt.text])
-                          : opt.text;
+                        const optEn = String(opt.text || '').trim();
+                        const optText = activeLang === 'en'
+                          ? opt.text
+                          : (activeLang === 'hi' && opt.textHi && opt.textHi !== optEn)
+                            ? opt.textHi
+                            : (dynHiTranslations[`${activeLang}:${optEn}`] || opt.text);
                         const optImg = (opt as any).image || (opt as any).imageUrl;
 
                         return (

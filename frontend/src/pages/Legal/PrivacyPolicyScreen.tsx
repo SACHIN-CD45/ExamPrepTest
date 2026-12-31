@@ -75,7 +75,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-black uppercase tracking-wider shadow-xs">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Digital Personal Data Protection (DPDP) Act, 2023 Compliant
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-xs font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30 text-xs font-bold">
               <Lock className="h-3.5 w-3.5 text-amber-400" /> 256-Bit SSL/TLS Encrypted
             </span>
           </div>
@@ -91,7 +91,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2 text-xs text-slate-400 font-mono">
             <span>• Platform: EXAMLYN.IN</span>
             <span>• Last Updated: August 31, 2026</span>
-            <span>• Contact: support@examlyn.in</span>
+            <span>• Contact: examlyn@sumiotech.in</span>
           </div>
 
         </div>
@@ -129,7 +129,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
               </nav>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 space-y-1">
-                <p><strong>Official Helpdesk:</strong> support@examlyn.in</p>
+                <p><strong>Official Helpdesk:</strong> examlyn@sumiotech.in</p>
                 <p><strong>Response Time:</strong> Under 24 Hours</p>
               </div>
             </div>
@@ -163,7 +163,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             {/* SECTION 2 */}
             <section id="collection" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Database className="h-5 w-5 text-indigo-600 shrink-0" /> 
+                <Database className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>2. Categories of Information We Collect</span>
               </h2>
               <p>
@@ -247,7 +247,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
                   <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Server className="h-4 w-4 text-indigo-500" /> Isolated Cloud Clusters
+                    <Server className="h-4 w-4 text-brand-500" /> Isolated Cloud Clusters
                   </div>
                   <p className="text-xs text-slate-500 mt-1">Database instances are hosted on dedicated MongoDB Atlas clusters with VPC peering and automated backups.</p>
                 </div>
@@ -369,7 +369,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             {/* SECTION 9 */}
             <section id="minors" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Users className="h-5 w-5 text-indigo-600 shrink-0" /> 
+                <Users className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>9. Children & Minor Protection Policy</span>
               </h2>
               <p>
@@ -408,8 +408,8 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
                   <div>
                     <span className="text-slate-400 block font-bold">Official Support & Privacy Email:</span>
-                    <a href="mailto:support@examlyn.in" className="text-brand-600 dark:text-brand-400 font-bold hover:underline">
-                      support@examlyn.in
+                    <a href="mailto:examlyn@sumiotech.in" className="text-brand-600 dark:text-brand-400 font-bold hover:underline">
+                      examlyn@sumiotech.in
                     </a>
                     <span className="text-[11px] text-slate-500 block">Single Point of Contact for All Queries</span>
                   </div>

@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import multer from 'multer';
 import bcrypt from 'bcryptjs';
@@ -19,7 +20,12 @@ import { ImportJob } from '../models/ImportJob.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Banner } from '../models/Banner.js';
 import { SubscriptionRequest } from '../models/SubscriptionRequest.js';
-import { protectAdmin, requireRole } from '../middleware/authMiddleware.js';
+import { Plan } from '../models/Plan.js';
+import { Course } from '../models/Course.js';
+import { VideoLecture } from '../models/VideoLecture.js';
+import { Enrollment } from '../models/Enrollment.js';
+import { StaffTask } from '../models/StaffTask.js';
+import { protectAdmin, requireRole, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
 import { io } from '../server.js';
 import { PreparationGroup } from '../models/PreparationGroup.js';
@@ -57,7 +63,18 @@ router.get('/dashboard/stats', async (req, res) => {
       allSubscriptionRequests,
       allCategories,
       allTests,
-      allExams
+      allExams,
+      totalCourses,
+      publishedCourses,
+      totalVideoLectures,
+      freeCourseJoins,
+      paidCourseJoins,
+      adminGrantJoins,
+      staffCount,
+      openTasksCount,
+      pendingPaymentsCount,
+      approvedPaymentsCount,
+      newUsersToday
     ] = await Promise.all([
       User.countDocuments({ role: 'STUDENT' }),
       User.countDocuments({ role: 'STUDENT', status: 'active' }),
@@ -74,13 +91,24 @@ router.get('/dashboard/stats', async (req, res) => {
       Test.countDocuments({ status: { $ne: 'archived' } }),
       Test.countDocuments({ type: 'live', status: { $ne: 'archived' } }),
       TestAttempt.countDocuments(),
-      Test.countDocuments({ status: 'scheduled' }),
+      Test.countDocuments({ status: { $in: ['published', 'live', 'active'] } }),
       Test.countDocuments({ status: 'scheduled' }),
       Test.countDocuments({ status: 'live' }),
       SubscriptionRequest.find().lean(),
-      Category.find({ isActive: { $ne: false } }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Category.find().sort({ sortOrder: 1, name: 1 }).lean(),
       Test.find({ status: { $ne: 'archived' } }).select('title examId examName categoryIds status isFree requiresPass').lean(),
-      Exam.find({ status: { $ne: 'archived' } }).select('name categoryIds conductingBody').lean()
+      Exam.find({ status: { $ne: 'archived' } }).select('name categoryIds conductingBody').lean(),
+      Course.countDocuments(),
+      Course.countDocuments({ isPublished: true }),
+      VideoLecture.countDocuments({ isPublished: { $ne: false } }),
+      Enrollment.countDocuments({ enrollmentType: 'free', status: 'active' }),
+      Enrollment.countDocuments({ enrollmentType: 'paid', status: 'active' }),
+      Enrollment.countDocuments({ enrollmentType: 'admin_grant', status: 'active' }),
+      User.countDocuments({ role: { $in: ADMIN_ROLES } }),
+      StaffTask.countDocuments({ status: { $ne: 'DONE' } }),
+      SubscriptionRequest.countDocuments({ status: 'pending' }),
+      SubscriptionRequest.countDocuments({ status: 'approved' }),
+      User.countDocuments({ role: 'STUDENT', createdAt: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) } })
     ]);
 
     // Financial & Revenue Aggregation
@@ -101,10 +129,10 @@ router.get('/dashboard/stats', async (req, res) => {
       }
     });
 
-    // Real-time Concurrent Active Users Pulse
-    const liveUsersCount = Math.max(activeStudents, 12);
+    // Real active student count (no fabricated floor)
+    const liveUsersCount = activeStudents;
 
-    // Category-wise Mock Test & Syllabus Distribution
+    // Category-wise Mock Test & Syllabus Distribution (including inactive categories for control visibility)
     const examCatMap = {};
     allExams.forEach(e => {
       examCatMap[e._id.toString()] = (e.categoryIds || []).map(c => c.toString());
@@ -129,28 +157,49 @@ router.get('/dashboard/stats', async (req, res) => {
         categoryId: cat._id,
         name: cat.name,
         slug: cat.slug || '',
-        icon: cat.icon || '📚',
+        isActive: cat.isActive !== false,
+        type: cat.type || 'custom',
         testsCount: matchingTests.length,
         freeTestsCount: matchingTests.filter(t => t.isFree !== false).length,
         premiumTestsCount: matchingTests.filter(t => t.isFree === false).length,
         examsCount: matchingExams.length
       };
-    }).filter(c => c.testsCount > 0 || c.examsCount > 0).sort((a, b) => b.testsCount - a.testsCount);
+    }).sort((a, b) => b.testsCount - a.testsCount);
 
-    // Monthly Traffic & Candidate Registrations Chart (Last 6 Months)
+    // Monthly Traffic & Candidate Registrations Chart (Last 6 Months — 100% Real MongoDB Counts)
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setDate(1);
+    sixMonthsAgo.setHours(0, 0, 0, 0);
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+
+    const [monthlyUsersAgg, monthlyAttemptsAgg] = await Promise.all([
+      User.aggregate([
+        { $match: { createdAt: { $gte: sixMonthsAgo }, role: { $in: ['STUDENT', 'student'] } } },
+        { $group: { _id: { y: { $year: '$createdAt' }, m: { $month: '$createdAt' } }, count: { $sum: 1 } } }
+      ]),
+      TestAttempt.aggregate([
+        { $match: { createdAt: { $gte: sixMonthsAgo } } },
+        { $group: { _id: { y: { $year: '$createdAt' }, m: { $month: '$createdAt' } }, count: { $sum: 1 } } }
+      ])
+    ]);
+
+    const userMonthMap = Object.fromEntries(monthlyUsersAgg.map(x => [`${x._id.y}-${x._id.m}`, x.count]));
+    const attemptMonthMap = Object.fromEntries(monthlyAttemptsAgg.map(x => [`${x._id.y}-${x._id.m}`, x.count]));
+
     const monthlyTrafficChart = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date();
+      d.setDate(1);
       d.setMonth(d.getMonth() - i);
+      const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
       const mName = monthNames[d.getMonth()];
       const yr = d.getFullYear().toString().slice(-2);
-      const mult = 6 - i;
       monthlyTrafficChart.push({
         month: `${mName} '${yr}`,
-        candidates: Math.max(totalStudents, 1) * mult + (mult * 6),
-        testAttempts: (totalAttempts || 8) * mult + (mult * 14),
-        pageviews: (totalStudents * 40 * mult) + 240
+        candidates: userMonthMap[key] || 0,
+        testAttempts: attemptMonthMap[key] || 0,
+        pageviews: 0
       });
     }
 
@@ -171,8 +220,8 @@ router.get('/dashboard/stats', async (req, res) => {
       
       monthlyRevenueChart.push({
         month: `${mName} '${yr}`,
-        revenue: mRev > 0 ? mRev : (i === 0 ? Math.max(totalEarnings, 99) : 0),
-        subscribers: Math.max(proStudents, 1)
+        revenue: mRev,
+        subscribers: proStudents
       });
     }
 
@@ -229,7 +278,19 @@ router.get('/dashboard/stats', async (req, res) => {
         totalAttempts,
         publishedTests,
         scheduledTests,
-        currentlyLiveTests
+        currentlyLiveTests,
+        totalCourses,
+        publishedCourses,
+        totalVideoLectures,
+        freeCourseJoins,
+        paidCourseJoins,
+        adminGrantJoins,
+        totalEnrollments: freeCourseJoins + paidCourseJoins + adminGrantJoins,
+        staffCount,
+        openTasksCount,
+        pendingPaymentsCount,
+        approvedPaymentsCount,
+        newUsersToday
       },
       categoryDistribution,
       charts: {
@@ -1235,9 +1296,23 @@ router.post('/tests/with-questions', async (req, res) => {
       negativeMarks,
       sections, // [{ name, subjectId, positiveMarks, negativeMarks, questions: [ { questionText, options, correctAnswer, explanation, difficulty } ] }]
       status,
+      difficulty,
       subjectId,
-      topic
+      topic,
+      seriesName,
+      isDailyLiveSeries,
+      dailySlotDate,
+      isFree,
+      requiresPass,
+      targetAudience,
+      isTeacherExclusive
     } = req.body;
+
+    const generatePaperCode = () => {
+      const yr = new Date().getFullYear();
+      const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+      return `EXM-${yr}-${rand}`;
+    };
 
     const exam = await Exam.findById(examId);
     if (!exam) return res.status(404).json({ success: false, error: 'Exam not found' });
@@ -1285,7 +1360,7 @@ router.post('/tests/with-questions', async (req, res) => {
             };
           });
 
-          const insertedQuestions = await Question.insertMany(formattedQuestions);
+          const insertedQuestions = await Question.insertMany(formattedQuestions, { ordered: false });
           secQuestionIds = insertedQuestions.map(q => q._id);
           allCreatedQuestionIds.push(...secQuestionIds);
 
@@ -1444,8 +1519,36 @@ router.post('/tests/with-questions', async (req, res) => {
       test.duration = finalDuration;
       test.subjectId = finalSubjectId;
       test.status = status || 'published';
+      if (!test.paperCode) test.paperCode = generatePaperCode();
+      if (seriesName !== undefined) test.seriesName = String(seriesName).trim();
+      if (isDailyLiveSeries !== undefined) test.isDailyLiveSeries = Boolean(isDailyLiveSeries);
+      if (dailySlotDate !== undefined) test.dailySlotDate = String(dailySlotDate).trim();
+      if (isFree !== undefined) {
+        test.isFree = Boolean(isFree);
+        test.requiresPass = !Boolean(isFree);
+        test.accessType = Boolean(isFree) ? 'free' : 'pass_required';
+      } else if (requiresPass !== undefined) {
+        test.requiresPass = Boolean(requiresPass);
+      }
+      if (targetAudience && ['all', 'students_only', 'coaching_teachers_only'].includes(targetAudience)) {
+        test.targetAudience = targetAudience;
+        test.isTeacherExclusive = targetAudience === 'coaching_teachers_only' || Boolean(isTeacherExclusive);
+      }
+      if (status === 'review') {
+        test.reviewStatus = 'pending';
+        test.submittedBy = req.user?._id || null;
+      } else {
+        test.reviewStatus = 'approved';
+        test.reviewedBy = req.user?._id || null;
+        test.reviewedAt = new Date();
+      }
       await test.save();
     } else {
+      const resolvedFree = isFree === true;
+      const resolvedStatus = status || 'published';
+      const resolvedAudience = ['all', 'students_only', 'coaching_teachers_only'].includes(targetAudience)
+        ? targetAudience
+        : (isTeacherExclusive ? 'coaching_teachers_only' : 'all');
       test = await Test.create({
         title: title.trim(),
         description: finalDescription,
@@ -1473,23 +1576,41 @@ router.post('/tests/with-questions', async (req, res) => {
         questionSnapshots,
         subjectId: finalSubjectId,
         topic: topic || '',
-        status: status || 'published',
+        seriesName: String(seriesName || '').trim(),
+        isDailyLiveSeries: Boolean(isDailyLiveSeries),
+        dailySlotDate: String(dailySlotDate || '').trim(),
+        paperCode: generatePaperCode(),
+        isFree: resolvedFree,
+        requiresPass: requiresPass !== undefined ? Boolean(requiresPass) : !resolvedFree,
+        accessType: resolvedFree ? 'free' : 'pass_required',
+        targetAudience: resolvedAudience,
+        isTeacherExclusive: resolvedAudience === 'coaching_teachers_only' || Boolean(isTeacherExclusive),
+        reviewStatus: resolvedStatus === 'review' ? 'pending' : 'approved',
+        submittedBy: req.user?._id || null,
+        reviewedBy: resolvedStatus === 'review' ? null : (req.user?._id || null),
+        reviewedAt: resolvedStatus === 'review' ? null : new Date(),
+        status: resolvedStatus,
         createdBy: req.user?._id || null
       });
     }
 
     await logAdminAction(req, 'CREATE_ADVANCED_TEST_PAPER', 'TEST', test._id, {
       title,
+      paperCode: test.paperCode,
       sectionsCount: processedSections.length,
       totalQuestions: finalTotalQuestions,
       subjectId: finalSubjectId,
       positiveMarks: finalPositiveMarks,
       negativeMarks: finalNegativeMarks,
-      duration: finalDuration
+      duration: finalDuration,
+      isDailyLiveSeries: test.isDailyLiveSeries,
+      dailySlotDate: test.dailySlotDate
     });
 
     // Invalidate caches across public student endpoints
     cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('daily-live');
+    cacheEngine.invalidateByTag('public-stats');
     cacheEngine.invalidateByTag('exams');
     cacheEngine.invalidateByTag('categories');
     cacheEngine.delPattern('hierarchy*');
@@ -2114,6 +2235,36 @@ const handleUpdateTest = async (req, res) => {
     res.status(400).json({ success: false, error: err.message });
   }
 };
+// Bulk Toggle Test Access (Free <-> Premium Pass)
+router.patch('/tests/bulk-access', async (req, res) => {
+  try {
+    const { testIds, isFree } = req.body;
+    if (!testIds || !Array.isArray(testIds) || testIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'No test IDs provided' });
+    }
+
+    await Test.updateMany(
+      { _id: { $in: testIds } },
+      {
+        $set: {
+          isFree: !!isFree,
+          requiresPass: !isFree,
+          accessType: isFree ? 'free' : 'pass_required'
+        }
+      }
+    );
+
+    cacheEngine.invalidateByTag('tests');
+    await logAdminAction(req, 'BULK_TOGGLE_TEST_ACCESS', 'TEST', null, { count: testIds.length, isFree: !!isFree });
+    res.json({
+      success: true,
+      message: `Updated ${testIds.length} tests to ${isFree ? 'FREE DEMO' : 'PREMIUM (Pass Required)'}`
+    });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 router.patch('/tests/:id', handleUpdateTest);
 router.put('/tests/:id', handleUpdateTest);
 
@@ -2149,36 +2300,6 @@ router.delete('/tests/:id', async (req, res) => {
     cacheEngine.delPattern('hierarchy*');
     await logAdminAction(req, 'DELETE_TEST_PERMANENT', 'TEST', req.params.id);
     res.json({ success: true, message: 'Test permanently removed from MongoDB database' });
-  } catch (err) {
-    res.status(400).json({ success: false, error: err.message });
-  }
-});
-
-// Bulk Toggle Test Access (Free <-> Premium Pass)
-router.patch('/tests/bulk-access', async (req, res) => {
-  try {
-    const { testIds, isFree } = req.body;
-    if (!testIds || !Array.isArray(testIds) || testIds.length === 0) {
-      return res.status(400).json({ success: false, error: 'No test IDs provided' });
-    }
-
-    await Test.updateMany(
-      { _id: { $in: testIds } },
-      {
-        $set: {
-          isFree: !!isFree,
-          requiresPass: !isFree,
-          accessType: isFree ? 'free' : 'pass_required'
-        }
-      }
-    );
-
-    cacheEngine.invalidateByTag('tests');
-    await logAdminAction(req, 'BULK_TOGGLE_TEST_ACCESS', 'TEST', null, { count: testIds.length, isFree: !!isFree });
-    res.json({
-      success: true,
-      message: `Updated ${testIds.length} tests to ${isFree ? 'FREE DEMO' : 'PREMIUM (Pass Required)'}`
-    });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -2689,6 +2810,525 @@ router.delete('/banners/:id', async (req, res) => {
     cacheEngine.delPattern('banner*');
     await logAdminAction(req, 'DELETE_BANNER', 'BANNER', banner._id, { title: banner.title });
     res.json({ success: true, message: 'Banner deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   REVIEW & APPROVAL QUEUE (Uploader -> Checker -> Publisher Workflow)
+   ========================================================================== */
+router.get('/review-queue', async (req, res) => {
+  try {
+    const { filter = 'pending' } = req.query;
+    const query = filter === 'all'
+      ? { reviewStatus: { $in: ['pending', 'changes_requested'] } }
+      : filter === 'changes_requested'
+        ? { reviewStatus: 'changes_requested' }
+        : { $or: [{ status: 'review' }, { reviewStatus: 'pending' }] };
+
+    const items = await Test.find(query)
+      .select('title paperCode examId type totalQuestions totalMarks duration positiveMarks negativeMarks status reviewStatus reviewerNotes submittedBy reviewedBy reviewedAt seriesName isDailyLiveSeries dailySlotDate targetAudience createdAt')
+      .populate('examId', 'name shortName')
+      .populate('submittedBy', 'name email role staffDesignation')
+      .populate('reviewedBy', 'name email role')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.json({ success: true, count: items.length, items });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/review-queue/:id/approve', async (req, res) => {
+  try {
+    const canReview = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)
+      || (Array.isArray(req.user.staffPermissions) && (req.user.staffPermissions.includes('REVIEW_CONTENT') || req.user.staffPermissions.includes('PUBLISH_LIVE')));
+    if (!canReview) {
+      return res.status(403).json({ success: false, error: 'You do not have review/publish permission.' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const { targetStatus = 'published', notes = '' } = req.body;
+    const safeStatus = ['published', 'live', 'scheduled'].includes(targetStatus) ? targetStatus : 'published';
+    const test = await Test.findById(req.params.id);
+    if (!test) return res.status(404).json({ success: false, error: 'Paper not found.' });
+
+    test.status = safeStatus;
+    test.reviewStatus = 'approved';
+    test.reviewerNotes = String(notes || '').slice(0, 1000);
+    test.reviewedBy = req.user._id;
+    test.reviewedAt = new Date();
+    if (safeStatus === 'live') {
+      test.isLive = true;
+      test.liveStartDate = test.liveStartDate || new Date();
+      test.liveEndDate = test.liveEndDate || new Date(Date.now() + 24 * 3600 * 1000);
+    }
+    await test.save();
+
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('daily-live');
+    cacheEngine.invalidateByTag('public-stats');
+    await logAdminAction(req, 'APPROVE_PAPER', 'TEST', test._id, { targetStatus: safeStatus, notes });
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/review-queue/:id/reject', async (req, res) => {
+  try {
+    const canReview = ['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)
+      || (Array.isArray(req.user.staffPermissions) && req.user.staffPermissions.includes('REVIEW_CONTENT'));
+    if (!canReview) {
+      return res.status(403).json({ success: false, error: 'You do not have review permission.' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const { notes = 'Please verify answers and formatting before resubmitting.' } = req.body;
+    const test = await Test.findById(req.params.id);
+    if (!test) return res.status(404).json({ success: false, error: 'Paper not found.' });
+
+    test.status = 'draft';
+    test.reviewStatus = 'changes_requested';
+    test.reviewerNotes = String(notes).slice(0, 1000);
+    test.reviewedBy = req.user._id;
+    test.reviewedAt = new Date();
+    await test.save();
+
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('daily-live');
+    await logAdminAction(req, 'REQUEST_PAPER_CHANGES', 'TEST', test._id, { notes });
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   DAILY LIVE TEST SERIES SCHEDULER (1 Live Test Per Day)
+   ========================================================================== */
+router.get('/daily-live-series', async (req, res) => {
+  try {
+    const items = await Test.find({ isDailyLiveSeries: true })
+      .select('title paperCode seriesName dailySlotDate liveStartDate liveEndDate duration totalQuestions totalMarks positiveMarks negativeMarks status isLive examId registeredCandidatesCount attemptsCount isFree')
+      .populate('examId', 'name shortName')
+      .sort({ dailySlotDate: 1, liveStartDate: 1 })
+      .lean();
+    res.json({ success: true, count: items.length, series: items });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/daily-live-series/schedule', async (req, res) => {
+  try {
+    const { testIds, seriesName, startDate, startTime = '10:00', durationHours = 12 } = req.body;
+    if (!Array.isArray(testIds) || testIds.length === 0 || !startDate) {
+      return res.status(400).json({ success: false, error: 'Select at least one test and a start date.' });
+    }
+    const [hh, mm] = String(startTime).split(':').map(n => Number(n) || 0);
+    const baseDate = new Date(`${startDate}T00:00:00+05:30`);
+    if (isNaN(baseDate.getTime())) {
+      return res.status(400).json({ success: false, error: 'Invalid start date format (use YYYY-MM-DD).' });
+    }
+
+    const updated = [];
+    for (let i = 0; i < testIds.length; i++) {
+      const tid = testIds[i];
+      if (!mongoose.Types.ObjectId.isValid(tid)) continue;
+      const slotStart = new Date(baseDate.getTime() + i * 86400000 + hh * 3600000 + mm * 60000);
+      const slotEnd = new Date(slotStart.getTime() + Math.max(1, Number(durationHours) || 12) * 3600000);
+      const istDate = new Date(slotStart.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+      const isActiveNow = Date.now() >= slotStart.getTime() && Date.now() <= slotEnd.getTime();
+
+      const t = await Test.findByIdAndUpdate(
+        tid,
+        {
+          $set: {
+            isDailyLiveSeries: true,
+            isLive: true,
+            type: 'live',
+            seriesName: String(seriesName || 'Daily Live Test Series').trim(),
+            dailySlotDate: istDate,
+            liveStartDate: slotStart,
+            liveEndDate: slotEnd,
+            startAt: slotStart,
+            endAt: slotEnd,
+            status: isActiveNow ? 'live' : 'scheduled'
+          }
+        },
+        { new: true }
+      ).select('title dailySlotDate liveStartDate liveEndDate status paperCode seriesName');
+
+      if (t) updated.push(t);
+    }
+
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('daily-live');
+    cacheEngine.invalidateByTag('public-stats');
+    await logAdminAction(req, 'SCHEDULE_DAILY_LIVE_SERIES', 'TEST', null, { seriesName, count: updated.length, startDate });
+    res.json({ success: true, count: updated.length, scheduled: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   COACHING TEACHERS DIRECTORY & VERIFICATION
+   ========================================================================== */
+router.get('/teachers', async (req, res) => {
+  try {
+    const teachers = await User.find({
+      $or: [{ role: 'TEACHER' }, { isEducatorVerified: true }, { instituteName: { $ne: '' } }]
+    })
+      .select('name email phone role instituteName coachingWatermark isEducatorVerified status createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ success: true, count: teachers.length, teachers });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/teachers/:id/verify', requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid user ID.' });
+    }
+    const { isEducatorVerified, role } = req.body;
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
+    user.isEducatorVerified = Boolean(isEducatorVerified);
+    if (role === 'TEACHER' && user.role === 'STUDENT') user.role = 'TEACHER';
+    await user.save();
+    await logAdminAction(req, 'VERIFY_TEACHER', 'USER', user._id, { isEducatorVerified: user.isEducatorVerified });
+    res.json({ success: true, teacher: user.toJSON() });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   PAPER SECTION BUILDER & QUESTION ARRANGER
+   ========================================================================== */
+router.get('/tests/:id/structure', async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const test = await Test.findById(req.params.id)
+      .populate('examId', 'name shortName')
+      .lean();
+    if (!test) return res.status(404).json({ success: false, error: 'Test not found.' });
+
+    const snapshots = Array.isArray(test.questionSnapshots) ? test.questionSnapshots : [];
+    const snapMap = new Map();
+    snapshots.forEach((s, idx) => {
+      const k1 = s.id ? String(s.id) : '';
+      const k2 = s.questionId ? String(s.questionId) : '';
+      const k3 = s._id ? String(s._id) : '';
+      const normalized = { ...s, id: k1 || k2 || k3 || `${test._id}_q_${idx}` };
+      if (k1) snapMap.set(k1, normalized);
+      if (k2) snapMap.set(k2, normalized);
+      if (k3) snapMap.set(k3, normalized);
+    });
+
+    // Ensure every question snapshot appears in a section
+    let rawSections = Array.isArray(test.sections) && test.sections.length > 0 ? test.sections : [];
+    if (rawSections.length === 0) {
+      rawSections = [{
+        id: 'sec_1',
+        name: 'General Section',
+        subjectId: test.subjectId || null,
+        positiveMarks: test.positiveMarks ?? 1,
+        negativeMarks: test.negativeMarks ?? 0,
+        questionIds: snapshots.map((s, i) => String(s.id || s.questionId || s._id || `${test._id}_q_${i}`))
+      }];
+    }
+
+    const usedIds = new Set();
+    const sections = rawSections.map((sec, idx) => {
+      const secQs = (Array.isArray(sec.questionIds) ? sec.questionIds : [])
+        .map(qid => snapMap.get(String(qid)))
+        .filter(Boolean);
+      secQs.forEach(q => usedIds.add(String(q.id)));
+      return {
+        id: sec.id || `sec_${idx + 1}`,
+        name: sec.name || `Section ${idx + 1}`,
+        subjectId: sec.subjectId || null,
+        positiveMarks: sec.positiveMarks ?? test.positiveMarks ?? 1,
+        negativeMarks: sec.negativeMarks ?? test.negativeMarks ?? 0,
+        questions: secQs
+      };
+    });
+
+    // Append any orphan snapshots into the first section so no question is lost
+    const orphans = snapshots
+      .map((s, idx) => ({ ...s, id: String(s.id || s.questionId || s._id || `${test._id}_q_${idx}`) }))
+      .filter(s => !usedIds.has(s.id));
+    if (orphans.length > 0 && sections.length > 0) {
+      sections[0].questions.push(...orphans);
+    }
+
+    res.json({
+      success: true,
+      test: {
+        _id: test._id,
+        title: test.title,
+        paperCode: test.paperCode || '',
+        examName: test.examId?.name || '',
+        duration: test.duration,
+        totalMarks: test.totalMarks,
+        totalQuestions: test.totalQuestions,
+        positiveMarks: test.positiveMarks ?? 1,
+        negativeMarks: test.negativeMarks ?? 0,
+        status: test.status,
+        sections
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.patch('/tests/:id/structure', async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const { sections, title, duration } = req.body;
+    if (!Array.isArray(sections)) {
+      return res.status(400).json({ success: false, error: 'Sections array is required.' });
+    }
+
+    const test = await Test.findById(req.params.id);
+    if (!test) return res.status(404).json({ success: false, error: 'Test not found.' });
+
+    const newSnapshots = [];
+    const newQuestionIds = [];
+    const newSections = [];
+    let computedTotalMarks = 0;
+
+    for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+      const sec = sections[sIdx];
+      const secId = String(sec.id || `sec_${sIdx + 1}`).trim();
+      const secName = String(sec.name || `Section ${sIdx + 1}`).trim();
+      const pos = Number(sec.positiveMarks ?? test.positiveMarks ?? 1);
+      const neg = Math.abs(Number(sec.negativeMarks ?? test.negativeMarks ?? 0));
+      const qList = Array.isArray(sec.questions) ? sec.questions : [];
+      const secQIds = [];
+
+      for (let qIdx = 0; qIdx < qList.length; qIdx++) {
+        const q = qList[qIdx];
+        const rawId = q.id || q.questionId || q._id;
+        const stableId = rawId ? String(rawId) : `${test._id}_q_${sIdx}_${qIdx}_${Date.now()}`;
+        secQIds.push(stableId);
+        if (mongoose.Types.ObjectId.isValid(q.questionId || q._id || rawId)) {
+          newQuestionIds.push(new mongoose.Types.ObjectId(String(q.questionId || q._id || rawId)));
+        }
+        computedTotalMarks += pos;
+        newSnapshots.push({
+          id: stableId,
+          questionId: mongoose.Types.ObjectId.isValid(q.questionId || q._id) ? new mongoose.Types.ObjectId(String(q.questionId || q._id)) : undefined,
+          sectionId: secId,
+          sectionName: secName,
+          questionText: String(q.questionText || q.text || ''),
+          questionTextHi: String(q.questionTextHi || q.textHi || ''),
+          questionType: q.questionType || 'single_choice',
+          image: q.image || q.imageUrl || '',
+          imageUrl: q.imageUrl || q.image || '',
+          diagramUrl: q.diagramUrl || q.imageUrl || '',
+          passage: q.passage || '',
+          passageHi: q.passageHi || '',
+          options: Array.isArray(q.options) ? q.options : [],
+          correctAnswer: String(q.correctAnswer || '').toUpperCase().trim(),
+          explanation: String(q.explanation || ''),
+          explanationHi: String(q.explanationHi || ''),
+          subjectName: q.subjectName || secName,
+          difficulty: q.difficulty || 'medium',
+          positiveMarks: pos,
+          negativeMarks: neg
+        });
+      }
+
+      newSections.push({
+        id: secId,
+        name: secName,
+        subjectId: mongoose.Types.ObjectId.isValid(sec.subjectId) ? sec.subjectId : undefined,
+        questionIds: secQIds,
+        positiveMarks: pos,
+        negativeMarks: neg
+      });
+    }
+
+    if (title && String(title).trim()) test.title = String(title).trim();
+    if (duration && Number(duration) > 0) test.duration = Number(duration);
+    test.sections = newSections;
+    test.questionSnapshots = newSnapshots;
+    test.questionIds = newQuestionIds;
+    test.totalQuestions = newSnapshots.length;
+    test.totalMarks = Number(computedTotalMarks.toFixed(2));
+    await test.save();
+
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('daily-live');
+    cacheEngine.invalidateByTag('public-stats');
+    await logAdminAction(req, 'UPDATE_TEST_STRUCTURE', 'TEST', test._id, {
+      sectionsCount: newSections.length,
+      totalQuestions: newSnapshots.length,
+      totalMarks: test.totalMarks
+    });
+
+    res.json({ success: true, test });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   INDUSTRY-LEVEL REVENUE, PAYMENTS & COURSE SALES ANALYTICS
+   ========================================================================== */
+router.get('/revenue/overview', requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const [subRequests, enrollments, courses, plans, totalStudents] = await Promise.all([
+      SubscriptionRequest.find().sort({ createdAt: -1 }).lean(),
+      Enrollment.find()
+        .populate('userId', 'name email phone')
+        .populate('courseId', 'title price isFree categoryId')
+        .sort({ enrolledAt: -1 })
+        .lean(),
+      Course.find().select('title price originalPrice isFree status enrolledCount').lean(),
+      Plan.find().select('name price durationDays isActive').lean(),
+      User.countDocuments({ role: { $in: ['STUDENT', 'student'] } })
+    ]);
+
+    const passRequests = subRequests.filter(r => r.itemType !== 'COURSE');
+    const approvedSubs = passRequests.filter(r => r.status === 'approved');
+    const pendingSubs = subRequests.filter(r => r.status === 'pending');
+    const paidEnrollments = enrollments.filter(e => e.enrollmentType === 'paid' && e.status !== 'revoked');
+    const freeEnrollments = enrollments.filter(e => e.enrollmentType === 'free' && e.status !== 'revoked');
+
+    const passRevenue = approvedSubs.reduce((sum, r) => sum + (Number(r.finalAmount) || 0), 0);
+    const courseRevenue = paidEnrollments.reduce((sum, e) => sum + (Number(e.amountPaid) || 0), 0);
+    const totalRevenue = passRevenue + courseRevenue;
+
+    // Course-wise sales breakdown
+    const courseMap = new Map();
+    courses.forEach(c => {
+      courseMap.set(String(c._id), {
+        courseId: String(c._id),
+        title: c.title,
+        price: c.isFree ? 0 : (Number(c.price) || 0),
+        isFree: Boolean(c.isFree),
+        status: c.status,
+        paidCount: 0,
+        freeCount: 0,
+        adminGrantCount: 0,
+        revenue: 0
+      });
+    });
+    enrollments.forEach(e => {
+      const cid = String(e.courseId?._id || e.courseId || '');
+      if (!courseMap.has(cid)) return;
+      const entry = courseMap.get(cid);
+      if (e.enrollmentType === 'paid') {
+        entry.paidCount += 1;
+        entry.revenue += Number(e.amountPaid) || 0;
+      } else if (e.enrollmentType === 'admin_grant') {
+        entry.adminGrantCount += 1;
+      } else {
+        entry.freeCount += 1;
+      }
+    });
+
+    // Plan-wise breakdown
+    const planMap = new Map();
+    plans.forEach(p => {
+      planMap.set(String(p._id), {
+        planId: String(p._id),
+        name: p.name,
+        price: Number(p.price) || 0,
+        approvedCount: 0,
+        pendingCount: 0,
+        revenue: 0
+      });
+    });
+    passRequests.forEach(r => {
+      const pid = String(r.planId || '');
+      if (!pid) return;
+      if (!planMap.has(pid)) {
+        planMap.set(pid, { planId: pid, name: r.planName || 'Test Pass', price: Number(r.baseAmount) || 0, approvedCount: 0, pendingCount: 0, revenue: 0 });
+      }
+      const entry = planMap.get(pid);
+      if (r.status === 'approved') {
+        entry.approvedCount += 1;
+        entry.revenue += Number(r.finalAmount) || 0;
+      } else if (r.status === 'pending') {
+        entry.pendingCount += 1;
+      }
+    });
+
+    // Unified payment ledger (avoid duplicating approved COURSE orders already in Enrollment)
+    const ledger = [
+      ...subRequests
+        .filter(r => !(r.itemType === 'COURSE' && r.status === 'approved'))
+        .map(r => ({
+          id: String(r._id),
+          source: r.itemType === 'COURSE' ? 'COURSE_PENDING' : 'TEST_PASS',
+          studentName: r.userName || 'Student',
+          studentEmail: r.userEmail || '',
+          studentPhone: r.userPhone || '',
+          itemName: r.courseTitle || r.planName || 'Test Pass',
+          amount: Number(r.finalAmount) || 0,
+          discount: Number(r.discountAmount) || 0,
+          couponCode: r.couponCode || '',
+          reference: r.utrNumber || '',
+          status: r.status,
+          createdAt: r.createdAt
+        })),
+      ...enrollments.map(e => ({
+        id: String(e._id),
+        source: e.enrollmentType === 'free' ? 'COURSE_FREE' : (e.enrollmentType === 'admin_grant' ? 'COURSE_GRANT' : 'COURSE_PAID'),
+        studentName: e.userId?.name || 'Student',
+        studentEmail: e.userId?.email || '',
+        studentPhone: e.userId?.phone || '',
+        itemName: e.courseId?.title || 'Course',
+        amount: Number(e.amountPaid) || 0,
+        discount: 0,
+        couponCode: '',
+        reference: e.orderRef || e.enrollmentType.toUpperCase(),
+        status: e.status === 'revoked' ? 'rejected' : 'approved',
+        createdAt: e.enrolledAt || e.createdAt
+      }))
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 250);
+
+    // Distinct paying student count
+    const paidUserIds = new Set([
+      ...approvedSubs.map(r => String(r.userId)),
+      ...paidEnrollments.map(e => String(e.userId?._id || e.userId))
+    ]);
+
+    res.json({
+      success: true,
+      summary: {
+        totalRevenue,
+        passRevenue,
+        courseRevenue,
+        pendingPassCount: pendingSubs.length,
+        approvedPassCount: approvedSubs.length,
+        paidCourseEnrollments: paidEnrollments.length,
+        freeCourseJoins: freeEnrollments.length,
+        uniquePayingStudents: paidUserIds.size,
+        totalStudents
+      },
+      courseSales: Array.from(courseMap.values()).sort((a, b) => b.revenue - a.revenue || b.paidCount - a.paidCount),
+      planSales: Array.from(planMap.values()).sort((a, b) => b.revenue - a.revenue),
+      ledger
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

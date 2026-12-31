@@ -64,7 +64,7 @@ export const MockTestsScreen: React.FC = () => {
     const testId = testItem._id || testItem.id;
     setDownloadingTestId(testId);
     try {
-      const fullTest = await studentApi.getTestById(testId);
+      const fullTest = await studentApi.getTestById(testId, { includeAnswers: true });
       const rawQuestions = fullTest?.questions || [];
       const testPosMarks = fullTest?.positiveMarks !== undefined ? Number(fullTest.positiveMarks) : (testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1);
       const testNegMarks = fullTest?.negativeMarks !== undefined ? Number(fullTest.negativeMarks) : (testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0);
@@ -640,7 +640,7 @@ export const MockTestsScreen: React.FC = () => {
               triggerHaptic('medium');
               navigate('/user/omr-portal?tab=teacher');
             }}
-            className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-brand-600 to-indigo-700 hover:from-indigo-500 hover:to-brand-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-indigo-500/20 cursor-pointer shrink-0"
+            className="px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-brand-500/20 cursor-pointer shrink-0"
           >
             <Building2 className="w-4 h-4 text-amber-300" />
             <span>Coaching OMR Arena 🖨️</span>
@@ -864,7 +864,7 @@ export const MockTestsScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {selectedSubjectId !== 'all' && subjectTopics.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 pt-1 bg-slate-50/70 dark:bg-slate-900/70 p-2 rounded-2xl border border-slate-200/60 dark:border-slate-800/60">
-          <span className="text-[10px] font-black uppercase text-indigo-500 shrink-0 flex items-center gap-1 pl-1">
+          <span className="text-[10px] font-black uppercase text-brand-500 shrink-0 flex items-center gap-1 pl-1">
             <Target className="w-3 h-3" /> Topics:
           </span>
           <button
@@ -875,7 +875,7 @@ export const MockTestsScreen: React.FC = () => {
             className={cn(
               "px-3 py-1 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer",
               selectedTopic === 'all'
-                ? "bg-indigo-600 text-white font-black shadow-xs"
+                ? "bg-brand-700 text-white font-black shadow-xs"
                 : "text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
             )}
           >
@@ -891,8 +891,8 @@ export const MockTestsScreen: React.FC = () => {
               className={cn(
                 "px-3 py-1 rounded-xl text-xs font-semibold shrink-0 transition-all border cursor-pointer",
                 selectedTopic === tpName
-                  ? "bg-indigo-600 text-white border-indigo-600 font-bold shadow-xs"
-                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400"
+                  ? "bg-brand-700 text-white border-brand-600 font-bold shadow-xs"
+                  : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-brand-400"
               )}
             >
               {tpName}
@@ -905,7 +905,7 @@ export const MockTestsScreen: React.FC = () => {
           4C. ACTIVE TOPIC PRACTICE DRILL CARD (ZERO DEAD ENDS)
       ───────────────────────────────────────────────────────────── */}
       {selectedTopic !== 'all' && (
-        <Card className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-950 to-slate-900 text-white border border-brand-500/30 shadow-xl space-y-3">
+        <Card className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-brand-900 via-brand-950 to-slate-900 text-white border border-brand-500/30 shadow-xl space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -913,7 +913,7 @@ export const MockTestsScreen: React.FC = () => {
                   ⚡ INSTANT TOPIC MASTERY DRILL
                 </span>
                 {activeSubjectObj && (
-                  <span className="text-xs text-indigo-300 font-semibold">
+                  <span className="text-xs text-brand-300 font-semibold">
                     Subject: {activeSubjectObj.name}
                   </span>
                 )}
@@ -921,7 +921,7 @@ export const MockTestsScreen: React.FC = () => {
               <h3 className="text-base sm:text-lg font-black text-white">
                 {selectedTopic} • Rapid 10-Question Drill
               </h3>
-              <p className="text-xs text-indigo-200/80 max-w-xl">
+              <p className="text-xs text-brand-200/80 max-w-xl">
                 Practice 10 targeted multiple-choice questions mapped to official examination patterns with step-by-step verified explanations.
               </p>
             </div>
@@ -930,7 +930,7 @@ export const MockTestsScreen: React.FC = () => {
               <button
                 onClick={() => handleStartTopicDrill(selectedTopic, selectedSubjectId)}
                 disabled={isGeneratingDrill}
-                className="px-5 py-3 rounded-2xl bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg shadow-brand-500/30 flex items-center gap-2 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+                className="px-5 py-3 rounded-2xl bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-400 hover:to-brand-500 text-white font-black text-xs shadow-lg shadow-brand-500/30 flex items-center gap-2 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
               >
                 <Zap className="w-4 h-4 fill-current" />
                 <span>{isGeneratingDrill ? 'Generating Drill...' : 'Start 10Q Topic Drill ➔'}</span>

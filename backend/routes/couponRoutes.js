@@ -17,6 +17,10 @@ router.post('/validate', async (req, res) => {
       return res.status(404).json({ success: false, error: 'Invalid or expired coupon code.' });
     }
 
+    if (coupon.validFrom && new Date() < new Date(coupon.validFrom)) {
+      return res.status(400).json({ success: false, error: 'This coupon code is not active yet.' });
+    }
+
     if (new Date() > new Date(coupon.validTill)) {
       return res.status(400).json({ success: false, error: 'This coupon code has expired.' });
     }
@@ -43,9 +47,9 @@ router.post('/validate', async (req, res) => {
       discountAmount = coupon.discountValue;
     }
 
-    // Ensure discount doesn't exceed orderAmount
+    // Ensure discount doesn't exceed orderAmount (keep minimum ₹1 payable)
     if (discountAmount >= orderAmount) {
-      discountAmount = Math.max(1, orderAmount - 1); // at least ₹1 payment
+      discountAmount = Math.max(0, orderAmount - 1);
     }
 
     res.json({

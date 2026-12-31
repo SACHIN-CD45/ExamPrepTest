@@ -6,15 +6,24 @@ import { User } from '../models/User.js';
 import { Note } from '../models/Note.js';
 import { MistakeVault } from '../models/MistakeVault.js';
 import { cacheEngine } from '../utils/cache.js';
+import { optionalAuth, ADMIN_ROLES } from '../middleware/authMiddleware.js';
+import { sendTestResultEmail } from '../utils/emailService.js';
 
 const router = express.Router();
+
+const isAttemptOwnerOrAdmin = (attempt, user) => {
+  if (!attempt?.userId) return true; // Guest/anonymous attempt without linked user
+  if (!user) return false;
+  if (ADMIN_ROLES.includes(user.role)) return true;
+  return String(attempt.userId) === String(user._id);
+};
 
 /**
  * ─────────────────────────────────────────────────────────────────────────────
  * 1. REAL-TIME ANSWER AUTOSAVE (During Test Execution)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.post('/autosave', async (req, res) => {
+router.post('/autosave', optionalAuth, async (req, res) => {
   try {
     const { attemptId, questionId, selectedOptionId, status, timeSpentSeconds } = req.body;
 
@@ -22,11 +31,21 @@ router.post('/autosave', async (req, res) => {
       return res.json({ success: true, message: 'Autosaved in local buffer' });
     }
 
+    const existing = await TestAttempt.findById(attemptId).select('userId').lean();
+    if (!existing || !isAttemptOwnerOrAdmin(existing, req.user)) {
+      return res.status(403).json({ success: false, error: 'Unauthorized to modify this attempt.' });
+    }
+
+    const safeQId = String(questionId || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!safeQId) {
+      return res.status(400).json({ success: false, error: 'Valid questionId is required.' });
+    }
+
     const updateField = {};
     if (selectedOptionId !== undefined) {
-      updateField[`answers.${questionId}.chosenOption`] = selectedOptionId;
-      updateField[`answers.${questionId}.status`] = status || 'answered';
-      updateField[`answers.${questionId}.timeSpent`] = timeSpentSeconds || 0;
+      updateField[`answers.${safeQId}.chosenOption`] = selectedOptionId;
+      updateField[`answers.${safeQId}.status`] = status || 'answered';
+      updateField[`answers.${safeQId}.timeSpent`] = Number(timeSpentSeconds) || 0;
     }
 
     await TestAttempt.findByIdAndUpdate(attemptId, {
@@ -45,18 +64,18 @@ router.post('/autosave', async (req, res) => {
  * 2. SERVER-AUTHORITATIVE TEST SUBMISSION & AUTOMATIC RESULT EVALUATION
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.post('/submit', async (req, res) => {
+router.post('/submit', optionalAuth, async (req, res) => {
   try {
     const {
       testId,
-      userId,
       userName = 'Aspirant',
       userAvatar,
-      selectedState = 'Bihar',
+      selectedState = 'All India',
       timeSpentSeconds = 0,
       answers = {},
       antiCheatEvents = []
     } = req.body;
+    const userId = req.user?._id ? String(req.user._id) : undefined;
 
     if (!testId || !mongoose.Types.ObjectId.isValid(testId)) {
       return res.status(400).json({ success: false, error: 'Valid testId is required for submission.' });
@@ -475,6 +494,20 @@ router.post('/submit', async (req, res) => {
       });
     }
 
+    // Fire-and-forget Test Report email (never delays CBT submit at 10k scale)
+    if (req.user?.email) {
+      sendTestResultEmail(req.user.email, req.user.name, {
+        testTitle: attempt.testTitle,
+        score: attempt.score,
+        totalMarks: attempt.totalMarks,
+        accuracy: attempt.accuracy,
+        allIndiaRank: attempt.allIndiaRank,
+        correctCount: attempt.correctCount,
+        wrongCount: attempt.wrongCount,
+        skippedCount: attempt.skippedCount
+      }).catch(() => {});
+    }
+
     res.status(201).json({
       success: true,
       isResultLocked: false,
@@ -705,14 +738,32 @@ router.get(['/leaderboard', '/leaderboard/:testId'], cacheEngine.middleware(15, 
  * 4. REAL AI PERFORMANCE COACH & TOPIC MASTERY ANALYZER
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get('/performance/analysis', async (req, res) => {
+router.get('/performance/analysis', optionalAuth, async (req, res) => {
   try {
-    const attempts = await TestAttempt.find()
-      .select('testTitle score accuracy sectionBreakdown createdAt')
+    if (!req.user?._id) {
+      return res.json({
+        success: true,
+        summary: {
+          totalTests: 0,
+          avgScore: 0,
+          avgAccuracy: 0,
+          bestScore: 0,
+          timePerQuestionSec: 0
+        },
+        strengths: [],
+        weaknesses: [],
+        recommendations: [],
+        scoreTrend: []
+      });
+    }
+
+    const ownerFilter = { userId: req.user._id };
+    const attempts = await TestAttempt.find(ownerFilter)
+      .select('testTitle score accuracy sectionBreakdown createdAt timeSpentSeconds answers')
       .sort({ createdAt: -1 })
       .limit(10)
       .lean();
-    const totalAttempts = await TestAttempt.countDocuments();
+    const totalAttempts = await TestAttempt.countDocuments(ownerFilter);
 
     if (attempts.length === 0) {
       return res.json({
@@ -818,15 +869,17 @@ router.get('/performance/analysis', async (req, res) => {
 });
 
 // 4.5. LIST CANDIDATE ATTEMPTS FROM MONGODB (My Scorecards & Test History)
-router.get(['/', '/my-attempts'], async (req, res) => {
+router.get(['/', '/my-attempts'], optionalAuth, async (req, res) => {
   try {
-    const rawUserId = req.query.userId || req.user?._id;
-    const filter = {};
-    if (rawUserId && mongoose.Types.ObjectId.isValid(rawUserId)) {
-      filter.userId = new mongoose.Types.ObjectId(rawUserId);
-    } else if (rawUserId) {
-      filter.userId = rawUserId;
+    if (!req.user?._id) {
+      return res.json({ success: true, count: 0, attempts: [] });
     }
+    const isAdmin = ADMIN_ROLES.includes(req.user.role);
+    const requestedId = isAdmin && req.query.userId ? req.query.userId : req.user._id;
+    const filter = mongoose.Types.ObjectId.isValid(requestedId)
+      ? { userId: new mongoose.Types.ObjectId(requestedId) }
+      : { userId: String(requestedId) };
+
     const attempts = await TestAttempt.find(filter)
       .sort({ createdAt: -1 })
       .limit(50)
@@ -838,7 +891,7 @@ router.get(['/', '/my-attempts'], async (req, res) => {
 });
 
 // Single attempt detail (With Live Anti-Cheating Result Lock & Multi-ID Support)
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuth, async (req, res) => {
   try {
     const { id } = req.params;
     let attempt = null;
@@ -855,6 +908,10 @@ router.get('/:id', async (req, res) => {
     }
     if (!attempt) {
       return res.status(404).json({ success: false, error: 'Attempt result not found' });
+    }
+
+    if (!isAttemptOwnerOrAdmin(attempt, req.user)) {
+      return res.status(403).json({ success: false, error: 'Access denied to this examination attempt.' });
     }
 
     const test = attempt.testId || (await Test.findById(attempt.testId).lean());
@@ -899,7 +956,7 @@ router.get('/:id', async (req, res) => {
  * 4. REAL-TIME CLIENT-SIDE SECURITY EVENT AUDIT INGESTION (Aggregated)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.post('/:id/security-events', async (req, res) => {
+router.post('/:id/security-events', optionalAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { eventType, startedAt, endedAt, durationSeconds = 0, occurrences = 1, metadata = {} } = req.body;
@@ -911,6 +968,10 @@ router.post('/:id/security-events', async (req, res) => {
     const attempt = await TestAttempt.findById(id);
     if (!attempt) {
       return res.status(404).json({ success: false, error: 'Exam attempt not found' });
+    }
+
+    if (!isAttemptOwnerOrAdmin(attempt, req.user)) {
+      return res.status(403).json({ success: false, error: 'Unauthorized to log events for this attempt.' });
     }
 
     // Risk point weight calculation matrix
@@ -983,11 +1044,17 @@ router.post('/:id/security-events', async (req, res) => {
  * 5. GET SECURITY INTEGRITY SUMMARY FOR ATTEMPT
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.get('/:id/security-summary', async (req, res) => {
+router.get('/:id/security-summary', optionalAuth, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid attempt ID format' });
+    }
     const attempt = await TestAttempt.findById(req.params.id);
     if (!attempt) {
       return res.status(404).json({ success: false, error: 'Attempt not found' });
+    }
+    if (!isAttemptOwnerOrAdmin(attempt, req.user)) {
+      return res.status(403).json({ success: false, error: 'Access denied to security summary.' });
     }
 
     const eventCounts = {};

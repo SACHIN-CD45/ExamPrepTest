@@ -124,10 +124,10 @@ export const AudioReadAloudPlayer: React.FC<AudioReadAloudProps> = ({
 
   if (compact) {
     return (
-      <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs font-bold">
+      <div className="inline-flex items-center gap-1.5 p-1 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/60 text-xs font-bold">
         <button
           onClick={isPlaying ? handlePause : handlePlay}
-          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 text-[11px] font-extrabold shadow-2xs transition-all"
+          className="px-2.5 py-1 rounded-lg bg-brand-700 hover:bg-brand-800 text-white flex items-center gap-1 text-[11px] font-extrabold shadow-2xs transition-all"
         >
           {isPlaying ? <Pause className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
           <span>{isPlaying ? 'Pause Audio' : 'Listen 🎙️'}</span>
@@ -136,7 +136,7 @@ export const AudioReadAloudPlayer: React.FC<AudioReadAloudProps> = ({
         {isPlaying && (
           <button
             onClick={toggleSpeed}
-            className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-[10px] font-mono font-bold text-indigo-600"
+            className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-brand-200 dark:border-brand-800 text-[10px] font-mono font-bold text-brand-700"
           >
             {speed}x
           </button>
@@ -146,12 +146,12 @@ export const AudioReadAloudPlayer: React.FC<AudioReadAloudProps> = ({
   }
 
   return (
-    <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-indigo-900 via-brand-950 to-slate-900 text-white border border-indigo-700/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-brand-900 via-brand-950 to-slate-900 text-white border border-brand-700/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       
       {/* Title & Live Soundwave */}
       <div className="flex items-center gap-3">
         <div className="h-10 w-10 rounded-xl bg-brand-500/20 border border-brand-400/30 flex items-center justify-center text-brand-300 shrink-0">
-          {isPlaying ? <Radio className="h-5 w-5 animate-pulse text-rose-400" /> : <Volume2 className="h-5 w-5 text-indigo-300" />}
+          {isPlaying ? <Radio className="h-5 w-5 animate-pulse text-rose-400" /> : <Volume2 className="h-5 w-5 text-brand-300" />}
         </div>
 
         <div className="space-y-0.5 min-w-0">

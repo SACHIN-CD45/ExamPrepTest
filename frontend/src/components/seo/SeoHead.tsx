@@ -34,17 +34,33 @@ export interface SeoHeadProps {
   noIndex?: boolean;
 }
 
-const DEFAULT_TITLE = "Examlyn: Premier AI-Proctored CBT & OMR Mock Test Platform | School, College & Competitive Exams";
-const DEFAULT_DESCRIPTION = "India's premier AI-monitored examination platform. Attempt 100% authentic CBT mock tests, Live Mega Arena tournaments, 1-Click Printable OMR Sheets, and study notes for SSC, Banking, Railways, Police (UP/Bihar/MP/Rajasthan), State PSC, College Degrees & School Boards.";
-const DEFAULT_KEYWORDS = "Examlyn, AI proctored mock test, online CBT test series, offline printable OMR sheet, live mock test arena, AI mistake notebook, SSC CGL mock test, RRB NTPC test series, Banking IBPS SBI PO Clerk, UP Police Constable, Bihar Police CSBC, State PSC, CBSE ICSE Board, bilingual test hindi english";
+const DEFAULT_TITLE = "Examlyn — Online CBT Mock Tests & Printable OMR Practice";
+const DEFAULT_DESCRIPTION = "Practice timed Computer-Based Tests (CBT), Live Mock Arenas, Printable OMR Question Papers, and bilingual study notes for SSC, Banking, Railways, Police, State PSC, College & Board exams.";
+const DEFAULT_KEYWORDS = "Examlyn, online CBT mock test, test series, printable OMR sheet, live mock test, SSC CGL, RRB NTPC, IBPS SBI, UP Police, Bihar Police, State PSC, CBSE, BSEB, bilingual mock test";
 const DEFAULT_OG_IMAGE = "https://www.examlyn.in/weblogoexamlyn.webp";
 const BASE_URL = "https://www.examlyn.in";
+
+const getCleanCanonicalUrl = (raw?: string): string => {
+  if (raw) {
+    try {
+      const u = new URL(raw, BASE_URL);
+      return `${BASE_URL}${u.pathname === '/' ? '/' : u.pathname.replace(/\/+$/, '')}`;
+    } catch {
+      return BASE_URL;
+    }
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const p = window.location.pathname || '/';
+    return `${BASE_URL}${p === '/' ? '/' : p.replace(/\/+$/, '')}`;
+  }
+  return `${BASE_URL}/`;
+};
 
 export const SeoHead: React.FC<SeoHeadProps> = ({
   title = DEFAULT_TITLE,
   description = DEFAULT_DESCRIPTION,
   keywords = DEFAULT_KEYWORDS,
-  canonicalUrl = typeof window !== 'undefined' ? window.location.href : BASE_URL,
+  canonicalUrl,
   ogType = 'website',
   ogImage = DEFAULT_OG_IMAGE,
   breadcrumbs,
@@ -54,6 +70,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
   customSchema,
   noIndex = false,
 }) => {
+  const resolvedCanonical = getCleanCanonicalUrl(canonicalUrl);
   useEffect(() => {
     // 1. Dynamic Page Title
     document.title = title;
@@ -80,16 +97,30 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       element.setAttribute('href', href);
     };
 
-    // 2. Primary SEO Meta Tags
+    // 2. Primary SEO Meta Tags (clean canonical + hreflang)
     setMetaTag('name', 'description', description);
     setMetaTag('name', 'keywords', keywords);
     setMetaTag('name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-    setLinkTag('canonical', canonicalUrl);
+    setLinkTag('canonical', resolvedCanonical);
+
+    const setHrefLang = (hreflang: string, href: string) => {
+      let el = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`);
+      if (!el) {
+        el = document.createElement('link');
+        el.setAttribute('rel', 'alternate');
+        el.setAttribute('hreflang', hreflang);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('href', href);
+    };
+    setHrefLang('en-IN', resolvedCanonical);
+    setHrefLang('hi-IN', resolvedCanonical);
+    setHrefLang('x-default', resolvedCanonical);
 
     // 3. OpenGraph Social Sharing
     setMetaTag('property', 'og:title', title);
     setMetaTag('property', 'og:description', description);
-    setMetaTag('property', 'og:url', canonicalUrl);
+    setMetaTag('property', 'og:url', resolvedCanonical);
     setMetaTag('property', 'og:image', ogImage);
     setMetaTag('property', 'og:type', ogType);
     setMetaTag('property', 'og:site_name', 'Examlyn');
@@ -104,8 +135,8 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     const schemaGraph: any[] = [
       {
         "@type": "WebPage",
-        "@id": `${canonicalUrl}#webpage`,
-        "url": canonicalUrl,
+        "@id": `${resolvedCanonical}#webpage`,
+        "url": resolvedCanonical,
         "name": title,
         "description": description,
         "isPartOf": {
@@ -121,7 +152,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if (breadcrumbs && breadcrumbs.length > 0) {
       schemaGraph.push({
         "@type": "BreadcrumbList",
-        "@id": `${canonicalUrl}#breadcrumb`,
+        "@id": `${resolvedCanonical}#breadcrumb`,
         "itemListElement": breadcrumbs.map((crumb, idx) => ({
           "@type": "ListItem",
           "position": idx + 1,
@@ -135,7 +166,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if (faqs && faqs.length > 0) {
       schemaGraph.push({
         "@type": "FAQPage",
-        "@id": `${canonicalUrl}#faq`,
+        "@id": `${resolvedCanonical}#faq`,
         "mainEntity": faqs.map(f => ({
           "@type": "Question",
           "name": f.question,
@@ -151,7 +182,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     if (ogType === 'article' && articleMeta) {
       schemaGraph.push({
         "@type": "Article",
-        "@id": `${canonicalUrl}#article`,
+        "@id": `${resolvedCanonical}#article`,
         "headline": title,
         "description": description,
         "image": ogImage,
@@ -171,7 +202,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
         },
         "mainEntityOfPage": {
           "@type": "WebPage",
-          "@id": canonicalUrl
+          "@id": resolvedCanonical
         },
         "keywords": articleMeta.tags ? articleMeta.tags.join(', ') : keywords
       });
@@ -185,15 +216,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // Software Application Schema
     const softwareAppSchema: any = {
       "@type": "SoftwareApplication",
-      "name": "Examlyn CBT PRO",
+      "name": "Examlyn",
       "applicationCategory": "EducationalApplication",
-      "operatingSystem": "Web, Android, iOS, Windows, macOS",
-      "offers": {
-        "@type": "Offer",
-        "price": "49",
-        "priceCurrency": "INR",
-        "availability": "https://schema.org/InStock"
-      }
+      "operatingSystem": "Web, Android, iOS, Windows, macOS"
     };
 
     // Only inject genuine verified AggregateRating when actual reviews exist
@@ -228,7 +253,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     return () => {
       // Clean up script on unmount if needed
     };
-  }, [title, description, keywords, canonicalUrl, ogType, ogImage, breadcrumbs, faqs, articleMeta, customSchema, noIndex]);
+  }, [title, description, keywords, resolvedCanonical, ogType, ogImage, breadcrumbs, faqs, articleMeta, reviewStats, customSchema, noIndex]);
 
   return null;
 };

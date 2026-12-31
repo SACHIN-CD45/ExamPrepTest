@@ -135,7 +135,7 @@ export const CurrentAffairsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Globe2 className="w-5 h-5 text-indigo-400" />
+            <Globe2 className="w-5 h-5 text-brand-400" />
             Daily Current Affairs & AI Speed Quiz CMS
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -187,7 +187,7 @@ export const CurrentAffairsScreen: React.FC = () => {
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
               selectedCategory === 'all'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-brand-700 text-white shadow-xs'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -199,7 +199,7 @@ export const CurrentAffairsScreen: React.FC = () => {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                 selectedCategory === cat
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-brand-700 text-white shadow-xs'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -215,7 +215,7 @@ export const CurrentAffairsScreen: React.FC = () => {
             placeholder="Search capsules..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-9 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+            className="w-full h-9 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
           />
         </div>
       </div>
@@ -239,7 +239,7 @@ export const CurrentAffairsScreen: React.FC = () => {
                     {item.category}
                   </Badge>
                   <span className="text-[11px] text-slate-400 font-mono flex items-center gap-1">
-                    <Calendar className="w-3 h-3 text-indigo-400" />
+                    <Calendar className="w-3 h-3 text-brand-400" />
                     {new Date(item.date || item.createdAt).toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' })}
                   </span>
                 </div>
@@ -249,7 +249,7 @@ export const CurrentAffairsScreen: React.FC = () => {
                 </h3>
 
                 {item.titleHi && (
-                  <p className="text-xs text-indigo-300 font-medium leading-relaxed">
+                  <p className="text-xs text-brand-300 font-medium leading-relaxed">
                     {item.titleHi}
                   </p>
                 )}
@@ -276,7 +276,7 @@ export const CurrentAffairsScreen: React.FC = () => {
                     href={item.pdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-indigo-400 hover:underline flex items-center gap-1 font-semibold"
+                    className="text-brand-400 hover:underline flex items-center gap-1 font-semibold"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> PDF Attached
                   </a>

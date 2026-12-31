@@ -20,19 +20,19 @@ export interface EntityTheme {
 const PRESET_PALETTES: EntityTheme[] = [
   {
     name: 'ocean-indigo',
-    gradientBg: 'from-blue-600 via-indigo-600 to-violet-700',
-    cardBg: 'from-blue-900/40 via-indigo-950/40 to-slate-900',
+    gradientBg: 'from-blue-600 via-brand-600 to-violet-700',
+    cardBg: 'from-blue-900/40 via-brand-950/40 to-slate-900',
     lightBg: 'bg-blue-500/10 dark:bg-blue-500/15',
     borderColor: 'border-blue-500/30 dark:border-blue-500/25',
     textColor: 'text-blue-600 dark:text-blue-400',
     glowShadow: 'shadow-lg shadow-blue-500/15 hover:shadow-blue-500/25',
-    badgeGradient: 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white',
+    badgeGradient: 'bg-gradient-to-r from-blue-500 to-brand-600 text-white',
     accentColor: '#3b82f6',
     accentIconColor: 'text-blue-500'
   },
   {
     name: 'cyber-purple',
-    gradientBg: 'from-purple-600 via-violet-600 to-indigo-700',
+    gradientBg: 'from-purple-600 via-violet-600 to-brand-700',
     cardBg: 'from-purple-900/40 via-violet-950/40 to-slate-900',
     lightBg: 'bg-purple-500/10 dark:bg-purple-500/15',
     borderColor: 'border-purple-500/30 dark:border-purple-500/25',

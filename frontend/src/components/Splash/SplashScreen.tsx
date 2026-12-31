@@ -39,7 +39,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-between p-8 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 text-white transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-between p-8 bg-gradient-to-br from-slate-950 via-brand-950 to-slate-950 text-white transition-opacity duration-300 ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -48,7 +48,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {/* Top Spacer */}
       <div className="w-full flex items-center justify-between pt-safe">
-        <span className="text-[10px] font-mono tracking-widest text-indigo-400/80 uppercase font-black">
+        <span className="text-[10px] font-mono tracking-widest text-brand-400/80 uppercase font-black">
           EXAMLYN CBT ENGINE 2.0
         </span>
         <span className="px-2 py-0.5 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-300 text-[10px] font-bold">
@@ -60,9 +60,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="flex flex-col items-center text-center space-y-5 animate-scale-up">
         <div className="relative">
           {/* Pulsing Aura */}
-          <div className="absolute -inset-4 bg-gradient-to-tr from-brand-600 to-indigo-600 rounded-3xl blur-xl opacity-60 animate-pulse" />
+          <div className="absolute -inset-4 bg-gradient-to-tr from-brand-600 to-brand-600 rounded-3xl blur-xl opacity-60 animate-pulse" />
           
-          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/40 border border-white/20">
+          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-brand-600 via-brand-600 to-purple-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/40 border border-white/20">
             <Sparkles className="h-12 w-12 animate-bounce" />
           </div>
         </div>
@@ -76,7 +76,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               PRO
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-indigo-200/90 font-medium">
+          <p className="text-xs sm:text-sm text-brand-200/90 font-medium">
             Government Exam Preparation & Live Arena
           </p>
         </div>
@@ -95,14 +95,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="w-full max-w-xs space-y-3 pb-safe">
         <div className="w-full h-1.5 bg-slate-800/80 rounded-full overflow-hidden border border-white/10 p-0.5">
           <div
-            className="h-full bg-gradient-to-r from-brand-500 via-indigo-400 to-emerald-400 rounded-full transition-all duration-200"
+            className="h-full bg-gradient-to-r from-brand-500 via-brand-400 to-emerald-400 rounded-full transition-all duration-200"
             style={{ width: `${Math.min(progress, 100)}%` }}
           />
         </div>
 
         <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium">
           <span>Loading student arena...</span>
-          <span className="font-mono font-bold text-indigo-300">{Math.min(progress, 100)}%</span>
+          <span className="font-mono font-bold text-brand-300">{Math.min(progress, 100)}%</span>
         </div>
       </div>
     </div>

@@ -41,11 +41,11 @@ import { getExamEligibility } from '../../../lib/goalEngine';
 const typeThemes: Record<string, { bg: string; border: string; text: string; gradient: string; hoverBorder: string; darkBg: string }> = {
   schooling: { bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-600 dark:text-purple-400', gradient: 'from-purple-500 to-violet-600', hoverBorder: 'hover:border-purple-500', darkBg: 'from-purple-950 via-slate-900 to-slate-950' },
   college: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', gradient: 'from-emerald-500 to-teal-600', hoverBorder: 'hover:border-emerald-500', darkBg: 'from-emerald-950 via-slate-900 to-slate-950' },
-  central: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-600 dark:text-blue-400', gradient: 'from-blue-500 to-indigo-600', hoverBorder: 'hover:border-blue-500', darkBg: 'from-blue-950 via-slate-900 to-slate-950' },
+  central: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-600 dark:text-blue-400', gradient: 'from-blue-500 to-brand-600', hoverBorder: 'hover:border-blue-500', darkBg: 'from-blue-950 via-slate-900 to-slate-950' },
   banking: { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-600 dark:text-amber-400', gradient: 'from-amber-500 to-orange-600', hoverBorder: 'hover:border-amber-500', darkBg: 'from-amber-950 via-slate-900 to-slate-950' },
   police: { bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', gradient: 'from-rose-500 to-pink-600', hoverBorder: 'hover:border-rose-500', darkBg: 'from-rose-950 via-slate-900 to-slate-950' },
   state: { bg: 'bg-teal-500/10', border: 'border-teal-500/20', text: 'text-teal-600 dark:text-teal-400', gradient: 'from-teal-500 to-cyan-600', hoverBorder: 'hover:border-teal-500', darkBg: 'from-teal-950 via-slate-900 to-slate-950' },
-  teaching: { bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', gradient: 'from-indigo-500 to-blue-600', hoverBorder: 'hover:border-indigo-500', darkBg: 'from-indigo-950 via-slate-900 to-slate-950' },
+  teaching: { bg: 'bg-brand-500/10', border: 'border-brand-500/20', text: 'text-brand-700 dark:text-brand-400', gradient: 'from-brand-500 to-blue-600', hoverBorder: 'hover:border-brand-500', darkBg: 'from-brand-950 via-slate-900 to-slate-950' },
   custom: { bg: 'bg-slate-500/10', border: 'border-slate-500/20', text: 'text-slate-600 dark:text-slate-400', gradient: 'from-slate-500 to-gray-600', hoverBorder: 'hover:border-slate-500', darkBg: 'from-slate-950 via-slate-900 to-slate-950' },
 };
 
@@ -259,11 +259,11 @@ export const ExploreCategoryScreen: React.FC = () => {
               </div>
             )}
             <div className="p-3 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[75px]">
-              <p className="text-base sm:text-lg font-black text-white">{categoryExams.length || stats.examCount || 1}</p>
+              <p className="text-base sm:text-lg font-black text-white">{categoryExams.length || stats.examCount || 0}</p>
               <p className="text-[9px] text-white/70 font-bold uppercase">Exam Series</p>
             </div>
             <div className="p-3 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[75px]">
-              <p className="text-base sm:text-lg font-black text-white">{categoryTests.length || stats.testCount || 5}</p>
+              <p className="text-base sm:text-lg font-black text-white">{categoryTests.length || stats.testCount || 0}</p>
               <p className="text-[9px] text-white/70 font-bold uppercase">Mock Papers</p>
             </div>
           </div>
@@ -584,10 +584,10 @@ export const ExploreCategoryScreen: React.FC = () => {
               <div className="pt-4 flex flex-wrap items-center gap-3 border-t border-slate-200/80 dark:border-slate-800">
                 <button
                   onClick={() => navigate('/user/tests')}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-black text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <PlayCircle className="h-4 w-4" />
-                  <span>Practice Active Mock Tests (198+ Papers Ready)</span>
+                  <span>Browse Active Mock Tests</span>
                 </button>
                 <button
                   onClick={() => navigate('/user/explore')}

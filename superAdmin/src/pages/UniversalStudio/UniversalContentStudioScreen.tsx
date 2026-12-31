@@ -563,11 +563,11 @@ export const UniversalContentStudioScreen: React.FC = () => {
   return (
     <div className="space-y-6 pb-20">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-indigo-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-brand-950 to-slate-900 border border-brand-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden">
         <div className="relative z-10 space-y-1">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-indigo-400" /> Universal Content Ingestion Engine
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-brand-400" /> Universal Content Ingestion Engine
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               Atlas MongoDB Live
@@ -577,7 +577,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
             Universal Content Studio
           </h1>
           <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-            Target any branch of the 5-tier educational hierarchy (<span className="text-indigo-300 font-semibold">Category → Preparation Group → Exam → Subject → Chapter</span>) and ingest practice questions, mock papers, revision capsules, or syllabus with instant student portal sync.
+            Target any branch of the 5-tier educational hierarchy (<span className="text-brand-300 font-semibold">Category → Preparation Group → Exam → Subject → Chapter</span>) and ingest practice questions, mock papers, revision capsules, or syllabus with instant student portal sync.
           </p>
         </div>
 
@@ -591,10 +591,10 @@ export const UniversalContentStudioScreen: React.FC = () => {
             <RefreshCw className="w-3.5 h-3.5 mr-1 text-slate-400" /> Refresh Tree
           </Button>
           <a
-            href={`${studentPortalUrl}/explore`}
+            href={`${studentPortalUrl}/user/explore`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition-all"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-700 hover:bg-brand-500 text-white shadow-lg shadow-brand-600/30 transition-all"
           >
             <Eye className="w-3.5 h-3.5" /> Live Student Portal <ExternalLink className="w-3 h-3 opacity-70" />
           </a>
@@ -629,12 +629,12 @@ export const UniversalContentStudioScreen: React.FC = () => {
       <Card className="p-5 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-black text-xs">
+            <div className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 flex items-center justify-center text-brand-700 dark:text-brand-400 font-black text-xs">
               1
             </div>
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <FolderTree className="w-4 h-4 text-indigo-500" /> Target Educational Hierarchy
+                <FolderTree className="w-4 h-4 text-brand-500" /> Target Educational Hierarchy
               </h2>
               <p className="text-[11px] text-slate-500">
                 Select where this content should be placed. Zero code required — dynamically loaded.
@@ -649,7 +649,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
             <ChevronRight className="w-3 h-3 text-slate-400" />
             <span>{activeGroup?.name || 'Group'}</span>
             <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="font-semibold text-indigo-600 dark:text-indigo-400">{activeExam?.name || 'Exam'}</span>
+            <span className="font-semibold text-brand-700 dark:text-brand-400">{activeExam?.name || 'Exam'}</span>
             {activeSubject && (
               <>
                 <ChevronRight className="w-3 h-3 text-slate-400" />
@@ -669,12 +669,12 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 1: Category */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <Layers className="w-3 h-3 text-indigo-500" /> 1. Category *
+              <Layers className="w-3 h-3 text-brand-500" /> 1. Category *
             </label>
             <select
               value={selectedCategoryId}
               onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer"
             >
               <option value="">-- Select Category --</option>
               {categories.map((c: any) => (
@@ -688,13 +688,13 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 2: Preparation Group */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <FolderTree className="w-3 h-3 text-indigo-500" /> 2. Preparation Group (Optional)
+              <FolderTree className="w-3 h-3 text-brand-500" /> 2. Preparation Group (Optional)
             </label>
             <select
               value={selectedGroupId}
               onChange={(e) => handleGroupChange(e.target.value)}
               disabled={!selectedCategoryId || availableGroups.length === 0}
-              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer disabled:opacity-50"
             >
               <option value="">{availableGroups.length === 0 ? 'Direct Category (No Groups)' : '-- All Groups / Direct Exam --'}</option>
               {availableGroups.map((g: any) => (
@@ -708,13 +708,13 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 3: Exam / Course */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <Award className="w-3 h-3 text-indigo-500" /> 3. Target Exam *
+              <Award className="w-3 h-3 text-brand-500" /> 3. Target Exam *
             </label>
             <select
               value={selectedExamId}
               onChange={(e) => handleExamChange(e.target.value)}
               disabled={availableExams.length === 0}
-              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer disabled:opacity-50"
             >
               <option value="">{availableExams.length === 0 ? 'No exams available' : '-- Select Exam / Course --'}</option>
               {availableExams.map((ex: any) => (
@@ -728,7 +728,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 4: Subject */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <BookOpen className="w-3 h-3 text-indigo-500" /> 4. Subject Master
+              <BookOpen className="w-3 h-3 text-brand-500" /> 4. Subject Master
             </label>
             <select
               value={selectedSubjectId}
@@ -736,7 +736,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                 setSelectedSubjectId(e.target.value);
                 setSelectedChapterId('');
               }}
-              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer"
             >
               <option value="">-- Select Subject --</option>
               {availableSubjects.map((s: any) => (
@@ -750,13 +750,13 @@ export const UniversalContentStudioScreen: React.FC = () => {
           {/* Tier 5: Chapter / Unit */}
           <div className="space-y-1">
             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-              <BookMarked className="w-3 h-3 text-indigo-500" /> 5. Chapter / Unit
+              <BookMarked className="w-3 h-3 text-brand-500" /> 5. Chapter / Unit
             </label>
             <select
               value={selectedChapterId}
               onChange={(e) => setSelectedChapterId(e.target.value)}
               disabled={!selectedSubjectId || availableChapters.length === 0}
-              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+              className="w-full text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-2.5 py-2 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 cursor-pointer disabled:opacity-50"
             >
               <option value="">{availableChapters.length === 0 ? 'No chapters found' : '-- Select Chapter --'}</option>
               {availableChapters.map((c: any) => (
@@ -789,7 +789,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                 onClick={() => setContentType(tab.id as ContentType)}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20 scale-[1.02]'
+                    ? 'bg-brand-700 text-white shadow-md shadow-brand-600/20 scale-[1.02]'
                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
                 }`}
               >
@@ -807,7 +807,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
               onClick={() => setIngestionMode('visual')}
               className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                 ingestionMode === 'visual'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -817,7 +817,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
               onClick={() => setIngestionMode('bulk_json')}
               className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                 ingestionMode === 'bulk_json'
-                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -985,7 +985,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Upload className="w-4 h-4 text-indigo-500" />
+                  <Upload className="w-4 h-4 text-brand-500" />
                   Bulk JSON Ingestion Studio ({contentType === 'questions' ? 'Questions Array' : 'Full Test Object'})
                 </h3>
                 <p className="text-[11px] text-slate-500">
@@ -1039,7 +1039,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                   setJsonError(null);
                 }}
                 rows={16}
-                className="w-full font-mono text-xs p-4 rounded-xl bg-slate-950 text-emerald-400 border border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full font-mono text-xs p-4 rounded-xl bg-slate-950 text-emerald-400 border border-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                 placeholder="Paste valid JSON array or object here..."
               />
             </div>
@@ -1054,7 +1054,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                 Create Standard Mock Test / Paper
               </h3>
               <p className="text-[11px] text-slate-500">
-                Create a full mock assessment for <span className="font-semibold text-indigo-600 dark:text-indigo-400">{activeExam?.name || 'the selected exam'}</span>.
+                Create a full mock assessment for <span className="font-semibold text-brand-700 dark:text-brand-400">{activeExam?.name || 'the selected exam'}</span>.
               </p>
             </div>
 
@@ -1149,7 +1149,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                   type="checkbox"
                   checked={testIsFree}
                   onChange={(e) => setTestIsFree(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="w-4 h-4 rounded text-brand-700 focus:ring-brand-500"
                 />
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                   Free for All Students (Unrestricted)
@@ -1269,7 +1269,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
               </label>
 
               <span className="text-[11px] text-slate-500">
-                Will auto-publish to <span className="font-bold text-indigo-600 dark:text-indigo-400">Board Sample Papers</span> hub
+                Will auto-publish to <span className="font-bold text-brand-700 dark:text-brand-400">Board Sample Papers</span> hub
               </span>
             </div>
           </div>
@@ -1321,7 +1321,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                   id="noteIsFree"
                   checked={noteIsFree}
                   onChange={(e) => setNoteIsFree(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="w-4 h-4 rounded text-brand-700 focus:ring-brand-500"
                 />
                 <label htmlFor="noteIsFree" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Free to read
@@ -1333,7 +1333,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
                   id="noteRequiresPass"
                   checked={noteRequiresPass}
                   onChange={(e) => setNoteRequiresPass(e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                  className="w-4 h-4 rounded text-brand-700 focus:ring-brand-500"
                 />
                 <label htmlFor="noteRequiresPass" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
                   Requires Examlyn Pro Pass
@@ -1395,7 +1395,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
           <div className="space-y-5">
             <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <FolderTree className="w-4 h-4 text-indigo-500" />
+                <FolderTree className="w-4 h-4 text-brand-500" />
                 Add Sub-Topic to {activeChapter?.name ? `Chapter: ${activeChapter.name}` : `Subject: ${activeSubject?.name || 'Selected Subject'}`}
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -1484,7 +1484,7 @@ export const UniversalContentStudioScreen: React.FC = () => {
               type="button"
               onClick={handlePublish}
               disabled={publishMutation.isPending}
-              className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-brand-700 hover:bg-brand-500 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2"
             >
               {publishMutation.isPending ? (
                 <>

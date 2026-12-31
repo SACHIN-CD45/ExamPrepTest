@@ -157,7 +157,7 @@ export const BannersScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-400" />
+            <Sparkles className="w-5 h-5 text-brand-400" />
             Home Hero Banners & Live Arena Manager
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -178,7 +178,7 @@ export const BannersScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading banners from MongoDB...</div>
       ) : banners.length === 0 ? (
         <EmptyState
-          icon={<Sparkles className="w-8 h-8 text-indigo-400" />}
+          icon={<Sparkles className="w-8 h-8 text-brand-400" />}
           title="No banners published yet"
           description="Create your first home hero banner to display live tests, promotions or exam alerts to students."
           actionLabel="Create Hero Banner"
@@ -206,7 +206,7 @@ export const BannersScreen: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-mono">
                   <span>CTA: <strong className="text-slate-200">{b.ctaText}</strong></span>
-                  <span>Link: <strong className="text-indigo-400">{b.targetUrl}</strong></span>
+                  <span>Link: <strong className="text-brand-400">{b.targetUrl}</strong></span>
                   {b.candidateCount > 0 && (
                     <span>Aspirants: <strong className="text-amber-400">{b.candidateCount.toLocaleString()}</strong></span>
                   )}
@@ -410,12 +410,12 @@ export const BannersScreen: React.FC = () => {
           {/* Live Preview Box */}
           <div className="space-y-1.5 pt-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Live Preview</span>
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-[#12132e] via-[#1a1b49] to-[#0d0e24] text-white border border-indigo-500/30 space-y-3">
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-[#12132e] via-[#1a1b49] to-[#0d0e24] text-white border border-brand-500/30 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px] border border-rose-500/30">
                   {badgeText || 'LIVE NOW'}
                 </span>
-                <span className="text-xs text-indigo-200 font-medium flex items-center gap-1">
+                <span className="text-xs text-brand-200 font-medium flex items-center gap-1">
                   <Users className="h-3.5 w-3.5 text-rose-400" />
                   {candidateCount.toLocaleString()} Aspirants
                 </span>

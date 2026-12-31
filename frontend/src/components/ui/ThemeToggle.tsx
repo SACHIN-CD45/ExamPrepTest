@@ -16,9 +16,9 @@ export const ThemeToggle: React.FC<{ className?: string; iconClassName?: string 
       aria-label="Toggle Dark Mode"
     >
       {isDarkMode ? (
-        <Sun className={cn("h-4.5 w-4.5 text-amber-400 fill-amber-400/20 animate-fade-in", iconClassName)} />
+        <Sun className={cn("h-4 w-4 text-amber-400 animate-fade-in", iconClassName)} />
       ) : (
-        <Moon className={cn("h-4.5 w-4.5 text-amber-300 fill-amber-300/30 animate-fade-in", iconClassName)} />
+        <Moon className={cn("h-4 w-4 text-slate-600 animate-fade-in", iconClassName)} />
       )}
     </button>
   );

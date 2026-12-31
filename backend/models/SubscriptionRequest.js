@@ -22,10 +22,27 @@ const subscriptionRequestSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    itemType: {
+      type: String,
+      enum: ['TEST_PASS', 'COURSE'],
+      default: 'TEST_PASS',
+      index: true,
+    },
     planId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Plan',
-      required: true,
+      required: false,
+      default: null,
+    },
+    courseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Course',
+      required: false,
+      default: null,
+    },
+    courseTitle: {
+      type: String,
+      default: '',
     },
     planName: {
       type: String,
@@ -60,7 +77,7 @@ const subscriptionRequestSchema = new mongoose.Schema(
     },
     upiIdUsed: {
       type: String,
-      default: 'zk6388502-1@okhdfcbank',
+      default: '',
     },
     status: {
       type: String,
@@ -85,6 +102,7 @@ const subscriptionRequestSchema = new mongoose.Schema(
 );
 
 subscriptionRequestSchema.index({ status: 1, createdAt: -1 });
+subscriptionRequestSchema.index({ itemType: 1, status: 1, createdAt: -1 });
 
 export const SubscriptionRequest = mongoose.model('SubscriptionRequest', subscriptionRequestSchema);
 export default SubscriptionRequest;

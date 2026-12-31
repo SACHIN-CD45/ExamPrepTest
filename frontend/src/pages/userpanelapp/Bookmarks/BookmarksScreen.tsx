@@ -41,9 +41,10 @@ interface BookmarkedQuestion {
 export const BookmarksScreen: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user, isAuthenticated } = useStore();
+  const { user } = useStore();
 
   const [activeLang, setActiveLang] = useState<'bilingual' | 'en' | 'hi'>('bilingual');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   // 1. Local fallback data
   const [localBookmarks, setLocalBookmarks] = useState<BookmarkedQuestion[]>(() => {
@@ -130,10 +131,13 @@ export const BookmarksScreen: React.FC = () => {
   };
 
   const handleClearAll = () => {
-    if (window.confirm('Are you sure you want to remove all bookmarked questions?')) {
-      triggerHaptic('medium');
-      clearAllMutation.mutate();
-    }
+    setConfirmClearOpen(true);
+  };
+
+  const handleConfirmClearAll = () => {
+    triggerHaptic('medium');
+    setConfirmClearOpen(false);
+    clearAllMutation.mutate();
   };
 
   const handleDownloadPDF = () => {
@@ -166,52 +170,54 @@ export const BookmarksScreen: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
+    <div className="space-y-6 animate-fade-in w-full max-w-5xl mx-auto pb-20">
 
-      {/* ── HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-950 via-slate-900 to-slate-950 text-white p-6 sm:p-8 border border-amber-500/30 shadow-xl space-y-4">
+      {/* ── HEADER BANNER (Light & Dark Adaptive) ── */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 font-black text-[10px] border border-amber-500/30 font-mono">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 font-semibold text-xs border border-amber-200 dark:border-amber-800">
             <Bookmark className="h-3.5 w-3.5 fill-current" />
-            STARRED QUESTIONS REVISION VAULT
+            Saved Questions
           </span>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Language Switcher */}
-            <div className="flex items-center gap-1 bg-black/40 border border-white/10 rounded-xl p-1 text-xs">
-              <Languages className="w-3.5 h-3.5 text-amber-400 ml-1.5 mr-0.5" />
+            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-0.5 text-xs">
+              <Languages className="w-3.5 h-3.5 text-slate-500 ml-1.5 mr-0.5" />
               <button
                 onClick={() => setActiveLang('bilingual')}
-                className={`px-2 py-1 rounded-lg font-bold text-[11px] transition-all ${
-                  activeLang === 'bilingual' ? 'bg-amber-500 text-black shadow-xs' : 'text-slate-300 hover:text-white'
+                aria-pressed={activeLang === 'bilingual'}
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors cursor-pointer ${
+                  activeLang === 'bilingual' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 Bilingual
               </button>
               <button
                 onClick={() => setActiveLang('en')}
-                className={`px-2 py-1 rounded-lg font-bold text-[11px] transition-all ${
-                  activeLang === 'en' ? 'bg-amber-500 text-black shadow-xs' : 'text-slate-300 hover:text-white'
+                aria-pressed={activeLang === 'en'}
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors cursor-pointer ${
+                  activeLang === 'en' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 English
               </button>
               <button
                 onClick={() => setActiveLang('hi')}
-                className={`px-2 py-1 rounded-lg font-bold text-[11px] transition-all ${
-                  activeLang === 'hi' ? 'bg-amber-500 text-black shadow-xs' : 'text-slate-300 hover:text-white'
+                aria-pressed={activeLang === 'hi'}
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors cursor-pointer ${
+                  activeLang === 'hi' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
                 हिन्दी
               </button>
             </div>
 
-            {displayQuestions.length > 0 && (
+            {displayQuestions.length > 0 && !confirmClearOpen && (
               <>
                 <button
                   onClick={handleDownloadPDF}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition-all cursor-pointer"
-                  title="Download Bookmarks as PDF"
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Export PDF</span>
@@ -219,21 +225,39 @@ export const BookmarksScreen: React.FC = () => {
 
                 <button
                   onClick={handleClearAll}
-                  className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 text-xs font-bold text-rose-300 transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300 transition-colors cursor-pointer"
                 >
                   Clear All
                 </button>
               </>
             )}
+
+            {confirmClearOpen && (
+              <div className="flex items-center gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-1">
+                <span className="text-xs font-medium text-rose-800 dark:text-rose-200">Remove all?</span>
+                <button
+                  onClick={handleConfirmClearAll}
+                  className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Confirm
+                </button>
+                <button
+                  onClick={() => setConfirmClearOpen(false)}
+                  className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium border border-slate-200 dark:border-slate-700 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         <div>
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
             Bookmarked Questions ({displayQuestions.length})
           </h1>
-          <p className="text-xs sm:text-sm text-amber-200/80 max-w-xl leading-relaxed mt-1">
-            Review tricky or high-yield questions you starred during mock test solution reviews. Cloud-synchronized with your account for revision anytime.
+          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed mt-1">
+            Review tricky questions you starred during solution reviews. Bookmarks sync automatically when you are signed in.
           </p>
         </div>
       </div>
@@ -296,8 +320,11 @@ export const BookmarksScreen: React.FC = () => {
                     {q.options.map((opt: any, optIdx: number) => {
                       const optLabel = typeof opt === 'string' ? opt : (opt.text || '');
                       const optLabelHi = typeof opt === 'object' ? opt.textHi : '';
-                      const optId = typeof opt === 'object' ? opt.id : String.fromCharCode(65 + optIdx);
-                      const isCorrect = optIdx === q.correctAnswer || optId === q.correctAnswer;
+                      const optId = typeof opt === 'object' ? (opt.id || String.fromCharCode(65 + optIdx)) : String.fromCharCode(65 + optIdx);
+                      const normalizedCorrect = q.correctAnswer !== undefined && q.correctAnswer !== null ? String(q.correctAnswer).trim().toUpperCase() : '';
+                      const isCorrect =
+                        optIdx === Number(q.correctAnswer) ||
+                        String(optId).trim().toUpperCase() === normalizedCorrect;
 
                       return (
                         <div
@@ -326,13 +353,13 @@ export const BookmarksScreen: React.FC = () => {
 
                 {/* Explanation */}
                 {(q.explanation || q.explanationHi) && (
-                  <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 text-xs text-indigo-950 dark:text-indigo-200 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 text-xs text-brand-950 dark:text-brand-200 space-y-1">
                     <p className="font-bold flex items-center gap-1 text-brand-600 dark:text-brand-400">
                       <Sparkles className="h-3.5 w-3.5" /> Solution & Concept Guide:
                     </p>
                     {showEnglish && q.explanation && <MathRenderer text={q.explanation} />}
                     {showHindi && q.explanationHi && (
-                      <div className="mt-1 pt-1 border-t border-indigo-200/50 dark:border-indigo-800/50 text-indigo-900/90 dark:text-indigo-300">
+                      <div className="mt-1 pt-1 border-t border-brand-200/50 dark:border-brand-800/50 text-brand-900/90 dark:text-brand-300">
                         <MathRenderer text={q.explanationHi} />
                       </div>
                     )}
@@ -360,7 +387,7 @@ export const BookmarksScreen: React.FC = () => {
               onClick={() => navigate('/user/tests')}
               className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
             >
-              Start Practice Mock Tests ➔
+              Start Practice Mock Tests
             </button>
           </div>
         </Card>

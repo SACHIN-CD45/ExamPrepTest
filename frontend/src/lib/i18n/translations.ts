@@ -623,7 +623,7 @@ export function translateDomInPlace(targetLang: SupportedLanguage): void {
         if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'textarea' || tag === 'input') {
           return NodeFilter.FILTER_REJECT;
         }
-        if (parent.closest('#google_translate_element')) return NodeFilter.FILTER_REJECT;
+        if (parent.closest('#google_translate_element') || parent.closest('[data-no-dom-translate="true"]')) return NodeFilter.FILTER_REJECT;
         const text = node.nodeValue?.trim();
         if (!text || text.length < 2) return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT;
@@ -684,12 +684,16 @@ export function translateDomInPlace(targetLang: SupportedLanguage): void {
 export function changePlatformLanguage(targetLang: SupportedLanguage): void {
   try {
     localStorage.setItem('examlyn_lang', targetLang);
+    localStorage.setItem('examlyn_preferred_lang', targetLang);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = targetLang;
+    }
   } catch (_) {}
 
-  // 1. Instant In-Place Text Node DOM transformation (0ms latency, zero recursion)
+  // 1. Instant In-Place Text Node DOM transformation (skips [data-no-dom-translate] question bodies)
   translateDomInPlace(targetLang);
 
-  // 2. Global Headless Google Translate Trigger (Translates entire document tree, tests, cards)
+  // 2. Global Headless Google Translate Trigger (Web fallback only — React handles bilingual tests natively)
   if (typeof (window as any).triggerGlobalTranslate === 'function') {
     (window as any).triggerGlobalTranslate(targetLang);
   }

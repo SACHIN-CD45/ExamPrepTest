@@ -345,7 +345,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
         </button>
 
         {/* ── CERTIFICATE PREVIEW CARD (STUDENT STORY / STATUS TEMPLATE) ── */}
-        <div className="relative rounded-2xl border-4 border-double border-amber-500/60 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950/80 p-5 sm:p-7 shadow-inner space-y-4">
+        <div className="relative rounded-2xl border-4 border-double border-amber-500/60 bg-gradient-to-br from-slate-950 via-slate-900 to-brand-950/80 p-5 sm:p-7 shadow-inner space-y-4">
           
           {/* Watermark Crest Background */}
           <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
@@ -354,7 +354,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
           {/* Top Brand Header */}
           <div className="text-center space-y-1 relative z-10 border-b border-amber-500/20 pb-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-black tracking-wider uppercase">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-black tracking-wider uppercase">
               <Sparkles className="w-3 h-3 text-amber-400" /> Official Merit Credential
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-amber-400 tracking-wide font-serif">
@@ -412,7 +412,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
             <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
               <span className="text-[9px] text-slate-400 font-bold block uppercase">Percentile</span>
-              <span className="text-sm sm:text-base font-black text-indigo-400">{data.percentile}%ile</span>
+              <span className="text-sm sm:text-base font-black text-brand-400">{data.percentile}%ile</span>
               <span className="text-[9px] text-slate-400 block font-semibold">National Stand</span>
             </div>
           </div>

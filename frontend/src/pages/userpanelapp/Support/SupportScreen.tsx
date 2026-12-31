@@ -99,7 +99,7 @@ export const SupportScreen: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
 
       {/* ── HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0d122e] via-[#151b47] to-[#0a0e24] text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl space-y-3">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0d122e] via-[#151b47] to-[#0a0e24] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-3">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 uppercase tracking-wider">
           <LifeBuoy className="h-3.5 w-3.5" />
           Candidate Support & Helpdesk
@@ -107,7 +107,7 @@ export const SupportScreen: React.FC = () => {
         <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
           How can we help you today?
         </h1>
-        <p className="text-xs sm:text-sm text-indigo-200/80 max-w-xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-brand-200/80 max-w-xl leading-relaxed">
           Browse common candidate questions or raise a direct support ticket to our academic and technical teams.
         </p>
 
@@ -119,7 +119,7 @@ export const SupportScreen: React.FC = () => {
             <Mail className="h-4 w-4 text-emerald-400" />
             <span>Email: support@examlyn.in</span>
           </a>
-          <span className="text-xs text-indigo-300 flex items-center gap-1 font-medium">
+          <span className="text-xs text-brand-300 flex items-center gap-1 font-medium">
             <Clock className="h-3.5 w-3.5 text-amber-400" /> Response Time: &lt; 2 Hours
           </span>
         </div>

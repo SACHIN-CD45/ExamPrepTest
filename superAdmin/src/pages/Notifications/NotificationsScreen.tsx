@@ -53,7 +53,7 @@ export const NotificationsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Bell className="w-5 h-5 text-indigo-400" />
+            <Bell className="w-5 h-5 text-brand-400" />
             Broadcast & Push Notification Dispatcher
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -67,7 +67,7 @@ export const NotificationsScreen: React.FC = () => {
         <div className="lg:col-span-7 space-y-4">
           <Card className="p-6 space-y-4 border-slate-800">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-              <Send className="w-4 h-4 text-indigo-400" />
+              <Send className="w-4 h-4 text-brand-400" />
               Compose Push Notification
             </h3>
 
@@ -148,8 +148,8 @@ export const NotificationsScreen: React.FC = () => {
             {/* Simulated Push Notification Banner */}
             <div className="p-3 bg-slate-900/90 backdrop-blur-xl border border-slate-800/80 rounded-2xl shadow-xl space-y-1.5 transition-all">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-400">
-                  <div className="w-3.5 h-3.5 rounded bg-indigo-600 flex items-center justify-center text-[8px] text-white">
+                <div className="flex items-center gap-1.5 text-[10px] font-bold text-brand-400">
+                  <div className="w-3.5 h-3.5 rounded bg-brand-700 flex items-center justify-center text-[8px] text-white">
                     PM
                   </div>
                   <span>PREPMASTER PRO</span>

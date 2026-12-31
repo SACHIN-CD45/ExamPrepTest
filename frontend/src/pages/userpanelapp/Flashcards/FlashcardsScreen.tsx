@@ -36,84 +36,7 @@ interface FlashcardItem {
   lastReviewed?: string;
 }
 
-const INITIAL_DECKS: Record<string, FlashcardItem[]> = {
-  gk_polity: [
-    {
-      id: 'fc_1',
-      category: 'Indian Polity Articles',
-      front: 'Article 32 of the Indian Constitution',
-      frontHi: 'भारतीय संविधान का अनुच्छेद 32',
-      back: 'Right to Constitutional Remedies (Called the "Heart and Soul" of the Constitution by Dr. B.R. Ambedkar). Empower Supreme Court to issue 5 Writs (Habeas Corpus, Mandamus, Prohibition, Quo-Warranto, Certiorari).',
-      backHi: 'संवैधानिक उपचारों का अधिकार (डॉ. बी.आर. अंबेडकर द्वारा "संविधान का हृदय और आत्मा")। सुप्रीम कोर्ट 5 रिट जारी कर सकता है।',
-      keyRule: 'Direct petition to Supreme Court for fundamental right violation',
-      boxLevel: 1
-    },
-    {
-      id: 'fc_2',
-      category: 'Indian Polity Articles',
-      front: 'Article 324 of the Indian Constitution',
-      frontHi: 'भारतीय संविधान का अनुच्छेद 324',
-      back: 'Superintendence, direction, and control of elections to be vested in an Election Commission of India (ECI).',
-      backHi: 'भारत निर्वाचन आयोग (ECI) में चुनावों का अधीक्षण, निर्देशन और नियंत्रण निहित होना।',
-      keyRule: 'Independent Constitutional body for Lok Sabha, Rajya Sabha & State Assembly polls',
-      boxLevel: 2
-    },
-    {
-      id: 'fc_3',
-      category: 'Indian Polity Articles',
-      front: 'Article 280 of the Indian Constitution',
-      frontHi: 'भारतीय संविधान का अनुच्छेद 280',
-      back: 'Finance Commission of India (Constituted by President every 5 years for tax devolution between Centre & States).',
-      backHi: 'भारत का वित्त आयोग (केंद्र और राज्यों के बीच करों के बंटवारे के लिए राष्ट्रपति द्वारा हर 5 साल में गठित)।',
-      keyRule: 'Quasi-judicial recommendation body for vertical & horizontal tax sharing',
-      boxLevel: 1
-    }
-  ],
-  quant_formulas: [
-    {
-      id: 'fc_4',
-      category: 'Maths Speed Formulas',
-      front: 'Difference between CI and SI for 2 Years',
-      frontHi: '2 वर्षों के लिए चक्रवृद्धि और साधारण ब्याज का अंतर',
-      back: 'Difference = P × (R / 100)²\nWhere P = Principal, R = Annual Rate of Interest.',
-      backHi: 'अंतर = P × (R / 100)²\nजहाँ P = मूलधन, R = वार्षिक ब्याज दर।',
-      keyRule: 'Direct 5-second shortcut for SSC CGL & RRB NTPC exams',
-      boxLevel: 1
-    },
-    {
-      id: 'fc_5',
-      category: 'Maths Speed Formulas',
-      front: 'Average Speed formula for equal distance at speeds x and y',
-      frontHi: 'समान दूरी के लिए औसत गति (गति x और y)',
-      back: 'Average Speed = (2 × x × y) / (x + y)\n(Harmonic Mean of Speeds).',
-      backHi: 'औसत गति = (2 × x × y) / (x + y)',
-      keyRule: 'Never calculate arithmetic mean (x+y)/2 for fixed round trip distance',
-      boxLevel: 3
-    }
-  ],
-  vocab_synonyms: [
-    {
-      id: 'fc_6',
-      category: 'High-Yield Vocab',
-      front: 'UBIQUITOUS (Adjective)',
-      frontHi: 'सर्वव्यापी (Ubiquitous)',
-      back: 'Present, appearing, or found everywhere.\nSynonyms: Omnipresent, Pervasive, Universal.\nAntonyms: Rare, Scarce, Seldom.',
-      backHi: 'हर जगह विद्यमान या उपस्थित होना (सर्वव्यापी)।\nसमानार्थी: सर्वव्यापी, सर्वकालिक।',
-      keyRule: 'Root: Latin "ubique" meaning everywhere',
-      boxLevel: 2
-    },
-    {
-      id: 'fc_7',
-      category: 'Hindi Grammar - तत्सम एवं तद्भव',
-      front: 'अग्नि vs आग (तत्सम एवं तद्भव भेद)',
-      frontHi: 'अग्नि (तत्सम) ➔ आग (तद्भव)',
-      back: 'तत्सम: संस्कृत के मूल शब्द जो बिना परिवर्तन के हिंदी में प्रयुक्त होते हैं (अग्नि, सूर्य, दुग्ध)।\nतद्भव: संस्कृत के वे शब्द जो प्राकृत/अपभ्रंश से बदलकर हिंदी में आए (आग, सूरज, दूध)।',
-      backHi: 'अग्नि ➔ आग | दुग्ध ➔ दूध | अक्षी ➔ आँख | कर्ण ➔ कान',
-      keyRule: 'UP Police, Bihar Police व State TET में हर शिफ्ट में 2 प्रश्न पूछे जाते हैं',
-      boxLevel: 1
-    }
-  ]
-};
+const INITIAL_DECKS: Record<string, FlashcardItem[]> = {};
 
 export const FlashcardsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -253,7 +176,7 @@ export const FlashcardsScreen: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1400px] mx-auto pb-16">
       
       {/* ── 1. HEADER & ACTIVE RECALL STATUS ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-gradient-to-r from-brand-900 via-indigo-900 to-slate-950 text-white shadow-xl border border-brand-800/40">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-gradient-to-r from-brand-900 via-brand-900 to-slate-950 text-white shadow-xl border border-brand-800/40">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-[10px] font-black uppercase tracking-wider">
@@ -329,8 +252,8 @@ export const FlashcardsScreen: React.FC = () => {
             <div
               className={`relative h-full w-full rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-2 shadow-xl transition-all duration-500 transform-style-3d ${
                 isFlipped
-                  ? 'bg-gradient-to-br from-indigo-900 via-brand-950 to-slate-950 text-white border-brand-500/50 rotate-y-180'
-                  : 'bg-gradient-to-br from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900 text-slate-900 dark:text-white border-indigo-200/80 dark:border-indigo-900/60'
+                  ? 'bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white border-brand-500/50 rotate-y-180'
+                  : 'bg-gradient-to-br from-white via-brand-50/20 to-white dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 text-slate-900 dark:text-white border-brand-200/80 dark:border-brand-900/60'
               }`}
             >
               {/* Card Top Pill */}

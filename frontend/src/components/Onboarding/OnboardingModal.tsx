@@ -36,7 +36,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       title: '500+ Sectional & Full Mocks',
       subtitle: 'Experience the authentic official computer-based test layout with real countdown timers, question palette, and negative marking (+2 / -0.50).',
       icon: <FileText className="h-12 w-12 text-brand-500" />,
-      bgGradient: 'from-brand-500/15 via-indigo-500/10 to-transparent',
+      bgGradient: 'from-brand-500/15 via-brand-500/10 to-transparent',
       highlights: ['Official CBT Exam Interface', 'Bilingual Hindi & English Questions', 'Sectional Timing & Jumping']
     },
     {
@@ -145,7 +145,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         {/* ── TOP HEADER: Logo + Slide Step indicator + Skip ── */}
         <div className="p-4 sm:p-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80">
           <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center text-white shadow-xs">
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-600 flex items-center justify-center text-white shadow-xs">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
@@ -252,7 +252,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
           {/* Action Button */}
           <button
             onClick={handleNext}
-            className="py-3 px-6 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-black text-xs sm:text-sm shadow-md shadow-brand-500/20 active:scale-98 transition-all flex items-center gap-2"
+            className="py-3 px-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-black text-xs sm:text-sm shadow-md shadow-brand-500/20 active:scale-98 transition-all flex items-center gap-2"
           >
             <span>{currentSlide === 4 ? 'Start Practicing 🚀' : 'Next'}</span>
             <ArrowRight className="h-4 w-4" />

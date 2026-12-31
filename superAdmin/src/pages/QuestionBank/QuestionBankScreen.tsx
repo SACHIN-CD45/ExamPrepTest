@@ -174,7 +174,7 @@ export const QuestionBankScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-indigo-400" />
+            <HelpCircle className="w-5 h-5 text-brand-400" />
             Question Bank Master
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -209,7 +209,7 @@ export const QuestionBankScreen: React.FC = () => {
             placeholder="Search questions or solutions..."
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -217,7 +217,7 @@ export const QuestionBankScreen: React.FC = () => {
           <select
             value={selectedSubject}
             onChange={(e) => { setSelectedSubject(e.target.value); setPage(1); }}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="all">All Subjects</option>
             {subjects.map((s: any) => (
@@ -228,7 +228,7 @@ export const QuestionBankScreen: React.FC = () => {
           <select
             value={selectedDifficulty}
             onChange={(e) => { setSelectedDifficulty(e.target.value); setPage(1); }}
-            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="all">All Difficulties</option>
             <option value="easy">Easy</option>
@@ -243,7 +243,7 @@ export const QuestionBankScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading Question Bank from MongoDB...</div>
       ) : questions.length === 0 ? (
         <EmptyState
-          icon={<HelpCircle className="w-8 h-8 text-indigo-400" />}
+          icon={<HelpCircle className="w-8 h-8 text-brand-400" />}
           title="No questions in bank yet"
           description="Create your first MCQ question or use the Bulk CSV Importer to upload hundreds of questions at once."
           actionLabel="Create Single Question"
@@ -257,7 +257,7 @@ export const QuestionBankScreen: React.FC = () => {
                 <div className="flex items-start justify-between gap-4">
                   <div className="space-y-1.5 grow">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs text-indigo-400 font-bold">
+                      <span className="font-mono text-xs text-brand-400 font-bold">
                         #{(page - 1) * 15 + idx + 1}
                       </span>
                       <Badge variant="primary" size="sm">
@@ -540,8 +540,8 @@ export const QuestionBankScreen: React.FC = () => {
             </div>
 
             {previewQuestion.explanation && (
-              <div className="p-3.5 bg-indigo-500/10 border border-indigo-500/30 rounded-xl space-y-1">
-                <div className="font-bold text-indigo-300 flex items-center gap-1.5">
+              <div className="p-3.5 bg-brand-500/10 border border-brand-500/30 rounded-xl space-y-1">
+                <div className="font-bold text-brand-300 flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Analytical Explanation</span>
                 </div>

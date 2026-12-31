@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -27,6 +27,8 @@ import {
   Bot
 } from 'lucide-react';
 import { studentApi, assistantApi } from '../../../lib/api';
+import { translateBatch } from '../../../lib/translateService';
+import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../../../lib/i18n/translations';
 import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, Modal } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
@@ -36,12 +38,53 @@ import { MathRenderer } from '../../../components/common/MathRenderer';
 export const TestSolutionsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user, attempts: storeAttempts, mockTests, questions: storeQuestions, isAuthenticated, openAuthModal } = useStore();
+  const { user, language: storeLanguage, setLanguage: setStoreLanguage, attempts: storeAttempts, mockTests, questions: storeQuestions, isAuthenticated, openAuthModal } = useStore();
+
+  const validLangs: SupportedLanguage[] = ['en', 'hi', 'mr', 'gu', 'te', 'bn'];
+  const toValidLang = (v?: string | null): SupportedLanguage =>
+    (v && validLangs.includes(v as SupportedLanguage)) ? (v as SupportedLanguage) : 'en';
 
   const [currentQIndex, setCurrentQIndex] = useState(0);
-  const [selectedLang, setSelectedLang] = useState<'en' | 'hi'>(() => {
-    return (localStorage.getItem('examlyn_preferred_lang') as 'en' | 'hi') || 'en';
+  const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(() => {
+    const saved = localStorage.getItem('examlyn_lang') || localStorage.getItem('examlyn_preferred_lang');
+    return toValidLang(saved || storeLanguage);
   });
+  const [dynHiMap, setDynHiMap] = useState<Record<string, string>>({});
+  const activeQRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (storeLanguage) {
+      setSelectedLang(toValidLang(storeLanguage));
+    }
+  }, [storeLanguage]);
+
+  useEffect(() => {
+    if (selectedLang === 'en') return;
+    const q = activeQRef.current;
+    if (!q) return;
+    const cacheKey = (txt: string) => `${selectedLang}:${txt}`;
+    const toTranslate: string[] = [];
+    const pEn = String(q.questionText || q.prompt || '').trim();
+    if (pEn && !(selectedLang === 'hi' && q.questionTextHi) && !dynHiMap[cacheKey(pEn)]) toTranslate.push(pEn);
+    const eEn = String(q.explanation || '').trim();
+    if (eEn && !(selectedLang === 'hi' && q.explanationHi) && !dynHiMap[cacheKey(eEn)]) toTranslate.push(eEn);
+    (Array.isArray(q.options) ? q.options : []).forEach((o: any) => {
+      if (o && typeof o === 'object') {
+        const oEn = String(o.text || '').trim();
+        if (oEn && !(selectedLang === 'hi' && o.textHi && o.textHi !== oEn) && !dynHiMap[cacheKey(oEn)]) toTranslate.push(oEn);
+      }
+    });
+    if (toTranslate.length === 0) return;
+    let cancelled = false;
+    translateBatch(toTranslate, selectedLang).then((m) => {
+      if (!cancelled && m && Object.keys(m).length > 0) {
+        const prefixed: Record<string, string> = {};
+        for (const [k, v] of Object.entries(m)) prefixed[`${selectedLang}:${k}`] = v;
+        setDynHiMap((prev) => ({ ...prev, ...prefixed }));
+      }
+    });
+    return () => { cancelled = true; };
+  }, [selectedLang, currentQIndex, id]);
   const [filterMode, setFilterMode] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
   const [savedMistakes, setSavedMistakes] = useState<Record<string, boolean>>({});
   const [bookmarkedQs, setBookmarkedQs] = useState<Record<string, boolean>>(() => {
@@ -105,12 +148,12 @@ export const TestSolutionsScreen: React.FC = () => {
     return (
       <div className="w-full max-w-[700px] mx-auto py-16 px-4 animate-fade-in text-center space-y-6">
         <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20 shadow-sm">
-            <BookOpen className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
+          <div className="w-16 h-16 rounded-2xl bg-brand-500/10 text-brand-700 dark:text-brand-400 flex items-center justify-center mx-auto border border-brand-500/20 shadow-sm">
+            <BookOpen className="w-8 h-8 text-brand-700 dark:text-brand-400" />
           </div>
 
           <div className="space-y-2">
-            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
               Verified Solutions & Answer Key
             </span>
             <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -223,23 +266,8 @@ export const TestSolutionsScreen: React.FC = () => {
     });
   }
 
-  // Build enriched questions array
-  const enrichedQuestions = (rawQuestions.length > 0 ? rawQuestions : [
-    {
-      id: 'q_sample_1',
-      questionText: 'Which constitutional body conducts recruitment examinations for Central Civil Services in India?',
-      questionTextHi: 'भारत में केंद्रीय सिविल सेवाओं के लिए भर्ती परीक्षाएं कौन सा संवैधानिक निकाय आयोजित करता है?',
-      options: [
-        { id: 'A', text: 'Staff Selection Commission (SSC)', textHi: 'कर्मचारी चयन आयोग (SSC)' },
-        { id: 'B', text: 'Union Public Service Commission (UPSC)', textHi: 'संघ लोक सेवा आयोग (UPSC)' },
-        { id: 'C', text: 'National Testing Agency (NTA)', textHi: 'राष्ट्रीय परीक्षण एजेंसी (NTA)' },
-        { id: 'D', text: 'Railway Recruitment Control Board', textHi: 'रेलवे भर्ती नियंत्रण बोर्ड' }
-      ],
-      correctAnswer: 'B',
-      explanation: 'Under Article 315-323 of the Constitution of India, the Union Public Service Commission (UPSC) is mandated to conduct examinations for appointments to the services of the Union.',
-      explanationHi: 'भारतीय संविधान के अनुच्छेद 315-323 के तहत, संघ लोक सेवा आयोग (UPSC) को संघ की सेवाओं में नियुक्ति के लिए परीक्षा आयोजित करने का अधिकार प्राप्त है।'
-    }
-  ]).map((q: any, idx: number) => {
+  // Build enriched questions strictly from real DB / attempt answers (ZERO fake sample questions)
+  const enrichedQuestions = rawQuestions.map((q: any, idx: number) => {
     const qId = q.id || q._id || q.questionId || `q_${idx}`;
     const candAnswer = candidateAnswers[qId] || 
       candidateAnswers[String(q.id)] || 
@@ -444,25 +472,29 @@ export const TestSolutionsScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Bilingual Language Switcher */}
-        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-2xl text-xs font-bold">
-          <Languages className="h-3.5 w-3.5 text-slate-400 ml-2" />
-          <button
-            onClick={() => { triggerHaptic('light'); setSelectedLang('en'); localStorage.setItem('examlyn_preferred_lang', 'en'); }}
-            className={`px-2.5 py-1 rounded-xl transition-all ${
-              selectedLang === 'en' ? 'bg-white dark:bg-slate-700 text-brand-600 font-black shadow-xs' : 'text-slate-500'
-            }`}
+        {/* Full 6-Language Regional Switcher */}
+        <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-2xl text-xs font-bold border border-slate-200 dark:border-slate-700">
+          <Languages className="h-3.5 w-3.5 text-brand-700 dark:text-brand-400 shrink-0" />
+          <select
+            aria-label="Solution Language"
+            value={selectedLang}
+            onChange={(e) => {
+              triggerHaptic('light');
+              const next = toValidLang(e.target.value);
+              setSelectedLang(next);
+              setStoreLanguage(next);
+              localStorage.setItem('examlyn_preferred_lang', next);
+              localStorage.setItem('examlyn_lang', next);
+              if (typeof document !== 'undefined') document.documentElement.lang = next;
+            }}
+            className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer"
           >
-            English
-          </button>
-          <button
-            onClick={() => { triggerHaptic('light'); setSelectedLang('hi'); localStorage.setItem('examlyn_preferred_lang', 'hi'); }}
-            className={`px-2.5 py-1 rounded-xl transition-all ${
-              selectedLang === 'hi' ? 'bg-white dark:bg-slate-700 text-brand-600 font-black shadow-xs' : 'text-slate-500'
-            }`}
-          >
-            हिंदी
-          </button>
+            {SUPPORTED_LANGUAGES.map(l => (
+              <option key={l.code} value={l.code} className="text-slate-900 bg-white">
+                {l.shortLabel} · {l.nativeName}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -537,14 +569,16 @@ export const TestSolutionsScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Question Text */}
-              <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">
+              {/* Question Text (auto-translates to Hindi when missing) */}
+              <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed" data-no-dom-translate="true">
+                {(() => { activeQRef.current = activeQuestion; return null; })()}
                 <MathRenderer
-                  text={
-                    selectedLang === 'hi' && activeQuestion.questionTextHi
-                      ? activeQuestion.questionTextHi
-                      : activeQuestion.questionText
-                  }
+                  text={(() => {
+                    const pEn = String(activeQuestion.questionText || activeQuestion.prompt || '').trim();
+                    if (selectedLang === 'en') return activeQuestion.questionText;
+                    if (selectedLang === 'hi' && activeQuestion.questionTextHi) return activeQuestion.questionTextHi;
+                    return dynHiMap[`${selectedLang}:${pEn}`] || activeQuestion.questionText;
+                  })()}
                 />
               </div>
 
@@ -594,7 +628,14 @@ export const TestSolutionsScreen: React.FC = () => {
                       );
                     }
 
-                    const optText = typeof opt === 'object' ? (selectedLang === 'hi' && opt.textHi ? opt.textHi : opt.text) : opt;
+                    const optText = typeof opt === 'object'
+                      ? (() => {
+                        const oEn = String(opt.text || '').trim();
+                        if (selectedLang === 'en') return opt.text;
+                        if (selectedLang === 'hi' && opt.textHi && opt.textHi !== oEn) return opt.textHi;
+                        return dynHiMap[`${selectedLang}:${oEn}`] || opt.text;
+                      })()
+                      : opt;
 
                     return (
                       <div
@@ -615,9 +656,9 @@ export const TestSolutionsScreen: React.FC = () => {
               )}
 
               {/* ── DETAILED EXPLANATION BOX ── */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+              <div className="p-4 sm:p-5 rounded-2xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                  <span className="text-xs font-black text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4 text-brand-500" />
                     Step-by-Step Solution & Concept:
                   </span>
@@ -628,7 +669,7 @@ export const TestSolutionsScreen: React.FC = () => {
                       compact
                       textToRead={`Question: ${activeQuestion.prompt}. Correct Answer is Option ${activeQuestion.correctAnswer}. Solution Explanation: ${activeQuestion.explanation || ''}`}
                       textToReadHi={`प्रश्न: ${activeQuestion.promptHi || activeQuestion.prompt}. सही उत्तर विकल्प ${activeQuestion.correctAnswer} है। विस्तृत व्याख्या: ${activeQuestion.explanationHi || activeQuestion.explanation || ''}`}
-                      language={selectedLang}
+                      language={selectedLang === 'en' ? 'en' : 'hi'}
                     />
 
                     {/* Add to Mistake Vault Action */}
@@ -638,7 +679,7 @@ export const TestSolutionsScreen: React.FC = () => {
                       className={`px-3 py-1 rounded-xl text-[11px] font-extrabold flex items-center gap-1 transition-all ${
                         savedMistakes[activeQuestion.qId]
                           ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs'
+                          : 'bg-brand-700 hover:bg-brand-800 text-white shadow-2xs'
                       }`}
                     >
                       {savedMistakes[activeQuestion.qId] ? (
@@ -655,7 +696,7 @@ export const TestSolutionsScreen: React.FC = () => {
                     {/* Ask AI Doubt Assistant Action */}
                     <button
                       onClick={() => handleAskAIDoubt(activeQuestion)}
-                      className="px-3 py-1 rounded-xl text-[11px] font-extrabold flex items-center gap-1 bg-purple-600/10 hover:bg-purple-600/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 transition-all shadow-2xs"
+                      className="px-3 py-1 rounded-xl text-[11px] font-extrabold flex items-center gap-1 bg-brand-600/10 hover:bg-brand-600/20 text-brand-700 dark:text-brand-300 border border-brand-500/30 transition-all shadow-2xs cursor-pointer"
                       title="Get instant conceptual AI derivation & trap analysis"
                     >
                       <Bot className="h-3.5 w-3.5" />
@@ -664,13 +705,14 @@ export const TestSolutionsScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-xs sm:text-sm text-indigo-950 dark:text-indigo-200 leading-relaxed font-sans">
+                <div className="text-xs sm:text-sm text-brand-950 dark:text-brand-200 leading-relaxed font-sans" data-no-dom-translate="true">
                   <MathRenderer
-                    text={
-                      selectedLang === 'hi' && activeQuestion.explanationHi
-                        ? activeQuestion.explanationHi
-                        : activeQuestion.explanation || 'Detailed formula derivation & step-by-step conceptual walkthrough.'
-                    }
+                    text={(() => {
+                      const eEn = String(activeQuestion.explanation || '').trim();
+                      if (selectedLang === 'en') return activeQuestion.explanation || 'Detailed formula derivation & step-by-step conceptual walkthrough.';
+                      if (selectedLang === 'hi' && activeQuestion.explanationHi) return activeQuestion.explanationHi;
+                      return (eEn && dynHiMap[`${selectedLang}:${eEn}`]) || activeQuestion.explanation || 'Detailed formula derivation & step-by-step conceptual walkthrough.';
+                    })()}
                   />
                 </div>
               </div>
@@ -834,14 +876,14 @@ export const TestSolutionsScreen: React.FC = () => {
           <div className="space-y-4 p-2 text-xs">
             {aiDoubtLoading ? (
               <div className="p-8 text-center space-y-3">
-                <div className="w-8 h-8 border-3 border-indigo-500/20 border-t-indigo-600 rounded-full animate-spin mx-auto" />
+                <div className="w-8 h-8 border-3 border-brand-500/20 border-t-brand-700 rounded-full animate-spin mx-auto" />
                 <p className="font-mono text-slate-500 dark:text-slate-400">
                   Rasa AI is analyzing formulas, traps & syllabus concepts...
                 </p>
               </div>
             ) : aiDoubtResponse ? (
               <div className="space-y-3">
-                <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 leading-relaxed text-slate-900 dark:text-slate-100">
+                <div className="p-3.5 rounded-2xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/60 leading-relaxed text-slate-900 dark:text-slate-100">
                   <MathRenderer text={aiDoubtResponse.reply} />
                 </div>
 

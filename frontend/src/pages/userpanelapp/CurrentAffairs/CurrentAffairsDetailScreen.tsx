@@ -151,14 +151,14 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
       </div>
 
       {/* ── ARTICLE HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c102a] via-[#141b44] to-[#0a0d20] text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl space-y-4">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c102a] via-[#141b44] to-[#0a0d20] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
             {item.category || 'National Affairs'}
           </span>
 
-          <span className="text-xs text-indigo-200/90 font-semibold flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-indigo-400" />
+          <span className="text-xs text-brand-200/90 font-semibold flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-brand-400" />
             {formattedDate}
           </span>
         </div>
@@ -178,12 +178,12 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
 
       {/* ── KEY EXAM TAKEAWAYS BOX ── */}
       {((selectedLang === 'hi' && item.keyTakeawaysHi?.length > 0) || item.keyTakeaways?.length > 0) && (
-        <div className="p-5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+        <div className="p-5 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/60 space-y-3">
+          <h3 className="text-xs font-black uppercase tracking-wider text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-brand-500" />
             High-Yield Exam Takeaways (One-Liners)
           </h3>
-          <ul className="space-y-2 text-xs text-indigo-950 dark:text-indigo-200">
+          <ul className="space-y-2 text-xs text-brand-950 dark:text-brand-200">
             {(selectedLang === 'hi' && item.keyTakeawaysHi?.length > 0
               ? item.keyTakeawaysHi
               : item.keyTakeaways

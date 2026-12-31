@@ -34,7 +34,13 @@ import {
 } from 'lucide-react';
 import { studentApi } from '../../../lib/api';
 import { useStore } from '../../../store/useStore';
-import { downloadOMRKitPDF, downloadOMRSheetOnlyPDF, downloadQuestionPaperOnlyPDF } from '../../../lib/pdfExport';
+import {
+  downloadOMRKitPDF,
+  downloadOMRSheetOnlyPDF,
+  downloadQuestionPaperOnlyPDF,
+  downloadAnswerKeyOnlyPDF,
+  downloadQRCardPNG
+} from '../../../lib/pdfExport';
 import { MeritCertificateModal } from '../../../components/Certificate/MeritCertificateModal';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { triggerHaptic, formatNumber } from '../../../lib/utils';
@@ -112,14 +118,57 @@ export const OMRPortalScreen: React.FC = () => {
   const [customQCount, setCustomQCount] = useState<number>(0);
   const totalQ = customQCount > 0 ? customQCount : getInferredQCount(activeTest);
 
-  // ── 4. TEACHER HUB STATE & QUOTA TRACKING ──
-  const [coachingName, setCoachingName] = useState('Lakshya Career Academy');
-  const [tagline, setTagline] = useState('Patna Main Center • 100% Commission Blueprint');
+  // ── 4. TEACHER HUB STATE & QR ANSWER KEY LOOKUP ──
+  const [coachingName, setCoachingName] = useState(
+    () => localStorage.getItem('examlyn_teacher_coaching') || ''
+  );
+  const [tagline, setTagline] = useState('');
   const urlSet = searchParams.get('set')?.toUpperCase();
+  const urlPaperCode = searchParams.get('code')?.toUpperCase() || '';
+  const urlView = searchParams.get('view') || '';
   const initialSet = (urlSet === 'A' || urlSet === 'B' || urlSet === 'C' || urlSet === 'D') ? urlSet : 'A';
   const [bookletSet, setBookletSet] = useState<'A' | 'B' | 'C' | 'D'>(initialSet);
   const [isPrinting, setIsPrinting] = useState(false);
   const [classBatchRanks, setClassBatchRanks] = useState<any[]>([]);
+  const [paperCodeInput, setPaperCodeInput] = useState(urlPaperCode);
+  const [loadedAnswerKey, setLoadedAnswerKey] = useState<any | null>(null);
+  const [answerKeyError, setAnswerKeyError] = useState('');
+  const [loadingAnswerKey, setLoadingAnswerKey] = useState(false);
+  const [evalError, setEvalError] = useState('');
+
+  const handleLookupAnswerKey = async (overrideCode?: string, overrideTestId?: string) => {
+    const code = (overrideCode ?? paperCodeInput).trim().toUpperCase();
+    const tid = overrideTestId || '';
+    if (!code && !tid) {
+      setAnswerKeyError('Enter a Paper Code (e.g. EXM-2026-XXXXXX) or select a test.');
+      return;
+    }
+    setLoadingAnswerKey(true);
+    setAnswerKeyError('');
+    try {
+      const data = code
+        ? await studentApi.getAnswerKeyByCode(code)
+        : await studentApi.getAnswerKeyById(tid);
+      if (!data) {
+        setAnswerKeyError('Official answer key not found for this code.');
+        setLoadedAnswerKey(null);
+      } else {
+        setLoadedAnswerKey(data);
+      }
+    } catch (err: any) {
+      setLoadedAnswerKey(null);
+      setAnswerKeyError(err?.response?.data?.error || 'Could not reach Examlyn server to load the answer key.');
+    } finally {
+      setLoadingAnswerKey(false);
+    }
+  };
+
+  useEffect(() => {
+    if (urlView === 'answer-key' && (urlPaperCode || preSelectedTestId)) {
+      setActiveTab('teacher');
+      handleLookupAnswerKey(urlPaperCode, preSelectedTestId || undefined);
+    }
+  }, [urlView, urlPaperCode, preSelectedTestId]);
 
   const [teacherQuotaUsed, setTeacherQuotaUsed] = useState<number>(() => {
     const stored = localStorage.getItem('examlyn_teacher_quota_used');
@@ -196,7 +245,7 @@ export const OMRPortalScreen: React.FC = () => {
     try {
       let exportQs: any[] = [];
       if (activeTest?.id || activeTest?._id) {
-        const fullData = await studentApi.getTestById(activeTest.id || activeTest._id);
+        const fullData = await studentApi.getTestById(activeTest.id || activeTest._id, { includeAnswers: true });
         if (fullData?.questions && Array.isArray(fullData.questions)) {
           exportQs = fullData.questions.slice(0, totalQ).map((q: any) => ({
             id: q.id || q._id,
@@ -249,7 +298,7 @@ export const OMRPortalScreen: React.FC = () => {
     try {
       let exportQs: any[] = [];
       if (activeTest?.id || activeTest?._id) {
-        const fullData = await studentApi.getTestById(activeTest.id || activeTest._id);
+        const fullData = await studentApi.getTestById(activeTest.id || activeTest._id, { includeAnswers: true });
         if (fullData?.questions && Array.isArray(fullData.questions)) {
           exportQs = fullData.questions.slice(0, totalQ).map((q: any) => ({
             id: q.id || q._id,
@@ -310,17 +359,46 @@ export const OMRPortalScreen: React.FC = () => {
     }
   };
 
-  const handleSimulateBatchScan = () => {
-    triggerHaptic('medium');
-    const mockBatch = [
-      { roll: '1001', name: 'Aman Kumar', score: 86.5, accuracy: 91, rank: 1 },
-      { roll: '1002', name: 'Pooja Sharma', score: 82.0, accuracy: 88, rank: 2 },
-      { roll: '1003', name: 'Rohan Verma', score: 79.5, accuracy: 84, rank: 3 },
-      { roll: '1004', name: 'Neha Singh', score: 74.0, accuracy: 80, rank: 4 },
-      { roll: '1005', name: 'Vikram Yadav', score: 71.5, accuracy: 77, rank: 5 },
-      { roll: '1006', name: 'Ankit Gupta', score: 68.0, accuracy: 73, rank: 6 },
-    ];
-    setClassBatchRanks(mockBatch);
+  const handleDownloadActiveQR = async () => {
+    if (!activeTest) return;
+    const tid = String(activeTest.id || activeTest._id || '');
+    const pCode = activeTest.paperCode || tid.slice(-6).toUpperCase();
+    const origin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
+      ? window.location.origin
+      : 'https://www.examlyn.in';
+    const url = `${origin}/user/omr-portal?testId=${encodeURIComponent(tid)}&set=${encodeURIComponent(bookletSet)}&view=answer-key&code=${encodeURIComponent(pCode)}`;
+    await downloadQRCardPNG(url, activeTest.title, pCode);
+  };
+
+  const handleDownloadOfficialAnswerKeyPDF = async () => {
+    const keyTarget = loadedAnswerKey || null;
+    if (keyTarget) {
+      await downloadAnswerKeyOnlyPDF(keyTarget.title, keyTarget.examName || 'Examination', keyTarget.questions || [], {
+        coachingName: coachingName.trim() || undefined,
+        bookletSet,
+        testId: keyTarget.testId,
+        paperCode: keyTarget.paperCode
+      });
+      return;
+    }
+    if (!activeTest) return;
+    setLoadingAnswerKey(true);
+    setAnswerKeyError('');
+    try {
+      const data = await studentApi.getAnswerKeyById(activeTest.id || activeTest._id);
+      if (!data) throw new Error('Answer key unavailable.');
+      setLoadedAnswerKey(data);
+      await downloadAnswerKeyOnlyPDF(data.title, data.examName || 'Examination', data.questions || [], {
+        coachingName: coachingName.trim() || undefined,
+        bookletSet,
+        testId: data.testId,
+        paperCode: data.paperCode
+      });
+    } catch (err: any) {
+      setAnswerKeyError(err?.response?.data?.error || err?.message || 'Unable to load answer key from server.');
+    } finally {
+      setLoadingAnswerKey(false);
+    }
   };
 
   // ── STUDENT EVALUATION ACTIONS ──
@@ -424,13 +502,18 @@ export const OMRPortalScreen: React.FC = () => {
 
   const evaluateAnswers = async (answersMap = studentAnswers) => {
     triggerHaptic('heavy');
+    setEvalError('');
+    if (!activeTest?.id && !activeTest?._id) {
+      setEvalError('No live exam paper is loaded from the server. Connect to the internet and select a published test.');
+      return;
+    }
     try {
       const serverResponse = await studentApi.evaluateOMR({
         testId: activeTest?.id || activeTest?._id,
         bookletSet,
         answers: answersMap,
         studentName: user?.name || 'Aspirant',
-        rollNumber: '100124',
+        rollNumber: (user as any)?.rollNumber || '',
         userId: user?.id || (user as any)?._id
       });
 
@@ -438,71 +521,10 @@ export const OMRPortalScreen: React.FC = () => {
         setEvalResult(serverResponse.result);
         return;
       }
-    } catch (err) {
-      console.warn('Backend OMR evaluation fallback to local calculation:', err);
+      setEvalError(serverResponse?.error || 'Server could not evaluate this OMR sheet right now.');
+    } catch (err: any) {
+      setEvalError(err?.response?.data?.error || 'Examlyn server is unreachable. Real answer-key grading requires an active connection.');
     }
-
-    // Local evaluation fallback
-    const positiveMarks = activeTest?.positiveMarks !== undefined && activeTest?.positiveMarks !== null ? Number(activeTest.positiveMarks) : 1;
-    const negativeMarks = activeTest?.negativeMarks !== undefined && activeTest?.negativeMarks !== null ? Number(activeTest.negativeMarks) : 0;
-
-    let correctCount = 0;
-    let wrongCount = 0;
-    let attempted = 0;
-
-    // Extract official answer keys from test question snapshots
-    const answerKeyMap: Record<number, string> = {};
-    if (activeTest?.questionSnapshots && Array.isArray(activeTest.questionSnapshots)) {
-      activeTest.questionSnapshots.forEach((q: any, idx: number) => {
-        if (q?.correctAnswer) {
-          answerKeyMap[idx + 1] = String(q.correctAnswer).trim().toUpperCase();
-        }
-      });
-    }
-
-    for (let i = 1; i <= totalQ; i++) {
-      const ans = answersMap[i];
-      if (ans) {
-        attempted++;
-        const official = answerKeyMap[i];
-        if (official) {
-          if (ans === official) {
-            correctCount++;
-          } else {
-            wrongCount++;
-          }
-        } else {
-          // Standard pedagogical distribution fallback
-          const defaultKey = ['A', 'B', 'C', 'D'][(i * 3 + 1) % 4];
-          if (ans === defaultKey) {
-            correctCount++;
-          } else {
-            wrongCount++;
-          }
-        }
-      }
-    }
-
-    const unattempted = totalQ - attempted;
-    const score = Math.max(0, Number(((correctCount * positiveMarks) - (wrongCount * negativeMarks)).toFixed(2)));
-    const totalMarks = activeTest?.totalMarks !== undefined && Number(activeTest.totalMarks) > 0 ? Number(activeTest.totalMarks) : (totalQ * positiveMarks);
-    const accuracy = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
-    const percentile = totalMarks > 0 ? Number(((score / totalMarks) * 100).toFixed(1)) : 0;
-    const simulatedRank = 1;
-
-    setEvalResult({
-      score,
-      totalMarks,
-      correctCount,
-      wrongCount,
-      unattempted,
-      accuracy,
-      percentile,
-      simulatedRank,
-      allIndiaRank: simulatedRank,
-      totalCandidates: 1,
-      totalParticipants: 1
-    });
   };
 
   // ── SUPERADMIN SAVE HANDLER ──
@@ -533,13 +555,13 @@ export const OMRPortalScreen: React.FC = () => {
       />
 
       {/* ── TOP HERO HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-brand-900 to-purple-950 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-xs font-bold">
                 <Building2 className="w-3.5 h-3.5 text-amber-300" />
                 <span>Enterprise Offline-to-Online Arena</span>
               </div>
@@ -558,7 +580,7 @@ export const OMRPortalScreen: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               🏛️ Offline OMR Arena & Teacher Portal
             </h1>
-            <p className="text-xs sm:text-sm text-indigo-200/90 leading-relaxed">
+            <p className="text-xs sm:text-sm text-brand-200/90 leading-relaxed">
               Bridge physical classroom exams with national CBT analytics. Coaching institutes can generate custom branded booklets ({teacherFreeQuotaMax} Free/Mo), while students scan physical sheets for instant All-India Ranks.
             </p>
           </div>
@@ -569,8 +591,8 @@ export const OMRPortalScreen: React.FC = () => {
               onClick={() => { triggerHaptic('medium'); setActiveTab('student'); }}
               className={`px-5 py-2.5 rounded-xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'student'
-                  ? 'bg-white text-indigo-950 shadow-md scale-102'
-                  : 'text-white hover:text-indigo-200'
+                  ? 'bg-white text-brand-950 shadow-md scale-102'
+                  : 'text-white hover:text-brand-200'
               }`}
             >
               <Camera className="w-4 h-4 text-brand-600" />
@@ -581,8 +603,8 @@ export const OMRPortalScreen: React.FC = () => {
               onClick={() => { triggerHaptic('medium'); setActiveTab('teacher'); }}
               className={`px-5 py-2.5 rounded-xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'teacher'
-                  ? 'bg-white text-indigo-950 shadow-md scale-102'
-                  : 'text-white hover:text-indigo-200'
+                  ? 'bg-white text-brand-950 shadow-md scale-102'
+                  : 'text-white hover:text-brand-200'
               }`}
             >
               <School className="w-4 h-4 text-amber-500" />
@@ -601,12 +623,12 @@ export const OMRPortalScreen: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Exam Context:</span>
-              <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 font-extrabold text-[10px] border border-indigo-200 dark:border-indigo-800">
+              <span className="px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 font-extrabold text-[10px] border border-brand-200 dark:border-brand-800">
                 Pattern: {totalQ} Questions
               </span>
             </div>
             <h2 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
-              {activeTest?.title || 'UP Police Constable Official Full Mock #01'}
+              {activeTest?.title || 'No published test loaded — connect to Examlyn server'}
             </h2>
           </div>
         </div>
@@ -626,7 +648,7 @@ export const OMRPortalScreen: React.FC = () => {
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border ${
                 totalQ === count
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                  ? 'bg-brand-700 text-white border-brand-600 shadow-xs'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
               }`}
             >
@@ -636,6 +658,7 @@ export const OMRPortalScreen: React.FC = () => {
 
           <select
             value={selectedTestId}
+            aria-label="Select Exam Paper"
             onChange={(e) => {
               triggerHaptic('light');
               setSelectedTestId(e.target.value);
@@ -643,16 +666,27 @@ export const OMRPortalScreen: React.FC = () => {
               setStudentAnswers({});
               setEvalResult(null);
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-brand-500 max-w-[180px]"
+            className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-brand-500 min-w-[180px] max-w-[260px]"
           >
-            {availableTestsForTab.map((t: any) => (
-              <option key={t.id || t._id} value={t.id || t._id}>
-                {t.targetAudience === 'coaching_teachers_only' ? '🏫 [Coaching Exclusive] ' : ''}{t.title}
-              </option>
-            ))}
+            {availableTestsForTab.length === 0 ? (
+              <option value="">No live papers available</option>
+            ) : (
+              availableTestsForTab.map((t: any) => (
+                <option key={t.id || t._id} value={t.id || t._id}>
+                  {t.targetAudience === 'coaching_teachers_only' ? '[Coaching] ' : ''}{t.title}
+                </option>
+              ))
+            )}
           </select>
         </div>
       </div>
+
+      {evalError && (
+        <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{evalError}</span>
+        </div>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           TAB 1: 👨‍🏫 TEACHER / COACHING HUB
@@ -661,7 +695,7 @@ export const OMRPortalScreen: React.FC = () => {
         <div className="space-y-6">
           
           {/* Teacher Quota & Status Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-indigo-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-brand-500/10 to-brand-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400">
                 <School className="w-5 h-5" />
@@ -701,7 +735,7 @@ export const OMRPortalScreen: React.FC = () => {
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2">
-                    <Printer className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                    <Printer className="w-5 h-5 text-brand-700 dark:text-brand-400" />
                     <h3 className="font-black text-base text-slate-900 dark:text-white">
                       1. Dynamic Paper & OMR Generator
                     </h3>
@@ -720,7 +754,7 @@ export const OMRPortalScreen: React.FC = () => {
                     type="text"
                     value={coachingName}
                     onChange={(e) => setCoachingName(e.target.value)}
-                    placeholder="e.g. Lakshya Career Academy, Patna"
+                    placeholder="Enter your Coaching Institute or School Name"
                     className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                   />
                   <p className="text-[11px] text-slate-400">
@@ -755,7 +789,7 @@ export const OMRPortalScreen: React.FC = () => {
                         onClick={() => { triggerHaptic('light'); setBookletSet(set); }}
                         className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
                           bookletSet === set
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            ? 'bg-brand-700 text-white border-brand-600 shadow-xs'
                             : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                         }`}
                       >
@@ -784,7 +818,7 @@ export const OMRPortalScreen: React.FC = () => {
                     <button
                       onClick={handlePrintOMRSheetOnly}
                       disabled={isPrinting}
-                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 font-black text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-brand-600 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/40 font-black text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Printer className="w-4 h-4 shrink-0" />
                       <span>📄 Print OMR Sheet Only (1 Page)</span>
@@ -800,10 +834,29 @@ export const OMRPortalScreen: React.FC = () => {
                     </button>
                   </div>
 
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      onClick={handleDownloadActiveQR}
+                      disabled={!activeTest}
+                      className="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-300 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <QrCode className="w-4 h-4 shrink-0" />
+                      <span>Download QR PNG</span>
+                    </button>
+                    <button
+                      onClick={handleDownloadOfficialAnswerKeyPDF}
+                      disabled={loadingAnswerKey || (!activeTest && !loadedAnswerKey)}
+                      className="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>Answer Key PDF</span>
+                    </button>
+                  </div>
+
                   <button
                     onClick={handleDownloadTeacherKit}
-                    disabled={isPrinting}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 via-brand-600 to-indigo-700 hover:from-indigo-500 hover:to-brand-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                    disabled={isPrinting || !activeTest}
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 via-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isPrinting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
@@ -818,64 +871,79 @@ export const OMRPortalScreen: React.FC = () => {
               </div>
             </div>
 
-            {/* Right Column: Classroom Batch Scanner */}
+            {/* Right Column: QR / Paper Code Official Answer Key Lookup */}
             <div className="lg:col-span-5 space-y-5">
               <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2">
-                    <Users className="w-5 h-5 text-brand-600" />
+                    <QrCode className="w-5 h-5 text-brand-700" />
                     <h3 className="font-black text-base text-slate-900 dark:text-white">
-                      2. Batch Classroom Scanner
+                      2. QR &amp; Paper Code Answer Key
                     </h3>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950 px-2 py-0.5 rounded-md">
-                    Class Rank List
+                  <span className="text-[10px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950 px-2 py-0.5 rounded-md">
+                    Live DB
                   </span>
                 </div>
 
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Scan 50-100 student OMR sheets consecutively from your phone camera to auto-grade the batch and generate a classroom merit table.
+                  Scan the QR printed on any Examlyn Model Paper or enter its Paper Code below to fetch &amp; download the official verified Answer Key PDF directly from MongoDB.
                 </p>
 
-                <div className="flex items-center gap-2">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={paperCodeInput}
+                    onChange={(e) => setPaperCodeInput(e.target.value.toUpperCase())}
+                    placeholder="e.g. EXM-2026-AB12CD"
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold uppercase focus:outline-hidden focus:ring-2 focus:ring-brand-500"
+                  />
                   <button
-                    onClick={handleSimulateBatchScan}
-                    className="flex-1 py-2.5 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-600 dark:text-brand-400 font-black text-xs flex items-center justify-center gap-1.5 hover:bg-brand-100 transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => handleLookupAnswerKey()}
+                    disabled={loadingAnswerKey}
+                    className="px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-black cursor-pointer disabled:opacity-50"
                   >
-                    <Camera className="w-4 h-4" />
-                    <span>Run Batch Auto-Grade</span>
+                    {loadingAnswerKey ? 'Loading...' : 'Fetch Key'}
                   </button>
                 </div>
 
-                {classBatchRanks.length > 0 && (
-                  <div className="space-y-3 pt-2">
-                    <div className="flex items-center justify-between text-xs font-black">
-                      <span>Batch Results ({classBatchRanks.length} Students):</span>
-                      <span className="text-emerald-600">Avg Score: 76.9</span>
-                    </div>
+                {answerKeyError && (
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                    {answerKeyError}
+                  </div>
+                )}
 
-                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-                      <table className="w-full text-xs text-left">
-                        <thead className="bg-slate-50 dark:bg-slate-800/80 text-[10px] uppercase font-black text-slate-500">
-                          <tr>
-                            <th className="p-2">Rank</th>
-                            <th className="p-2">Roll</th>
-                            <th className="p-2">Student</th>
-                            <th className="p-2">Score</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                          {classBatchRanks.map((s) => (
-                            <tr key={s.roll} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                              <td className="p-2 font-black text-brand-600">#{s.rank}</td>
-                              <td className="p-2 font-mono text-slate-500">{s.roll}</td>
-                              <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{s.name}</td>
-                              <td className="p-2 font-black text-emerald-600">{s.score}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                {loadedAnswerKey && (
+                  <div className="space-y-3 pt-1">
+                    <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                      <div className="text-xs font-black text-emerald-900 dark:text-emerald-200">{loadedAnswerKey.title}</div>
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                        Code: <code>{loadedAnswerKey.paperCode}</code> • {loadedAnswerKey.totalQuestions} Questions • {loadedAnswerKey.totalMarks} Marks
+                      </div>
                     </div>
+                    <div className="grid grid-cols-5 gap-1.5 max-h-56 overflow-y-auto p-1">
+                      {(loadedAnswerKey.questions || []).map((q: any) => (
+                        <div key={q.id || q.number} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-1.5 text-center">
+                          <div className="text-[9px] text-slate-400 font-bold">Q{q.number}</div>
+                          <div className="text-xs font-black text-brand-700 dark:text-brand-400">{q.correctAnswer || '-'}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDownloadOfficialAnswerKeyPDF}
+                      className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download Official Answer Key PDF
+                    </button>
+                  </div>
+                )}
+
+                {classBatchRanks.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-xs font-black">Scanned Batch ({classBatchRanks.length} Students)</div>
                   </div>
                 )}
               </div>
@@ -929,7 +997,7 @@ export const OMRPortalScreen: React.FC = () => {
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="space-y-0.5">
                   <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-                    <Camera className="w-5 h-5 text-indigo-600" />
+                    <Camera className="w-5 h-5 text-brand-700" />
                     <span>AI OMR Camera Scanner ({totalQ} Questions)</span>
                   </h3>
                   <p className="text-xs text-slate-400">
@@ -939,7 +1007,7 @@ export const OMRPortalScreen: React.FC = () => {
               </div>
 
               {/* Viewfinder Container */}
-              <div className="relative w-full max-w-xl mx-auto aspect-[4/3] rounded-3xl bg-slate-950 overflow-hidden border-2 border-dashed border-indigo-500/40 flex items-center justify-center">
+              <div className="relative w-full max-w-xl mx-auto aspect-[4/3] rounded-3xl bg-slate-950 overflow-hidden border-2 border-dashed border-brand-500/40 flex items-center justify-center">
                 {isCameraActive ? (
                   <>
                     <video ref={videoRef} className="w-full h-full object-cover" playsInline muted autoPlay />
@@ -952,7 +1020,7 @@ export const OMRPortalScreen: React.FC = () => {
                   </>
                 ) : (
                   <div className="text-center p-6 space-y-3">
-                    <Camera className="w-12 h-12 text-indigo-400 mx-auto animate-bounce" />
+                    <Camera className="w-12 h-12 text-brand-400 mx-auto animate-bounce" />
                     <div className="space-y-1">
                       <p className="text-sm font-bold text-white">Camera is ready</p>
                       <p className="text-xs text-slate-400">Tap below to open camera or upload an OMR sheet photo</p>
@@ -973,7 +1041,7 @@ export const OMRPortalScreen: React.FC = () => {
                 {!isCameraActive ? (
                   <button
                     onClick={startCameraScan}
-                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                    className="px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-500 text-white font-black text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
                   >
                     <Camera className="w-4 h-4" />
                     <span>Open Live Camera</span>
@@ -1070,7 +1138,7 @@ export const OMRPortalScreen: React.FC = () => {
                       key={qNum}
                       className={`flex items-center justify-between px-3 py-1.5 rounded-xl border transition-all ${
                         selected 
-                          ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800' 
+                          ? 'bg-brand-50/80 dark:bg-brand-950/40 border-brand-300 dark:border-brand-800' 
                           : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'
                       }`}
                     >
@@ -1086,7 +1154,7 @@ export const OMRPortalScreen: React.FC = () => {
                             onClick={() => handleTapBubble(qNum, opt)}
                             className={`h-7 w-7 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center border ${
                               selected === opt
-                                ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs scale-105'
+                                ? 'bg-brand-700 text-white border-brand-700 shadow-xs scale-105'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200'
                             }`}
                           >
@@ -1122,7 +1190,7 @@ export const OMRPortalScreen: React.FC = () => {
 
           {/* EVALUATION RESULTS CARD */}
           {evalResult && (
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white border border-brand-500/40 shadow-2xl space-y-6 animate-scale-in">
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white border border-brand-500/40 shadow-2xl space-y-6 animate-scale-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
                 <div>
                   <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold mb-1">
@@ -1312,11 +1380,11 @@ export const OMRPortalScreen: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-2xl bg-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+              <div className="p-3 rounded-2xl bg-brand-500/20 text-brand-700 dark:text-brand-400">
                 <Settings className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-indigo-600 tracking-wider">SuperAdmin Master Panel</span>
+                <span className="text-[10px] font-black uppercase text-brand-700 tracking-wider">SuperAdmin Master Panel</span>
                 <h3 className="text-lg font-black text-slate-900 dark:text-white">
                   Live OMR Pricing & Quota Controls
                 </h3>

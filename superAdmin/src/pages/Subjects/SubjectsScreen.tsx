@@ -384,7 +384,7 @@ export const SubjectsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-indigo-400" />
+            <BookOpen className="w-5 h-5 text-brand-400" />
             Subject, Chapter & Topic Master (Curriculum Engine)
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -417,7 +417,7 @@ export const SubjectsScreen: React.FC = () => {
           onClick={() => setActiveTab('subjects')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             activeTab === 'subjects'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              ? 'bg-brand-700 text-white shadow-md shadow-brand-600/30'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -429,7 +429,7 @@ export const SubjectsScreen: React.FC = () => {
           onClick={() => setActiveTab('taxonomy')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             activeTab === 'taxonomy'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+              ? 'bg-brand-700 text-white shadow-md shadow-brand-600/30'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -463,14 +463,14 @@ export const SubjectsScreen: React.FC = () => {
                   placeholder="Search subjects (e.g. Mathematics, English, Reasoning)..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
               </div>
 
               {/* Filters */}
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                  <Filter className="w-3.5 h-3.5 text-indigo-400" />
+                  <Filter className="w-3.5 h-3.5 text-brand-400" />
                   <span className="font-medium">Filter:</span>
                 </div>
 
@@ -478,7 +478,7 @@ export const SubjectsScreen: React.FC = () => {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="all">All Categories ({categories.length})</option>
                   {categories.map((c: any) => (
@@ -490,7 +490,7 @@ export const SubjectsScreen: React.FC = () => {
                 <select
                   value={examFilter}
                   onChange={(e) => setExamFilter(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value="all">All Target Exams ({exams.length})</option>
                   {exams.map((e: any) => (
@@ -511,7 +511,7 @@ export const SubjectsScreen: React.FC = () => {
 
             <div className="text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-800/80 pt-2">
               <span>Showing <strong>{filteredSubjects.length}</strong> of <strong>{subjects.length}</strong> subjects in MongoDB</span>
-              <span className="text-indigo-400">Manage Chapters & Practice Topics directly inside each subject</span>
+              <span className="text-brand-400">Manage Chapters & Practice Topics directly inside each subject</span>
             </div>
           </Card>
 
@@ -519,7 +519,7 @@ export const SubjectsScreen: React.FC = () => {
             <div className="p-12 text-center text-xs text-slate-500">Loading subjects from MongoDB Atlas...</div>
           ) : filteredSubjects.length === 0 ? (
             <EmptyState
-              icon={<BookOpen className="w-8 h-8 text-indigo-400" />}
+              icon={<BookOpen className="w-8 h-8 text-brand-400" />}
               title="No subjects match your filter"
               description="Try changing the category or exam filter, or create a new subject for your curriculum."
               actionLabel="Add New Subject"
@@ -537,11 +537,11 @@ export const SubjectsScreen: React.FC = () => {
                       {/* Top row: Icon, Name, Action buttons */}
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
+                          <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20 shrink-0">
                             <BookOpen className="w-5 h-5" />
                           </div>
                           <div>
-                            <h3 className="text-sm font-bold text-white group-hover:text-indigo-300 transition-colors">
+                            <h3 className="text-sm font-bold text-white group-hover:text-brand-300 transition-colors">
                               {sub.name}
                             </h3>
                             <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5">
@@ -620,7 +620,7 @@ export const SubjectsScreen: React.FC = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        className="w-full justify-between group-hover:border-indigo-500/50 text-indigo-300 hover:text-white"
+                        className="w-full justify-between group-hover:border-brand-500/50 text-brand-300 hover:text-white"
                         onClick={() => {
                           setSelectedSubjectId(sub._id);
                           setActiveTab('taxonomy');
@@ -650,7 +650,7 @@ export const SubjectsScreen: React.FC = () => {
           <Card className="p-4 bg-slate-900/90 border-slate-800">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
+                <div className="p-2.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20 shrink-0">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
@@ -673,7 +673,7 @@ export const SubjectsScreen: React.FC = () => {
                 <select
                   value={selectedSubjectId}
                   onChange={(e) => setSelectedSubjectId(e.target.value)}
-                  className="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[260px]"
+                  className="bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-100 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 min-w-[260px]"
                 >
                   {subjects.map((s) => (
                     <option key={s._id} value={s._id}>
@@ -696,11 +696,11 @@ export const SubjectsScreen: React.FC = () => {
 
           {/* Add Chapter Inline Box */}
           {showAddChapter && (
-            <Card className="p-5 border-indigo-500/40 bg-indigo-950/20">
+            <Card className="p-5 border-brand-500/40 bg-brand-950/20">
               <form onSubmit={handleAddChapterSubmit} className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <FolderPlus className="w-4 h-4 text-indigo-400" />
+                    <FolderPlus className="w-4 h-4 text-brand-400" />
                     Add New Chapter to {activeSubjectObj?.name}
                   </h3>
                   <button
@@ -758,7 +758,7 @@ export const SubjectsScreen: React.FC = () => {
             <div className="p-12 text-center text-xs text-slate-500">Loading syllabus taxonomy...</div>
           ) : chapters.length === 0 ? (
             <EmptyState
-              icon={<Folder className="w-8 h-8 text-indigo-400" />}
+              icon={<Folder className="w-8 h-8 text-brand-400" />}
               title="No chapters added to this subject"
               description={`Add chapters to "${activeSubjectObj?.name || 'this subject'}" to organize practice topics and mock test blueprints.`}
               actionLabel="Add Chapter"
@@ -788,7 +788,7 @@ export const SubjectsScreen: React.FC = () => {
                         <button className="p-1 rounded-lg text-slate-400 hover:text-white transition-colors">
                           {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                         </button>
-                        <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                        <div className="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
                           <Folder className="w-4 h-4" />
                         </div>
                         <div>
@@ -848,7 +848,7 @@ export const SubjectsScreen: React.FC = () => {
                         {activeAddingTopicChapterId === chapter._id && (
                           <form
                             onSubmit={(e) => handleAddTopicSubmit(e, chapter._id)}
-                            className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-950/20 flex flex-col sm:flex-row sm:items-end gap-3"
+                            className="p-3.5 rounded-xl border border-brand-500/30 bg-brand-950/20 flex flex-col sm:flex-row sm:items-end gap-3"
                           >
                             <div className="flex-1">
                               <Input
@@ -900,7 +900,7 @@ export const SubjectsScreen: React.FC = () => {
                                 className="group flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800/80 hover:border-slate-700 transition-all text-xs"
                               >
                                 <div className="flex items-center gap-2 min-w-0 pr-2">
-                                  <Hash className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                  <Hash className="w-3.5 h-3.5 text-brand-400 shrink-0" />
                                   <span className="font-semibold text-slate-200 truncate">{topic.name}</span>
                                 </div>
 
@@ -908,7 +908,7 @@ export const SubjectsScreen: React.FC = () => {
                                   <span className="text-[10px] font-mono text-slate-500">#{topic.sortOrder}</span>
                                   <button
                                     onClick={() => handleOpenEditTopic(topic)}
-                                    className="p-1 text-slate-500 hover:text-indigo-300 rounded-md hover:bg-slate-800 transition-colors"
+                                    className="p-1 text-slate-500 hover:text-brand-300 rounded-md hover:bg-slate-800 transition-colors"
                                     title="Edit Topic"
                                   >
                                     <Edit2 className="w-3.5 h-3.5" />
@@ -989,7 +989,7 @@ export const SubjectsScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedExamIds(exams.map((e: any) => e._id))}
-                  className="text-[11px] text-indigo-400 hover:underline"
+                  className="text-[11px] text-brand-400 hover:underline"
                 >
                   Select All
                 </button>
@@ -1018,7 +1018,7 @@ export const SubjectsScreen: React.FC = () => {
                   <label
                     key={examItem._id}
                     className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors text-xs ${
-                      isSelected ? 'bg-indigo-950/40 text-indigo-200 border border-indigo-500/30' : 'hover:bg-slate-900 text-slate-300'
+                      isSelected ? 'bg-brand-950/40 text-brand-200 border border-brand-500/30' : 'hover:bg-slate-900 text-slate-300'
                     }`}
                   >
                     <div className="flex items-center gap-2">
@@ -1032,7 +1032,7 @@ export const SubjectsScreen: React.FC = () => {
                             setSelectedExamIds([...selectedExamIds, examItem._id]);
                           }
                         }}
-                        className="rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-indigo-500"
+                        className="rounded border-slate-700 bg-slate-900 text-brand-700 focus:ring-brand-500"
                       />
                       <span className="font-semibold">{examItem.name}</span>
                     </div>

@@ -160,4 +160,89 @@ router.put('/landing', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async 
   }
 });
 
+/**
+ * 3. PUBLIC: GET APP MODULE VISIBILITY & RUNTIME CONFIG
+ */
+router.get('/app-config', async (req, res) => {
+  try {
+    let settings = await LandingSettings.findOne({ key: 'landing_config' })
+      .select('appVisibility announcementActive announcementText announcementLink primaryColor accentColor')
+      .lean();
+
+    const defaultVisibility = {
+      showVideoBatches: true,
+      showDailyLiveSeries: true,
+      showOMRPortal: true,
+      showAIDoubtSolver: true,
+      showSamplePapers: true,
+      showCurrentAffairs: true,
+      showTestPassBanner: true,
+      showBlogs: true,
+      maintenanceMode: false,
+      maintenanceMessage: '',
+      defaultLanguage: 'en'
+    };
+
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json({
+      success: true,
+      config: {
+        appVisibility: { ...defaultVisibility, ...(settings?.appVisibility || {}) },
+        announcementActive: Boolean(settings?.announcementActive),
+        announcementText: settings?.announcementText || '',
+        announcementLink: settings?.announcementLink || '/user/live-tests',
+        primaryColor: settings?.primaryColor || '#0F766E',
+        accentColor: settings?.accentColor || '#D97706'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * 4. ADMIN: UPDATE APP MODULE VISIBILITY & MAINTENANCE MODE
+ */
+router.put('/app-config', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const { appVisibility, announcementActive, announcementText, announcementLink } = req.body;
+    let settings = await LandingSettings.findOne({ key: 'landing_config' });
+    if (!settings) {
+      settings = new LandingSettings({ key: 'landing_config' });
+    }
+
+    if (appVisibility && typeof appVisibility === 'object') {
+      const current = settings.appVisibility?.toObject ? settings.appVisibility.toObject() : (settings.appVisibility || {});
+      settings.appVisibility = {
+        showVideoBatches: appVisibility.showVideoBatches !== undefined ? Boolean(appVisibility.showVideoBatches) : (current.showVideoBatches ?? true),
+        showDailyLiveSeries: appVisibility.showDailyLiveSeries !== undefined ? Boolean(appVisibility.showDailyLiveSeries) : (current.showDailyLiveSeries ?? true),
+        showOMRPortal: appVisibility.showOMRPortal !== undefined ? Boolean(appVisibility.showOMRPortal) : (current.showOMRPortal ?? true),
+        showAIDoubtSolver: appVisibility.showAIDoubtSolver !== undefined ? Boolean(appVisibility.showAIDoubtSolver) : (current.showAIDoubtSolver ?? true),
+        showSamplePapers: appVisibility.showSamplePapers !== undefined ? Boolean(appVisibility.showSamplePapers) : (current.showSamplePapers ?? true),
+        showCurrentAffairs: appVisibility.showCurrentAffairs !== undefined ? Boolean(appVisibility.showCurrentAffairs) : (current.showCurrentAffairs ?? true),
+        showTestPassBanner: appVisibility.showTestPassBanner !== undefined ? Boolean(appVisibility.showTestPassBanner) : (current.showTestPassBanner ?? true),
+        showBlogs: appVisibility.showBlogs !== undefined ? Boolean(appVisibility.showBlogs) : (current.showBlogs ?? true),
+        maintenanceMode: appVisibility.maintenanceMode !== undefined ? Boolean(appVisibility.maintenanceMode) : (current.maintenanceMode ?? false),
+        maintenanceMessage: appVisibility.maintenanceMessage !== undefined ? String(appVisibility.maintenanceMessage).trim().slice(0, 300) : (current.maintenanceMessage || ''),
+        defaultLanguage: ['en', 'hi'].includes(appVisibility.defaultLanguage) ? appVisibility.defaultLanguage : (current.defaultLanguage || 'en')
+      };
+    }
+
+    if (announcementActive !== undefined) settings.announcementActive = Boolean(announcementActive);
+    if (announcementText !== undefined) settings.announcementText = String(announcementText).trim().slice(0, 200);
+    if (announcementLink !== undefined) settings.announcementLink = String(announcementLink).trim().slice(0, 120);
+    settings.updatedBy = req.user?._id;
+
+    await settings.save();
+    await logAdminAction(req, 'UPDATE_APP_CONTROL', 'SITE_CONFIG', settings._id, {
+      maintenanceMode: settings.appVisibility?.maintenanceMode,
+      defaultLanguage: settings.appVisibility?.defaultLanguage
+    });
+
+    res.json({ success: true, message: 'App layout & module visibility saved live.', settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export default router;

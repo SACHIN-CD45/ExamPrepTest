@@ -33,9 +33,9 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
   // 1: Splash, 2: Welcome, 3: Goal, 4: Exam, 5: Personalize, 6: Alerts, 7: Ready
   const [currentStep, setCurrentStep] = useState<number>(2);
 
-  // Form State
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(['SSC', 'Banking']);
-  const [selectedExam, setSelectedExam] = useState<string>('SSC CGL');
+  // Form State (populated live from SuperAdmin active categories/exams)
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedExam, setSelectedExam] = useState<string>('');
   const [qualification, setQualification] = useState<string>('Graduate');
   const [stateName, setStateName] = useState<string>('Uttar Pradesh');
   const [dailyGoal, setDailyGoal] = useState<string>('1 hour');
@@ -89,7 +89,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
       <div className="relative w-full max-w-4xl min-h-screen sm:min-h-[580px] sm:max-h-[92vh] bg-white dark:bg-slate-900 sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row overflow-hidden">
         
         {/* ── LEFT ENTERPRISE BRANDING & ROADMAP PANEL (Desktop >= 768px) ── */}
-        <div className="hidden md:flex md:w-[35%] p-7 bg-gradient-to-br from-[#0c0e2a] via-[#141747] to-[#090a1f] text-white flex-col justify-between relative overflow-hidden border-r border-indigo-500/20 shrink-0">
+        <div className="hidden md:flex md:w-[35%] p-7 bg-gradient-to-br from-[#0c0e2a] via-[#141747] to-[#090a1f] text-white flex-col justify-between relative overflow-hidden border-r border-brand-500/20 shrink-0">
           {/* Ambient Glow */}
           <div className="absolute -top-16 -left-16 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute -bottom-16 -right-16 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -97,7 +97,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
           {/* Top Brand Tag */}
           <div className="space-y-2 relative z-10">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-500 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-brand-500/30">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-500 to-brand-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-brand-500/30">
                 ES
               </div>
               <div>
@@ -109,14 +109,14 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
                 </span>
               </div>
             </div>
-            <p className="text-xs text-indigo-200/80 leading-relaxed pt-2">
+            <p className="text-xs text-brand-200/80 leading-relaxed pt-2">
               India's premier computer-based test prep standard with verified official blueprint patterns.
             </p>
           </div>
 
           {/* Center Visual Progress Stepper */}
           <div className="space-y-3.5 my-6 relative z-10">
-            <p className="text-[10px] font-black uppercase tracking-wider text-indigo-300/80">
+            <p className="text-[10px] font-black uppercase tracking-wider text-brand-300/80">
               Personalization Progress
             </p>
             <div className="space-y-2.5">
@@ -160,7 +160,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
               <Trophy className="h-3.5 w-3.5" />
               <span>National Benchmarking</span>
             </div>
-            <p className="text-[11px] text-indigo-200/70">
+            <p className="text-[11px] text-brand-200/70">
               500+ Official Mock Series • Real AIR Percentiles • 100% Free Guest Mode
             </p>
           </div>

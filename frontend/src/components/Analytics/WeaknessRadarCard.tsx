@@ -163,10 +163,10 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
   };
 
   return (
-    <Card className="p-5 sm:p-6 space-y-5 border-2 border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-br from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900 shadow-md">
+    <Card className="p-5 sm:p-6 space-y-5 border-2 border-brand-200/80 dark:border-brand-900/60 bg-gradient-to-br from-white via-brand-50/20 to-white dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 shadow-md">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-100 dark:border-indigo-900/50">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-brand-100 dark:border-brand-900/50">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-brand-600 text-white shadow-2xs">
@@ -187,7 +187,7 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
           size="sm"
           onClick={handleLaunchWeaknessFixerDrill}
           disabled={generatingDrill}
-          className="bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-md rounded-xl font-black text-xs py-2 px-4 shrink-0 transition-transform active:scale-95"
+          className="bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white shadow-md rounded-xl font-black text-xs py-2 px-4 shrink-0 transition-transform active:scale-95"
           leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-300 animate-pulse" />}
         >
           {generatingDrill ? 'Building Custom Mini-Mock...' : '1-Click Weakness Fixer Drill'}

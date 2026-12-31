@@ -260,7 +260,7 @@ export const CategoriesScreen: React.FC = () => {
       case 'banking': return <Landmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
       case 'police': return <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
       case 'teaching': return <Award className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
-      default: return <Folder className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
+      default: return <Folder className="w-4 h-4 text-brand-700 dark:text-brand-400" />;
     }
   };
 
@@ -274,9 +274,9 @@ export const CategoriesScreen: React.FC = () => {
         <div 
           className={`flex items-center justify-between p-3 sm:p-3.5 rounded-2xl border transition-all ${
             depth === 0
-              ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xs hover:border-indigo-400 dark:hover:border-slate-700'
+              ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xs hover:border-brand-400 dark:hover:border-slate-700'
               : depth === 1
-                ? 'bg-slate-50/80 dark:bg-slate-950/80 border-slate-200/90 dark:border-slate-850 ml-3 sm:ml-6 hover:border-indigo-300 dark:hover:border-slate-750'
+                ? 'bg-slate-50/80 dark:bg-slate-950/80 border-slate-200/90 dark:border-slate-850 ml-3 sm:ml-6 hover:border-brand-300 dark:hover:border-slate-750'
                 : 'bg-slate-50/50 dark:bg-slate-950/50 border-slate-200/70 dark:border-slate-900 ml-6 sm:ml-12'
           }`}
         >
@@ -291,7 +291,7 @@ export const CategoriesScreen: React.FC = () => {
                 title={isExpanded ? "Collapse subcategories" : "Expand subcategories"}
               >
                 {isExpanded ? (
-                  <ChevronDown className="w-4 h-4 text-indigo-500" />
+                  <ChevronDown className="w-4 h-4 text-brand-500" />
                 ) : (
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 )}
@@ -300,7 +300,7 @@ export const CategoriesScreen: React.FC = () => {
               <span className="w-6 shrink-0" />
             )}
 
-            <div className="p-2 rounded-xl bg-indigo-50 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700/60 shrink-0">
+            <div className="p-2 rounded-xl bg-brand-50 dark:bg-slate-800/80 border border-brand-100 dark:border-slate-700/60 shrink-0">
               {getDomainIcon(cat.type)}
             </div>
 
@@ -313,14 +313,14 @@ export const CategoriesScreen: React.FC = () => {
                   /{cat.slug}
                 </span>
                 {hasChildren && (
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
                     {children.length} sub-branches
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                <span className="uppercase font-extrabold text-indigo-600 dark:text-indigo-400">{cat.type}</span>
+                <span className="uppercase font-extrabold text-brand-700 dark:text-brand-400">{cat.type}</span>
                 {cat.board && <span className="text-purple-600 dark:text-purple-400">• Board: {cat.board}</span>}
                 {cat.classStandard && <span className="text-emerald-600 dark:text-emerald-400">• {cat.classStandard}</span>}
                 {cat.stream && <span className="text-amber-600 dark:text-amber-400">• Stream: {cat.stream}</span>}
@@ -348,10 +348,10 @@ export const CategoriesScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(`/publishing-wizard?categoryId=${cat._id}&domain=${cat.type}`)}
-              className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               title="Upload & Publish Mock Tests, PYQ, Notes, or Syllabus for this Category"
             >
-              <UploadCloud className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <UploadCloud className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
               <span className="hidden md:inline">Upload Content</span>
             </button>
 
@@ -368,7 +368,7 @@ export const CategoriesScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenCreate(cat._id)}
-              className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg bg-brand-500/10 text-brand-700 dark:text-brand-300 hover:bg-brand-500/20 border border-brand-500/20 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               title="Add Child Subcategory"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -426,7 +426,7 @@ export const CategoriesScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <FolderTree className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <FolderTree className="w-5 h-5 text-brand-700 dark:text-brand-400" />
             Ecosystem Categories & School Boards Manager
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -455,8 +455,8 @@ export const CategoriesScreen: React.FC = () => {
       </div>
 
       {/* Visual Hierarchy Architecture Banner */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-purple-50/50 to-slate-100 dark:from-indigo-950/60 dark:via-purple-950/40 dark:to-slate-900 border border-indigo-200 dark:border-indigo-500/20 text-xs space-y-2">
-        <div className="flex items-center gap-2 font-black text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-brand-50/80 via-purple-50/50 to-slate-100 dark:from-brand-950/60 dark:via-purple-950/40 dark:to-slate-900 border border-brand-200 dark:border-brand-500/20 text-xs space-y-2">
+        <div className="flex items-center gap-2 font-black text-brand-700 dark:text-brand-300 uppercase tracking-wider">
           <GraduationCap className="w-4 h-4 text-amber-500 dark:text-amber-400" />
           <span>Category & Class Hierarchy (Testbook / PW Architecture):</span>
         </div>
@@ -496,7 +496,7 @@ export const CategoriesScreen: React.FC = () => {
               placeholder="Search categories, boards, classes..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
             {searchQuery && (
               <button
@@ -525,7 +525,7 @@ export const CategoriesScreen: React.FC = () => {
                 onClick={() => setSelectedType(t.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   selectedType === t.id
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -726,7 +726,7 @@ export const CategoriesScreen: React.FC = () => {
               id="catIsActive"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700 cursor-pointer"
+              className="w-4 h-4 rounded text-brand-700 focus:ring-brand-500 bg-slate-900 border-slate-700 cursor-pointer"
             />
             <label htmlFor="catIsActive" className="text-xs font-bold text-slate-200 cursor-pointer flex items-center gap-1.5">
               <span>Show on Public Website & Student App (Active)</span>

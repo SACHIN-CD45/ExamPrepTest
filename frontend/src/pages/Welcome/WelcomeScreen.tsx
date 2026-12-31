@@ -1,118 +1,181 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Sparkles, 
-  ShieldCheck, 
-  Trophy, 
-  CheckCircle2, 
-  ArrowRight, 
-  ChevronRight, 
-  Zap, 
-  Radio,
-  RotateCcw,
-  FileText,
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  Layers,
+  BookOpen,
+  Shield,
   GraduationCap,
-  Target,
   Building2,
-  Train,
   Landmark,
-  School,
-  Award,
-  PlayCircle
+  CheckCircle2,
+  Loader2,
+  FolderOpen,
+  PlayCircle,
+  FileCheck2,
+  ScanLine,
+  Printer,
+  WifiOff,
+  RefreshCw
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { Button } from '../../components/ui';
-import { triggerHaptic } from '../../lib/utils';
+import { studentApi } from '../../lib/api';
+import { triggerHaptic, cn } from '../../lib/utils';
 import { AuthModal } from '../../components/Auth/AuthModal';
+
+const getCatIcon = (type?: string, name = '') => {
+  const s = `${type || ''} ${name}`.toLowerCase();
+  if (s.includes('school') || s.includes('board') || s.includes('class')) return <BookOpen className="w-5 h-5" />;
+  if (s.includes('police') || s.includes('defence')) return <Shield className="w-5 h-5" />;
+  if (s.includes('bank') || s.includes('ibps') || s.includes('sbi')) return <Landmark className="w-5 h-5" />;
+  if (s.includes('college') || s.includes('tech') || s.includes('degree')) return <GraduationCap className="w-5 h-5" />;
+  if (s.includes('ssc') || s.includes('railway') || s.includes('psc')) return <Building2 className="w-5 h-5" />;
+  return <Layers className="w-5 h-5" />;
+};
+
+const INTRO_SLIDES = [
+  {
+    id: 'batches',
+    icon: PlayCircle,
+    accent: 'bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200',
+    title: 'Structured Video Batches & Notes',
+    description:
+      'Watch chapter-wise free and Pro video classes, read revision PDFs, and track your lecture completion across every active course managed from the cloud.',
+    highlights: ['Free & Pro batches synced live', 'Chapter-wise notes & progress tracking'],
+  },
+  {
+    id: 'cbt-omr',
+    icon: FileCheck2,
+    accent: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
+    title: 'CBT Mock Tests & Teacher OMR Kits',
+    description:
+      'Practice in a real computer-based test hall with bilingual questions and instant scorecards. Teachers can also download printable A4 question booklets and OMR sheets.',
+    highlights: ['Timed bilingual CBT test engine', '1-click printable paper & OMR kits for coaching'],
+  },
+  {
+    id: 'ai-scan',
+    icon: ScanLine,
+    accent: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
+    title: 'AI Photo Doubt Scanner',
+    description:
+      'Stuck on a maths, science, or reasoning question? Take a photo or type your doubt — Examlyn reads the question and explains it step by step in English and Hindi.',
+    highlights: ['Camera read & scan powered by Vision AI', 'Step-by-step solutions with formulas & tricks'],
+  },
+];
 
 export const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, openAuthModal, user, setUser, targetGoal, setTargetGoal } = useStore();
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [selectedGoal, setSelectedGoal] = useState(targetGoal?.examId !== 'all' ? targetGoal.examName : 'Banking SBI / IBPS PO');
+  const { isAuthenticated, openAuthModal, setTargetGoal } = useStore();
+  // 0, 1, 2 = App Intro Slides; 3 = Live Cloud Goal Picker
+  const [step, setStep] = useState<number>(0);
+  const [selectedParent, setSelectedParent] = useState<any | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const slides = [
-    {
-      id: 'cbt',
-      badge: '🎯 100% CBT PATTERN SIMULATION',
-      badgeColor: 'bg-brand-500/20 text-brand-300 border-brand-500/30',
-      title: '500+ Sectional & Full Mocks',
-      subtitle: 'Experience authentic computer-based testing with official countdown timer, question palette, and bilingual Hindi & English questions.',
-      icon: <FileText className="h-6 w-6 text-brand-400" />,
-      features: ['Sectional timing & jumping', 'Negative marking (+2 / -0.50)', 'Official examination blueprint standards']
-    },
-    {
-      id: 'ranks',
-      badge: '🏆 NATIONAL LIVE ARENA',
-      badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
-      title: 'All India Live Arena & AIR',
-      subtitle: 'Compete live with dedicated aspirants across India in scheduled time windows. Get instant All India Rank and percentile scorecards.',
-      icon: <Radio className="h-6 w-6 text-rose-400 animate-pulse" />,
-      features: ['Real-time national leaderboard', 'Zero fake ranks (MongoDB telemetry)', 'Live candidate attempts']
-    },
-    {
-      id: 'mistakes',
-      badge: '🧠 ERROR ELIMINATOR',
-      badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
-      title: 'AI Mistake Vault & Notes',
-      subtitle: 'Turn your wrong answers into top scores. Automatic mistake bookmarking + daily bilingual current affairs speed drills in 10 minutes.',
-      icon: <RotateCcw className="h-6 w-6 text-purple-400" />,
-      features: ['Auto-saved mistake questions', '1-Click re-test on weak topics', 'Targeted concept explanations']
-    },
-    {
-      id: 'pass',
-      badge: '⚡ AFFORDABLE TEST PASS',
-      badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-      title: 'Examlyn Pass from ₹49',
-      subtitle: 'Unlock 260+ full mock series, All India live arena tests, bilingual trick solutions, and high-yield formula capsules.',
-      icon: <Zap className="h-6 w-6 text-amber-400" />,
-      features: ['Unlimited 260+ mock tests', 'All India live arena access', 'Formula capsules & GK notes']
-    }
-  ];
+  // Live SuperAdmin-controlled active category tree (zero hardcoded exams/classes)
+  const {
+    data: catTree = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ['welcome-live-category-tree'],
+    queryFn: () => studentApi.getCategoryTree(),
+    staleTime: 1000 * 30,
+    retry: 1,
+  });
 
-  const goalOptions = [
-    { name: 'SSC CGL 2026', cat: 'Central Govt', icon: <Building2 className="h-4 w-4 text-purple-400" /> },
-    { name: 'Railway RRB NTPC', cat: 'Railways', icon: <Train className="h-4 w-4 text-rose-400" /> },
-    { name: 'Banking SBI / IBPS PO', cat: 'Banking', icon: <Landmark className="h-4 w-4 text-emerald-400" /> },
-    { name: 'UP Police Constable', cat: 'Defence', icon: <ShieldCheck className="h-4 w-4 text-teal-400" /> },
-    { name: 'State PSC Exams', cat: 'Civil Services', icon: <Award className="h-4 w-4 text-amber-400" /> },
-    { name: 'CBSE / School 9-12', cat: 'Boards', icon: <School className="h-4 w-4 text-indigo-400" /> }
-  ];
+  const { data: hierarchyTree = [] } = useQuery({
+    queryKey: ['welcome-live-hierarchy'],
+    queryFn: () => studentApi.getHierarchyTree(),
+    staleTime: 1000 * 30,
+    retry: 1,
+  });
 
-  const handleSkipToHome = () => {
-    triggerHaptic('light');
-    localStorage.setItem('examlyn_seen_welcome', 'true');
-    localStorage.setItem('examlyn_onboarding_completed', 'true');
-    navigate('/user/home');
-  };
+  const examsByCat = useMemo(() => {
+    const map = new Map<string, any[]>();
+    (hierarchyTree || []).forEach((n: any) => {
+      const cId = String(n._id || n.id);
+      const list = [...(n.exams || [])];
+      (n.groups || []).forEach((g: any) => list.push(...(g.exams || [])));
+      map.set(
+        cId,
+        list.filter((e, i, a) => a.findIndex((x) => String(x._id || x.id) === String(e._id || e.id)) === i)
+      );
+    });
+    return map;
+  }, [hierarchyTree]);
 
-  const handleGetStarted = () => {
+  const flatSearchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const out: any[] = [];
+    const walk = (nodes: any[], parent = '') => {
+      nodes.forEach((n) => {
+        if (n.name.toLowerCase().includes(q) || parent.toLowerCase().includes(q)) {
+          out.push({ id: n.slug || String(n._id), name: n.name, sub: parent || 'Category', categoryId: String(n._id), categoryName: n.name });
+        }
+        (examsByCat.get(String(n._id)) || []).forEach((ex) => {
+          if (ex.name.toLowerCase().includes(q)) {
+            out.push({ id: ex.slug || String(ex._id), name: ex.name, sub: n.name, categoryId: String(n._id), categoryName: n.name });
+          }
+        });
+        if (n.children?.length) walk(n.children, n.name);
+      });
+    };
+    walk(catTree);
+    return out;
+  }, [searchQuery, catTree, examsByCat]);
+
+  const completeAndEnter = (goal?: { id: string; name: string; categoryId?: string; categoryName?: string }) => {
     triggerHaptic('medium');
     localStorage.setItem('examlyn_seen_welcome', 'true');
-    if (selectedGoal) {
-      setUser({ targetExams: [selectedGoal] });
-      setTargetGoal(selectedGoal.toLowerCase().replace(/[^a-z0-9]/g, '_'), selectedGoal, 'All India');
+    localStorage.setItem('examlyn_onboarding_completed', 'true');
+    if (goal) {
+      setTargetGoal(goal.id, goal.name, 'All India', {
+        categoryId: goal.categoryId,
+        categoryName: goal.categoryName,
+      });
+    } else {
+      setTargetGoal('all', 'All Exams & Courses', 'All India');
     }
     navigate('/user/home');
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a0c1e] via-[#0f1230] to-[#080917] text-white flex flex-col justify-between p-4 sm:p-6 lg:p-10 relative overflow-hidden select-none w-full">
-      {/* Background glow accents */}
-      <div className="absolute -top-32 -left-32 w-96 h-96 bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
+  const handleTapCategory = (node: any) => {
+    const children = node.children || [];
+    const exams = examsByCat.get(String(node._id)) || [];
+    if (children.length > 0 || exams.length > 0) {
+      triggerHaptic('light');
+      setSelectedParent(node);
+    } else {
+      completeAndEnter({
+        id: node.slug || String(node._id),
+        name: node.name,
+        categoryId: String(node._id),
+        categoryName: node.name,
+      });
+    }
+  };
 
-      {/* ── TOP HEADER / NAV BAR ── */}
-      <div className="relative z-10 flex items-center justify-between w-full max-w-7xl mx-auto pt-safe">
-        <div className="flex items-center gap-3">
-          <img 
-            src="/mobileappexamlyn.webp" 
-            alt="Examlyn Mobile App" 
-            className="h-11 sm:h-13 w-auto object-contain" 
-          />
+  const isGoalStep = step >= INTRO_SLIDES.length;
+  const activeSlide = INTRO_SLIDES[Math.min(step, INTRO_SLIDES.length - 1)];
+  const SlideIcon = activeSlide.icon;
+
+  return (
+    <div className="min-h-dvh bg-white dark:bg-[#0D1414] text-slate-900 dark:text-white flex flex-col justify-between overflow-x-clip">
+      {/* Flat Material 3 Top Bar */}
+      <header className="pt-safe border-b border-slate-200/70 dark:border-slate-800/80">
+        <div className="px-4 h-14 flex items-center justify-between max-w-2xl w-full mx-auto">
+        <div className="flex items-center gap-2">
+          <img src="/mobileappexamlyn.webp" alt="Examlyn" className="h-7 w-7 rounded-md object-contain" />
+          <span className="text-[16px] font-bold tracking-tight">Examlyn</span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1">
           {!isAuthenticated && (
             <button
               type="button"
@@ -120,201 +183,284 @@ export const WelcomeScreen: React.FC = () => {
                 triggerHaptic('light');
                 openAuthModal();
               }}
-              className="px-4 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white transition-all cursor-pointer shadow-xs"
+              className="px-3 h-10 text-[13px] font-semibold text-brand-700 dark:text-brand-300 cursor-pointer"
             >
               Sign In
             </button>
           )}
-
-          <button
-            type="button"
-            onClick={handleSkipToHome}
-            className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-black text-white transition-all flex items-center gap-1.5 active:scale-95 shadow-md shadow-brand-600/20 cursor-pointer"
-          >
-            <span>Explore Dashboard</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          {!isGoalStep ? (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setStep(INTRO_SLIDES.length);
+              }}
+              className="px-3 h-10 text-[13px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer"
+            >
+              Skip
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => completeAndEnter()}
+              className="px-3 h-10 text-[13px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer"
+            >
+              Explore All
+            </button>
+          )}
         </div>
-      </div>
+        </div>
+      </header>
 
-      {/* ── ENTERPRISE RESPONSIVE SHOWCASE GRID (Desktop: 2-Column, Mobile: Stacked) ── */}
-      <div className="relative z-10 my-auto py-6 sm:py-8 w-full max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
-          {/* LEFT COLUMN: HERO VALUE PROPOSITION (lg:col-span-7) */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-500/15 border border-brand-500/30 text-brand-300 text-xs font-black uppercase tracking-wider">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>100% Authentic National Blueprint Standards</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-                Ace Your Exams with <br />
-                <span className="bg-gradient-to-r from-brand-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
-                  Real Computer-Based Tests
-                </span>
-              </h1>
-
-              <p className="text-sm sm:text-base text-indigo-200/80 leading-relaxed max-w-xl">
-                Master All Central Government Exams (SSC, Railways, Banking) & All State Government Exams (Police, State PSC, TET) with live All India rankings, AI mistake analytics, and verified bilingual solutions.
-              </p>
-            </div>
-
-            {/* 4 Interactive Slide Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-              {slides.map((s, idx) => {
-                const isActive = activeSlide === idx;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      setActiveSlide(idx);
-                    }}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                      isActive
-                        ? 'bg-brand-600/30 border-brand-400 shadow-lg shadow-brand-500/20 ring-2 ring-brand-500/30'
-                        : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="p-2 rounded-xl bg-slate-800/80 w-fit mb-2">
-                      {s.icon}
-                    </div>
-                    <p className={`text-xs font-black leading-tight ${isActive ? 'text-white' : 'text-slate-300'}`}>
-                      {s.title.split('&')[0]}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active Slide Feature Showcase Card */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${slides[activeSlide].badgeColor}`}>
-                  {slides[activeSlide].badge}
-                </span>
-                <span className="text-xs text-slate-400 font-mono">0{activeSlide + 1} / 04</span>
-              </div>
-
-              <h3 className="text-base sm:text-lg font-black text-white">
-                {slides[activeSlide].title}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {slides[activeSlide].subtitle}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
-                {slides[activeSlide].features.map((feat, idx) => (
-                  <div key={idx} className="flex items-center gap-1.5 text-xs text-emerald-300 font-bold">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                    <span className="truncate">{feat}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Live Trust Metrics Bar */}
-            <div className="grid grid-cols-3 gap-3 p-3 rounded-2xl bg-white/5 border border-white/10 text-center font-mono">
-              <div>
-                <p className="text-base sm:text-lg font-black text-white">500+</p>
-                <p className="text-[10px] text-indigo-300 font-sans font-bold">Official Mocks</p>
-              </div>
-              <div>
-                <p className="text-base sm:text-lg font-black text-emerald-400">100% Real</p>
-                <p className="text-[10px] text-indigo-300 font-sans font-bold">AIR Telemetry</p>
-              </div>
-              <div>
-                <p className="text-base sm:text-lg font-black text-amber-400">₹49 / Mo</p>
-                <p className="text-[10px] text-indigo-300 font-sans font-bold">Pro Test Pass</p>
-              </div>
-            </div>
+      {/* Main Content */}
+      {!isGoalStep ? (
+        <main className="flex-1 w-full max-w-xl mx-auto px-5 py-8 flex flex-col justify-center gap-7">
+          <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center', activeSlide.accent)}>
+            <SlideIcon className="w-8 h-8" strokeWidth={1.9} />
           </div>
 
-          {/* RIGHT COLUMN: INTERACTIVE GOAL LAUNCHPAD (lg:col-span-5) */}
-          <div className="lg:col-span-5">
-            <div className="p-6 sm:p-7 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-2xl space-y-5 backdrop-blur-xl">
-              <div className="space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30">
-                  🎯 Quick Goal Launchpad
-                </span>
-                <h3 className="text-lg font-black text-white pt-1">
-                  Select Your Exam & Start Instantly
-                </h3>
-                <p className="text-xs text-slate-400">
-                  Personalize your dashboard with one click.
-                </p>
-              </div>
+          <div className="space-y-3">
+            <span className="text-[12px] font-semibold text-brand-700 dark:text-brand-400">
+              Step {step + 1} of {INTRO_SLIDES.length}
+            </span>
+            <h1 className="text-[24px] sm:text-3xl font-bold tracking-tight leading-snug text-slate-900 dark:text-white">
+              {activeSlide.title}
+            </h1>
+            <p className="text-[14.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+              {activeSlide.description}
+            </p>
+          </div>
 
-              {/* Goal Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {goalOptions.map((goal) => {
-                  const isSelected = selectedGoal === goal.name;
+          <ul className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {activeSlide.highlights.map((h) => (
+              <li key={h} className="flex items-center gap-2.5 text-[13.5px] text-slate-700 dark:text-slate-300">
+                <CheckCircle2 className="w-4.5 h-4.5 text-brand-700 dark:text-brand-400 shrink-0" />
+                <span>{h}</span>
+              </li>
+            ))}
+          </ul>
+
+          {/* Compact Educator Note on CBT Slide */}
+          {activeSlide.id === 'cbt-omr' && (
+            <div className="flex items-center gap-2.5 text-[12.5px] text-slate-600 dark:text-slate-400 pt-1">
+              <Printer className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Coaching teachers can download printable test papers &amp; OMR sheets anytime.</span>
+            </div>
+          )}
+        </main>
+      ) : (
+        <main className="flex-1 w-full max-w-2xl mx-auto px-4 py-5 flex flex-col gap-4">
+          <div className="space-y-1.5">
+            {selectedParent && !searchQuery.trim() ? (
+              <button
+                type="button"
+                onClick={() => setSelectedParent(null)}
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-700 dark:text-brand-400 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                All categories
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setStep(INTRO_SLIDES.length - 1)}
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-slate-500 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Back
+              </button>
+            )}
+            <h1 className="text-[22px] font-bold tracking-tight">
+              {selectedParent && !searchQuery.trim() ? selectedParent.name : 'Choose your goal'}
+            </h1>
+            <p className="text-[13.5px] text-slate-600 dark:text-slate-400">
+              Loaded live from Examlyn Cloud. Switch anytime from the top bar.
+            </p>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search active category or exam..."
+              className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-[15px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600/40"
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto">
+            {isLoading ? (
+              <div className="py-14 flex flex-col items-center gap-2 text-slate-500">
+                <Loader2 className="w-6 h-6 animate-spin text-brand-700" />
+                <span className="text-xs">Connecting to Examlyn cloud...</span>
+              </div>
+            ) : isError ? (
+              <div className="py-12 text-center space-y-3 border-y border-slate-200 dark:border-slate-800">
+                <WifiOff className="w-8 h-8 text-amber-600 mx-auto" />
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Cannot reach Examlyn server</p>
+                  <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                    Categories are loaded from the cloud (no hardcoded data). Check your internet and try again.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-brand-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Retry
+                </button>
+              </div>
+            ) : searchQuery.trim() ? (
+              flatSearchResults.length === 0 ? (
+                <div className="py-12 text-center text-sm text-slate-500">No matching category found.</div>
+              ) : (
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                  {flatSearchResults.map((item) => (
+                    <button
+                      key={`${item.id}-${item.name}`}
+                      type="button"
+                      onClick={() => completeAndEnter(item)}
+                      className="w-full py-3.5 flex items-center justify-between text-left active:bg-slate-50 dark:active:bg-slate-800/60 cursor-pointer"
+                    >
+                      <div>
+                        <p className="text-[14.5px] font-semibold">{item.name}</p>
+                        <p className="text-[12px] text-slate-500">{item.sub}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </button>
+                  ))}
+                </div>
+              )
+            ) : selectedParent ? (
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                <button
+                  type="button"
+                  onClick={() =>
+                    completeAndEnter({
+                      id: selectedParent.slug || String(selectedParent._id),
+                      name: selectedParent.name,
+                      categoryId: String(selectedParent._id),
+                      categoryName: selectedParent.name,
+                    })
+                  }
+                  className="w-full py-3.5 flex items-center justify-between text-left text-brand-700 dark:text-brand-300 font-semibold cursor-pointer"
+                >
+                  <span>All inside {selectedParent.name}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                {(selectedParent.children || []).map((child: any) => (
+                  <button
+                    key={child._id}
+                    type="button"
+                    onClick={() => handleTapCategory(child)}
+                    className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
+                  >
+                    <span className="text-[14.5px] font-medium">{child.name}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </button>
+                ))}
+                {(examsByCat.get(String(selectedParent._id)) || []).map((ex: any) => (
+                  <button
+                    key={ex._id || ex.id}
+                    type="button"
+                    onClick={() =>
+                      completeAndEnter({
+                        id: ex.slug || String(ex._id || ex.id),
+                        name: ex.name,
+                        categoryId: String(selectedParent._id),
+                        categoryName: selectedParent.name,
+                      })
+                    }
+                    className="w-full py-3.5 flex items-center justify-between text-left cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] font-medium truncate">{ex.name}</p>
+                      {ex.conductingBody && <p className="text-[12px] text-slate-500 truncate">{ex.conductingBody}</p>}
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : catTree.length === 0 ? (
+              <div className="py-12 text-center space-y-1.5 border-y border-slate-200 dark:border-slate-800">
+                <FolderOpen className="w-8 h-8 text-slate-300 mx-auto" />
+                <p className="text-sm font-semibold">No active categories configured</p>
+                <p className="text-xs text-slate-500">Enable categories in Super Admin and they will appear here automatically.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
+                {catTree.map((cat: any) => {
+                  const subCount = (cat.children?.length || 0) + (examsByCat.get(String(cat._id))?.length || 0);
                   return (
                     <button
-                      key={goal.name}
+                      key={cat._id}
                       type="button"
-                      onClick={() => {
-                        triggerHaptic('light');
-                        setSelectedGoal(goal.name);
-                      }}
-                      className={`p-3 rounded-2xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-brand-600/30 border-brand-400 shadow-xs ring-2 ring-brand-500/30'
-                          : 'bg-slate-800/60 border-slate-700/80 hover:border-slate-600'
-                      }`}
+                      onClick={() => handleTapCategory(cat)}
+                      className="w-full py-3.5 flex items-center justify-between gap-3 text-left active:bg-slate-50 dark:active:bg-slate-800/50 cursor-pointer"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="p-1.5 rounded-lg bg-slate-800 shrink-0">
-                          {goal.icon}
-                        </div>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <span className="text-brand-700 dark:text-brand-400 shrink-0">
+                          {getCatIcon(cat.type, cat.name)}
+                        </span>
                         <div className="min-w-0">
-                          <p className={`text-xs font-bold truncate ${isSelected ? 'text-brand-300' : 'text-slate-200'}`}>
-                            {goal.name}
-                          </p>
-                          <span className="text-[9px] text-slate-400 block">{goal.cat}</span>
+                          <p className="text-[15px] font-semibold truncate">{cat.name}</p>
+                          <p className="text-[12px] text-slate-500">{subCount > 0 ? `${subCount} options` : 'Open category'}</p>
                         </div>
                       </div>
-
-                      {isSelected && (
-                        <div className="h-4 w-4 rounded-full bg-brand-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">
-                          ✓
-                        </div>
-                      )}
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </button>
                   );
                 })}
               </div>
-
-              {/* Primary Action Launch Button */}
-              <div className="space-y-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleGetStarted}
-                  className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-500 via-indigo-600 to-purple-600 hover:from-brand-600 hover:to-purple-700 text-white font-black text-sm shadow-xl shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <PlayCircle className="h-4 w-4 fill-current" />
-                  <span>Start Practicing ({selectedGoal})</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-
-                <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                  <span>✓ 100% Free Guest Mode</span>
-                  <span>✓ No Credit Card Required</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
+        </main>
+      )}
 
-        </div>
-      </div>
-
-      {/* Bottom Footer Note */}
-      <div className="relative z-10 text-center text-[11px] text-slate-500 w-full max-w-7xl mx-auto border-t border-slate-900 pt-4">
-        © 2026 Examlyn Enterprise. All Indian Recruitment Exams & Boards Simulated to Official Standards.
-      </div>
+      {/* Material 3 Footer Actions */}
+      <footer className="px-5 py-4 pb-safe max-w-2xl w-full mx-auto border-t border-slate-200/70 dark:border-slate-800/80">
+        {!isGoalStep ? (
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-1.5">
+              {INTRO_SLIDES.map((s, idx) => (
+                <span
+                  key={s.id}
+                  className={cn(
+                    'h-2 rounded-full transition-all',
+                    idx === step ? 'w-6 bg-brand-700' : 'w-2 bg-slate-300 dark:bg-slate-700'
+                  )}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setStep((prev) => prev + 1);
+              }}
+              className="h-11 px-6 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>{step === INTRO_SLIDES.length - 1 ? 'Choose Goal' : 'Next'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => completeAndEnter()}
+            className="w-full h-11 rounded-full bg-brand-700 hover:bg-brand-800 text-white text-[14px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Open Examlyn</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        )}
+        <p className="text-[11px] text-center text-slate-400 mt-3">
+          Examlyn • Developed by SumioTech
+        </p>
+      </footer>
 
       <AuthModal />
     </div>

@@ -30,8 +30,8 @@ export const ReadyToGoStep: React.FC<ReadyToGoStepProps> = ({ onGoHome }) => {
       {/* Top Hero Rocket Illustration */}
       <div className="flex flex-col items-center text-center space-y-3 pt-2">
         <div className="relative">
-          <div className="absolute -inset-4 bg-indigo-500/20 rounded-full blur-2xl animate-pulse" />
-          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-indigo-600 via-brand-600 to-purple-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/30">
+          <div className="absolute -inset-4 bg-brand-500/20 rounded-full blur-2xl animate-pulse" />
+          <div className="relative h-24 w-24 rounded-3xl bg-gradient-to-tr from-brand-600 via-brand-600 to-purple-600 flex items-center justify-center text-white shadow-2xl shadow-brand-500/30">
             <Rocket className="h-12 w-12 animate-bounce" />
             <Sparkles className="absolute -top-1 -right-1 h-6 w-6 text-amber-400" />
           </div>
@@ -78,7 +78,7 @@ export const ReadyToGoStep: React.FC<ReadyToGoStepProps> = ({ onGoHome }) => {
             triggerHaptic('heavy');
             onGoHome();
           }}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Enter Candidate Dashboard</span>
           <ArrowRight className="h-4 w-4" />

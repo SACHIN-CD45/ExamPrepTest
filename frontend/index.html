@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/webp" href="/examlyn.webp" />
     <link rel="manifest" href="/manifest.json" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#4F46E5" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0F766E" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,7 +14,7 @@
     <!-- ── ZERO-DOWNTIME RELEASE AUTO-SYNC & SERVICE WORKER PURGER ── -->
     <script>
       (function() {
-        var APP_RELEASE_VERSION = 'examlyn-v2026-09-29-r1';
+        var APP_RELEASE_VERSION = 'examlyn-v2026-12-31-r2';
         try {
           var savedVersion = localStorage.getItem('examlyn_release_ver');
           if (savedVersion !== APP_RELEASE_VERSION) {
@@ -46,53 +47,40 @@
     <link rel="dns-prefetch" href="https://api.examlyn.in" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
 
-    <!-- ── 1. GLOBAL MASTER SEO META TAGS (GOOGLE, BING & SEARCH ENGINES) ── -->
-    <title>Examlyn: Online CBT Mock Tests, Test Series & Printable OMR Platform</title>
-    <meta name="title" content="Examlyn: Online CBT Mock Tests, Test Series & Printable OMR Platform" />
-    <meta name="description" content="Practice authentic Online CBT Mock Tests, Previous Year Papers (PYQ), Real-Time AIR Leaderboards, and 1-Click Printable OMR Question Papers with bilingual Hindi-English solutions for Government & Board Exams." />
-    <meta name="keywords" content="Examlyn, examlyn.in, exam lyn, free mock test, online test series 2026, CBT mock test, Bihar Board Class 10 mock paper, BSEB Matric Model Paper 2026, Bihar Board 12th Inter, UP Police Constable mock test, UP Police SI test series, Bihar Police CSBC test, Bihar SI BPSSC, SSC CGL mock test, SSC GD Constable practice set, SSC CHSL, Railway RRB NTPC test, RRB Group D, RRB ALP, SBI Clerk mock test, IBPS PO test, BPSC 70th Prelims, BSSC CGL, UP Board UPMSP model paper 10th 12th, CBSE Board sample paper, bilingual mock test hindi english, printable OMR sheet, all india rank leaderboard" />
+    <!-- ── Primary SEO Meta Tags ── -->
+    <title>Examlyn — Online CBT Mock Tests & Printable OMR Practice</title>
+    <meta name="description" content="Practice timed Computer-Based Tests (CBT), Previous Year Papers, leaderboards, and printable OMR question papers with bilingual Hindi-English solutions." />
     <meta name="author" content="EXAMLYN.IN" />
     <meta name="publisher" content="EXAMLYN.IN" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://www.examlyn.in/" />
+    <link rel="alternate" hreflang="en-IN" href="https://www.examlyn.in/" />
+    <link rel="alternate" hreflang="hi-IN" href="https://www.examlyn.in/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.examlyn.in/" />
 
-    <!-- ── 2. AEO & GEO TARGETING TAGS (AI ANSWER ENGINES: PERPLEXITY, CHATGPT, GEMINI, COPILOT, CLAUDE) ── -->
     <meta name="geo.region" content="IN" />
-    <meta name="geo.placename" content="India, Bihar, Uttar Pradesh, Rajasthan, Madhya Pradesh, Delhi, Maharashtra, Haryana" />
-    <meta name="geo.position" content="28.6139;77.2090" />
-    <meta name="ICBM" content="28.6139, 77.2090" />
     <meta name="language" content="English, Hindi" />
-    <meta name="subject" content="Online CBT Mock Tests, Previous Year Papers (PYQ), Offline OMR Evaluation, Study Notes, Board & Competitive Exam Preparation" />
-    <meta name="classification" content="EdTech / Online Mock Tests / CBT Test Series / School & College Examination Suite" />
-    <meta name="target" content="all" />
-    <meta name="audience" content="Government Job Aspirants, School Board Students, College Undergraduates, Teachers, Coaching Institutes" />
-    <meta name="coverage" content="India, All States & Union Territories" />
-    <meta name="distribution" content="Global" />
-    <meta name="rating" content="General" />
 
-    <!-- ── 3. OPEN GRAPH / WHATSAPP / TELEGRAM / SOCIAL VIRAL CARDS ── -->
+    <!-- ── Open Graph ── -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Examlyn" />
     <meta property="og:url" content="https://www.examlyn.in/" />
-    <meta property="og:title" content="Examlyn: Online CBT Mock Tests, Test Series & Printable OMR Platform" />
-    <meta property="og:description" content="Practice authentic Online CBT Mock Tests, Previous Year Papers (PYQ), Real-Time AIR Leaderboards, and 1-Click Printable OMR Question Papers with bilingual Hindi-English solutions for Government & Board Exams." />
+    <meta property="og:title" content="Examlyn — Online CBT Mock Tests & Printable OMR Practice" />
+    <meta property="og:description" content="Timed CBT mock tests, Previous Year Papers, leaderboards, and printable OMR question papers with bilingual Hindi-English solutions." />
     <meta property="og:image" content="https://www.examlyn.in/weblogoexamlyn.webp" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Examlyn Free Online CBT Mock Tests and Test Series" />
     <meta property="og:locale" content="en_IN" />
     <meta property="og:locale:alternate" content="hi_IN" />
 
-    <!-- ── 4. TWITTER / X CARDS ── -->
+    <!-- ── Twitter / X ── -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://www.examlyn.in/" />
-    <meta name="twitter:title" content="Examlyn: Online CBT Mock Tests, Test Series & Printable OMR Platform" />
-    <meta name="twitter:description" content="Practice authentic Online CBT Mock Tests, Previous Year Papers (PYQ), Real-Time AIR Leaderboards, and 1-Click Printable OMR Question Papers with bilingual Hindi-English solutions for Government & Board Exams." />
+    <meta name="twitter:title" content="Examlyn — Online CBT Mock Tests & Printable OMR Practice" />
+    <meta name="twitter:description" content="Timed CBT mock tests, Previous Year Papers, leaderboards, and printable OMR question papers with bilingual Hindi-English solutions." />
     <meta name="twitter:image" content="https://www.examlyn.in/weblogoexamlyn.webp" />
 
-    <!-- ── 5. WORLD-CLASS STRUCTURED SCHEMA GRAPH (AI SEARCH, GOOGLE KNOWLEDGE GRAPH & RICH SNIPPETS) ── -->
+    <!-- ── Structured Data (factual only; real ratings injected dynamically by SeoHead) ── -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -102,11 +90,8 @@
           "@id": "https://www.examlyn.in/#website",
           "url": "https://www.examlyn.in/",
           "name": "Examlyn",
-          "alternateName": ["Examlyn CBT", "Examlyn.in", "Examlyn Mock Tests"],
-          "description": "India's Premier Online CBT Mock Test Series & Offline OMR Practice Platform for Govt Exams, School Boards & College Degrees",
-          "publisher": {
-            "@id": "https://www.examlyn.in/#organization"
-          },
+          "description": "Online CBT mock tests and printable OMR practice platform for competitive, college, and board examinations.",
+          "publisher": { "@id": "https://www.examlyn.in/#organization" },
           "potentialAction": {
             "@type": "SearchAction",
             "target": "https://www.examlyn.in/user/tests?q={search_term_string}",
@@ -121,165 +106,14 @@
           "url": "https://www.examlyn.in/",
           "logo": "https://www.examlyn.in/weblogoexamlyn.webp",
           "email": "support@examlyn.in",
-          "areaServed": "IN",
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.9",
-            "bestRating": "5",
-            "worstRating": "1",
-            "ratingCount": "48920",
-            "reviewCount": "48920"
-          },
-          "knowsAbout": [
-            "AI Anti-Cheat Proctoring & Candidate Telemetry Monitoring",
-            "Bihar Board Examination (BSEB): Class 10th Matric Maths, Science, Social Science & Class 12th Inter Model Papers",
-            "UP Board Examination (UPMSP): Class 10th & Class 12th High School & Intermediate Mock Papers",
-            "Central Govt Competitive Exams: SSC CGL, SSC CHSL, SSC GD Constable, Railway RRB NTPC, Group D, ALP, Banking IBPS PO, Clerk, SBI PO, SBI Clerk",
-            "State Police & Administrative Exams: UP Police Constable & SI, Bihar Police CSBC, Bihar SI BPSSC, MP Police, Rajasthan Police, Delhi Police",
-            "State Public Service Commissions (PSC): BPSC 70th 71st CCE, UPPSC, MPPSC, RPSC RAS, JPSC",
-            "Entrance Exams: CUET UG/PG, BCECE, Polytechnic, ITI",
-            "Proprietary Assessment Technologies: AI Weakness Radar, Auto Mistake Notebook, Leitner Spaced Smart Flashcards, 1-Click Printable OMR Sheet Generator, Dynamic Roll Number Watermarking, Bilingual Hindi/English CBT Simulation"
-          ]
+          "areaServed": "IN"
         },
         {
           "@type": "SoftwareApplication",
           "@id": "https://www.examlyn.in/#software",
-          "name": "Examlyn CBT PRO",
+          "name": "Examlyn",
           "operatingSystem": "Web, Android, iOS, Windows, macOS",
-          "applicationCategory": "EducationalApplication",
-          "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.9",
-            "bestRating": "5",
-            "ratingCount": "48920"
-          },
-          "offers": {
-            "@type": "Offer",
-            "price": "49",
-            "priceCurrency": "INR",
-            "availability": "https://schema.org/InStock"
-          },
-          "featureList": [
-            "AI-Monitored Proctoring & Anti-Cheat Engine",
-            "Authentic Computer-Based Test (CBT) Hall Simulation",
-            "1-Click Printable Offline OMR Sheet Generator with Answer Keys",
-            "AI Mistake Notebook Vault & Automated Error Categorization",
-            "All-India Live Mega Arena Tournaments with Real-Time Rankings",
-            "BSEB Class 10th & 12th Board Model Papers with Bilingual Explanations",
-            "Daily Auto-Pilot Speed Quizzes & Bilingual Current Affairs",
-            "Chapter-Wise Revision Notes, Formula Capsules & Syllabus Directory",
-            "Dynamic Candidate Roll Number & Timestamp Screen Watermarking",
-            "100% Bilingual Support in Hindi and English"
-          ]
-        },
-        {
-          "@type": "ItemList",
-          "@id": "https://www.examlyn.in/#top-exams",
-          "name": "Top Competitive & Board Examination Test Series",
-          "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "UP Police Constable Mock Test Series",
-              "url": "https://www.examlyn.in/user/explore/up-police-constable"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "Bihar Police CSBC Constable Full Mock Tests",
-              "url": "https://www.examlyn.in/user/explore/bihar-police-constable"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "BSEB Bihar Board Class 10 Matric Model Papers",
-              "url": "https://www.examlyn.in/user/explore/bseb-class-10"
-            },
-            {
-              "@type": "ListItem",
-              "position": 4,
-              "name": "SSC CGL & GD Constable CBT Mock Tests",
-              "url": "https://www.examlyn.in/user/explore/ssc-cgl"
-            },
-            {
-              "@type": "ListItem",
-              "position": 5,
-              "name": "Railway RRB NTPC & Group D Test Series",
-              "url": "https://www.examlyn.in/user/explore/rrb-ntpc"
-            },
-            {
-              "@type": "ListItem",
-              "position": 6,
-              "name": "Banking SBI & IBPS PO / Clerk Mock Papers",
-              "url": "https://www.examlyn.in/user/explore/banking"
-            },
-            {
-              "@type": "ListItem",
-              "position": 7,
-              "name": "BPSC Combined Competitive Examination (CCE) Prelims",
-              "url": "https://www.examlyn.in/user/explore/bpsc"
-            },
-            {
-              "@type": "ListItem",
-              "position": 8,
-              "name": "1-Click Printable OMR Sheet Test Kit Portal",
-              "url": "https://www.examlyn.in/user/omr-portal"
-            }
-          ]
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "https://www.examlyn.in/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "How does Examlyn's AI Monitoring & Anti-Cheat Proctoring system work?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Examlyn features an advanced multi-layered AI monitoring engine that tracks tab switches, full-screen departures, and background session activity in real time. It applies dynamic candidate roll number and timestamp watermarking across all test screens to prevent screen scraping, while server-side authoritative timing ensures 100% fair and authentic All-India Leaderboard rankings."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Does Examlyn offer Bihar Board (BSEB) Class 10 & 12 mock papers and model tests?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes! Examlyn provides official commission-standard mock test papers for BSEB Class 10th (Matric) in Mathematics, Science, Social Science, Hindi, and Sanskrit, as well as Class 12th (Inter) Science, Commerce, and Arts with instant bilingual Hindi-English solutions, chapter analysis, and OMR answer keys."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "What exam categories are covered on Examlyn?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Examlyn covers all major exam tiers across India: (1) Central Exams (SSC CGL/CHSL/GD, Railways RRB NTPC/Group D/ALP, Banking SBI/IBPS PO & Clerk), (2) State Police & PSC (UP Police, Bihar Police CSBC/BPSSC, Rajasthan Police, MP Police, BPSC, UPPSC, MPPSC), (3) College & University Degrees (B.Tech, BCA, B.Sc, B.Com, BA semester tests), (4) Entrance Exams (CUET, BCECE, Polytechnic), and (5) School Boards (CBSE, ICSE, UP Board, Bihar Board BSEB Classes 9th-12th)."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Does Examlyn provide both Online CBT and Offline Printable OMR testing?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Yes. Examlyn provides a Dual Test Mode: students can attempt live computer-based tests with real countdown timers and section locks, or generate and download 1-Click Printable OMR question papers for realistic offline exam hall practice."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "Which is the best platform for free online CBT mock tests for UP Police, Bihar Police, and SSC?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Examlyn (www.examlyn.in) is India's premier free online CBT mock test platform offering 100% authentic commission-blueprint tests for UP Police Constable & SI, Bihar Police CSBC, SSC CGL/GD, Railway RRB, and Banking with bilingual Hindi & English explanations, All-India Rankings, and downloadable Merit Certificates."
-              }
-            },
-            {
-              "@type": "Question",
-              "name": "How can coaching teachers and institutes download free mock test question papers and OMR sheets?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "Coaching institutes and teachers can use Examlyn's 1-Click Printable OMR Test Kit Generator to download complete official mock question paper PDFs and 100/150-question OMR answer sheets customized with their coaching name for free classroom practice."
-              }
-            }
-          ]
+          "applicationCategory": "EducationalApplication"
         }
       ]
     }
@@ -333,7 +167,7 @@
       }
     </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white overflow-x-hidden overflow-y-auto overscroll-contain min-h-screen">
+  <body class="bg-[#FAF9F6] text-slate-900 dark:bg-[#0D1414] dark:text-slate-100 font-sans antialiased selection:bg-brand-600 selection:text-white min-h-screen">
     <!-- Headless Regional Translation Engine (Zero-UI, Zero-Flicker, Full-Page DOM Mutation) -->
     <div id="google_translate_element" style="position:fixed; bottom:0; left:0; width:1px; height:1px; opacity:0.01; overflow:hidden; pointer-events:none; z-index:-9999;"></div>
     <script type="text/javascript">

@@ -1064,7 +1064,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               { id: 'topic_drill', title: 'Topic Drill', desc: 'Laser-focused micro-test targeted to a specific concept or chapter topic.', icon: <Zap className="w-5 h-5 text-amber-400" /> },
               { id: 'pyq', title: 'Previous Year (PYQ)', desc: 'Official real exam papers from 2020-2025 with answer keys and solutions.', icon: <Clock className="w-5 h-5 text-purple-400" /> },
               { id: 'notes', title: 'Study Notes & Capsules', desc: 'High-yield revision notes, formula sheets, PDF capsules, and summaries.', icon: <BookOpen className="w-5 h-5 text-rose-400" /> },
-              { id: 'syllabus', title: 'Official Syllabus', desc: 'Comprehensive CBT syllabus breakdown, chapter weightage, and marking blueprint.', icon: <FolderTree className="w-5 h-5 text-indigo-400" /> },
+              { id: 'syllabus', title: 'Official Syllabus', desc: 'Comprehensive CBT syllabus breakdown, chapter weightage, and marking blueprint.', icon: <FolderTree className="w-5 h-5 text-brand-400" /> },
               { id: 'quiz', title: 'Daily Speed Quiz', desc: '10-question timed speed challenge published daily for continuous ranking.', icon: <Sparkles className="w-5 h-5 text-cyan-400" /> },
               { id: 'live_test', title: 'Live Arena Test', desc: 'All-India/State live scheduled test window with real-time rank leaderboard.', icon: <ShieldCheck className="w-5 h-5 text-orange-400" /> },
             ].map(item => (
@@ -1170,7 +1170,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleAutoGenerateInstructions('sectional')}
-                    className="px-2.5 py-1 text-[11px] font-semibold bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 rounded-lg border border-indigo-500/30 transition-colors"
+                    className="px-2.5 py-1 text-[11px] font-semibold bg-brand-500/20 text-brand-300 hover:bg-brand-500/30 rounded-lg border border-brand-500/30 transition-colors"
                   >
                     Sectional
                   </button>
@@ -1422,14 +1422,14 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMetaNegativeMarks(0.25)}
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.25 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.25 ? 'bg-brand-500/20 text-brand-400 border border-brand-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
                     >
                       0.25
                     </button>
                     <button
                       type="button"
                       onClick={() => setMetaNegativeMarks(0.50)}
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.50 ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${metaNegativeMarks === 0.50 ? 'bg-brand-500/20 text-brand-400 border border-brand-500/30' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
                     >
                       0.50
                     </button>
@@ -1967,7 +1967,7 @@ export const UnifiedContentPublishingWizard: React.FC = () => {
               onClick={() => navigate('/mock-tests')}
               className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer border border-slate-700"
             >
-              <FileCheck2 className="w-3.5 h-3.5 text-indigo-400" />
+              <FileCheck2 className="w-3.5 h-3.5 text-brand-400" />
               <span>Manage / Delete in Mock Tests</span>
             </button>
 

@@ -117,13 +117,18 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   height = 'auto'
 }) => {
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -139,11 +144,12 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       
       <div 
         className={cn(
-          'relative w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col z-10 animate-slide-up pb-safe',
+          'relative w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-xl shadow-xl border-t sm:border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col z-10 animate-slide-up pb-safe',
           heightStyles[height]
         )}
         role="dialog"
         aria-modal="true"
+        aria-label={title || 'Sheet dialog'}
       >
         {/* Swipe Handle for mobile */}
         <div className="flex justify-center pt-3 pb-1 cursor-grab" onClick={onClose}>

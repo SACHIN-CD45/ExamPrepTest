@@ -1,6 +1,6 @@
 import express from 'express';
 import { Feedback } from '../models/Feedback.js';
-import { protectAdmin } from '../middleware/authMiddleware.js';
+import { protectAdmin, optionalAuth } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -44,10 +44,9 @@ router.get('/public', async (req, res) => {
 });
 
 // ── 2. CANDIDATE: SUBMIT POST-MOCK TEST FEEDBACK ──
-router.post('/', async (req, res) => {
+router.post('/', optionalAuth, async (req, res) => {
   try {
     const {
-      userId,
       userName,
       userAvatar,
       targetExam,
@@ -65,16 +64,19 @@ router.post('/', async (req, res) => {
       });
     }
 
+    const cleanComment = String(comment).trim().slice(0, 1500);
+    const cleanName = String(req.user?.name || userName).trim().slice(0, 80);
+
     const newFeedback = await Feedback.create({
-      userId: userId ? String(userId) : null,
-      userName: userName.trim(),
-      userAvatar: userAvatar || '',
-      targetExam: targetExam || 'Competitive Exams',
-      state: state || 'India',
-      rating: Math.max(1, Math.min(5, Number(rating))),
-      comment: comment.trim(),
-      testId: testId ? String(testId) : null,
-      testTitle: testTitle || '',
+      userId: req.user?._id ? String(req.user._id) : null,
+      userName: cleanName,
+      userAvatar: typeof userAvatar === 'string' && (userAvatar.startsWith('https://') || userAvatar.startsWith('/')) ? userAvatar.slice(0, 500) : '',
+      targetExam: String(targetExam || 'Competitive Exams').trim().slice(0, 100),
+      state: String(state || 'India').trim().slice(0, 60),
+      rating: Math.max(1, Math.min(5, Number(rating) || 5)),
+      comment: cleanComment,
+      testId: testId ? String(testId).slice(0, 80) : null,
+      testTitle: String(testTitle || '').slice(0, 160),
       status: 'pending', // Requires SuperAdmin verification before going live
       isFeatured: false,
     });

@@ -48,7 +48,7 @@ export const SettingsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Settings className="w-5 h-5 text-indigo-400" />
+            <Settings className="w-5 h-5 text-brand-400" />
             Platform Governance & Security Audit Trail
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -95,13 +95,13 @@ export const SettingsScreen: React.FC = () => {
 
         <Card className="p-4 space-y-2 border-slate-800 bg-slate-900/60">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-            <Lock className="w-4 h-4 text-indigo-400" />
+            <Lock className="w-4 h-4 text-brand-400" />
             <span>Authentication & RBAC</span>
           </div>
           <div className="text-xs text-slate-400">
             Mechanism: <span className="text-white font-mono font-bold">JWT Bearer + Role Guard</span>
           </div>
-          <div className="text-[11px] text-indigo-400 flex items-center gap-1 font-mono">
+          <div className="text-[11px] text-brand-400 flex items-center gap-1 font-mono">
             <ShieldCheck className="w-3.5 h-3.5" /> Super Admin Tier Authorized
           </div>
         </Card>
@@ -133,7 +133,7 @@ export const SettingsScreen: React.FC = () => {
               placeholder="Filter by Action (e.g. CREATE_EXAM)..."
               value={actionFilter}
               onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
         </div>

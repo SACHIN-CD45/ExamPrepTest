@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Home, 
@@ -38,13 +38,16 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   TrendingUp,
-  Bot
+  Bot,
+  PlayCircle,
+  ArrowLeft
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useStore } from '../../store/useStore';
 import { ThemeToggle, Badge, Button, UserAvatar, BottomSheet } from '../../components/ui';
+import { PullToRefresh } from '../../components/ui/PullToRefresh';
 import { cn, triggerHaptic } from '../../lib/utils';
-import { studentApi } from '../../lib/api';
+import { studentApi, clearApiReadCache } from '../../lib/api';
 import { AuthModal } from '../../components/Auth/AuthModal';
 import { GlobalSearchModal } from '../../components/Search/GlobalSearchModal';
 import { OnboardingFlowContainer } from '../../components/OnboardingFlow/OnboardingFlowContainer';
@@ -57,6 +60,14 @@ import { ExamlynStudyAssistant } from '../../components/Assistant/ExamlynStudyAs
 export const UserLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const handleGlobalRefresh = React.useCallback(async () => {
+    triggerHaptic('light');
+    clearApiReadCache();
+    await queryClient.invalidateQueries();
+    await queryClient.refetchQueries({ type: 'active' });
+  }, [queryClient]);
   const { 
     user, 
     setUser, 
@@ -68,10 +79,12 @@ export const UserLayout: React.FC = () => {
     logoutStudent, 
     targetGoal, 
     setTargetGoal,
+    hasSelectedGoal,
     goalModalOpen,
     openGoalModal,
     closeGoalModal,
-    language
+    language,
+    setLanguage
   } = useStore();
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -131,7 +144,7 @@ export const UserLayout: React.FC = () => {
       const timer = setTimeout(() => {
         changePlatformLanguage(language);
       }, 120);
-      return () => clearTimeout(timer);
+    return () => clearTimeout(timer);
     }
   }, [language, location.pathname]);
 
@@ -144,7 +157,7 @@ export const UserLayout: React.FC = () => {
   const studentDisplayName = React.useMemo(() => {
     if (!isAuthenticated || !user?.name) return t('sign_in_register', language);
     const raw = user.name.trim();
-    // Check if name is an auto-generated id like "zk6388502" or starts with "user_" or all lowercase with digits
+    // Check if name looks like an auto-generated alphanumeric ID (e.g. "user_12345" or "abc987654")
     const isGeneratedId = /^[a-z0-9_-]{5,}$/i.test(raw) && /\d{2,}/.test(raw);
     if (isGeneratedId) {
       return 'Aspirant';
@@ -152,6 +165,16 @@ export const UserLayout: React.FC = () => {
     const firstWord = raw.split(' ')[0];
     return firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
   }, [isAuthenticated, user?.name, language]);
+
+  // First-time pre-login goal selection prompt (PW / Khan Global Studies style)
+  React.useEffect(() => {
+    if (!hasSelectedGoal && !goalModalOpen && location.pathname === '/user/home') {
+      const timer = setTimeout(() => {
+        openGoalModal();
+      }, 250);
+    return () => clearTimeout(timer);
+    }
+  }, [hasSelectedGoal, goalModalOpen, location.pathname, openGoalModal]);
 
   // ── 0. REMOTE PROFILE SYNC FOR RETURNING USERS (Auto-sync targetGoal from MongoDB) ──
   const { data: remoteProfile } = useQuery({
@@ -191,6 +214,39 @@ export const UserLayout: React.FC = () => {
     staleTime: 1000 * 30, // 30s
   });
 
+  // Live App Control Config from SuperAdmin (/app-control)
+  const { data: appConfig } = useQuery({
+    queryKey: ['app-runtime-config'],
+    queryFn: () => studentApi.getAppConfig(),
+    staleTime: 1000 * 60,
+  });
+  const appVisibility = appConfig?.appVisibility || {};
+  const showAIDoubtSolver = appVisibility.showAIDoubtSolver !== false;
+  const showVideoBatches = appVisibility.showVideoBatches !== false;
+  const showOMRPortal = appVisibility.showOMRPortal !== false;
+  const showCurrentAffairs = appVisibility.showCurrentAffairs !== false;
+  const showDailyLiveSeries = appVisibility.showDailyLiveSeries !== false;
+  const showTestPassBanner = appVisibility.showTestPassBanner !== false;
+  const showSamplePapers = appVisibility.showSamplePapers !== false;
+
+  useEffect(() => {
+    const def = appVisibility.defaultLanguage;
+    if (def && !localStorage.getItem('examlyn_lang') && !localStorage.getItem('examlyn_preferred_lang')) {
+      setLanguage(def);
+    }
+  }, [appVisibility.defaultLanguage, setLanguage]);
+
+  const isVisiblePath = React.useCallback((p: string) => {
+    if (p.startsWith('/user/courses') && !showVideoBatches) return false;
+    if (p.startsWith('/user/omr-portal') && !showOMRPortal) return false;
+    if (p.startsWith('/user/ai-teacher') && !showAIDoubtSolver) return false;
+    if (p.startsWith('/user/current-affairs') && !showCurrentAffairs) return false;
+    if (p.startsWith('/user/live-tests') && !showDailyLiveSeries) return false;
+    if (p.startsWith('/user/pass') && !showTestPassBanner) return false;
+    if (p.startsWith('/user/sample-papers') && !showSamplePapers) return false;
+    return true;
+  }, [showVideoBatches, showOMRPortal, showAIDoubtSolver, showCurrentAffairs, showDailyLiveSeries, showTestPassBanner, showSamplePapers]);
+
   const goalSubjects = React.useMemo(() => {
     if (!goalContext?.subjects || goalContext.subjects.length === 0) return [];
     const seen = new Set<string>();
@@ -205,21 +261,21 @@ export const UserLayout: React.FC = () => {
   const getSubjectSidebarIcon = (subName: string, subSlug?: string) => {
     const s = `${subName} ${subSlug || ''}`.toLowerCase();
     if (s.includes('reason') || s.includes('intellig') || s.includes('logic')) {
-      return <Brain className="h-4 w-4 text-purple-500" />;
+      return <Brain className="h-4 w-4 text-brand-600 dark:text-brand-400" />;
     }
     if (s.includes('quant') || s.includes('math') || s.includes('arith') || s.includes('numer') || s.includes('aptitude')) {
-      return <TrendingUp className="h-4 w-4 text-emerald-500" />;
+      return <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />;
     }
     if (s.includes('english') || s.includes('hindi') || s.includes('language') || s.includes('comprehen') || s.includes('verbal')) {
-      return <BookOpen className="h-4 w-4 text-blue-500" />;
+      return <BookOpen className="h-4 w-4 text-sky-600 dark:text-sky-400" />;
     }
     if (s.includes('aware') || s.includes('current') || s.includes('gk') || s.includes('know') || s.includes('science') || s.includes('affair')) {
-      return <Globe2 className="h-4 w-4 text-amber-500" />;
+      return <Globe2 className="h-4 w-4 text-amber-600 dark:text-amber-400" />;
     }
-    return <BookOpen className="h-4 w-4 text-brand-500" />;
+    return <BookOpen className="h-4 w-4 text-brand-600 dark:text-brand-400" />;
   };
 
-  // ── MOBILE BOTTOM NAVBAR (Exact 5 Distinct Tabs: Home, Tests, Notes, Live Arena, More) ──
+  // ── MOBILE BOTTOM NAVBAR (5 Distinct Native Tabs: Home, Batches, Tests, Notes, More) ──
   const mobileNavItems = [
     {
       id: 'home',
@@ -229,158 +285,173 @@ export const UserLayout: React.FC = () => {
       exact: true
     },
     {
+      id: 'courses',
+      label: language === 'hi' ? 'बैच' : language === 'mr' ? 'बॅच' : 'Batches',
+      path: '/user/courses',
+      icon: <PlayCircle className="h-5 w-5" />,
+      exact: false
+    },
+    {
       id: 'tests',
-      label: isCustomGoalActive ? (language === 'hi' ? 'मॉक टेस्ट' : 'Mock Tests') : t('nav_tests', language),
+      label: language === 'hi' ? 'टेस्ट' : language === 'mr' ? 'टेस्ट' : 'Tests',
       path: '/user/tests',
-      icon: <FileText className="h-5 w-5 text-blue-500" />,
+      icon: <FileText className="h-5 w-5" />,
       exact: false
     },
     {
       id: 'notes',
       label: language === 'hi' ? 'नोट्स' : language === 'mr' ? 'नोट्स' : 'Notes',
       path: '/user/notes',
-      icon: <BookOpen className="h-5 w-5 text-purple-500" />,
+      icon: <BookOpen className="h-5 w-5" />,
       exact: false
     },
-    {
-      id: 'live',
-      label: t('nav_live_tests', language),
-      path: '/user/live-tests',
-      icon: <Radio className="h-5 w-5 text-rose-500" />,
-      isLive: true,
-      exact: false
-    },
-  ];
+  ].filter(item => item.id !== 'courses' || showVideoBatches);
 
   // ── MORE BOTTOM SHEET QUICK NAVIGATION OPTIONS ──
   const moreSheetItems = [
     {
-      label: '⚡ Examlyn Test Pass',
-      subtitle: 'Unlock 260+ full mocks starting at ₹49',
+      label: 'Live Mega Arena',
+      subtitle: 'Attempt scheduled All-India live mock tests',
+      path: '/user/live-tests',
+      icon: <Radio className="h-5 w-5 text-rose-500" />,
+      badge: 'Live',
+      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+    },
+    {
+      label: 'Video Batches & Courses',
+      subtitle: 'Structured free & Pro video lectures with notes',
+      path: '/user/courses',
+      icon: <PlayCircle className="h-5 w-5 text-brand-700 dark:text-brand-400" />,
+      badge: 'Classes',
+      badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800'
+    },
+    {
+      label: 'Examlyn Test Pass',
+      subtitle: 'Unlock full mock tests and printable OMR packs',
       path: '/user/pass',
       icon: <Zap className="h-5 w-5 text-amber-500" />,
-      badge: 'From ₹49',
-      badgeColor: 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30'
+      badge: 'Pass',
+      badgeColor: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800'
     },
     {
-      label: '👨‍🏫 24x7 AI Guru & Doubt Solver',
-      subtitle: 'Snap photo of NCERT / PYQ doubt for instant KaTeX solution',
+      label: 'AI Guru & Doubt Solver',
+      subtitle: 'Get step-by-step explanations with math rendering',
       path: '/user/ai-teacher',
-      icon: <Bot className="h-5 w-5 text-indigo-500" />,
-      badge: 'Free AI Tutor',
-      badgeColor: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+      icon: <Bot className="h-5 w-5 text-brand-500" />,
+      badge: 'Tutor',
+      badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800'
     },
     {
-      label: '🏛️ Coaching OMR & AI Scanner',
-      subtitle: 'Print custom OMR booklets & scan physical sheets',
+      label: 'OMR Portal & Scanner',
+      subtitle: 'Print custom OMR booklets and scan response sheets',
       path: '/user/omr-portal',
-      icon: <Camera className="h-5 w-5 text-indigo-500" />,
-      badge: 'Hybrid AI',
-      badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30'
+      icon: <Camera className="h-5 w-5 text-brand-500" />,
+      badge: 'OMR',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
       label: 'Daily Current Affairs',
-      subtitle: 'Bilingual news & 10-min speed drill',
+      subtitle: 'Bilingual news updates and quick quizzes',
       path: '/user/current-affairs',
-      icon: <Globe2 className="h-5 w-5 text-indigo-500" />,
+      icon: <Globe2 className="h-5 w-5 text-brand-500" />,
       badge: 'Daily',
-      badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Mistake Notebook Vault',
-      subtitle: 'Re-attempt & eliminate test errors',
+      label: 'Mistake Notebook',
+      subtitle: 'Re-attempt and review previously wrong answers',
       path: '/user/mistakes',
       icon: <RotateCcw className="h-5 w-5 text-rose-500" />,
-      badge: 'AI Vault',
-      badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+      badge: 'Review',
+      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
     },
     {
-      label: 'All India Leaderboard',
-      subtitle: 'Real-time national ranking & percentile',
+      label: 'Leaderboard',
+      subtitle: 'Compare scores and percentile rankings',
       path: '/user/leaderboard',
       icon: <Trophy className="h-5 w-5 text-amber-500" />,
-      badge: 'AIR Ranks',
-      badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+      badge: 'Ranks',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Short Notes & E-Books',
-      subtitle: 'Formulas, revision capsules & GS notes',
+      label: 'Study Notes',
+      subtitle: 'Formulas, revision sheets, and topic summaries',
       path: '/user/notes',
-      icon: <BookOpen className="h-5 w-5 text-purple-500" />,
-      badge: 'Free Notes',
-      badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20'
+      icon: <BookOpen className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
+      badge: 'Notes',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: '📋 Official Syllabus Checklist',
-      subtitle: 'Official exam pattern, chapter weightage & status',
+      label: 'Syllabus Checklist',
+      subtitle: 'Exam pattern, chapter weightage, and topics',
       path: '/user/syllabus',
-      icon: <Layers className="h-5 w-5 text-indigo-500" />,
+      icon: <Layers className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
       badge: 'Syllabus',
-      badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: '🧠 Smart Flashcards',
-      subtitle: 'Leitner active recall for GK & formulas',
+      label: 'Flashcards',
+      subtitle: 'Active recall practice for GK and formulas',
       path: '/user/flashcards',
-      icon: <Brain className="h-5 w-5 text-fuchsia-500" />,
-      badge: 'Active Recall',
-      badgeColor: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20'
+      icon: <Brain className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
+      badge: 'Recall',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Exam Guides & Articles',
-      subtitle: 'Official cut-offs, syllabus & exam tips',
+      label: 'Exam Guides & Blog',
+      subtitle: 'Cut-offs, study plans, and exam analysis',
       path: '/blog',
-      icon: <FileText className="h-5 w-5 text-indigo-500" />,
-      badge: 'SEO Guides',
-      badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
+      icon: <FileText className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
+      badge: 'Guides',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'My Results & Scorecards',
-      subtitle: 'Detailed accuracy, speed & solutions',
+      label: 'Results & Scorecards',
+      subtitle: 'Accuracy breakdown, timing, and solutions',
       path: '/user/results',
-      icon: <BarChart3 className="h-5 w-5 text-emerald-500" />,
-      badge: 'AI Insights',
-      badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+      icon: <BarChart3 className="h-5 w-5 text-emerald-600" />,
+      badge: 'Reports',
+      badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
     },
     {
-      label: 'Notifications & Alerts',
-      subtitle: 'Live mock alerts, syllabus & exams',
+      label: 'Notifications',
+      subtitle: 'Live test alerts and announcements',
       path: '/user/notifications',
-      icon: <Bell className="h-5 w-5 text-rose-500" />,
+      icon: <Bell className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
       badge: unreadNotifsCount > 0 ? `${unreadNotifsCount} New` : undefined,
-      badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20'
+      badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800'
     },
     {
-      label: '🚀 Interactive App Tour',
-      subtitle: 'Explore features & set your target goal',
+      label: 'App Tour',
+      subtitle: 'Walk through features and pick your target goal',
       path: '#tour',
       icon: <Sparkles className="h-5 w-5 text-brand-500" />,
       badge: 'Tour',
-      badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Starred Question Bookmarks',
-      subtitle: 'Tricky questions saved for revision',
+      label: 'Bookmarked Questions',
+      subtitle: 'Questions saved for quick revision',
       path: '/user/bookmarks',
       icon: <Bookmark className="h-5 w-5 text-amber-500" />,
-      badge: 'Revision',
-      badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+      badge: 'Saved',
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Helpdesk & Support',
-      subtitle: 'FAQs, question reports & doubt tickets',
+      label: 'Help & Support',
+      subtitle: 'FAQs, question reports, and tickets',
       path: '/user/support',
-      icon: <LifeBuoy className="h-5 w-5 text-teal-500" />,
+      icon: <LifeBuoy className="h-5 w-5 text-slate-600 dark:text-slate-300" />,
       badge: 'Help',
-      badgeColor: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
     {
-      label: 'Candidate Profile & Goal',
-      subtitle: 'Target exam, avatar & personal stats',
+      label: 'Profile & Target Goal',
+      subtitle: 'Account settings, target exam, and stats',
       path: '/user/profile',
       icon: <UserIcon className="h-5 w-5 text-brand-500" />,
       badge: isAuthenticated ? 'Active' : 'Guest',
-      badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20'
+      badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
     },
   ];
 
@@ -390,16 +461,23 @@ export const UserLayout: React.FC = () => {
     const modules = goalContext?.enabledModules;
 
     const baseWorkspaceItems: Array<{ label: string; path: string; icon: React.ReactNode; badge?: string; badgeColor?: string }> = [
-      { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4 text-brand-500" /> },
+      { label: 'Goal Dashboard', path: '/user/home', icon: <Home className="h-4 w-4 text-brand-700 dark:text-brand-400" /> },
+      { 
+        label: 'Video Batches & Classes', 
+        path: '/user/courses', 
+        icon: <PlayCircle className="h-4 w-4 text-brand-700 dark:text-brand-400" />, 
+        badge: 'Batches', 
+        badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' 
+      },
     ];
 
     if (!modules || modules.mockTests !== false) {
       baseWorkspaceItems.push({ 
         label: 'Full Mock Test Series', 
         path: '/user/tests?type=full_mock', 
-        icon: <FileText className="h-4 w-4 text-blue-500" />, 
-        badge: 'CBT Series', 
-        badgeColor: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' 
+        icon: <FileText className="h-4 w-4 text-sky-600 dark:text-sky-400" />, 
+        badge: 'CBT', 
+        badgeColor: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200 dark:border-sky-800' 
       });
     }
 
@@ -407,9 +485,9 @@ export const UserLayout: React.FC = () => {
       baseWorkspaceItems.push({ 
         label: 'Official Syllabus Blueprint', 
         path: '/user/syllabus', 
-        icon: <Layers className="h-4 w-4 text-indigo-500" />, 
+        icon: <Layers className="h-4 w-4 text-brand-700 dark:text-brand-400" />, 
         badge: 'Syllabus', 
-        badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' 
+        badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' 
       });
     }
 
@@ -417,18 +495,18 @@ export const UserLayout: React.FC = () => {
       baseWorkspaceItems.push({ 
         label: 'Formulas & Short Notes', 
         path: '/user/notes', 
-        icon: <BookOpen className="h-4 w-4 text-purple-500" />, 
+        icon: <BookOpen className="h-4 w-4 text-amber-600 dark:text-amber-400" />, 
         badge: 'PDF', 
-        badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' 
+        badgeColor: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' 
       });
     }
 
     baseWorkspaceItems.push({ 
       label: '24x7 AI Personal Guru', 
       path: '/user/ai-teacher', 
-      icon: <Bot className="h-4 w-4 text-indigo-500" />, 
-      badge: 'Photo Doubt', 
-      badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' 
+      icon: <Bot className="h-4 w-4 text-brand-700 dark:text-brand-400" />, 
+      badge: 'Doubts', 
+      badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' 
     });
 
     if (modules?.liveTests === true) {
@@ -476,7 +554,7 @@ export const UserLayout: React.FC = () => {
         { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" />, badge: 'AIR Rank', badgeColor: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
         { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
         { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
-        { label: 'Examlyn Test Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: '₹49', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
+        { label: 'Examlyn Test Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: 'Pro', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
         { label: 'Switch / Browse All Exams', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-500" />, badge: 'All Govt', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
       ]
     };
@@ -492,34 +570,35 @@ export const UserLayout: React.FC = () => {
       group: 'MAIN ARENA',
       items: [
         { label: 'Dashboard', path: '/user/home', icon: <Home className="h-4 w-4" /> },
-        { label: 'All Recruitment Exams', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-500" />, badge: 'All Govt', badgeColor: 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20' },
-        { label: 'Examlyn Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-500" />, badge: '₹49', badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' },
-        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 animate-pulse' },
+        { label: 'Video Batches & Classes', path: '/user/courses', icon: <PlayCircle className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Classes', badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' },
+        { label: 'All Exams & Boards', path: '/user/exams', icon: <Compass className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'All Govt', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        { label: 'Examlyn Pass', path: '/user/pass', icon: <Zap className="h-4 w-4 text-amber-600 dark:text-amber-400" />, badge: 'Pro', badgeColor: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+        { label: 'Live Mega Arena', path: '/user/live-tests', icon: <Radio className="h-4 w-4 text-rose-500" />, badge: 'Live', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
       ]
     },
     {
       group: 'PRACTICE & TESTS',
       items: [
-        { label: '24x7 AI Guru & Doubt Solver', path: '/user/ai-teacher', icon: <Bot className="h-4 w-4 text-indigo-500" />, badge: 'Photo Doubt', badgeColor: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30' },
-        { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-blue-500" /> },
-        { label: 'Board Sample Papers', path: '/user/sample-papers', icon: <BookOpen className="h-4 w-4 text-emerald-500" />, badge: '10th & 12th', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-        { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-500" />, badge: 'Drills', badgeColor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-        { label: 'Coaching OMR Arena', path: '/user/omr-portal', icon: <Camera className="h-4 w-4 text-indigo-500" />, badge: 'AI & Print', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-        { label: 'Daily Affairs & Quiz', path: '/user/current-affairs', icon: <Globe2 className="h-4 w-4 text-cyan-500" />, badge: 'Daily', badgeColor: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20' },
-        { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'AI Vault', badgeColor: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+        { label: 'AI Guru & Doubt Solver', path: '/user/ai-teacher', icon: <Bot className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Doubts', badgeColor: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200 dark:border-brand-800' },
+        { label: 'Mock Test Series', path: '/user/tests?type=full_mock', icon: <FileText className="h-4 w-4 text-sky-600 dark:text-sky-400" /> },
+        { label: 'Board Sample Papers', path: '/user/sample-papers', icon: <BookOpen className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />, badge: '10th & 12th', badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
+        { label: 'Subject & Topic Practice', path: '/user/tests?type=topic_wise', icon: <Target className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />, badge: 'Drills', badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
+        { label: 'Coaching OMR Arena', path: '/user/omr-portal', icon: <Camera className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Print', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        { label: 'Daily Affairs & Quiz', path: '/user/current-affairs', icon: <Globe2 className="h-4 w-4 text-brand-600 dark:text-brand-400" />, badge: 'Daily', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        { label: 'Mistake Notebook', path: '/user/mistakes', icon: <RotateCcw className="h-4 w-4 text-rose-500" />, badge: 'Review', badgeColor: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border-rose-200 dark:border-rose-800' },
         { label: 'Question Bookmarks', path: '/user/bookmarks', icon: <Bookmark className="h-4 w-4 text-amber-500" /> },
       ]
     },
     {
       group: 'PERFORMANCE & STUDY',
       items: [
-        { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-indigo-500" /> },
+        { label: 'Official Syllabus Checklist', path: '/user/syllabus', icon: <Layers className="h-4 w-4 text-brand-700 dark:text-brand-400" /> },
         { label: 'All India Leaderboard', path: '/user/leaderboard', icon: <Trophy className="h-4 w-4 text-amber-500" /> },
-        { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-500" /> },
-        { label: 'Smart Flashcards', path: '/user/flashcards', icon: <Brain className="h-4 w-4 text-fuchsia-500" />, badge: 'Active Recall', badgeColor: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20' },
-        { label: 'Revision Notes & PDFs', path: '/user/notes', icon: <BookOpen className="h-4 w-4 text-purple-500" />, badge: 'Free', badgeColor: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
-        { label: 'Exam Guides & Blog', path: '/blog', icon: <FileText className="h-4 w-4 text-indigo-500" />, badge: 'Guides', badgeColor: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-        { label: 'Helpdesk & Doubts', path: '/user/support', icon: <LifeBuoy className="h-4 w-4 text-teal-500" /> },
+        { label: 'My Scorecards', path: '/user/results', icon: <BarChart3 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> },
+        { label: 'Smart Flashcards', path: '/user/flashcards', icon: <Brain className="h-4 w-4 text-brand-600 dark:text-brand-400" />, badge: 'Recall', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        { label: 'Revision Notes & PDFs', path: '/user/notes', icon: <BookOpen className="h-4 w-4 text-amber-600 dark:text-amber-400" />, badge: 'Free', badgeColor: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800' },
+        { label: 'Exam Guides & Blog', path: '/blog', icon: <FileText className="h-4 w-4 text-brand-700 dark:text-brand-400" />, badge: 'Guides', badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        { label: 'Helpdesk & Doubts', path: '/user/support', icon: <LifeBuoy className="h-4 w-4 text-brand-600 dark:text-brand-400" /> },
       ]
     }
   ];
@@ -542,8 +621,42 @@ export const UserLayout: React.FC = () => {
     navigate('/user/home');
   };
 
+  const isRootTab = ['/user/home', '/user/courses', '/user/tests', '/user/notes'].includes(location.pathname);
+
+  const getMobilePageTitle = (pathname: string): string => {
+    if (pathname.startsWith('/user/courses/')) return language === 'hi' ? 'कोर्स विवरण' : 'Course Details';
+    if (pathname.startsWith('/user/omr')) return 'OMR Portal';
+    if (pathname.startsWith('/user/ai-teacher')) return 'AI Doubt Solver';
+    if (pathname.startsWith('/user/live-tests')) return 'Live Arena';
+    if (pathname.startsWith('/user/results')) return 'Scorecard';
+    if (pathname.startsWith('/user/leaderboard')) return 'Leaderboard';
+    if (pathname.startsWith('/user/mistakes')) return 'Mistake Vault';
+    if (pathname.startsWith('/user/bookmarks')) return 'Bookmarks';
+    if (pathname.startsWith('/user/syllabus')) return 'Syllabus';
+    if (pathname.startsWith('/user/flashcards')) return 'Flashcards';
+    if (pathname.startsWith('/user/pass')) return 'Test Pass';
+    if (pathname.startsWith('/user/checkout')) return 'Checkout';
+    if (pathname.startsWith('/user/profile')) return 'Profile';
+    if (pathname.startsWith('/user/support')) return 'Help & Support';
+    if (pathname.startsWith('/user/notifications')) return 'Notifications';
+    if (pathname.startsWith('/user/current-affairs')) return 'Current Affairs';
+    if (pathname.startsWith('/user/sample-papers')) return 'Sample Papers';
+    if (pathname.startsWith('/user/explore')) return 'Explore';
+    if (pathname.startsWith('/user/exams')) return 'Exams';
+    return 'Examlyn';
+  };
+
+  const handleMobileBack = () => {
+    triggerHaptic('light');
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/user/home');
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] dark:bg-[#0b0f19] flex font-sans antialiased text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#091112] flex font-sans antialiased text-slate-900 dark:text-slate-100">
       
       {/* ─────────────────────────────────────────────────────────────
           ENTERPRISE DESKTOP SIDEBAR (>= 1024px) (COLLAPSIBLE)
@@ -646,7 +759,7 @@ export const UserLayout: React.FC = () => {
                 <div className="w-8 mx-auto border-t border-slate-200/60 dark:border-slate-800/60 my-2" />
               )}
               <div className="space-y-0.5">
-                {group.items.map((item) => {
+                {group.items.filter(item => isVisiblePath(item.path)).map((item) => {
                   const itemPath = item.path.split('?')[0];
                   const itemQuery = item.path.includes('?') ? item.path.split('?')[1] : '';
                   let isActive = false;
@@ -663,7 +776,7 @@ export const UserLayout: React.FC = () => {
                     isActive = (location.pathname === item.path && !hasTypeParam) || 
                                (item.path !== '/user/home' && location.pathname.startsWith(item.path) && !hasTypeParam && !location.search);
                   }
-                  return (
+    return (
                     <NavLink
                       key={item.path + item.label}
                       to={item.path}
@@ -810,13 +923,18 @@ export const UserLayout: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <button
                   onClick={() => openAuthModal()}
-                  className="grow py-2 px-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
+                  className="grow py-2 px-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   <span>Sign In / Register</span>
                 </button>
                 <ThemeToggle />
               </div>
+            )}
+            {!isSidebarCollapsed && (
+              <p className="text-[10px] text-center text-slate-400 dark:text-slate-500 font-medium pt-1">
+                Examlyn • Developed by SumioTech
+              </p>
             )}
           </div>
         )}
@@ -827,167 +945,99 @@ export const UserLayout: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
-        {/* ── MOBILE NATIVE APP FULL-SCREEN HEADER (LIGHT & DARK INDIGO GRADIENT) (< 1024px) ── */}
-        <header className="lg:hidden sticky top-0 z-40 w-full bg-gradient-to-r from-indigo-500 via-indigo-600 to-indigo-700 dark:from-[#18133b] dark:via-[#21184f] dark:to-[#110e2d] text-white shadow-lg shadow-indigo-600/20 dark:shadow-indigo-950/40 border-b border-indigo-400/30 dark:border-indigo-500/25 relative overflow-hidden transition-colors duration-300">
-          {/* Ambient Abstract Background (Flowing Contour Wave Lines, Indigo Glows & Shimmering Particles) */}
-          <HomeHeaderAbstractBackground className="opacity-85" />
-
-          <div className={`w-full px-4 pt-safe transition-all duration-300 relative z-10 flex flex-col gap-2 ${
-            isScrolled ? 'pt-2 pb-2' : 'pt-3 pb-3'
-          }`}>
-            {/* Top Row: User Avatar + Name + Greeting + Streak + Language + Notifs + Theme Toggle */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => {
-                    triggerHaptic('light');
-                    if (isAuthenticated) navigate('/user/profile');
-                    else openAuthModal();
-                  }}
-                  className="relative rounded-full ring-2 ring-white/60 ring-offset-2 ring-offset-indigo-600 dark:ring-offset-[#18133b] active:scale-95 transition-transform shrink-0 shadow-md"
-                  title={isAuthenticated ? 'Open Profile & Settings' : 'Sign In'}
-                >
-                  <UserAvatar avatarId={isAuthenticated ? user.avatar : ''} name={isAuthenticated ? user.name : 'Guest'} size="sm" showStatusDot={isAuthenticated} />
-                </button>
+        {/* ── ANDROID MATERIAL 3 TOP APP BAR (< 1024px) ── */}
+        <header
+          className={cn(
+            "lg:hidden sticky top-0 z-40 w-full bg-white dark:bg-[#0D1414] border-b transition-colors pt-safe",
+            isScrolled
+              ? "border-slate-200 dark:border-slate-800 shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+              : "border-slate-200/70 dark:border-slate-800/70"
+          )}
+        >
+          <div className="w-full h-14 px-2 flex items-center justify-between gap-1">
+            {/* Left: Back Button on sub-pages, or Goal Switcher on root tabs */}
+            {!isRootTab ? (
+              <div className="flex items-center gap-1 min-w-0 max-w-[70%]">
                 <button
-                  onClick={() => {
-                    triggerHaptic('light');
-                    if (isAuthenticated) navigate('/user/profile');
-                    else openAuthModal();
-                  }}
-                  className="text-left flex flex-col justify-center"
+                  type="button"
+                  onClick={handleMobileBack}
+                  aria-label="Go back"
+                  className="w-10 h-10 -ml-1 rounded-full text-slate-800 dark:text-slate-100 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  <div className="flex items-center gap-1.5 leading-none">
-                    <span className="text-[11px] font-extrabold text-indigo-100">
-                      {greeting} 👋
-                    </span>
-                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-md bg-white/20 text-white border border-white/30 leading-none">
-                      {isAuthenticated ? t('enrolled', language) : t('guest_mode', language)}
-                    </span>
-                  </div>
-                  <div className="text-xs sm:text-sm font-black text-white leading-tight flex items-center gap-1 mt-0.5">
-                    <span className="truncate max-w-[130px]">{studentDisplayName}</span>
-                    <ChevronRight className="h-3 w-3 text-indigo-200 shrink-0" />
-                  </div>
+                  <ArrowLeft className="w-5 h-5" strokeWidth={2.2} />
                 </button>
-              </div>
-
-              {/* Right Controls */}
-              <div className="flex items-center gap-1.5">
-                {/* When scrolled down: show compact search button */}
-                {isScrolled && (
-                  <button
-                    onClick={() => {
-                      triggerHaptic('light');
-                      setSearchModalOpen(true);
-                    }}
-                    className="h-8 w-8 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-2xs transition-all active:scale-95"
-                    title="Search"
-                  >
-                    <Search className="h-3.5 w-3.5 text-white" />
-                  </button>
-                )}
-
-                {isAuthenticated && user.streakDays > 0 && (
-                  <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[10px] font-black shadow-xs">
-                    <Flame className="h-3 w-3 text-amber-300 fill-amber-300 animate-bounce" />
-                    <span>{user.streakDays}d</span>
-                  </div>
-                )}
-
-                {!isAuthenticated && !isScrolled && (
-                  <button
-                    onClick={() => openAuthModal()}
-                    className="px-2.5 py-1 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 font-black text-[11px] shadow-md shadow-indigo-950/30 active:scale-95 transition-all cursor-pointer"
-                  >
-                    {t('log_in', language)}
-                  </button>
-                )}
-
-                {/* Language Switcher Tag */}
-                <button
-                  onClick={() => {
-                    triggerHaptic('light');
-                    setLangModalOpen(true);
-                  }}
-                  className="h-8 px-2.5 rounded-xl border border-white/40 bg-white/20 hover:bg-white/30 text-white flex items-center gap-1.5 backdrop-blur-md shadow-xs transition-all active:scale-95 cursor-pointer text-xs font-black"
-                  title="Change Language"
-                >
-                  <Globe2 className="h-3.5 w-3.5 text-white" />
-                  <span className="text-[11px] font-black">{currentLang.shortLabel}</span>
-                </button>
-
-                {/* Notification Bell */}
-                <button
-                  onClick={() => {
-                    triggerHaptic('light');
-                    navigate('/user/notifications');
-                  }}
-                  className="relative h-8 w-8 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 text-white flex items-center justify-center backdrop-blur-md shadow-2xs transition-colors"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-4 w-4 text-white" />
-                  {unreadNotifsCount > 0 && (
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-indigo-900"></span>
-                  )}
-                </button>
-
-                {/* Theme Toggle */}
-                <ThemeToggle 
-                  className="h-8 w-8 rounded-xl border border-white/35 bg-white/20 hover:bg-white/30 text-white shadow-sm flex items-center justify-center backdrop-blur-md transition-all active:scale-95" 
-                  iconClassName="h-4.5 w-4.5 text-amber-300 drop-shadow-sm"
-                />
-              </div>
-            </div>
-
-            {/* Collapsible Middle (Goal) & Bottom (Search) Rows */}
-            <div className={`flex flex-col gap-2 transition-all duration-300 ease-in-out overflow-hidden ${
-              isScrolled 
-                ? 'max-h-0 opacity-0 -translate-y-2 pointer-events-none' 
-                : 'max-h-36 opacity-100 translate-y-0 mt-0.5'
-            }`}>
-              {/* Middle Row: 1-Click Target Goal Switcher */}
-              <button
-                onClick={() => {
-                  triggerHaptic('medium');
-                  openGoalModal();
-                }}
-                className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <div className="p-1 rounded-lg bg-white/20 text-white border border-white/30 shrink-0">
-                    <Target className="h-3 w-3" />
-                  </div>
-                  <span className="text-[10px] uppercase font-black tracking-wider text-indigo-100 shrink-0">{t('goal', language)}:</span>
-                  <span className="truncate text-xs font-black text-white">{targetGoal.examName}</span>
-                </div>
-                <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white/25 hover:bg-white/35 text-white border border-white/30 shrink-0 transition-colors">
-                  {t('change', language)} ▾
+                <span className="text-[16px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+                  {getMobilePageTitle(location.pathname)}
                 </span>
-              </button>
+              </div>
+            ) : (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                openGoalModal();
+              }}
+              aria-label="Change target category or exam"
+              className="flex items-center gap-2 min-w-0 max-w-[66%] h-11 px-2 rounded-lg active:bg-slate-100 dark:active:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <img
+                src="/mobileappexamlyn.webp"
+                alt="Examlyn"
+                className="w-7 h-7 rounded-md object-contain shrink-0"
+              />
+              <span className="text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+                {targetGoal.examId !== 'all' ? targetGoal.examName : (language === 'hi' ? 'लक्ष्य चुनें' : 'Select Goal')}
+              </span>
+              <ChevronRight className="w-4 h-4 text-slate-500 rotate-90 shrink-0" />
+            </button>
+            )}
 
-              {/* Bottom Row: Sleek Mobile Quick Search Pill */}
+            {/* Right: Clean borderless native actions (Search, Language, Notifications) */}
+            <div className="flex items-center shrink-0">
               <button
+                type="button"
                 onClick={() => {
                   triggerHaptic('light');
                   setSearchModalOpen(true);
                 }}
-                className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/20 border border-white/25 text-white backdrop-blur-md shadow-xs active:scale-98 transition-all cursor-pointer"
+                aria-label="Search"
+                className="w-11 h-11 rounded-full text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Search className="h-3.5 w-3.5 text-indigo-200 shrink-0" />
-                  <span className="text-xs font-medium text-indigo-100 truncate">{t('search_placeholder', language)}</span>
-                </div>
-                <kbd className="text-[10px] font-black text-indigo-100 bg-white/20 px-2 py-0.5 rounded-md border border-white/30 shrink-0">
-                  ⌘K
-                </kbd>
+                <Search className="w-5 h-5" strokeWidth={2} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setLangModalOpen(true);
+                }}
+                aria-label="Change language"
+                className="h-11 px-2.5 rounded-full text-brand-700 dark:text-brand-300 active:bg-slate-100 dark:active:bg-slate-800 text-[12px] font-bold flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {currentLang.shortLabel}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  navigate('/user/notifications');
+                }}
+                aria-label="Notifications"
+                className="relative w-11 h-11 rounded-full text-slate-700 dark:text-slate-200 active:bg-slate-100 dark:active:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Bell className="w-5 h-5" strokeWidth={2} />
+                {unreadNotifsCount > 0 && (
+                  <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-600" />
+                )}
               </button>
             </div>
           </div>
         </header>
 
         {/* ── DESKTOP TOP COMMAND BAR (>= 1024px) ── */}
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-[#f8fafc]/90 dark:bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
+        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-[#FAF9F6]/90 dark:bg-[#091112]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20 relative overflow-hidden">
           {location.pathname === '/user/home' && (
             <HomeHeaderAbstractBackground className="opacity-70" />
           )}
@@ -1070,10 +1120,10 @@ export const UserLayout: React.FC = () => {
                 triggerHaptic('light');
                 setLangModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-xs font-black text-indigo-700 dark:text-indigo-300 transition-all cursor-pointer shadow-xs active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50/70 dark:bg-brand-950/40 hover:bg-brand-100 dark:hover:bg-brand-900/50 text-xs font-bold text-brand-800 dark:text-brand-300 transition-all cursor-pointer shadow-xs active:scale-95"
               title="Change Platform Language"
             >
-              <Globe2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <Globe2 className="h-4 w-4 text-brand-700 dark:text-brand-400" />
               <span>{currentLang.nativeName} ({currentLang.shortLabel})</span>
             </button>
 
@@ -1081,129 +1131,117 @@ export const UserLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* ── ROUTE OUTLET CONTENT (FULL WIDTH FLUID EXPANSIVE) ── */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-8 pb-24 lg:pb-8 w-full max-w-[1800px] mx-auto">
+        {/* Native-feeling Swipe-Down Pull-to-Refresh for Android / Mobile Web */}
+        <PullToRefresh onRefresh={handleGlobalRefresh} disabled={moreSheetOpen || goalModalOpen || searchModalOpen || langModalOpen} />
+
+        {/* ── ROUTE OUTLET CONTENT (CRISP DESKTOP MAX-WIDTH & ANDROID MOBILE PADDING) ── */}
+        <main className="flex-1 px-4 py-3.5 sm:p-5 lg:p-8 pb-24 lg:pb-10 w-full max-w-[1440px] mx-auto overflow-x-clip">
           <Outlet />
         </main>
 
         {/* ─────────────────────────────────────────────────────────────
-            MOBILE NATIVE APP BOTTOM NAVIGATION BAR (< 1024px)
-            (Clean 5-Column Grid: Home, Tests, Notes, Live Arena, More)
+            ANDROID MATERIAL 3 NAVIGATION BAR (< 1024px)
+            (Edge-to-edge anchored bar with M3 active indicator pill)
         ───────────────────────────────────────────────────────────── */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800/90 shadow-mobile-bar pb-safe">
-          <div className="grid grid-cols-5 h-16 max-w-lg mx-auto items-center px-1">
-            {/* 1. Home, 2. Tests, 3. Notes, 4. Live Arena */}
+        <nav
+          aria-label="Primary mobile navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#0D1414] border-t border-slate-200/85 dark:border-slate-800 pb-safe"
+        >
+          <div className="grid grid-cols-5 h-[68px] w-full max-w-2xl mx-auto items-center">
             {mobileNavItems.map((item) => {
               const isActive = item.exact
                 ? location.pathname === item.path
                 : (location.pathname === item.path || location.pathname.startsWith(item.path + '/'));
-              return (
+    return (
                 <NavLink
                   key={item.id}
                   to={item.path}
                   id={`mobile-nav-${item.id}`}
                   onClick={() => triggerHaptic('light')}
-                  className={cn(
-                    "flex flex-col items-center justify-center touch-target py-1 px-1 rounded-2xl transition-all duration-150 relative h-full",
-                    isActive
-                      ? "text-brand-600 dark:text-brand-400 font-extrabold"
-                      : "text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-                  )}
+                  className="flex flex-col items-center justify-center h-full gap-1 active:opacity-80 transition-opacity"
                 >
-                  <div className={cn(
-                    "p-1.5 rounded-xl transition-transform relative flex items-center justify-center",
-                    isActive && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 scale-110 shadow-xs"
-                  )}>
-                    {item.icon}
-                    {item.isLive && (
-                      <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-rose-500 animate-ping" />
+                  <span
+                    className={cn(
+                      "w-14 h-7 rounded-full flex items-center justify-center transition-colors",
+                      isActive
+                        ? "bg-brand-100 dark:bg-brand-900/70 text-brand-800 dark:text-brand-200"
+                        : "text-slate-600 dark:text-slate-400"
                     )}
-                  </div>
-                  <span className={cn(
-                    "text-[10px] font-bold mt-0.5 tracking-tight line-clamp-1 text-center truncate max-w-full px-0.5",
-                    isActive ? "text-brand-600 dark:text-brand-400 font-extrabold" : ""
-                  )}>
+                  >
+                    {item.icon}
+                  </span>
+                  <span
+                    className={cn(
+                      "text-[11px] leading-none truncate max-w-[68px]",
+                      isActive
+                        ? "font-bold text-slate-900 dark:text-white"
+                        : "font-medium text-slate-600 dark:text-slate-400"
+                    )}
+                  >
                     {item.label}
                   </span>
-                  {isActive && (
-                    <span className="absolute bottom-1 h-1 w-5 rounded-full bg-brand-600 dark:bg-brand-400"></span>
-                  )}
                 </NavLink>
               );
             })}
 
-            {/* 5. More Action Trigger (Opens Mobile Action Drawer) */}
             <button
+              type="button"
               id="mobile-nav-more"
               onClick={() => {
                 triggerHaptic('medium');
                 setMoreSheetOpen(true);
               }}
-              className={cn(
-                "flex flex-col items-center justify-center touch-target py-1 px-1 rounded-2xl transition-all duration-150 relative h-full cursor-pointer",
-                moreSheetOpen
-                  ? "text-brand-600 dark:text-brand-400 font-extrabold"
-                  : "text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
-              )}
+              className="flex flex-col items-center justify-center h-full gap-1 active:opacity-80 transition-opacity cursor-pointer"
             >
-              <div className={cn(
-                "p-1.5 rounded-xl transition-transform relative flex items-center justify-center",
-                moreSheetOpen && "bg-brand-50 dark:bg-brand-950/80 text-brand-600 dark:text-brand-400 scale-110 shadow-xs"
-              )}>
+              <span
+                className={cn(
+                  "w-14 h-7 rounded-full flex items-center justify-center transition-colors",
+                  moreSheetOpen
+                    ? "bg-brand-100 dark:bg-brand-900/70 text-brand-800 dark:text-brand-200"
+                    : "text-slate-600 dark:text-slate-400"
+                )}
+              >
                 <Menu className="h-5 w-5" />
-              </div>
-              <span className={cn(
-                "text-[10px] font-bold mt-0.5 tracking-tight line-clamp-1 text-center truncate max-w-full px-0.5",
-                moreSheetOpen ? "text-brand-600 dark:text-brand-400 font-extrabold" : ""
-              )}>
+              </span>
+              <span
+                className={cn(
+                  "text-[11px] leading-none truncate max-w-[68px]",
+                  moreSheetOpen
+                    ? "font-bold text-slate-900 dark:text-white"
+                    : "font-medium text-slate-600 dark:text-slate-400"
+                )}
+              >
                 {language === 'hi' ? 'अधिक' : language === 'mr' ? 'अधिक' : language === 'gu' ? 'વધુ' : language === 'te' ? 'మరిన్ని' : language === 'bn' ? 'আরও' : 'More'}
               </span>
-              {moreSheetOpen && (
-                <span className="absolute bottom-1 h-1 w-5 rounded-full bg-brand-600 dark:bg-brand-400"></span>
-              )}
             </button>
           </div>
         </nav>
 
         {/* ─────────────────────────────────────────────────────────────
-            MORE BOTTOM SHEET DRAWER (Interactive Auxiliary Menu)
+            MORE BOTTOM SHEET — iOS GROUPED SETTINGS & QUICK MENU
         ───────────────────────────────────────────────────────────── */}
         <BottomSheet
           isOpen={moreSheetOpen}
           onClose={() => setMoreSheetOpen(false)}
-          title="Student Quick Menu"
+          title={language === 'hi' ? 'मेनू और सेटिंग्स' : 'Menu & Settings'}
         >
           <div className="space-y-4 pb-2">
-            {/* Top Mobile Brand Banner */}
-            <div className="flex items-center justify-between px-1 pb-1">
-              <img 
-                src="/mobileappexamlyn.webp" 
-                alt="Examlyn Mobile" 
-                className="h-9 w-auto object-contain" 
-              />
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                PRO CBT App
-              </span>
-            </div>
-
-            {/* Candidate Header Card */}
+            {/* Candidate / Sign-In Card */}
             {isAuthenticated ? (
               <div 
                 onClick={() => handleOpenMoreItem('/user/profile')}
-                className="p-4 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex items-center justify-between cursor-pointer active:scale-98 transition-transform shadow-md"
+                className="p-3.5 rounded-2xl bg-brand-700 text-white flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar avatarId={user.avatar} name={user.name} size="sm" />
-                  <div>
-                    <h4 className="text-sm font-black leading-tight">{user.name}</h4>
-                    <p className="text-xs text-indigo-100/90 mt-0.5">Goal: {targetGoal.examId !== 'all' ? targetGoal.examName : 'All Competitive Exams'}</p>
+                  <div className="min-w-0">
+                    <h4 className="text-[14px] font-semibold leading-tight truncate">{user.name}</h4>
+                    <p className="text-[11.5px] text-brand-100 mt-0.5 truncate">
+                      {targetGoal.examId !== 'all' ? targetGoal.examName : 'All Active Categories'}
+                    </p>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-1 text-xs font-bold text-white/90">
-                  <span>Profile</span>
-                  <ChevronRight className="h-4 w-4" />
-                </div>
+                <ChevronRight className="h-4.5 w-4.5 text-brand-100 shrink-0" />
               </div>
             ) : (
               <div 
@@ -1211,78 +1249,144 @@ export const UserLayout: React.FC = () => {
                   setMoreSheetOpen(false);
                   openAuthModal();
                 }}
-                className="p-4 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 text-white flex items-center justify-between cursor-pointer active:scale-98 transition-transform shadow-md"
+                className="p-3.5 rounded-2xl bg-brand-700 text-white flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform"
               >
                 <div className="space-y-0.5">
-                  <h4 className="text-sm font-black">Sign In to Examlyn</h4>
-                  <p className="text-xs text-indigo-100">Unlock your ranks, streak tracking & mocks</p>
+                  <h4 className="text-[14px] font-semibold">Sign In / Register</h4>
+                  <p className="text-[11.5px] text-brand-100">Save progress, batches, ranks &amp; bookmarks</p>
                 </div>
-                <div className="py-1.5 px-3 rounded-xl bg-white text-brand-600 font-extrabold text-xs">
-                  Login
+                <div className="py-1.5 px-3.5 rounded-full bg-white text-brand-800 font-semibold text-xs shrink-0">
+                  Log In
                 </div>
               </div>
             )}
 
-            {/* Feature Links List */}
+            {/* iOS Preferences Group */}
             <div className="space-y-1.5">
-              {moreSheetItems.map((item) => (
-                <div
-                  key={item.path}
-                  onClick={() => handleOpenMoreItem(item.path)}
-                  className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between cursor-pointer active:scale-98 transition-all"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shrink-0">
-                      {item.icon}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">
-                          {item.label}
-                        </p>
-                        {item.badge && (
-                          <span className={cn("text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border", item.badgeColor)}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-
-                  <ChevronRight className="h-4 w-4 text-slate-400" />
-                </div>
-              ))}
-            </div>
-
-            {/* Logout / Theme row */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <button
-                onClick={() => {
-                  triggerHaptic('light');
-                  toggleDarkMode();
-                }}
-                className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              >
-                {isDarkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-500" />}
-                <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
-              </button>
-
-              {isAuthenticated && (
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {language === 'hi' ? 'पसंद' : 'Preferences'}
+              </p>
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 divide-y divide-slate-200/60 dark:divide-slate-700/60 overflow-hidden">
                 <button
+                  type="button"
                   onClick={() => {
                     setMoreSheetOpen(false);
-                    handleLogout();
+                    openGoalModal();
                   }}
-                  className="flex items-center gap-1.5 text-xs font-bold text-rose-500 hover:text-rose-600"
+                  className="w-full px-3.5 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800"
                 >
-                  <LogOut className="h-4 w-4" />
-                  <span>Logout</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Target className="h-4.5 w-4.5 text-brand-700 dark:text-brand-400 shrink-0" />
+                    <span className="text-[13.5px] font-medium text-slate-900 dark:text-white">Target Goal</span>
+                  </div>
+                  <div className="flex items-center gap-1 min-w-0 max-w-[160px]">
+                    <span className="text-[12px] text-slate-500 dark:text-slate-400 truncate">
+                      {targetGoal.examId !== 'all' ? targetGoal.examName : 'All'}
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  </div>
                 </button>
-              )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreSheetOpen(false);
+                    setLangModalOpen(true);
+                  }}
+                  className="w-full px-3.5 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800"
+                >
+                  <div className="flex items-center gap-3">
+                    <Globe2 className="h-4.5 w-4.5 text-brand-700 dark:text-brand-400 shrink-0" />
+                    <span className="text-[13.5px] font-medium text-slate-900 dark:text-white">Language</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-[12px] text-slate-500 dark:text-slate-400">{currentLang.nativeName}</span>
+                    <ChevronRight className="h-4 w-4 text-slate-400" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isDarkMode}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    toggleDarkMode();
+                  }}
+                  className="w-full px-3.5 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-slate-100/70 dark:hover:bg-slate-800"
+                >
+                  <div className="flex items-center gap-3">
+                    {isDarkMode ? <Moon className="h-4.5 w-4.5 text-amber-400 shrink-0" /> : <Sun className="h-4.5 w-4.5 text-amber-600 shrink-0" />}
+                    <span className="text-[13.5px] font-medium text-slate-900 dark:text-white">Dark Mode</span>
+                  </div>
+                  <span
+                    className={cn(
+                      "w-11 h-6 rounded-full p-0.5 transition-colors flex items-center",
+                      isDarkMode ? "bg-brand-600 justify-end" : "bg-slate-300 dark:bg-slate-600 justify-start"
+                    )}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {/* Feature Links Grouped List */}
+            <div className="space-y-1.5">
+              <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {language === 'hi' ? 'अध्ययन और टूल्स' : 'Learning & Tools'}
+              </p>
+              <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 divide-y divide-slate-200/60 dark:divide-slate-700/60 overflow-hidden">
+                {moreSheetItems.filter(it => isVisiblePath(it.path)).map((item) => (
+                  <button
+                    type="button"
+                    key={item.path}
+                    onClick={() => handleOpenMoreItem(item.path)}
+                    className="w-full px-3.5 py-3 hover:bg-slate-100/70 dark:hover:bg-slate-800 flex items-center justify-between gap-3 cursor-pointer active:bg-slate-100 text-left transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center shrink-0">
+                        {item.icon}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white leading-tight truncate">
+                            {item.label}
+                          </p>
+                          {item.badge && (
+                            <span className={cn("text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0", item.badgeColor)}>
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreSheetOpen(false);
+                  handleLogout();
+                }}
+                className="w-full py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-[13.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Sign Out</span>
+              </button>
+            )}
+
+            <p className="text-[11px] text-center text-slate-400 dark:text-slate-500 pt-1">
+              Examlyn • Developed by SumioTech
+            </p>
           </div>
         </BottomSheet>
 
@@ -1304,8 +1408,24 @@ export const UserLayout: React.FC = () => {
         {/* 1-Click Multi-Language Indian Selector Modal */}
         <LanguageSelectorModal isOpen={langModalOpen} onClose={() => setLangModalOpen(false)} />
 
-        {/* Global Floating AI Study Assistant & Doubt Copilot (Rasa Conversational AI) */}
-        <ExamlynStudyAssistant />
+        {/* Live SuperAdmin Maintenance Banner & Announcement Ticker */}
+        {appVisibility.maintenanceMode && (
+          <div className="bg-amber-600 text-white text-[11px] font-bold px-3 py-2 text-center">
+            {appVisibility.maintenanceMessage || 'Scheduled maintenance in progress. Some features may be temporarily unavailable.'}
+          </div>
+        )}
+        {!appVisibility.maintenanceMode && appConfig?.announcementActive && appConfig?.announcementText && (
+          <button
+            type="button"
+            onClick={() => navigate(appConfig.announcementLink || '/user/live-tests')}
+            className="w-full bg-brand-700 text-white text-[11px] font-bold px-3 py-1.5 text-center truncate hover:bg-brand-800 transition-colors cursor-pointer"
+          >
+            {appConfig.announcementText}
+          </button>
+        )}
+
+        {/* Global Floating AI Study Assistant & Doubt Copilot */}
+        {showAIDoubtSolver && <ExamlynStudyAssistant />}
 
       </div>
     </div>

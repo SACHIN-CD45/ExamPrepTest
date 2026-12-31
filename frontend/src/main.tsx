@@ -6,9 +6,13 @@ import './index.css'
 import 'katex/dist/katex.min.css'
 import App from './App'
 
-// Vercel Production Analytics & Speed Insights
-injectSpeedInsights();
-injectAnalytics();
+// Vercel Production Analytics & Speed Insights (Web only — skip inside native Capacitor APK)
+const isNativeCapacitor =
+  typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
+if (!isNativeCapacitor) {
+  injectSpeedInsights();
+  injectAnalytics();
+}
 
 // ── VITE DEPLOYMENT AUTO-SYNC & CHUNK SELF-HEALER ──
 // Intercepts Vite preload failures when new code chunks are deployed to Vercel/CDN

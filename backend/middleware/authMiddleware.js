@@ -1,9 +1,17 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
+const DEV_EPHEMERAL_SECRET = crypto.randomBytes(48).toString('hex');
+if (!process.env.JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+  }
+  console.warn('⚠️ [Auth] JWT_SECRET is not set in environment; using ephemeral secret for this session.');
+}
 
-const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
+export const JWT_SECRET = process.env.JWT_SECRET || DEV_EPHEMERAL_SECRET;
+export const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
 
 /**
  * Strict Admin Authentication Middleware

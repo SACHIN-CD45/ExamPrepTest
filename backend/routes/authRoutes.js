@@ -1,13 +1,21 @@
 import express from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
-import { protectAdmin } from '../middleware/authMiddleware.js';
+import { EmailOtp } from '../models/EmailOtp.js';
+import { sendOtpEmail, sendWelcomeEmail } from '../utils/emailService.js';
+import { protectAdmin, JWT_SECRET, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 import { logAdminAction } from '../utils/auditLogger.js';
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
+
+const isSafeAvatarUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('/');
+};
 
 // ── 1. SETUP / INITIALIZE SUPER ADMIN (ONE-TIME INITIALIZATION LOCK) ──
 router.post('/setup-superadmin', async (req, res) => {
@@ -111,7 +119,6 @@ router.post('/login', async (req, res) => {
     }
 
     // ── STRICT RBAC AUTHORIZATION: BLOCK REGULAR USERS / STUDENTS ──
-    const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'];
     if (!ADMIN_ROLES.includes(admin.role)) {
       return res.status(403).json({
         success: false,
@@ -165,35 +172,32 @@ router.post('/student/register', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Name and Email/Phone are required' });
     }
 
-    const normalizedEmail = email ? email.toLowerCase().trim() : `${phone.replace(/[^0-9]/g, '')}@student.prepmaster.in`;
+    const normalizedEmail = email ? email.toLowerCase().trim() : `${phone.replace(/[^0-9]/g, '')}@student.examlyn.in`;
 
     let existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(400).json({ success: false, error: 'An account with this email/phone already exists. Please log in.' });
     }
 
-    if (password && password.length < 6) {
+    if (!password || String(password).length < 6) {
       return res.status(400).json({ success: false, error: 'Password must be at least 6 characters.' });
     }
 
-    let passwordHash = '';
-    if (password) {
-      const salt = await bcrypt.genSalt(10);
-      passwordHash = await bcrypt.hash(password, salt);
-    }
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(password, salt);
 
     const student = await User.create({
       name: name.trim(),
       email: normalizedEmail,
-      phone: phone || '',
+      phone: phone ? phone.replace(/[^\d+]/g, '').slice(0, 15) : '',
       passwordHash,
       role: 'STUDENT',
-      selectedState: selectedState || 'Bihar',
+      selectedState: selectedState || 'All India',
       targetExams: targetExam ? [targetExam] : [],
       qualification: qualification || 'Graduate',
       socialCategory: req.body.socialCategory || 'UR',
       status: 'active',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+      avatar: ''
     });
 
     const token = jwt.sign(
@@ -201,6 +205,9 @@ router.post('/student/register', async (req, res) => {
       JWT_SECRET,
       { expiresIn: '30d' }
     );
+
+    // Fire-and-forget welcome email (never blocks registration speed)
+    sendWelcomeEmail(student.email, student.name).catch(() => {});
 
     res.status(201).json({
       success: true,
@@ -217,9 +224,9 @@ router.post('/student/register', async (req, res) => {
         qualification: student.qualification,
         socialCategory: student.socialCategory || 'UR',
         targetExams: student.targetExams,
-        streakDays: 7,
+        streakDays: student.streakDays || 0,
         subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
-        isPro: student.subscription?.status === 'pro'
+        isPro: student.subscription?.status === 'pro' || student.subscription?.status === 'active'
       }
     });
   } catch (err) {
@@ -245,27 +252,18 @@ router.post('/student/login', async (req, res) => {
     });
 
     // Strict RBAC: Never allow administrative accounts to be accessed through student login
-    if (student && ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR'].includes(student.role)) {
+    if (student && ADMIN_ROLES.includes(student.role)) {
       return res.status(403).json({
         success: false,
         error: 'Access Denied: Administrative accounts cannot sign in through the student interface.'
       });
     }
 
-    // If candidate doesn't exist yet, auto-create student account smoothly (Instant Onboarding)
+    // Require account creation via registration when no user exists
     if (!student) {
-      student = await User.create({
-        name: cleanIdentifier.includes('@') ? cleanIdentifier.split('@')[0] : `Aspirant ${cleanIdentifier.slice(-4)}`,
-        email: cleanIdentifier.includes('@') ? cleanIdentifier : `${cleanIdentifier}@student.prepmaster.in`,
-        phone: !cleanIdentifier.includes('@') ? cleanIdentifier : '',
-        role: 'STUDENT',
-        selectedState: 'Bihar',
-        targetExams: [],
-        qualification: 'Graduate',
-        socialCategory: 'UR',
-        status: 'active',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        subscription: { status: 'free', planName: 'Free Aspirant' }
+      return res.status(401).json({
+        success: false,
+        error: 'No student account found with this email or mobile number. Please create an account first.'
       });
     }
 
@@ -273,7 +271,7 @@ router.post('/student/login', async (req, res) => {
       return res.status(403).json({ success: false, error: 'Your account has been suspended by administration.' });
     }
 
-    // Verify password strictly if student has a password set
+    // Verify password strictly
     if (student.passwordHash) {
       if (!password) {
         return res.status(400).json({ success: false, error: 'Password is required to log in to this account.' });
@@ -282,11 +280,11 @@ router.post('/student/login', async (req, res) => {
       if (!isMatch) {
         return res.status(401).json({ success: false, error: 'Invalid password. Please try again.' });
       }
-    } else if (password) {
-      // First-time password set for auto-created user
-      const salt = await bcrypt.genSalt(10);
-      student.passwordHash = await bcrypt.hash(password, salt);
-      await student.save();
+    } else {
+      return res.status(403).json({
+        success: false,
+        error: 'This account has no password configured. Please contact support to reset access.'
+      });
     }
 
     const token = jwt.sign(
@@ -310,9 +308,9 @@ router.post('/student/login', async (req, res) => {
         qualification: student.qualification,
         socialCategory: student.socialCategory || 'UR',
         targetExams: student.targetExams,
-        streakDays: 7,
+        streakDays: student.streakDays || 0,
         subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
-        isPro: student.subscription?.status === 'pro'
+        isPro: student.subscription?.status === 'pro' || student.subscription?.status === 'active'
       }
     });
   } catch (err) {
@@ -320,8 +318,8 @@ router.post('/student/login', async (req, res) => {
   }
 });
 
-// ── 5. UPDATE STUDENT PROFILE ──
-router.put('/profile', async (req, res) => {
+// ── 5. UPDATE STUDENT PROFILE (PUT /profile & PATCH /student/profile) ──
+const handleUpdateProfile = async (req, res) => {
   try {
     let authUserId = null;
     const authHeader = req.headers.authorization;
@@ -342,20 +340,19 @@ router.put('/profile', async (req, res) => {
     }
 
     const { name, phone, selectedState, qualification, socialCategory, targetExams, avatar } = req.body;
+    const allowedCategories = ['UR', 'OBC_NCL', 'OBC_CL', 'EWS', 'SC', 'ST'];
 
-    const user = await User.findByIdAndUpdate(
-      authUserId,
-      {
-        ...(name && typeof name === 'string' && { name: name.trim().slice(0, 80) }),
-        ...(phone && typeof phone === 'string' && { phone: phone.trim().slice(0, 20) }),
-        ...(selectedState && typeof selectedState === 'string' && { selectedState: selectedState.trim().slice(0, 50) }),
-        ...(qualification && typeof qualification === 'string' && { qualification: qualification.trim().slice(0, 50) }),
-        ...(socialCategory && typeof socialCategory === 'string' && { socialCategory: socialCategory.trim().slice(0, 20) }),
-        ...(Array.isArray(targetExams) && { targetExams: targetExams.map(t => String(t).trim().slice(0, 60)).slice(0, 10) }),
-        ...(avatar && typeof avatar === 'string' && { avatar: avatar.trim().slice(0, 500) })
-      },
-      { new: true }
-    ).select('-passwordHash');
+    const updateFields = {
+      ...(name && typeof name === 'string' && { name: name.trim().slice(0, 80) }),
+      ...(phone && typeof phone === 'string' && { phone: phone.trim().slice(0, 20) }),
+      ...(selectedState && typeof selectedState === 'string' && { selectedState: selectedState.trim().slice(0, 50) }),
+      ...(qualification && typeof qualification === 'string' && { qualification: qualification.trim().slice(0, 50) }),
+      ...(socialCategory && typeof socialCategory === 'string' && allowedCategories.includes(socialCategory.trim()) && { socialCategory: socialCategory.trim() }),
+      ...(Array.isArray(targetExams) && { targetExams: targetExams.map(t => String(t).trim().slice(0, 60)).slice(0, 10) }),
+      ...(avatar !== undefined && (avatar === '' || isSafeAvatarUrl(avatar)) && { avatar: String(avatar).trim().slice(0, 500) })
+    };
+
+    const user = await User.findByIdAndUpdate(authUserId, updateFields, { new: true }).select('-passwordHash');
 
     if (!user) {
       return res.status(404).json({ success: false, error: 'User record not found.' });
@@ -364,19 +361,29 @@ router.put('/profile', async (req, res) => {
     res.json({
       success: true,
       message: 'Profile updated successfully!',
-      user: user || {
-        name,
-        phone,
-        selectedState,
-        qualification,
-        socialCategory: socialCategory || 'UR',
-        targetExams
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        avatar: user.avatar,
+        selectedState: user.selectedState,
+        qualification: user.qualification,
+        socialCategory: user.socialCategory || 'UR',
+        targetExams: user.targetExams,
+        streakDays: user.streakDays || 0,
+        subscription: user.subscription || { status: 'free', planName: 'Free Aspirant' },
+        isPro: user.subscription?.status === 'pro' || user.subscription?.status === 'active'
       }
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
-});
+};
+
+router.put('/profile', handleUpdateProfile);
+router.patch('/student/profile', handleUpdateProfile);
 
 // ── 6. GET REALTIME STUDENT PROFILE (WITH SUBSCRIPTION STATUS) ──
 router.get('/student/me', async (req, res) => {
@@ -407,9 +414,9 @@ router.get('/student/me', async (req, res) => {
         qualification: student.qualification,
         socialCategory: student.socialCategory || 'UR',
         targetExams: student.targetExams,
-        streakDays: student.streakDays || 7,
+        streakDays: student.streakDays || 0,
         subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
-        isPro: student.subscription?.status === 'pro'
+        isPro: student.subscription?.status === 'pro' || student.subscription?.status === 'active'
       }
     });
   } catch (err) {
@@ -425,13 +432,126 @@ router.get('/me', protectAdmin, async (req, res) => {
     admin: {
       id: user._id || user.id || 'admin_master',
       name: user.name || 'Super Admin',
-      email: user.email || 'admin@prepmaster.in',
+      email: user.email || 'admin@examlyn.in',
       role: user.role || 'SUPER_ADMIN',
       avatar: user.avatar || '',
       selectedState: user.selectedState || 'All India',
       qualification: user.qualification || 'Graduate'
     }
   });
+});
+
+// ── 8. EMAIL OTP LOGIN / VERIFY (SHA-256 hashed OTP, 10m TTL, max 5 attempts) ──
+const hashOtp = (email, otp) =>
+  crypto.createHash('sha256').update(`${String(email).toLowerCase().trim()}:${String(otp)}`).digest('hex');
+
+router.post('/send-otp', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').toLowerCase().trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = hashOtp(email, otp);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await EmailOtp.deleteMany({ email });
+    await EmailOtp.create({ email, otpHash, purpose: 'login', expiresAt });
+
+    const mailRes = await sendOtpEmail(email, otp);
+    if (!mailRes.sent) {
+      return res.status(503).json({
+        success: false,
+        error: mailRes.reason || 'Email OTP service is not configured yet. Please configure SMTP in SuperAdmin or use password login.'
+      });
+    }
+
+    res.json({ success: true, message: `A 6-digit OTP has been sent to ${email}. It expires in 10 minutes.` });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/verify-otp', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').toLowerCase().trim();
+    const otp = String(req.body?.otp || '').trim();
+    const name = String(req.body?.name || '').trim().slice(0, 80);
+
+    if (!email || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({ success: false, error: 'Valid email and 6-digit OTP are required.' });
+    }
+
+    const record = await EmailOtp.findOne({ email }).sort({ createdAt: -1 });
+    if (!record || record.expiresAt < new Date()) {
+      return res.status(400).json({ success: false, error: 'OTP expired or not found. Please request a new OTP.' });
+    }
+    if (record.attempts >= 5) {
+      await EmailOtp.deleteMany({ email });
+      return res.status(429).json({ success: false, error: 'Too many wrong attempts. Please request a new OTP.' });
+    }
+
+    const expectedBuf = Buffer.from(record.otpHash, 'utf8');
+    const providedBuf = Buffer.from(hashOtp(email, otp), 'utf8');
+    if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+      record.attempts += 1;
+      await record.save();
+      return res.status(400).json({ success: false, error: 'Incorrect OTP. Please try again.' });
+    }
+
+    await EmailOtp.deleteMany({ email });
+
+    let student = await User.findOne({ email });
+    let isNewUser = false;
+    if (!student) {
+      isNewUser = true;
+      const defaultName = name || email.split('@')[0].replace(/[._-]+/g, ' ').trim();
+      student = await User.create({
+        name: defaultName || 'Aspirant',
+        email,
+        role: 'STUDENT',
+        status: 'active',
+        selectedState: req.body?.selectedState || 'All India',
+        qualification: req.body?.qualification || 'Graduate',
+      });
+      sendWelcomeEmail(student.email, student.name).catch(() => {});
+    }
+
+    if (student.status === 'blocked') {
+      return res.status(403).json({ success: false, error: 'Your account has been suspended.' });
+    }
+
+    const token = jwt.sign(
+      { id: student._id, email: student.email, role: student.role },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    res.json({
+      success: true,
+      isNewUser,
+      message: isNewUser ? 'Account created & verified!' : 'Email verified! Signed in successfully.',
+      token,
+      user: {
+        id: student._id,
+        name: student.name,
+        email: student.email,
+        phone: student.phone,
+        role: student.role,
+        avatar: student.avatar,
+        selectedState: student.selectedState,
+        qualification: student.qualification,
+        socialCategory: student.socialCategory || 'UR',
+        targetExams: student.targetExams,
+        streakDays: student.streakDays || 0,
+        subscription: student.subscription || { status: 'free', planName: 'Free Aspirant' },
+        isPro: student.subscription?.status === 'pro' || student.subscription?.status === 'active'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 export default router;

@@ -1,10 +1,18 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { Plan } from '../models/Plan.js';
+import { Course } from '../models/Course.js';
+import { Enrollment } from '../models/Enrollment.js';
 import { User } from '../models/User.js';
-import { protectAdmin, requireRole, optionalAuth } from '../middleware/authMiddleware.js';
+import { Coupon } from '../models/Coupon.js';
+import { SubscriptionRequest } from '../models/SubscriptionRequest.js';
+import { PaymentSettings } from '../models/PaymentSettings.js';
+import { OMRSettings } from '../models/OMRSettings.js';
+import { protectAdmin, protectStudent, requireRole, ADMIN_ROLES } from '../middleware/authMiddleware.js';
+import { computeServerOrderTotals, createSumioPayGatewayOrder } from '../utils/paymentGatewayService.js';
 
 const router = express.Router();
+const DEFAULT_UPI_ID = process.env.DEFAULT_UPI_ID || '';
 
 // ── 1. PUBLIC: GET ACTIVE SUBSCRIPTION PLANS (For Students) ──
 router.get('/', async (req, res) => {
@@ -16,21 +24,161 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+// ── 2. STATIC SETTINGS & ADMIN ROUTES (MUST BE DEFINED BEFORE /:id) ──
+router.get('/payment-settings', async (req, res) => {
   try {
-    const plan = await Plan.findById(req.params.id);
-    if (!plan) return res.status(404).json({ success: false, error: 'Plan not found' });
-    res.json({ success: true, plan });
+    let settings = await PaymentSettings.findOne({ key: 'upi_config' });
+    if (!settings) {
+      settings = await PaymentSettings.create({
+        key: 'upi_config',
+        upiId: DEFAULT_UPI_ID,
+        merchantName: 'Examlyn EdTech',
+        qrNote: 'Examlyn Pass',
+        instructions: 'Scan QR with any UPI app and enter the 12-digit UTR to submit for verification.',
+        isActive: true
+      });
+    }
+    res.json({ success: true, settings });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
-// ── 2. ADMIN: GET ALL PLANS (Including Inactive/Drafts - Protected) ──
+router.put('/admin/payment-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const { upiId, merchantName, qrNote, instructions, customQrImageUrl } = req.body;
+    let settings = await PaymentSettings.findOne({ key: 'upi_config' });
+    if (!settings) {
+      settings = new PaymentSettings({ key: 'upi_config' });
+    }
+    if (upiId !== undefined) settings.upiId = String(upiId).trim();
+    if (merchantName !== undefined) settings.merchantName = String(merchantName).trim();
+    if (qrNote !== undefined) settings.qrNote = String(qrNote).trim();
+    if (instructions !== undefined) settings.instructions = String(instructions).trim();
+    if (customQrImageUrl !== undefined) settings.customQrImageUrl = String(customQrImageUrl).trim();
+    await settings.save();
+
+    res.json({ success: true, message: 'UPI Payment settings updated successfully', settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/omr-settings', async (req, res) => {
+  try {
+    let settings = await OMRSettings.findOne({ key: 'omr_config' });
+    if (!settings) {
+      settings = await OMRSettings.create({
+        key: 'omr_config',
+        teacherFreeQuota: 3,
+        teacherProPrice: 199,
+        teacherProBooklets: 10,
+        studentPassPrice: 49,
+        enableAiCameraScan: true,
+      });
+    }
+    res.json({ success: true, settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.put('/admin/omr-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const { teacherFreeQuota, teacherProPrice, teacherProBooklets, studentPassPrice, enableAiCameraScan } = req.body;
+    let settings = await OMRSettings.findOne({ key: 'omr_config' });
+    if (!settings) {
+      settings = new OMRSettings({ key: 'omr_config' });
+    }
+
+    if (teacherFreeQuota !== undefined) settings.teacherFreeQuota = Number(teacherFreeQuota);
+    if (teacherProPrice !== undefined) settings.teacherProPrice = Number(teacherProPrice);
+    if (teacherProBooklets !== undefined) settings.teacherProBooklets = Number(teacherProBooklets);
+    if (studentPassPrice !== undefined) settings.studentPassPrice = Number(studentPassPrice);
+    if (enableAiCameraScan !== undefined) settings.enableAiCameraScan = !!enableAiCameraScan;
+
+    await settings.save();
+    res.json({ success: true, message: 'OMR settings updated successfully', settings });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ADMIN: GET ALL PLANS (Including Inactive/Drafts - Protected)
 router.get('/admin/all', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const plans = await Plan.find().sort({ order: 1, createdAt: -1 });
     res.json({ success: true, count: plans.length, plans });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ADMIN: GET ALL SUBSCRIPTION REQUESTS
+router.get('/admin/requests', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+  try {
+    const { status, search } = req.query;
+    const query = {};
+
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+
+    if (search) {
+      query.$or = [
+        { userName: { $regex: String(search), $options: 'i' } },
+        { userEmail: { $regex: String(search), $options: 'i' } },
+        { utrNumber: { $regex: String(search), $options: 'i' } },
+        { planName: { $regex: String(search), $options: 'i' } }
+      ];
+    }
+
+    const requests = await SubscriptionRequest.find(query).sort({ createdAt: -1 });
+    const pendingCount = await SubscriptionRequest.countDocuments({ status: 'pending' });
+    const approvedCount = await SubscriptionRequest.countDocuments({ status: 'approved' });
+    const rejectedCount = await SubscriptionRequest.countDocuments({ status: 'rejected' });
+
+    res.json({
+      success: true,
+      requests,
+      counts: {
+        all: pendingCount + approvedCount + rejectedCount,
+        pending: pendingCount,
+        approved: approvedCount,
+        rejected: rejectedCount
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// CANDIDATE: CHECK STATUS OF THEIR LATEST REQUEST (Protected owner or admin)
+router.get('/my-request/:userId', protectStudent, async (req, res) => {
+  try {
+    const isAdmin = ADMIN_ROLES.includes(req.user.role);
+    if (req.params.userId !== req.user._id.toString() && !isAdmin) {
+      return res.status(403).json({ success: false, error: 'Access denied.' });
+    }
+    const latestRequest = await SubscriptionRequest.findOne({
+      userId: req.params.userId,
+      itemType: { $ne: 'COURSE' },
+    }).sort({ createdAt: -1 });
+    res.json({ success: true, request: latestRequest });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// PUBLIC: GET SINGLE PLAN BY ID (After all static routes!)
+router.get('/:id', async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, error: 'Plan not found' });
+    }
+    const plan = await Plan.findById(req.params.id);
+    if (!plan) return res.status(404).json({ success: false, error: 'Plan not found' });
+    res.json({ success: true, plan });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -73,6 +221,9 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
 // ── 4. ADMIN: UPDATE PLAN (Protected) ──
 router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, error: 'Plan not found' });
+    }
     const updateData = { ...req.body };
     if (updateData.features && typeof updateData.features === 'string') {
       updateData.features = updateData.features.split(',').map(f => f.trim());
@@ -88,6 +239,9 @@ router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (r
 // ── 5. ADMIN: DELETE PLAN (Protected) ──
 router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ success: false, error: 'Plan not found' });
+    }
     await Plan.findByIdAndDelete(req.params.id);
     res.json({ success: true, message: 'Plan removed successfully' });
   } catch (err) {
@@ -95,104 +249,101 @@ router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (
   }
 });
 
-import { SubscriptionRequest } from '../models/SubscriptionRequest.js';
-import { PaymentSettings } from '../models/PaymentSettings.js';
-
-// ── 6. PAYMENT SETTINGS (Active UPI ID & Merchant Name) ──
-router.get('/payment-settings', async (req, res) => {
+// ── 5B. CANDIDATE: CREATE SUMIOPAY GATEWAY ORDER (Server-Authoritative Pricing + HTTPS Redirect) ──
+router.post('/gateway/create-order', protectStudent, async (req, res) => {
   try {
-    let settings = await PaymentSettings.findOne({ key: 'upi_config' });
-    if (!settings) {
-      settings = await PaymentSettings.create({
-        key: 'upi_config',
-        upiId: 'zk6388502-1@okhdfcbank',
-        merchantName: 'Examlyn EdTech',
-        qrNote: 'Examlyn Pass',
-        instructions: 'Scan QR with Google Pay, PhonePe, or Paytm. Enter 12-digit UTR to unlock instantly.',
-        isActive: true
+    const { planId, couponCode, returnUrl } = req.body;
+    const user = req.user;
+
+    if (!planId || !mongoose.Types.ObjectId.isValid(planId)) {
+      return res.status(400).json({ success: false, error: 'Invalid plan selected.' });
+    }
+
+    const plan = await Plan.findById(planId).lean();
+    if (!plan || plan.isActive === false) {
+      return res.status(404).json({ success: false, error: 'Selected plan not found or inactive.' });
+    }
+
+    const totals = await computeServerOrderTotals({
+      baseAmount: plan.price,
+      couponCode,
+      includeGst: true,
+    });
+
+    const orderId = new mongoose.Types.ObjectId();
+    const gwResult = await createSumioPayGatewayOrder({
+      orderId,
+      user,
+      finalAmount: totals.finalAmount,
+      itemTitle: plan.name,
+      returnUrl: String(returnUrl || ''),
+      metadata: {
+        itemType: 'TEST_PASS',
+        planId: String(plan._id),
+        planName: plan.name,
+        durationDays: plan.durationDays || 365,
+        couponCode: totals.appliedCouponCode,
+        discountAmount: totals.discountAmount,
+      },
+    });
+
+    if (!gwResult.ok) {
+      return res.status(200).json({
+        success: false,
+        fallbackToUpi: Boolean(gwResult.fallbackToUpi),
+        error: gwResult.reason,
       });
     }
-    res.json({ success: true, settings });
+
+    const order = await SubscriptionRequest.create({
+      _id: orderId,
+      itemType: 'TEST_PASS',
+      userId: user._id,
+      userName: user.name || 'Candidate',
+      userEmail: user.email,
+      userPhone: user.phone || '',
+      planId: plan._id,
+      planName: plan.name,
+      planDurationDays: plan.durationDays || 365,
+      baseAmount: totals.baseAmount,
+      discountAmount: totals.discountAmount,
+      finalAmount: totals.finalAmount,
+      couponCode: totals.appliedCouponCode,
+      utrNumber: gwResult.gatewayRef,
+      upiIdUsed: 'sumiopay-gateway',
+      status: 'pending',
+    });
+
+    res.status(201).json({
+      success: true,
+      orderId: order._id,
+      checkoutUrl: gwResult.checkoutUrl,
+      provider: gwResult.provider,
+      testMode: gwResult.testMode,
+      finalAmount: totals.finalAmount,
+      request: order,
+    });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(err?.status || 500).json({ success: false, error: err.message });
   }
 });
 
-router.put('/admin/payment-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
+// ── 6. CANDIDATE: SUBMIT 12-DIGIT UTR PAYMENT FOR APPROVAL (Server-Side Pricing) ──
+router.post('/submit-utr', protectStudent, async (req, res) => {
   try {
-    const { upiId, merchantName, qrNote, instructions, customQrImageUrl } = req.body;
-    let settings = await PaymentSettings.findOne({ key: 'upi_config' });
-    if (!settings) {
-      settings = new PaymentSettings({ key: 'upi_config' });
-    }
-    if (upiId !== undefined) settings.upiId = upiId.trim();
-    if (merchantName !== undefined) settings.merchantName = merchantName.trim();
-    if (qrNote !== undefined) settings.qrNote = qrNote.trim();
-    if (instructions !== undefined) settings.instructions = instructions.trim();
-    if (customQrImageUrl !== undefined) settings.customQrImageUrl = customQrImageUrl.trim();
-    await settings.save();
+    const { planId, couponCode, utrNumber } = req.body;
+    const user = req.user;
 
-    res.json({ success: true, message: 'UPI Payment settings updated successfully', settings });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ── 6B. OMR SETTINGS & MONETIZATION (SuperAdmin Configurable) ──
-import { OMRSettings } from '../models/OMRSettings.js';
-
-router.get('/omr-settings', async (req, res) => {
-  try {
-    let settings = await OMRSettings.findOne({ key: 'omr_config' });
-    if (!settings) {
-      settings = await OMRSettings.create({
-        key: 'omr_config',
-        teacherFreeQuota: 3,
-        teacherProPrice: 199,
-        teacherProBooklets: 10,
-        studentPassPrice: 49,
-        enableAiCameraScan: true,
-      });
-    }
-    res.json({ success: true, settings });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-router.put('/admin/omr-settings', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
-  try {
-    const { teacherFreeQuota, teacherProPrice, teacherProBooklets, studentPassPrice, enableAiCameraScan } = req.body;
-    let settings = await OMRSettings.findOne({ key: 'omr_config' });
-    if (!settings) {
-      settings = new OMRSettings({ key: 'omr_config' });
+    if (!planId || !utrNumber) {
+      return res.status(400).json({ success: false, error: 'Plan ID and 12-digit UTR number are required.' });
     }
 
-    if (teacherFreeQuota !== undefined) settings.teacherFreeQuota = Number(teacherFreeQuota);
-    if (teacherProPrice !== undefined) settings.teacherProPrice = Number(teacherProPrice);
-    if (teacherProBooklets !== undefined) settings.teacherProBooklets = Number(teacherProBooklets);
-    if (studentPassPrice !== undefined) settings.studentPassPrice = Number(studentPassPrice);
-    if (enableAiCameraScan !== undefined) settings.enableAiCameraScan = !!enableAiCameraScan;
-
-    await settings.save();
-    res.json({ success: true, message: 'OMR settings updated successfully', settings });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ── 7. CANDIDATE: SUBMIT 12-DIGIT UTR PAYMENT FOR APPROVAL ──
-router.post('/submit-utr', optionalAuth, async (req, res) => {
-  try {
-    const { planId, userId, userName, userEmail, userPhone, finalAmount, baseAmount, discountAmount, couponCode, utrNumber } = req.body;
-    const effectiveUserId = req.user ? req.user._id : userId;
-
-    if (!planId || !effectiveUserId || !utrNumber) {
-      return res.status(400).json({ success: false, error: 'Plan ID, User ID, and 12-digit UTR number are required.' });
+    if (!mongoose.Types.ObjectId.isValid(planId)) {
+      return res.status(400).json({ success: false, error: 'Invalid plan selected.' });
     }
 
     const cleanUtr = String(utrNumber).trim().toUpperCase();
-    if (cleanUtr.length < 10) {
+    if (!/^[A-Z0-9]{10,24}$/.test(cleanUtr)) {
       return res.status(400).json({ success: false, error: 'Please enter a valid 12-digit UPI Reference / UTR Number.' });
     }
 
@@ -201,36 +352,70 @@ router.post('/submit-utr', optionalAuth, async (req, res) => {
     if (existingUtr) {
       return res.status(409).json({
         success: false,
-        error: `This UTR number (${cleanUtr}) has already been submitted. If this is an error, please contact support@examlyn.in.`
+        error: `This UTR number (${cleanUtr}) has already been submitted. If this is an error, please contact support.`
       });
     }
 
     const plan = await Plan.findById(planId);
-    if (!plan) {
-      return res.status(404).json({ success: false, error: 'Selected plan not found.' });
+    if (!plan || plan.isActive === false) {
+      return res.status(404).json({ success: false, error: 'Selected plan not found or inactive.' });
     }
 
-    const user = await User.findById(effectiveUserId);
-    if (!user) {
-      return res.status(404).json({ success: false, error: 'User account not found. Please log in first.' });
+    // Server-authoritative pricing & coupon calculation
+    const serverBaseAmount = Number(plan.price);
+    let serverDiscountAmount = 0;
+    let appliedCouponCode = '';
+
+    if (couponCode && String(couponCode).trim()) {
+      const cleanCode = String(couponCode).trim().toUpperCase();
+      const coupon = await Coupon.findOne({ code: cleanCode, isActive: true });
+      if (!coupon) {
+        return res.status(400).json({ success: false, error: 'Invalid or inactive coupon code.' });
+      }
+      if (coupon.validFrom && new Date() < new Date(coupon.validFrom)) {
+        return res.status(400).json({ success: false, error: 'This coupon code is not active yet.' });
+      }
+      if (new Date() > new Date(coupon.validTill)) {
+        return res.status(400).json({ success: false, error: 'This coupon code has expired.' });
+      }
+      if (coupon.usedCount >= coupon.maxUses) {
+        return res.status(400).json({ success: false, error: 'Coupon usage limit has been reached.' });
+      }
+      if (serverBaseAmount < coupon.minOrderAmount) {
+        return res.status(400).json({ success: false, error: `Minimum order of ₹${coupon.minOrderAmount} required for this coupon.` });
+      }
+      if (coupon.discountType === 'percentage') {
+        serverDiscountAmount = Math.round((serverBaseAmount * coupon.discountValue) / 100);
+        if (coupon.maxDiscountAmount && serverDiscountAmount > coupon.maxDiscountAmount) {
+          serverDiscountAmount = coupon.maxDiscountAmount;
+        }
+      } else {
+        serverDiscountAmount = coupon.discountValue;
+      }
+      serverDiscountAmount = Math.min(serverDiscountAmount, Math.max(0, serverBaseAmount - 1));
+      appliedCouponCode = coupon.code;
     }
+
+    const priceAfterDiscount = Math.max(0, serverBaseAmount - serverDiscountAmount);
+    const gstAmount = Math.round(priceAfterDiscount * 0.18);
+    const serverFinalAmount = priceAfterDiscount + gstAmount;
 
     // Fetch active UPI ID used
     const settings = await PaymentSettings.findOne({ key: 'upi_config' });
-    const activeUpiId = settings?.upiId || 'zk6388502-1@okhdfcbank';
+    const activeUpiId = settings?.upiId || DEFAULT_UPI_ID || 'unconfigured';
 
     const request = await SubscriptionRequest.create({
       userId: user._id,
-      userName: userName || user.name || 'Candidate',
-      userEmail: userEmail || user.email,
-      userPhone: userPhone || user.phone || '',
+      userName: user.name || 'Candidate',
+      userEmail: user.email,
+      userPhone: user.phone || '',
       planId: plan._id,
       planName: plan.name,
       planDurationDays: plan.durationDays || 365,
-      baseAmount: Number(baseAmount || plan.price),
-      discountAmount: Number(discountAmount || 0),
-      finalAmount: Number(finalAmount || plan.price),
-      couponCode: couponCode || '',
+      baseAmount: serverBaseAmount,
+      discountAmount: serverDiscountAmount,
+      finalAmount: serverFinalAmount,
+      couponCode: appliedCouponCode,
       utrNumber: cleanUtr,
       upiIdUsed: activeUpiId,
       status: 'pending'
@@ -238,7 +423,7 @@ router.post('/submit-utr', optionalAuth, async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: '✅ Your payment reference (UTR) has been submitted successfully! SuperAdmin will verify and activate your pass shortly.',
+      message: 'Your payment reference (UTR) has been submitted for verification.',
       request
     });
   } catch (err) {
@@ -249,62 +434,12 @@ router.post('/submit-utr', optionalAuth, async (req, res) => {
   }
 });
 
-// ── 8. CANDIDATE: CHECK STATUS OF THEIR LATEST REQUEST ──
-router.get('/my-request/:userId', optionalAuth, async (req, res) => {
-  try {
-    const targetUserId = req.user ? req.user._id.toString() : req.params.userId;
-    if (req.user && req.params.userId !== req.user._id.toString() && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
-      return res.status(403).json({ success: false, error: 'Access denied.' });
-    }
-    const latestRequest = await SubscriptionRequest.findOne({ userId: targetUserId }).sort({ createdAt: -1 });
-    res.json({ success: true, request: latestRequest });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ── 9. ADMIN: GET ALL SUBSCRIPTION REQUESTS ──
-router.get('/admin/requests', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
-  try {
-    const { status, search } = req.query;
-    const query = {};
-
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    if (search) {
-      query.$or = [
-        { userName: { $regex: search, $options: 'i' } },
-        { userEmail: { $regex: search, $options: 'i' } },
-        { utrNumber: { $regex: search, $options: 'i' } },
-        { planName: { $regex: search, $options: 'i' } }
-      ];
-    }
-
-    const requests = await SubscriptionRequest.find(query).sort({ createdAt: -1 });
-    const pendingCount = await SubscriptionRequest.countDocuments({ status: 'pending' });
-    const approvedCount = await SubscriptionRequest.countDocuments({ status: 'approved' });
-    const rejectedCount = await SubscriptionRequest.countDocuments({ status: 'rejected' });
-
-    res.json({
-      success: true,
-      requests,
-      counts: {
-        all: requests.length,
-        pending: pendingCount,
-        approved: approvedCount,
-        rejected: rejectedCount
-      }
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
-  }
-});
-
-// ── 10. ADMIN: APPROVE / REJECT SUBSCRIPTION REQUEST ──
+// ── 7. ADMIN: APPROVE / REJECT SUBSCRIPTION REQUEST ──
 router.patch('/admin/requests/:id/action', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid request ID.' });
+    }
     const { action, remarks } = req.body; // action: 'approve' | 'reject'
     const request = await SubscriptionRequest.findById(req.params.id);
 
@@ -312,15 +447,56 @@ router.patch('/admin/requests/:id/action', protectAdmin, requireRole('SUPER_ADMI
       return res.status(404).json({ success: false, error: 'Payment request record not found.' });
     }
 
+    if (request.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        error: `This payment request has already been ${request.status}.`
+      });
+    }
+
     if (action === 'approve') {
       request.status = 'approved';
       request.approvedAt = new Date();
       request.approvedBy = req.user?._id || null;
-      if (remarks) request.adminRemarks = remarks;
+      if (remarks) request.adminRemarks = String(remarks).slice(0, 500);
       await request.save();
 
-      // Instantly grant PRO status to candidate
-      const expiryDate = new Date(Date.now() + (request.planDurationDays || 365) * 24 * 60 * 60 * 1000);
+      // Increment coupon usage atomically only if under maxUses cap
+      if (request.couponCode) {
+        await Coupon.findOneAndUpdate(
+          { code: request.couponCode, $expr: { $lt: ['$usedCount', '$maxUses'] } },
+          { $inc: { usedCount: 1 } }
+        ).catch(() => {});
+      }
+
+      // Grant COURSE enrollment OR PRO PASS depending on itemType (extends active expiry rather than overwriting!)
+      const existingUser = await User.findById(request.userId).select('subscription').lean();
+      const existingExpiry = existingUser?.subscription?.expiresAt ? new Date(existingUser.subscription.expiresAt).getTime() : 0;
+      const baseTime = existingExpiry > Date.now() ? existingExpiry : Date.now();
+      const expiryDate = new Date(baseTime + (request.planDurationDays || 365) * 24 * 60 * 60 * 1000);
+      if (request.itemType === 'COURSE' && request.courseId) {
+        const enrollment = await Enrollment.findOneAndUpdate(
+          { userId: request.userId, courseId: request.courseId },
+          {
+            enrollmentType: 'paid',
+            amountPaid: Number(request.finalAmount) || 0,
+            orderRef: request.utrNumber,
+            status: 'active',
+            enrolledAt: new Date(),
+            expiresAt: expiryDate
+          },
+          { upsert: true, new: true }
+        );
+        const enrolledCount = await Enrollment.countDocuments({ courseId: request.courseId, status: 'active' });
+        await Course.findByIdAndUpdate(request.courseId, { enrolledCount });
+        return res.json({
+          success: true,
+          message: `Course payment approved! ${request.userName} now has full access to ${request.courseTitle || request.planName}.`,
+          request,
+          enrollment
+        });
+      }
+
       const updatedUser = await User.findByIdAndUpdate(
         request.userId,
         {
@@ -333,22 +509,22 @@ router.patch('/admin/requests/:id/action', protectAdmin, requireRole('SUPER_ADMI
           }
         },
         { new: true }
-      );
+      ).select('-passwordHash');
 
       return res.json({
         success: true,
-        message: `✅ Pass Approved! ${request.userName} has been successfully granted PRO access.`,
+        message: `Pass approved. ${request.userName} now has PRO access.`,
         request,
         user: updatedUser
       });
     } else if (action === 'reject') {
       request.status = 'rejected';
-      request.adminRemarks = remarks || 'Payment could not be verified with bank records.';
+      request.adminRemarks = remarks ? String(remarks).slice(0, 500) : 'Payment could not be verified with bank records.';
       await request.save();
 
       return res.json({
         success: true,
-        message: `Payment request marked as Rejected.`,
+        message: 'Payment request marked as rejected.',
         request
       });
     } else {

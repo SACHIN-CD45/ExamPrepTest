@@ -40,7 +40,7 @@ export const ResultsScreen: React.FC = () => {
         <select
           value={selectedTestId}
           onChange={(e) => setSelectedTestId(e.target.value)}
-          className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           <option value="all">All Exam Tests</option>
           {tests.map((t: any) => (
@@ -81,7 +81,7 @@ export const ResultsScreen: React.FC = () => {
                     <td className="py-3 px-4 font-sans text-slate-300">
                       {att.testTitle || att.testId?.title}
                     </td>
-                    <td className="py-3 px-4 font-bold text-indigo-400">
+                    <td className="py-3 px-4 font-bold text-brand-400">
                       {att.score} / {att.totalMarks || 200}
                     </td>
                     <td className="py-3 px-4 text-emerald-400 font-bold">
@@ -123,7 +123,7 @@ export const ResultsScreen: React.FC = () => {
             <div className="grid grid-cols-3 gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
               <div>
                 <div className="text-slate-500">Total Score:</div>
-                <div className="text-base font-bold text-indigo-400">{previewAttempt.score} Marks</div>
+                <div className="text-base font-bold text-brand-400">{previewAttempt.score} Marks</div>
               </div>
               <div>
                 <div className="text-slate-500">Accuracy:</div>

@@ -74,6 +74,15 @@ export const LiveTestsScreen: React.FC = () => {
     staleTime: 1000 * 30,
   });
 
+  // Fetch Today's Daily Live Test Series (IST slot-aware, strictly real DB)
+  const { data: dailyLiveData } = useQuery({
+    queryKey: ['student-daily-live-series'],
+    queryFn: () => studentApi.getDailyLiveSeries(),
+    staleTime: 1000 * 30,
+  });
+  const dailyTodayTests: any[] = dailyLiveData?.today || [];
+  const dailyUpcomingTests: any[] = dailyLiveData?.upcoming || [];
+
   // Pre-registration mutation
   const registerMutation = useMutation({
     mutationFn: (testId: string) => studentApi.registerLiveTest(testId, user?.id),
@@ -296,6 +305,66 @@ export const LiveTestsScreen: React.FC = () => {
           })}
         </div>
       </div>
+
+      {/* ── TODAY'S DAILY LIVE TEST SERIES (1 Live Test Every Day from MongoDB) ── */}
+      {(dailyTodayTests.length > 0 || dailyUpcomingTests.length > 0) && (
+        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white border border-brand-500/30 shadow-lg space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-black uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping" />
+                Daily Live Series
+              </span>
+              <span className="text-xs font-bold text-brand-100">
+                {dailyLiveData?.todayDateIst || ''}
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold text-teal-200">
+              {dailyTodayTests.length > 0 ? `${dailyTodayTests.length} live today` : `${dailyUpcomingTests.length} upcoming`}
+            </span>
+          </div>
+
+          {dailyTodayTests.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {dailyTodayTests.map((dt: any) => (
+                <div key={dt.id || dt._id} className="p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex flex-col justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                      {dt.seriesName || 'Daily Live Series'} {dt.examName ? `• ${dt.examName}` : ''}
+                    </div>
+                    <h3 className="text-sm font-black text-white mt-0.5">{dt.title}</h3>
+                    <div className="text-[11px] text-teal-100/90 mt-1">
+                      {dt.totalQuestions || 0} Qs • {dt.totalMarks || 0} Marks • {dt.duration || 60} Min
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic('medium');
+                      requireAuth(() => navigate(`/user/tests/${dt.id || dt._id}/instructions`));
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    <span>{dt.isLiveNow ? 'Join Today’s Live Test' : 'View Live Slot'}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {dailyUpcomingTests.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {dailyUpcomingTests.slice(0, 7).map((up: any) => (
+                <div key={up.id || up._id} className="shrink-0 px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-[11px]">
+                  <div className="font-mono text-amber-300 font-bold text-[10px]">{up.dailySlotDate}</div>
+                  <div className="font-bold text-white max-w-[170px] truncate">{up.title}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── ACTIVE GOAL LIVE ARENA BANNER ── */}
       {targetGoal && targetGoal.examId !== 'all' && (
@@ -685,19 +754,19 @@ export const LiveTestsScreen: React.FC = () => {
         >
           <div className="space-y-5">
             {/* Admit Slip Header */}
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white space-y-3 border border-indigo-500/30">
+            <div className="p-5 rounded-2xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-900 text-white space-y-3 border border-brand-500/30">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   ✓ Verified Hall Ticket
                 </span>
-                <span className="text-xs font-mono text-indigo-300">
+                <span className="text-xs font-mono text-brand-300">
                   Roll: EXM-LIVE-{String(admitCardTest._id || admitCardTest.id).slice(-6).toUpperCase()}
                 </span>
               </div>
 
               <div>
                 <h3 className="text-base sm:text-lg font-black">{admitCardTest.title}</h3>
-                <p className="text-xs text-indigo-200/80">
+                <p className="text-xs text-brand-200/80">
                   {admitCardTest.examName || admitCardTest.examId?.name || 'All India Competitive Exam'}
                 </p>
               </div>

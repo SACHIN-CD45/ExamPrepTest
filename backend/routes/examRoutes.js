@@ -67,10 +67,10 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
       ];
     }
 
-    // Parallel fetch: Lean exams + single aggregation count query
-    const [exams, testCounts] = await Promise.all([
+    // Parallel fetch: Lean exams + single aggregation count query + active categories
+    const [rawExams, testCounts, allCats] = await Promise.all([
       Exam.find(filter)
-        .populate('categoryIds', 'name slug type')
+        .populate('categoryIds', 'name slug type isActive parentId')
         .populate('qualificationIds', 'name slug')
         .populate('stateId', 'name code')
         .populate('subjectIds', 'name slug icon')
@@ -79,8 +79,26 @@ router.get('/', cacheEngine.middleware(60, 'exams'), async (req, res) => {
       Test.aggregate([
         { $match: { status: { $ne: 'archived' } } },
         { $group: { _id: '$examId', count: { $sum: 1 } } }
-      ])
+      ]),
+      Category.find({}).select('_id parentId isActive').lean()
     ]);
+
+    // Filter out exams whose attached categories are ALL inactive (or under inactive parents)
+    const catMap = new Map(allCats.map(c => [String(c._id), c]));
+    const isCatActiveChain = (idStr, seen = new Set()) => {
+      if (seen.has(idStr)) return false;
+      const c = catMap.get(idStr);
+      if (!c || c.isActive === false) return false;
+      if (!c.parentId) return true;
+      const pStr = String(c.parentId);
+      if (!catMap.has(pStr)) return true;
+      seen.add(idStr);
+      return isCatActiveChain(pStr, seen);
+    };
+    const exams = rawExams.filter(ex => {
+      if (!Array.isArray(ex.categoryIds) || ex.categoryIds.length === 0) return true;
+      return ex.categoryIds.some(c => isCatActiveChain(String(c?._id || c)));
+    });
 
     // Fast O(1) Map lookup for mock counts
     const countMap = new Map();

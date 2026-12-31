@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { Test } from '../models/Test.js';
 import { Question } from '../models/Question.js';
 import { Category } from '../models/Category.js';
@@ -8,6 +9,7 @@ import { User } from '../models/User.js';
 import { TestAttempt } from '../models/TestAttempt.js';
 import { cacheEngine } from '../utils/cache.js';
 import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
+import { optionalAuth, ADMIN_ROLES } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -139,7 +141,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     }
 
     const tests = await Test.find(filter)
-      .select('title description examId subjectId topic type mode isPyq isPYQ year shift targetAudience categoryIds difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
+      .select('title description paperCode seriesName isDailyLiveSeries dailySlotDate examId subjectId topic type mode isPyq isPYQ year shift targetAudience categoryIds difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
       .populate('examId', 'name shortName conductingBody totalMarks duration')
       .populate('subjectId', 'name slug icon')
       .sort({ createdAt: -1 })
@@ -385,64 +387,167 @@ router.get('/sample-papers', cacheEngine.middleware(30, 'sample_papers'), async 
   }
 });
 
-// Get single test with full questions for test engine (Ultra-Fast 60s Cache)
-router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) => {
+// Daily Live Test Series (IST Date-Aware — returns Today's Live Test + Upcoming 7-Day Slots + Recent)
+router.get('/daily-live-series', cacheEngine.middleware(30, 'daily-live'), async (req, res) => {
   try {
-    let test = null;
-    const testIdParam = String(req.params.id || '');
+    const now = new Date();
+    const todayIst = new Date(now.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
 
-    if (testIdParam.startsWith('drill-') || testIdParam.startsWith('drill_') || !testIdParam.match(/^[0-9a-fA-F]{24}$/)) {
-      // Dynamic AI Weakness Fixer / Topic Drill Fallback Response for Non-Mongo String IDs
-      test = {
-        _id: testIdParam,
-        id: testIdParam,
-        title: 'AI Targeted Weakness Booster Drill',
-        description: '15-minute customized high-yield practice drill targeting core chapter weak spots.',
-        examName: 'Special Practice Series',
-        duration: 15,
-        totalMarks: 20,
-        positiveMarks: 2,
-        negativeMarks: 0.5,
-        status: 'published',
-        isFree: true,
-        type: 'practice',
-        sections: [
-          {
-            id: 'sec_weakness_drill',
-            name: 'AI Weakness Booster Section',
-            questionIds: ['drill_q_1', 'drill_q_2', 'drill_q_3', 'drill_q_4', 'drill_q_5'],
-            positiveMarks: 2,
-            negativeMarks: 0.5
-          }
-        ],
-        questionSnapshots: [
-          {
-            id: 'drill_q_1',
-            questionText: 'Which learning methodology yields maximum speed and retention when fixing weak chapter sub-topics?',
-            options: [{ id: 'A', text: 'Spaced repetition & targeted 1-click concept drills' }, { id: 'B', text: 'Random guessing' }, { id: 'C', text: 'Rote memorization without analysis' }, { id: 'D', text: 'Skipping weak topics' }],
-            correctAnswer: 'A',
-            explanation: 'Targeted topic drills isolate exact chapter blindspots for rapid mark recovery.',
-            subjectName: 'Core Concept Booster',
-            positiveMarks: 2,
-            negativeMarks: 0.5
-          },
-          {
-            id: 'drill_q_2',
-            questionText: 'What is the benchmark accuracy percentage for declaring a sub-topic as "Mastered"?',
-            options: [{ id: 'A', text: '50%' }, { id: 'B', text: '65%' }, { id: 'C', text: '80% or higher' }, { id: 'D', text: '100% only' }],
-            correctAnswer: 'C',
-            explanation: 'An accuracy of 80% or higher indicates high concept mastery.',
-            subjectName: 'Core Concept Booster',
-            positiveMarks: 2,
-            negativeMarks: 0.5
-          }
-        ]
+    const seriesTests = await Test.find({
+      $or: [
+        { isDailyLiveSeries: true },
+        { isLive: true, status: { $in: ['live', 'scheduled', 'published'] } }
+      ],
+      status: { $in: ['live', 'scheduled', 'published', 'completed'] },
+      targetAudience: { $ne: 'coaching_teachers_only' }
+    })
+      .select('title description paperCode seriesName dailySlotDate liveStartDate liveEndDate startAt endAt duration totalQuestions totalMarks positiveMarks negativeMarks status isLive isFree requiresPass examId registeredCandidatesCount attemptsCount')
+      .populate('examId', 'name shortName conductingBody')
+      .sort({ dailySlotDate: 1, liveStartDate: 1, createdAt: -1 })
+      .limit(40)
+      .lean();
+
+    const enrich = (t) => {
+      const start = t.liveStartDate || t.startAt ? new Date(t.liveStartDate || t.startAt) : null;
+      const end = t.liveEndDate || t.endAt ? new Date(t.liveEndDate || t.endAt) : null;
+      const slot = t.dailySlotDate || (start ? new Date(start.getTime() + 5.5 * 3600000).toISOString().slice(0, 10) : '');
+      const isLiveNow = (start && end) ? (now >= start && now <= end) : t.status === 'live';
+      const isUpcoming = start ? now < start : t.status === 'scheduled';
+      const isCompleted = end ? now > end : t.status === 'completed';
+      return {
+        ...t,
+        id: String(t._id),
+        examName: t.examId?.name || '',
+        dailySlotDate: slot,
+        isLiveNow,
+        isUpcoming,
+        isCompleted,
+        isToday: slot === todayIst
       };
-    } else {
-      test = await Test.findById(testIdParam)
-        .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')
-        .lean();
+    };
+
+    const enriched = seriesTests.map(enrich);
+    const todayTests = enriched.filter(t => t.isToday || t.isLiveNow);
+    const upcomingTests = enriched.filter(t => t.isUpcoming && !t.isToday);
+    const completedTests = enriched.filter(t => t.isCompleted && !t.isToday).slice(-10).reverse();
+
+    res.json({
+      success: true,
+      todayDateIst: todayIst,
+      today: todayTests,
+      upcoming: upcomingTests,
+      completed: completedTests
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Helper: build authorized Official Answer Key response (real DB only, zero fake data)
+async function sendOfficialAnswerKey(req, res, test) {
+  if (!test) {
+    return res.status(404).json({ success: false, error: 'Paper not found.' });
+  }
+
+  const now = new Date();
+  const effectiveStart = test.liveStartDate || test.startAt || null;
+  const effectiveEnd = test.liveEndDate || test.endAt || null;
+  const isLiveType = test.type === 'live' || test.status === 'live' || test.isLive;
+  const isUpcoming = Boolean(isLiveType && effectiveStart && now < new Date(effectiveStart));
+  const isLiveNow = Boolean(isLiveType && effectiveStart && effectiveEnd && now >= new Date(effectiveStart) && now <= new Date(effectiveEnd));
+
+  const isPrivileged = Boolean(
+    req.user && (ADMIN_ROLES.includes(req.user.role) || req.user.role === 'TEACHER' || req.user.isEducatorVerified)
+  );
+
+  if ((isUpcoming || isLiveNow) && !isPrivileged) {
+    return res.status(403).json({
+      success: false,
+      error: 'Answer key is locked while this live examination is upcoming or in progress. Teachers & Admins may unlock early.'
+    });
+  }
+
+  let rawQuestions = Array.isArray(test.questionSnapshots) && test.questionSnapshots.length > 0
+    ? test.questionSnapshots
+    : [];
+
+  if (rawQuestions.length === 0 && Array.isArray(test.questionIds) && test.questionIds.length > 0) {
+    const qDocs = await Question.find({ _id: { $in: test.questionIds } }).lean();
+    rawQuestions = qDocs;
+  }
+
+  const items = rawQuestions.map((q, idx) => ({
+    number: idx + 1,
+    id: String(q.id || q.questionId || q._id || `${test._id}_q_${idx}`),
+    questionText: q.questionText || '',
+    questionTextHi: q.questionTextHi || '',
+    options: Array.isArray(q.options) ? q.options : [],
+    correctAnswer: q.correctAnswer || '',
+    explanation: q.explanation || '',
+    explanationHi: q.explanationHi || '',
+    subjectName: q.subjectName || '',
+    positiveMarks: q.positiveMarks !== undefined ? q.positiveMarks : (test.positiveMarks ?? 1),
+    negativeMarks: q.negativeMarks !== undefined ? q.negativeMarks : (test.negativeMarks ?? 0)
+  }));
+
+  return res.json({
+    success: true,
+    answerKey: {
+      testId: String(test._id),
+      paperCode: test.paperCode || String(test._id).slice(-6).toUpperCase(),
+      title: test.title,
+      examName: test.examId?.name || '',
+      board: test.board || '',
+      classLevel: test.classLevel || '',
+      totalQuestions: items.length,
+      totalMarks: test.totalMarks,
+      duration: test.duration,
+      positiveMarks: test.positiveMarks ?? 1,
+      negativeMarks: test.negativeMarks ?? 0,
+      questions: items
     }
+  });
+}
+
+router.get('/by-code/:paperCode/answer-key', optionalAuth, async (req, res) => {
+  try {
+    const code = String(req.params.paperCode || '').trim().toUpperCase();
+    if (!code || code.length < 4) {
+      return res.status(400).json({ success: false, error: 'Valid paper code is required.' });
+    }
+    const test = await Test.findOne({ paperCode: code }).populate('examId', 'name shortName conductingBody').lean();
+    return sendOfficialAnswerKey(req, res, test);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/:id/answer-key', optionalAuth, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const test = await Test.findById(req.params.id).populate('examId', 'name shortName conductingBody').lean();
+    return sendOfficialAnswerKey(req, res, test);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Get single test with full questions for test engine (auth-aware, answer-protected, ZERO fake fallback)
+router.get('/:id', optionalAuth, async (req, res) => {
+  try {
+    const testIdParam = String(req.params.id || '');
+    if (!mongoose.Types.ObjectId.isValid(testIdParam)) {
+      return res.status(404).json({
+        success: false,
+        error: 'Test not found. Please select a live published test from the server.'
+      });
+    }
+
+    const test = await Test.findById(testIdParam)
+      .populate('examId', 'name shortName conductingBody positiveMarks negativeMarks duration totalMarks syllabus')
+      .lean();
 
     if (!test) {
       return res.status(404).json({ success: false, error: 'Test not found' });
@@ -604,11 +709,27 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
       });
     }
 
-    // Preserve all full mock test questions
-    const questions = rawQuestions.map((q, idx) => ({
-      ...q,
-      id: q.id || `${test._id}_q_${idx}`
-    }));
+    // Security: never expose correct answers/explanations during active CBT attempts or live tests
+    const requestedAnswers = req.query.includeAnswers === 'true';
+    const isAdminCaller = Boolean(req.user && ADMIN_ROLES.includes(req.user.role));
+    const allowAnswers = isAdminCaller || (requestedAnswers && !isLiveNow && !isUpcoming);
+
+    // Preserve all full mock test questions (stripping answer key unless explicitly authorized)
+    const questions = rawQuestions.map((q, idx) => {
+      const base = {
+        ...q,
+        id: q.id || `${test._id}_q_${idx}`
+      };
+      if (!allowAnswers) {
+        delete base.correctAnswer;
+        delete base.explanation;
+        delete base.explanationHi;
+        delete base.blankAnswer;
+        delete base.matchPairs;
+        delete base.numericalRange;
+      }
+      return base;
+    });
 
     // Ensure test sections are fully resolved with matching question IDs
     let finalSections = Array.isArray(test.sections) && test.sections.length > 0 ? test.sections : [];
@@ -688,30 +809,35 @@ router.get('/:id', cacheEngine.middleware(60, 'test_detail'), async (req, res) =
 });
 
 // Candidate Pre-Registration for Live Arena Mock
-router.post('/:id/register', async (req, res) => {
+router.post('/:id/register', optionalAuth, async (req, res) => {
   try {
-    const { userId } = req.body;
-    const test = await Test.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, error: 'Invalid test ID.' });
+    }
+    const candidateId = req.user?._id ? String(req.user._id) : (mongoose.Types.ObjectId.isValid(req.body?.userId) ? String(req.body.userId) : null);
+    if (!candidateId) {
+      return res.status(401).json({ success: false, error: 'Please sign in to register for this live test.' });
+    }
+
+    const test = await Test.findByIdAndUpdate(
+      req.params.id,
+      { $addToSet: { registeredUserIds: candidateId } },
+      { new: true }
+    );
     if (!test) {
       return res.status(404).json({ success: false, error: 'Test not found' });
     }
 
-    let isNewRegistration = true;
-    if (userId && test.registeredUserIds?.includes(userId)) {
-      isNewRegistration = false;
-    } else if (userId) {
-      test.registeredUserIds.push(userId);
-    }
-
-    if (isNewRegistration) {
-      test.registeredCandidatesCount = (test.registeredCandidatesCount || 0) + 1;
+    const accurateCount = Array.isArray(test.registeredUserIds) ? test.registeredUserIds.length : 0;
+    if (test.registeredCandidatesCount !== accurateCount) {
+      test.registeredCandidatesCount = accurateCount;
       await test.save();
     }
 
     res.json({
       success: true,
       message: 'Hall Ticket Issued! You are successfully registered for this Live Mega Mock.',
-      registeredCount: test.registeredCandidatesCount,
+      registeredCount: accurateCount,
       isRegistered: true,
       startAt: test.liveStartDate || test.startAt,
       endAt: test.liveEndDate || test.endAt

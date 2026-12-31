@@ -19,9 +19,13 @@ import {
   downloadOMRKitPDF, 
   downloadQuestionPaperOnlyPDF, 
   downloadOMRSheetOnlyPDF,
+  downloadAnswerKeyOnlyPDF,
+  downloadQRCardPNG,
+  generateQRCodeDataUrl,
   QuestionExportItem, 
   PDFLanguageMode 
 } from '../../lib/pdfExport';
+import { studentApi } from '../../lib/api';
 import { triggerHaptic, triggerConfetti } from '../../lib/utils';
 import { useStore } from '../../store/useStore';
 
@@ -47,61 +51,83 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
   const [testId, setTestId] = useState(selectedTestId || (mockTests[0]?.id || ''));
   const [isGenerating, setIsGenerating] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [qrPreview, setQrPreview] = useState('');
 
   if (!isOpen) return null;
 
   const currentTest = mockTests.find(t => t.id === testId || (t as any)._id === testId) || mockTests[0];
+  const currentTestId = currentTest ? String(currentTest.id || (currentTest as any)._id || '') : '';
+  const currentPaperCode = (currentTest as any)?.paperCode || '';
+  const qrOrigin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
+    ? window.location.origin
+    : 'https://www.examlyn.in';
+  const qrTargetUrl = currentPaperCode
+    ? `${qrOrigin}/user/omr-portal?testId=${encodeURIComponent(currentTestId)}&set=${encodeURIComponent(bookletSet)}&view=answer-key&code=${encodeURIComponent(currentPaperCode)}`
+    : `${qrOrigin}/user/omr-portal?testId=${encodeURIComponent(currentTestId)}&set=${encodeURIComponent(bookletSet)}&view=answer-key`;
 
-  const getMappedQuestions = (): QuestionExportItem[] => {
-    if (!currentTest) return [];
-    return (currentTest.questions || []).map((q: any, idx: number) => {
-      const qFull = questions.find(item => item.id === q.id || item.id === q || (item as any)._id === q) || q;
-      return {
-        id: qFull.id || (qFull as any)._id || `q_${idx + 1}`,
-        questionText: qFull.questionText || qFull.text || `Question ${idx + 1}`,
-        questionTextHi: qFull.questionTextHi || qFull.textHi,
-        options: (qFull.options || []).map((opt: any, oIdx: number) => {
-          if (typeof opt === 'string') {
-            return { id: String.fromCharCode(65 + oIdx), text: opt };
-          }
-          return {
-            id: opt.id || String.fromCharCode(65 + oIdx),
-            text: opt.text || '',
-            textHi: opt.textHi
-          };
-        }),
-        correctAnswer: qFull.correctAnswer || qFull.correctOptionId || 'A',
-        explanation: qFull.explanation,
-        explanationHi: qFull.explanationHi,
-        subjectName: qFull.subjectName || currentTest.subjectName || 'General Studies',
-        positiveMarks: currentTest.positiveMarks || 2,
-        negativeMarks: currentTest.negativeMarks || 0.50
-      };
-    });
+  const fetchRealMappedQuestions = async (): Promise<QuestionExportItem[]> => {
+    if (!currentTestId) return [];
+    let rawList: any[] = [];
+    try {
+      const keyData = await studentApi.getAnswerKeyById(currentTestId);
+      if (keyData?.questions?.length) rawList = keyData.questions;
+    } catch {
+      try {
+        const full = await studentApi.getTestById(currentTestId, { includeAnswers: true });
+        if (full?.questions?.length) rawList = full.questions;
+      } catch {
+        rawList = [];
+      }
+    }
+
+    if (rawList.length === 0) {
+      throw new Error('Could not load official questions from server. Check your internet connection or unlock timing.');
+    }
+
+    return rawList.map((q: any, idx: number) => ({
+      id: q.id || q._id || `q_${idx + 1}`,
+      questionText: q.questionText || q.text || `Question ${idx + 1}`,
+      questionTextHi: q.questionTextHi || q.textHi,
+      options: (q.options || []).map((opt: any, oIdx: number) => (
+        typeof opt === 'string'
+          ? { id: String.fromCharCode(65 + oIdx), text: opt }
+          : { id: opt.id || String.fromCharCode(65 + oIdx), text: opt.text || '', textHi: opt.textHi }
+      )),
+      correctAnswer: q.correctAnswer || '',
+      explanation: q.explanation,
+      explanationHi: q.explanationHi,
+      subjectName: q.subjectName || currentTest?.subjectName || 'General Studies',
+      positiveMarks: currentTest?.positiveMarks ?? 1,
+      negativeMarks: currentTest?.negativeMarks ?? 0
+    }));
   };
 
   const handleGenerateCompletePack = async () => {
     if (!currentTest) return;
     triggerHaptic('medium');
     setIsGenerating(true);
+    setErrorMsg('');
 
     if (coachingName.trim()) {
       localStorage.setItem('examlyn_teacher_coaching', coachingName.trim());
     }
 
     try {
-      const mappedQuestions = getMappedQuestions();
+      const mappedQuestions = await fetchRealMappedQuestions();
       await downloadOMRKitPDF(
         currentTest.title,
         currentTest.examName || 'Official Competitive Examination',
-        currentTest.totalQuestions || mappedQuestions.length || 100,
+        currentTest.totalQuestions || mappedQuestions.length,
         mappedQuestions,
         {
           coachingName: coachingName.trim() || undefined,
           tagline: batchName.trim() || undefined,
           bookletSet,
           language,
-          testId: currentTest.id || (currentTest as any)._id,
+          testId: currentTestId,
+          paperCode: currentPaperCode || undefined,
+          qrCodeUrl: qrTargetUrl,
           positiveMarks: currentTest.positiveMarks !== undefined ? Number(currentTest.positiveMarks) : 1,
           negativeMarks: currentTest.negativeMarks !== undefined ? Number(currentTest.negativeMarks) : 0,
           totalMarks: currentTest.totalMarks !== undefined ? Number(currentTest.totalMarks) : undefined,
@@ -112,8 +138,8 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
       triggerConfetti();
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to load paper from server.');
     } finally {
       setIsGenerating(false);
     }
@@ -123,24 +149,27 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
     if (!currentTest) return;
     triggerHaptic('medium');
     setIsGenerating(true);
+    setErrorMsg('');
 
     if (coachingName.trim()) {
       localStorage.setItem('examlyn_teacher_coaching', coachingName.trim());
     }
 
     try {
-      const mappedQuestions = getMappedQuestions();
+      const mappedQuestions = await fetchRealMappedQuestions();
       await downloadQuestionPaperOnlyPDF(
         currentTest.title,
         currentTest.examName || 'Official Competitive Examination',
-        currentTest.totalQuestions || mappedQuestions.length || 100,
+        currentTest.totalQuestions || mappedQuestions.length,
         mappedQuestions,
         {
           coachingName: coachingName.trim() || undefined,
           tagline: batchName.trim() || undefined,
           bookletSet,
           language,
-          testId: currentTest.id || (currentTest as any)._id,
+          testId: currentTestId,
+          paperCode: currentPaperCode || undefined,
+          qrCodeUrl: qrTargetUrl,
           positiveMarks: currentTest.positiveMarks !== undefined ? Number(currentTest.positiveMarks) : 1,
           negativeMarks: currentTest.negativeMarks !== undefined ? Number(currentTest.negativeMarks) : 0,
           totalMarks: currentTest.totalMarks !== undefined ? Number(currentTest.totalMarks) : undefined,
@@ -149,11 +178,44 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
       );
 
       triggerConfetti();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to load paper from server.');
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  const handleDownloadAnswerKey = async () => {
+    if (!currentTest) return;
+    triggerHaptic('medium');
+    setIsGenerating(true);
+    setErrorMsg('');
+    try {
+      const mappedQuestions = await fetchRealMappedQuestions();
+      await downloadAnswerKeyOnlyPDF(
+        currentTest.title,
+        currentTest.examName || 'Official Competitive Examination',
+        mappedQuestions,
+        {
+          coachingName: coachingName.trim() || undefined,
+          bookletSet,
+          testId: currentTestId,
+          paperCode: currentPaperCode || undefined,
+          qrCodeUrl: qrTargetUrl
+        }
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Answer key unavailable right now.');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleDownloadQR = async () => {
+    if (!currentTest) return;
+    const preview = await generateQRCodeDataUrl(qrTargetUrl);
+    setQrPreview(preview);
+    await downloadQRCardPNG(qrTargetUrl, currentTest.title, currentPaperCode || currentTestId.slice(-6).toUpperCase());
   };
 
   const handleGenerateOMROnly = async () => {
@@ -208,7 +270,7 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
 
         {/* Modal Header */}
         <div className="space-y-1.5 pr-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-[11px] font-black uppercase tracking-wider">
             <Building2 className="w-3.5 h-3.5" /> Coaching & Teacher Exam Portal
           </div>
           <h3 className="text-xl sm:text-2xl font-black tracking-tight">
@@ -242,7 +304,7 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
               type="text"
               value={coachingName}
               onChange={(e) => setCoachingName(e.target.value)}
-              placeholder="e.g. Lakshya Career Academy, Patna"
+              placeholder="Enter your Coaching Institute or School Name"
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
@@ -344,6 +406,22 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           </div>
         </div>
 
+        {errorMsg && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+            {errorMsg}
+          </div>
+        )}
+
+        {qrPreview && (
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <img src={qrPreview} alt="Answer Key QR" className="w-16 h-16 rounded-lg border bg-white p-1" />
+            <div className="text-[11px] text-slate-600 dark:text-slate-300">
+              <strong className="block text-slate-900 dark:text-white">QR Card Ready!</strong>
+              Code: <code>{currentPaperCode || currentTestId.slice(-6).toUpperCase()}</code>
+            </div>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="pt-2 space-y-2.5">
           <button
@@ -383,8 +461,26 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
               disabled={isGenerating || !currentTest}
               className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-slate-700"
             >
-              <Printer className="w-3.5 h-3.5 text-indigo-500" />
+              <Printer className="w-3.5 h-3.5 text-brand-500" />
               1-Page OMR Only (Set {bookletSet})
+            </button>
+
+            <button
+              onClick={handleDownloadAnswerKey}
+              disabled={isGenerating || !currentTest}
+              className="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-emerald-200 dark:border-emerald-800"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Answer Key PDF
+            </button>
+
+            <button
+              onClick={handleDownloadQR}
+              disabled={isGenerating || !currentTest}
+              className="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-amber-200 dark:border-amber-800"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              Download QR PNG
             </button>
           </div>
         </div>

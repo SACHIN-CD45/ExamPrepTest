@@ -198,7 +198,7 @@ export const LeaderboardScreen: React.FC = () => {
                   >
                     <div className="flex flex-col items-center space-y-2 w-full">
                       <div className="relative">
-                        <div className="h-14 w-14 rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white text-lg font-black border-2 border-white dark:border-slate-800 shadow-md">
+                        <div className="h-14 w-14 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-lg font-black border-2 border-white dark:border-slate-800 shadow-md">
                           {(entry.userName || 'U').charAt(0).toUpperCase()}
                         </div>
                         <span className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-slate-900 text-white font-mono font-black text-xs flex items-center justify-center border border-slate-700">
@@ -261,7 +261,7 @@ export const LeaderboardScreen: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 font-sans font-semibold text-slate-900 dark:text-white">
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white text-[10px] font-black">
+                            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-[10px] font-black">
                               {(entry.userName || 'U').charAt(0).toUpperCase()}
                             </div>
                             <span>{entry.userName}</span>

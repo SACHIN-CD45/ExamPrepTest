@@ -9,24 +9,36 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#EEF2FF',
-          100: '#E0E7FF',
-          200: '#C7D2FE',
-          300: '#A5B4FC',
-          400: '#818CF8',
-          500: '#6366F1', // Primary Indigo
-          600: '#4F46E5',
-          700: '#4338CA',
-          800: '#3730A3',
-          900: '#312E81',
-          950: '#1E1B4B',
+          50: '#F0FDFA',
+          100: '#CCFBF1',
+          200: '#99F6E4',
+          300: '#5EEAD4',
+          400: '#2DD4BF',
+          500: '#14B8A6',
+          600: '#0D9488',
+          700: '#0F766E', // Primary Academic Teal (5.47:1 contrast with white)
+          800: '#115E59',
+          900: '#134E4A',
+          950: '#042F2E',
+        },
+        accent: {
+          50: '#FFFBEB',
+          100: '#FEF3C7',
+          200: '#FDE68A',
+          300: '#FCD34D',
+          400: '#FBBF24',
+          500: '#F59E0B',
+          600: '#D97706', // Academic Saffron-Amber
+          700: '#B45309',
+          800: '#92400E',
+          900: '#78350F',
         },
         exam: {
-          correct: '#10B981', // Emerald
-          wrong: '#EF4444',   // Rose
-          marked: '#8B5CF6',  // Violet
-          unvisited: '#94A3B8', // Slate
-          unanswered: '#F59E0B', // Amber
+          correct: '#059669',
+          wrong: '#DC2626',
+          marked: '#7C3AED',
+          unvisited: '#94A3B8',
+          unanswered: '#D97706',
         }
       },
       borderRadius: {
@@ -40,7 +52,7 @@ export default {
       boxShadow: {
         'subtle': '0 2px 10px rgba(0, 0, 0, 0.04)',
         'premium': '0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.03)',
-        'floating': '0 20px 40px -10px rgba(99, 102, 241, 0.25)',
+        'floating': '0 20px 40px -10px rgba(15, 118, 110, 0.25)',
         'mobile-bar': '0 -4px 20px rgba(0, 0, 0, 0.06)',
         'bento': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
       },

@@ -46,12 +46,14 @@ const BlogDetailScreen = lazyWithRetry(() => import('./pages/Blog/BlogDetailScre
 const OMRPortalScreen = lazyWithRetry(() => import('./pages/userpanelapp/OMR/OMRPortalScreen').then(m => ({ default: m.OMRPortalScreen })), 'OMRPortalScreen');
 const SamplePapersScreen = lazyWithRetry(() => import('./pages/userpanelapp/SamplePapers/SamplePapersScreen').then(m => ({ default: m.SamplePapersScreen })), 'SamplePapersScreen');
 const AITeacherScreen = lazyWithRetry(() => import('./pages/userpanelapp/AITeacher/AITeacherScreen').then(m => ({ default: m.AITeacherScreen })), 'AITeacherScreen');
+const CoursesScreen = lazyWithRetry(() => import('./pages/userpanelapp/Courses/CoursesScreen').then(m => ({ default: m.CoursesScreen })), 'CoursesScreen');
+const CourseDetailScreen = lazyWithRetry(() => import('./pages/userpanelapp/Courses/CourseDetailScreen').then(m => ({ default: m.CourseDetailScreen })), 'CourseDetailScreen');
 
 // Ultra-fast Skeleton Fallback for Sub-second Route Transitions
 const PageLoader: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center p-8">
     <div className="flex flex-col items-center gap-3">
-      <div className="w-9 h-9 border-3 border-indigo-500/20 border-t-indigo-600 rounded-full animate-spin" />
+      <div className="w-9 h-9 border-3 border-brand-500/20 border-t-brand-700 rounded-full animate-spin" />
       <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 tracking-wider uppercase">Loading...</span>
     </div>
   </div>
@@ -149,6 +151,9 @@ export const App: React.FC = () => {
                 <Route path="syllabus/:id" element={<ExamSyllabusScreen />} />
                 <Route path="tests" element={<MockTestsScreen />} />
                 <Route path="tests/:id/instructions" element={<TestInstructionsScreen />} />
+                <Route path="courses" element={<CoursesScreen />} />
+                <Route path="batches" element={<Navigate to="/user/courses" replace />} />
+                <Route path="courses/:id" element={<CourseDetailScreen />} />
                 <Route path="sample-papers" element={<SamplePapersScreen />} />
                 <Route path="model-papers" element={<Navigate to="/user/sample-papers" replace />} />
                 <Route path="live-tests" element={<LiveTestsScreen />} />

@@ -115,17 +115,17 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
   };
 
   return (
-    <Card className="p-5 sm:p-7 space-y-6 border-2 border-indigo-500/30 dark:border-indigo-500/20 bg-gradient-to-br from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-indigo-950/20 dark:to-slate-900 shadow-md">
+    <Card className="p-5 sm:p-7 space-y-6 border-2 border-brand-500/30 dark:border-brand-500/20 bg-gradient-to-br from-white via-brand-50/20 to-white dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 shadow-md">
       
       {/* ── HEADER ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-500/20 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-500/20 shrink-0">
             <TrendingUp className="h-6 w-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 text-[10px] font-black uppercase tracking-wider">
                 AI Growth Engine
               </span>
               <span className="flex items-center gap-1 text-[11px] font-black text-amber-500">
@@ -154,8 +154,8 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
                   selectedSubject === sec
-                    ? 'bg-indigo-600 text-white shadow-xs font-black'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-indigo-400'
+                    ? 'bg-brand-700 text-white shadow-xs font-black'
+                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-brand-400'
                 }`}
               >
                 {sec}
@@ -169,10 +169,10 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
       <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-2xs">
         <div className="flex items-center justify-between">
           <label className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-indigo-500" />
-            <span>Simulate Extra Marks in <strong className="text-indigo-600 dark:text-indigo-400">{selectedSubject}</strong>:</span>
+            <Sliders className="h-4 w-4 text-brand-500" />
+            <span>Simulate Extra Marks in <strong className="text-brand-700 dark:text-brand-400">{selectedSubject}</strong>:</span>
           </label>
-          <div className="px-3 py-1 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-mono font-black text-sm sm:text-base">
+          <div className="px-3 py-1 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-700 dark:text-brand-400 font-mono font-black text-sm sm:text-base">
             +{extraMarks} Marks
           </div>
         </div>
@@ -185,7 +185,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
           step="1"
           value={extraMarks}
           onChange={handleSliderChange}
-          className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-600 focus:outline-hidden"
+          className="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-brand-600 focus:outline-hidden"
         />
 
         <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
@@ -218,12 +218,12 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
         </div>
 
         {/* National AIR Shift Card */}
-        <div className="p-4 rounded-2xl bg-indigo-500/10 dark:bg-indigo-950/40 border border-indigo-500/30 space-y-1">
-          <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider block">
+        <div className="p-4 rounded-2xl bg-brand-500/10 dark:bg-brand-950/40 border border-brand-500/30 space-y-1">
+          <span className="text-[11px] font-bold text-brand-700 dark:text-brand-400 uppercase tracking-wider block">
             Projected All India Rank
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">
+            <span className="text-2xl sm:text-3xl font-black text-brand-700 dark:text-brand-400">
               #{formatNumber(simulation.simulatedRank)}
             </span>
             {simulation.rankJump > 0 && (
@@ -232,7 +232,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
               </span>
             )}
           </div>
-          <span className="text-[10px] text-indigo-400 block">
+          <span className="text-[10px] text-brand-400 block">
             Current AIR: #{formatNumber(attempt.allIndiaRank)}
           </span>
         </div>
@@ -332,7 +332,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
               triggerHaptic('heavy');
               navigate(`/user/mistakes?subject=${encodeURIComponent(selectedSubject)}`);
             }}
-            className="shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs py-2 px-4 rounded-xl shadow-sm"
+            className="shrink-0 bg-brand-700 hover:bg-brand-800 text-white font-black text-xs py-2 px-4 rounded-xl shadow-sm"
             rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
           >
             Practice Weakness Now

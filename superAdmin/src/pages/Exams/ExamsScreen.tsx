@@ -333,7 +333,7 @@ export const ExamsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <Award className="w-5 h-5 text-indigo-400" />
+            <Award className="w-5 h-5 text-brand-400" />
             Exams Master Registry
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -358,7 +358,7 @@ export const ExamsScreen: React.FC = () => {
             placeholder="Search exam name or conducting body..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -369,7 +369,7 @@ export const ExamsScreen: React.FC = () => {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-colors ${
                 statusFilter === st
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-brand-700 text-white'
                   : 'bg-slate-800/60 text-slate-400 hover:text-white'
               }`}
             >
@@ -384,7 +384,7 @@ export const ExamsScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading exams from MongoDB...</div>
       ) : exams.length === 0 ? (
         <EmptyState
-          icon={<Award className="w-8 h-8 text-indigo-400" />}
+          icon={<Award className="w-8 h-8 text-brand-400" />}
           title="No exams created yet"
           description="Create your first competitive examination (e.g. SSC CGL, SBI PO, RRB NTPC, BPSC) to attach mock tests and question banks."
           actionLabel="Create Exam"
@@ -397,7 +397,7 @@ export const ExamsScreen: React.FC = () => {
               <div className="space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-[10px] font-bold tracking-wider uppercase text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
+                    <span className="text-[10px] font-bold tracking-wider uppercase text-brand-400 bg-brand-500/10 px-2 py-0.5 rounded-md border border-brand-500/20">
                       {eItem.conductingBody}
                     </span>
                     <h3 className="text-base font-extrabold text-slate-100 mt-1">
@@ -439,12 +439,12 @@ export const ExamsScreen: React.FC = () => {
                 {eItem.subjectIds && eItem.subjectIds.length > 0 && (
                   <div className="space-y-1">
                     <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                      <BookOpen className="w-3 h-3 text-indigo-400" />
+                      <BookOpen className="w-3 h-3 text-brand-400" />
                       Mapped Curriculum ({eItem.subjectIds.length}):
                     </span>
                     <div className="flex flex-wrap gap-1">
                       {eItem.subjectIds.slice(0, 3).map((sub: any, idx: number) => (
-                        <span key={sub._id || idx} className="text-[10px] font-bold bg-indigo-500/10 text-indigo-300 px-2 py-0.5 rounded-md border border-indigo-500/20">
+                        <span key={sub._id || idx} className="text-[10px] font-bold bg-brand-500/10 text-brand-300 px-2 py-0.5 rounded-md border border-brand-500/20">
                           {typeof sub === 'object' ? sub.name : 'Subject'}
                         </span>
                       ))}
@@ -465,10 +465,10 @@ export const ExamsScreen: React.FC = () => {
               <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-800/80">
                 <Link
                   to={`/universal-studio?examId=${eItem._id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/10 font-bold text-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-500/30 text-brand-300 hover:bg-brand-500/10 font-bold text-xs transition-colors"
                   title="Open in Universal Studio"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                  <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                   Studio
                 </Link>
                 <Button
@@ -594,7 +594,7 @@ export const ExamsScreen: React.FC = () => {
                       }}
                       className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-indigo-600 text-white border-indigo-500'
+                          ? 'bg-brand-700 text-white border-brand-500'
                           : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-900'
                       }`}
                     >
@@ -611,7 +611,7 @@ export const ExamsScreen: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-500" />
+                  <BookOpen className="w-3.5 h-3.5 text-brand-500" />
                   Mapped Subjects (Goal Curriculum & Sidenavbar)
                 </h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -635,7 +635,7 @@ export const ExamsScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedSubjectIds(subjects.map((s: any) => s._id))}
-                    className="text-[11px] font-bold text-indigo-500 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-brand-500 hover:underline cursor-pointer"
                   >
                     Select All
                   </button>
@@ -651,7 +651,7 @@ export const ExamsScreen: React.FC = () => {
                 value={subjectSearchFilter}
                 onChange={(e) => setSubjectSearchFilter(e.target.value)}
                 placeholder="Filter subjects (e.g. Reasoning, Quantitative, English, General Knowledge)..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
               />
               {subjectSearchFilter && (
                 <button
@@ -686,17 +686,17 @@ export const ExamsScreen: React.FC = () => {
                       }}
                       className={`flex items-center justify-between p-2 rounded-xl text-xs font-bold border transition-all text-left cursor-pointer ${
                         isSelected
-                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs'
-                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600'
+                          ? 'bg-brand-700 text-white border-brand-500 shadow-xs'
+                          : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-600'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 pr-1">
-                        <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : 'text-indigo-500'}`} />
+                        <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-white' : 'text-brand-500'}`} />
                         <span className="truncate">{sub.name}</span>
                       </div>
                       <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 border ${
                         isSelected 
-                          ? 'bg-white text-indigo-600 border-white' 
+                          ? 'bg-white text-brand-700 border-white' 
                           : 'border-slate-300 dark:border-slate-700'
                       }`}>
                         {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
@@ -712,7 +712,7 @@ export const ExamsScreen: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                  <Layers className="w-3.5 h-3.5 text-brand-500" />
                   Enabled Modules for this Exam / Course
                 </h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -742,7 +742,7 @@ export const ExamsScreen: React.FC = () => {
                     key={mod.key}
                     className={`flex items-start gap-2 p-2 rounded-xl border cursor-pointer transition-all ${
                       isChecked
-                        ? 'bg-indigo-50 border-indigo-200 dark:bg-indigo-500/10 dark:border-indigo-500/30 text-indigo-950 dark:text-indigo-200'
+                        ? 'bg-brand-50 border-brand-200 dark:bg-brand-500/10 dark:border-brand-500/30 text-brand-950 dark:text-brand-200'
                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -750,7 +750,7 @@ export const ExamsScreen: React.FC = () => {
                       type="checkbox"
                       checked={isChecked}
                       onChange={(e) => setModulesConfig({ ...modulesConfig, [mod.key]: e.target.checked })}
-                      className="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      className="mt-0.5 rounded text-brand-700 focus:ring-brand-500 cursor-pointer"
                     />
                     <div className="leading-tight">
                       <div className="font-bold text-[11px]">{mod.label}</div>
@@ -974,12 +974,12 @@ export const ExamsScreen: React.FC = () => {
             {previewExam.subjectIds && previewExam.subjectIds.length > 0 && (
               <div>
                 <div className="font-bold text-slate-200 mb-1.5 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                  <BookOpen className="w-3.5 h-3.5 text-brand-400" />
                   Mapped Curriculum Subjects ({previewExam.subjectIds.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950/60 border border-slate-800/60">
                   {previewExam.subjectIds.map((sub: any, idx: number) => (
-                    <span key={sub._id || idx} className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                    <span key={sub._id || idx} className="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-500/10 text-brand-300 border border-brand-500/20">
                       {typeof sub === 'object' ? sub.name : 'Subject'}
                     </span>
                   ))}

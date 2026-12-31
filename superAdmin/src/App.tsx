@@ -21,6 +21,13 @@ const QuestionBankScreen = React.lazy(() => import('./pages/QuestionBank/Questio
 const BulkImportScreen = React.lazy(() => import('./pages/QuestionBank/BulkImportScreen').then(m => ({ default: m.BulkImportScreen })));
 const MockTestsScreen = React.lazy(() => import('./pages/MockTests/MockTestsScreen').then(m => ({ default: m.MockTestsScreen })));
 const PaperUploadStudioScreen = React.lazy(() => import('./pages/MockTests/PaperUploadStudioScreen').then(m => ({ default: m.PaperUploadStudioScreen })));
+const ModelPaperEngineScreen = React.lazy(() => import('./pages/MockTests/ModelPaperEngineScreen').then(m => ({ default: m.ModelPaperEngineScreen })));
+const ReviewQueueScreen = React.lazy(() => import('./pages/ReviewQueue/ReviewQueueScreen').then(m => ({ default: m.ReviewQueueScreen })));
+const OMRSettingsScreen = React.lazy(() => import('./pages/OMRSettings/OMRSettingsScreen').then(m => ({ default: m.OMRSettingsScreen })));
+const PaperBuilderScreen = React.lazy(() => import('./pages/PaperBuilder/PaperBuilderScreen').then(m => ({ default: m.PaperBuilderScreen })));
+const RevenueAnalyticsScreen = React.lazy(() => import('./pages/Revenue/RevenueAnalyticsScreen').then(m => ({ default: m.RevenueAnalyticsScreen })));
+const AppControlScreen = React.lazy(() => import('./pages/AppControl/AppControlScreen').then(m => ({ default: m.AppControlScreen })));
+const IntegrationsScreen = React.lazy(() => import('./pages/Integrations/IntegrationsScreen').then(m => ({ default: m.IntegrationsScreen })));
 const AIPaperSetterStudioScreen = React.lazy(() => import('./pages/MockTests/AIPaperSetterStudioScreen').then(m => ({ default: m.AIPaperSetterStudioScreen })));
 const LiveTestsScreen = React.lazy(() => import('./pages/LiveTests/LiveTestsScreen').then(m => ({ default: m.LiveTestsScreen })));
 const NotesScreen = React.lazy(() => import('./pages/Notes/NotesScreen').then(m => ({ default: m.NotesScreen })));
@@ -41,11 +48,13 @@ const FeedbacksScreen = React.lazy(() => import('./pages/Feedbacks/FeedbacksScre
 const LandingSettingsScreen = React.lazy(() => import('./pages/Landing/LandingSettingsScreen').then(m => ({ default: m.LandingSettingsScreen })));
 const UniversalContentStudioScreen = React.lazy(() => import('./pages/UniversalStudio/UniversalContentStudioScreen').then(m => ({ default: m.UniversalContentStudioScreen })));
 const UnifiedContentPublishingWizard = React.lazy(() => import('./pages/PublishingWizard/UnifiedContentPublishingWizard').then(m => ({ default: m.UnifiedContentPublishingWizard })));
+const CoursesAdminScreen = React.lazy(() => import('./pages/Courses/CoursesAdminScreen').then(m => ({ default: m.CoursesAdminScreen })));
+const StaffManagementScreen = React.lazy(() => import('./pages/Staff/StaffManagementScreen').then(m => ({ default: m.StaffManagementScreen })));
 
 const AdminLoader: React.FC = () => (
   <div className="min-h-[50vh] flex items-center justify-center p-8">
     <div className="flex flex-col items-center gap-2">
-      <div className="w-8 h-8 border-3 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-3 border-brand-500/20 border-t-brand-600 rounded-full animate-spin" />
       <span className="text-[11px] font-medium text-slate-500">Loading module...</span>
     </div>
   </div>
@@ -54,9 +63,10 @@ const AdminLoader: React.FC = () => (
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 0, // Always load real-time latest dynamic data from MongoDB
-      refetchOnWindowFocus: true,
-      refetchOnMount: true,
+      staleTime: 30 * 1000, // 30s warm cache for instant tab switching; mutations invalidate immediately
+      gcTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
       retry: 1,
     },
   },
@@ -113,6 +123,13 @@ export const App: React.FC = () => {
                 <Route path="questions" element={<QuestionBankScreen />} />
                 <Route path="questions/import" element={<BulkImportScreen />} />
                 <Route path="mock-tests" element={<MockTestsScreen />} />
+                <Route path="paper-builder" element={<PaperBuilderScreen />} />
+                <Route path="revenue" element={<RevenueAnalyticsScreen />} />
+                <Route path="app-control" element={<AppControlScreen />} />
+                <Route path="integrations" element={<IntegrationsScreen />} />
+                <Route path="model-paper-engine" element={<ModelPaperEngineScreen />} />
+                <Route path="review-queue" element={<ReviewQueueScreen />} />
+                <Route path="omr-settings" element={<OMRSettingsScreen />} />
                 <Route path="mock-tests/upload-studio" element={<PaperUploadStudioScreen />} />
                 <Route path="mock-tests/ai-studio" element={<AIPaperSetterStudioScreen />} />
                 <Route path="ai-paper-studio" element={<AIPaperSetterStudioScreen />} />
@@ -129,6 +146,8 @@ export const App: React.FC = () => {
                 <Route path="landing-settings" element={<LandingSettingsScreen />} />
                 <Route path="landing-page" element={<LandingSettingsScreen />} />
                 <Route path="notes" element={<NotesScreen />} />
+                <Route path="courses" element={<CoursesAdminScreen />} />
+                <Route path="staff" element={<StaffManagementScreen />} />
                 <Route path="users" element={<UsersScreen />} />
                 <Route path="results" element={<ResultsScreen />} />
                 <Route path="notifications" element={<NotificationsScreen />} />

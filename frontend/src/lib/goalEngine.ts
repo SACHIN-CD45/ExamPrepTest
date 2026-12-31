@@ -315,6 +315,15 @@ export function isGoalMatch(
  * Always uses database-defined eligibility, or intelligently infers from exam title.
  */
 export function getExamEligibility(exam: any): string {
+  const name = `${exam?.name || ''} ${exam?.title || ''} ${exam?.conductingBody || ''}`.toLowerCase();
+
+  // Always infer school classes accurately even if legacy DB rows defaulted to "Graduate"
+  if (name.includes('class 8') || name.includes('8th')) return 'Class 8th';
+  if (name.includes('class 9') || name.includes('9th')) return 'Class 9th';
+  if (name.includes('class 10') || name.includes('10th') || name.includes('matric')) return 'Class 10th Board';
+  if (name.includes('class 11') || name.includes('11th')) return 'Class 11th';
+  if (name.includes('class 12') || name.includes('12th') || /\binter\b/.test(name) || name.includes('intermediate')) return 'Class 12th Board';
+
   if (exam?.eligibility && typeof exam.eligibility === 'string' && exam.eligibility.trim()) {
     return exam.eligibility.trim();
   }
@@ -322,17 +331,12 @@ export function getExamEligibility(exam: any): string {
     return exam.qualification.trim();
   }
 
-  const name = `${exam?.name || ''} ${exam?.title || ''} ${exam?.conductingBody || ''}`.toLowerCase();
-  if (name.includes('class 9') || name.includes('9th')) return 'Class 9th Enrolled / 8th Pass';
-  if (name.includes('class 10') || name.includes('10th') || name.includes('matric')) return 'Class 10th Appearing / 9th Pass';
-  if (name.includes('class 11') || name.includes('11th')) return 'Class 11th Enrolled / 10th Pass';
-  if (name.includes('class 12') || name.includes('12th') || name.includes('inter')) return 'Class 12th Appearing / 11th Pass';
-  if (name.includes('bihar police') || name.includes('up police') || name.includes('constable')) return '12th (Intermediate) Pass';
-  if (name.includes('gd constable') || name.includes('group d') || name.includes('mts')) return '10th (Matriculation) Pass';
+  if (name.includes('bihar police') || name.includes('up police') || name.includes('constable')) return '12th Pass';
+  if (name.includes('gd constable') || name.includes('group d') || name.includes('mts')) return '10th Pass';
   if (name.includes('ntpc')) return '12th Pass / Graduate';
-  if (name.includes('b.tech') || name.includes('engineering')) return 'B.Tech / B.E. Enrolled or Pass';
-  if (name.includes('bca') || name.includes('mca')) return 'BCA / MCA Enrolled or Pass';
-  if (name.includes('cgl') || name.includes('po') || name.includes('bpsc') || name.includes('si') || name.includes('civil services')) return 'Graduate (Any Discipline)';
-  
-  return 'Eligible Candidates';
+  if (name.includes('b.tech') || name.includes('engineering')) return 'B.Tech / B.E.';
+  if (name.includes('bca') || name.includes('mca')) return 'BCA / MCA';
+  if (name.includes('cgl') || name.includes('po') || name.includes('bpsc') || name.includes('si') || name.includes('civil services')) return 'Graduate';
+
+  return 'All Eligible';
 }

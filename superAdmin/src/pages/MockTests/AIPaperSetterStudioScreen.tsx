@@ -356,7 +356,7 @@ export const AIPaperSetterStudioScreen: React.FC = () => {
             variant="primary"
             onClick={handleGenerate}
             disabled={generateMutation.isPending}
-            className="w-full justify-center py-3 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 font-black text-xs shadow-lg shadow-violet-500/20"
+            className="w-full justify-center py-3 bg-gradient-to-r from-violet-600 to-brand-600 hover:from-violet-700 hover:to-brand-700 font-black text-xs shadow-lg shadow-violet-500/20"
             leftIcon={<Sparkles className="h-4 w-4" />}
           >
             {generateMutation.isPending ? 'Generating MCQs with AI...' : '🚀 Generate MCQs with AI'}

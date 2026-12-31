@@ -100,7 +100,7 @@ export const LiveTestsScreen: React.FC = () => {
                     <Badge variant="danger" pulse={t.status === 'live'}>
                       {t.status.toUpperCase()}
                     </Badge>
-                    <span className="text-xs font-bold text-indigo-400 font-mono">
+                    <span className="text-xs font-bold text-brand-400 font-mono">
                       {t.examId?.name || 'General Exam'}
                     </span>
                   </div>
@@ -174,7 +174,7 @@ export const LiveTestsScreen: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-950/80 p-4 rounded-xl border border-slate-800/80 text-xs font-mono">
                 <div>
                   <div className="text-slate-500">Real Submissions:</div>
-                  <div className="text-base font-bold text-indigo-400 mt-0.5">
+                  <div className="text-base font-bold text-brand-400 mt-0.5">
                     {t.realAttemptsCount || 0} Submissions
                   </div>
                 </div>

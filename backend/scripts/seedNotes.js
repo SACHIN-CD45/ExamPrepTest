@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { Note } from '../models/Note.js';
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:gHei9psxxb0qoeJh@cluster0.y0qukn6.mongodb.net/ExamlynHub';
+const MONGODB_URI = process.env.MONGODB_URI;
 
 const sampleNotes = [
   {

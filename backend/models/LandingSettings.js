@@ -11,12 +11,12 @@ const landingSettingsSchema = new mongoose.Schema(
     // ── THEME & VISUAL BRANDING ──
     primaryColor: {
       type: String,
-      default: '#4f46e5', // Brand Indigo
+      default: '#0F766E', // Royal Academic Teal
       trim: true,
     },
     accentColor: {
       type: String,
-      default: '#8b5cf6', // Vivid Purple
+      default: '#D97706', // Warm Saffron Amber
       trim: true,
     },
     fontFamily: {
@@ -26,7 +26,7 @@ const landingSettingsSchema = new mongoose.Schema(
     },
     heroCardGradient: {
       type: String,
-      default: 'purple-white', // 'purple-white' | 'indigo-white' | 'slate-white'
+      default: 'teal-white',
     },
 
     // ── HERO SECTION CONTENT ──
@@ -113,6 +113,21 @@ const landingSettingsSchema = new mongoose.Schema(
       type: String,
       default: '/user/live-tests',
       trim: true,
+    },
+
+    // ── APP MODULE VISIBILITY & PLATFORM CONTROL (SuperAdmin Master Switches) ──
+    appVisibility: {
+      showVideoBatches: { type: Boolean, default: true },
+      showDailyLiveSeries: { type: Boolean, default: true },
+      showOMRPortal: { type: Boolean, default: true },
+      showAIDoubtSolver: { type: Boolean, default: true },
+      showSamplePapers: { type: Boolean, default: true },
+      showCurrentAffairs: { type: Boolean, default: true },
+      showTestPassBanner: { type: Boolean, default: true },
+      showBlogs: { type: Boolean, default: true },
+      maintenanceMode: { type: Boolean, default: false },
+      maintenanceMessage: { type: String, default: '', trim: true },
+      defaultLanguage: { type: String, enum: ['en', 'hi'], default: 'en' }
     },
 
     updatedBy: {

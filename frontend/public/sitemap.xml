@@ -740,22 +740,22 @@
   </url>
 
   <url>
-    <loc>https://www.examlyn.in/user/tests/6a9bed9861be2a37df8d2de8/instructions</loc>
-    <lastmod>2026-09-26T12:14:00.106Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.80</priority>
+    <loc>https://www.examlyn.in/user/courses</loc>
+    <lastmod>2026-12-31T16:45:00.000Z</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://www.examlyn.in/user/tests/6ab7d152e2a57174a2843895/instructions</loc>
-    <lastmod>2026-09-26T14:06:11.071Z</lastmod>
+    <loc>https://www.examlyn.in/user/sample-papers</loc>
+    <lastmod>2026-12-31T16:45:00.000Z</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.80</priority>
+    <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://www.examlyn.in/user/tests/6ab7b838fc8f48932b461fc1/instructions</loc>
-    <lastmod>2026-09-26T12:21:01.848Z</lastmod>
+    <loc>https://www.examlyn.in/user/ai-teacher</loc>
+    <lastmod>2026-12-31T16:45:00.000Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.80</priority>
   </url>

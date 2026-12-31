@@ -130,7 +130,7 @@ export const SamplePapersScreen: React.FC = () => {
 
     try {
       // Fetch full questions & snapshots from backend
-      const fullTest = await studentApi.getTestById(paper.id || paper._id);
+      const fullTest = await studentApi.getTestById(paper.id || paper._id, { includeAnswers: true });
       const questionsData = fullTest?.questionSnapshots || fullTest?.questions || [];
 
       const formattedQuestions: QuestionExportItem[] = questionsData.map((q: any, idx: number) => ({
@@ -256,7 +256,7 @@ export const SamplePapersScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. HERO COMMAND BANNER
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1d] via-[#101935] to-[#080d1a] border border-indigo-500/20 text-white p-6 sm:p-8 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1d] via-[#101935] to-[#080d1a] border border-brand-500/20 text-white p-6 sm:p-8 shadow-xl">
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -291,7 +291,7 @@ export const SamplePapersScreen: React.FC = () => {
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Official Timing</div>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center col-span-2 sm:col-span-1">
-              <div className="text-lg font-black text-indigo-400">Step-by-Step</div>
+              <div className="text-lg font-black text-brand-400">Step-by-Step</div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Marking Scheme</div>
             </div>
           </div>
@@ -301,9 +301,9 @@ export const SamplePapersScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           AI QUESTION PAPER DIGITIZER ACTION STRIP (Nougat & OCR)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/80 border border-indigo-500/30 p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-950/80 via-slate-900 to-brand-950/80 border border-brand-500/30 p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-3 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
+          <div className="p-3 rounded-2xl bg-brand-500/20 text-brand-400 border border-brand-500/30 shrink-0">
             <Cpu className="w-6 h-6 animate-pulse" />
           </div>
           <div>
@@ -326,7 +326,7 @@ export const SamplePapersScreen: React.FC = () => {
             triggerHaptic('medium');
             setIsDigitizerModalOpen(true);
           }}
-          className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30 shrink-0 flex items-center gap-2"
+          className="bg-brand-700 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-600/30 shrink-0 flex items-center gap-2"
         >
           <Zap className="w-3.5 h-3.5 text-amber-300" />
           Digitize Any Question Paper
@@ -434,7 +434,7 @@ export const SamplePapersScreen: React.FC = () => {
         </div>
       ) : filteredPapers.length === 0 ? (
         <div className="py-20 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-8 max-w-lg mx-auto space-y-4 shadow-xs">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center mx-auto text-indigo-600">
+          <div className="w-16 h-16 rounded-2xl bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 flex items-center justify-center mx-auto text-brand-700">
             <FileText className="w-8 h-8" />
           </div>
           <div className="space-y-1">

@@ -231,7 +231,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               {/* 1. MOCK TESTS RESULTS */}
               {filteredTests.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-500 flex items-center gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-brand-500 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5" /> Mock Tests ({filteredTests.length})
                   </span>
                   <div className="space-y-1.5">

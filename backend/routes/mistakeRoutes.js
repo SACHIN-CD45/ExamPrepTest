@@ -1,19 +1,16 @@
 import express from 'express';
 import { MistakeVault } from '../models/MistakeVault.js';
-import { Question } from '../models/Question.js';
-import { Test } from '../models/Test.js';
-import { optionalAuth } from '../middleware/authMiddleware.js';
+import { optionalAuth, protectStudent } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 // ── 1. GET USER MISTAKES ──
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const effectiveUserId = req.user ? req.user._id.toString() : req.query.userId;
     const { subject, status = 'unmastered' } = req.query;
 
-    // Strict access control: Guest or unauthenticated users must never receive fake or leaked mistakes
-    if (!effectiveUserId || effectiveUserId === 'guest_student' || effectiveUserId === 'null' || effectiveUserId === 'undefined') {
+    // Strict access control: only return authenticated candidate's own mistakes
+    if (!req.user?._id) {
       return res.json({
         success: true,
         totalMistakes: 0,
@@ -22,6 +19,7 @@ router.get('/', optionalAuth, async (req, res) => {
         mistakes: []
       });
     }
+    const effectiveUserId = req.user._id.toString();
 
     const filter = { userId: effectiveUserId };
     if (status === 'unmastered') {
@@ -56,11 +54,11 @@ router.get('/', optionalAuth, async (req, res) => {
 });
 
 // ── 2. TOGGLE MASTERED STATUS ──
-router.post('/toggle-mastered', optionalAuth, async (req, res) => {
+router.post('/toggle-mastered', protectStudent, async (req, res) => {
   try {
     const { mistakeId, isMastered } = req.body;
     const query = { _id: mistakeId };
-    if (req.user && !['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
+    if (!['SUPER_ADMIN', 'ADMIN'].includes(req.user.role)) {
       query.userId = req.user._id.toString();
     }
     const updated = await MistakeVault.findOneAndUpdate(
@@ -80,17 +78,10 @@ router.post('/toggle-mastered', optionalAuth, async (req, res) => {
 });
 
 // ── 3. GENERATE 1-CLICK DRILL FROM MISTAKES ──
-router.post('/generate-drill', optionalAuth, async (req, res) => {
+router.post('/generate-drill', protectStudent, async (req, res) => {
   try {
-    const effectiveUserId = req.user ? req.user._id.toString() : req.body.userId;
+    const effectiveUserId = req.user._id.toString();
     const { subject, limit = 15 } = req.body;
-
-    if (!effectiveUserId || effectiveUserId === 'guest_student') {
-      return res.status(401).json({
-        success: false,
-        error: 'Please log in to generate a personalized mistake practice drill.'
-      });
-    }
 
     const filter = { userId: effectiveUserId, isMastered: false };
     if (subject && subject !== 'all') {

@@ -81,22 +81,12 @@ export async function generateSitemapXml() {
     console.warn('Sitemap exams fetch fallback:', e.message);
   }
 
-  // 4. Dynamic Tests / Instructions (Live from MongoDB)
-  let testUrls = [];
-  try {
-    const tests = await Test.find({ 
-      status: { $in: ['published', 'live', 'scheduled', 'completed'] },
-      targetAudience: { $ne: 'coaching_teachers_only' }
-    }).select('_id updatedAt createdAt').lean();
-    testUrls = tests.map(test => ({
-      loc: `${BASE_URL}/user/tests/${test._id}/instructions`,
-      lastmod: test.updatedAt ? new Date(test.updatedAt).toISOString() : now,
-      priority: '0.80',
-      changefreq: 'weekly'
-    }));
-  } catch (e) {
-    console.warn('Sitemap tests fetch fallback:', e.message);
-  }
+  // 4. Crawlable Hub URLs (avoid emitting robots-disallowed /instructions URLs)
+  const testUrls = [
+    { loc: `${BASE_URL}/user/courses`, lastmod: now, priority: '0.90', changefreq: 'daily' },
+    { loc: `${BASE_URL}/user/sample-papers`, lastmod: now, priority: '0.85', changefreq: 'weekly' },
+    { loc: `${BASE_URL}/user/ai-teacher`, lastmod: now, priority: '0.80', changefreq: 'weekly' }
+  ];
 
   // 5. Dynamic SEO Blogs (Live from MongoDB)
   let blogUrls = [];

@@ -129,7 +129,7 @@ export const TermsConditionScreen: React.FC = () => {
               </nav>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 space-y-1">
-                <p><strong>Official Contact:</strong> support@examlyn.in</p>
+                <p><strong>Official Contact:</strong> examlyn@sumiotech.in</p>
                 <p><strong>Response Time:</strong> Under 24 Hours</p>
               </div>
             </div>
@@ -155,7 +155,7 @@ export const TermsConditionScreen: React.FC = () => {
             {/* SECTION 2 */}
             <section id="eligibility" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Users className="h-5 w-5 text-indigo-600 shrink-0" /> 
+                <Users className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>2. Candidate Eligibility & Account Security</span>
               </h2>
               <p>
@@ -228,7 +228,7 @@ export const TermsConditionScreen: React.FC = () => {
             {/* SECTION 6 */}
             <section id="ip" className="space-y-3 scroll-mt-28">
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <Award className="h-5 w-5 text-indigo-600 shrink-0" /> 
+                <Award className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>6. Intellectual Property & Question Bank Copyright</span>
               </h2>
               <p>
@@ -301,7 +301,7 @@ export const TermsConditionScreen: React.FC = () => {
               </p>
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 text-xs space-y-2">
                 <p>
-                  Any dispute, controversy, or claim arising out of or relating to these terms shall first be referred to amicable resolution via our Grievance Desk (<strong>support@examlyn.in</strong>).
+                  Any dispute, controversy, or claim arising out of or relating to these terms shall first be referred to amicable resolution via our Grievance Desk (<strong>examlyn@sumiotech.in</strong>).
                 </p>
                 <p>
                   If unresolved within thirty (30) days, the dispute shall be subject to the exclusive jurisdiction of the competent courts located in <strong>Gautam Buddha Nagar (Noida), Uttar Pradesh / New Delhi, India</strong>.

@@ -79,7 +79,7 @@ export const CurrentAffairsScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. DAILY SPEED QUIZ HERO PROMO
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-brand-950 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-floating">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-floating">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-xl">
             <div className="flex items-center gap-2">
@@ -87,13 +87,13 @@ export const CurrentAffairsScreen: React.FC = () => {
                 <Flame className="h-3 w-3 fill-amber-400 text-amber-400" />
                 DAILY HABIT ARENA
               </span>
-              <span className="text-xs text-indigo-200">• 10 MCQs in 10 Mins</span>
+              <span className="text-xs text-brand-200">• 10 MCQs in 10 Mins</span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
               Today's Current Affairs & Daily Speed Drill
             </h1>
-            <p className="text-xs sm:text-sm text-indigo-200/90 leading-relaxed">
+            <p className="text-xs sm:text-sm text-brand-200/90 leading-relaxed">
               Solve today's high-yield government exam MCQs, maintain your 7-Day Flame Streak, and rank on the All India Daily Leaderboard.
             </p>
           </div>

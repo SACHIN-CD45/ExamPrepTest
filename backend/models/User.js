@@ -21,6 +21,21 @@ const userSchema = new mongoose.Schema({
     enum: ['SUPER_ADMIN', 'ADMIN', 'CONTENT_MANAGER', 'MODERATOR', 'STUDENT', 'TEACHER'], 
     default: 'STUDENT' 
   },
+  staffDesignation: { type: String, default: '', trim: true },
+  staffPermissions: [{
+    type: String,
+    enum: [
+      'UPLOAD_QUESTIONS',
+      'UPLOAD_PAPERS',
+      'REVIEW_CONTENT',
+      'PUBLISH_LIVE',
+      'MANAGE_COURSES',
+      'MANAGE_NOTES',
+      'MANAGE_SUPPORT',
+      'MANAGE_TEACHERS',
+      'VIEW_ANALYTICS'
+    ]
+  }],
   assignedCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   assignedExams: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Exam' }],
   assignedSubjects: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Subject' }],
@@ -73,6 +88,8 @@ userSchema.set('toObject', {
     return ret;
   }
 });
+
+userSchema.index({ role: 1, status: 1 });
 
 export const User = mongoose.model('User', userSchema);
 

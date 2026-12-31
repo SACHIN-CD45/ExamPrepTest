@@ -52,7 +52,7 @@ export const WebPushPromptBanner: React.FC = () => {
 
   return (
     <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-bounce-in">
-      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white p-4 sm:p-5 shadow-2xl border border-indigo-500/30 backdrop-blur-xl relative space-y-3">
+      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-4 sm:p-5 shadow-2xl border border-brand-500/30 backdrop-blur-xl relative space-y-3">
         
         {/* Close Button */}
         <button
@@ -79,7 +79,7 @@ export const WebPushPromptBanner: React.FC = () => {
                 <Bell className="w-5 h-5 animate-pulse" />
               </div>
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 text-[10px] font-bold">
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-500/20 text-brand-300 text-[10px] font-bold">
                   <Sparkles className="w-3 h-3 text-amber-400" /> Never Miss a Mock Test
                 </div>
                 <h4 className="text-sm font-black text-white leading-snug">

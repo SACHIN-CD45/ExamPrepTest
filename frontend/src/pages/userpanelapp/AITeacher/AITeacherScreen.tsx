@@ -117,10 +117,10 @@ export const AITeacherScreen: React.FC = () => {
 
   // Teacher Personas definitions
   const TEACHER_PERSONAS = [
-    { id: 'auto', label: 'Auto Guru', icon: '🤖', badge: 'Smart AI Auto-Detect', color: 'from-indigo-600 to-purple-600' },
+    { id: 'auto', label: 'Auto Guru', icon: '🤖', badge: 'Smart AI Auto-Detect', color: 'from-brand-600 to-purple-600' },
     { id: 'maths', label: 'Maths Guru', icon: '📐', badge: 'Ramanujan Formula Master', color: 'from-amber-500 to-orange-600' },
     { id: 'science', label: 'Science Guru', icon: '⚡', badge: 'Physics & Chemistry Faculty', color: 'from-emerald-500 to-teal-600' },
-    { id: 'reasoning', label: 'Reasoning Master', icon: '🧠', badge: 'Chanakya Logic Specialist', color: 'from-purple-500 to-indigo-600' },
+    { id: 'reasoning', label: 'Reasoning Master', icon: '🧠', badge: 'Chanakya Logic Specialist', color: 'from-purple-500 to-brand-600' },
     { id: 'gs', label: 'GS & Polity Guru', icon: '🏛️', badge: 'Constitution & History Mentor', color: 'from-blue-500 to-cyan-600' },
     { id: 'language', label: 'Language Guru', icon: '📖', badge: 'English & Hindi Vyakaran', color: 'from-rose-500 to-pink-600' },
   ];
@@ -286,13 +286,13 @@ export const AITeacherScreen: React.FC = () => {
       <div className="max-w-6xl mx-auto px-3 sm:px-6 space-y-6">
 
         {/* ── TOP HERO HEADER ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 p-5 sm:p-8 text-white shadow-xl">
-          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-900 via-brand-800 to-purple-900 p-5 sm:p-8 text-white shadow-xl">
+          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
           
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 text-[10px] sm:text-xs font-black tracking-wide uppercase flex items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-500/30 text-brand-200 border border-brand-400/30 text-[10px] sm:text-xs font-black tracking-wide uppercase flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   100% Free Forever • Zero API Bills
                 </span>
@@ -305,7 +305,7 @@ export const AITeacherScreen: React.FC = () => {
                 Examlyn 24x7 AI Personal Teacher Studio
               </h1>
               
-              <p className="text-xs sm:text-sm text-indigo-200 max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-brand-200 max-w-2xl leading-relaxed">
                 Snap a photo of any NCERT, textbook or PYQ question, or type your doubt. 
                 Your personal AI Guru breaks it down with **KaTeX formulas, step-by-step derivations, and 30-second exam shortcut tricks.**
               </p>
@@ -327,8 +327,8 @@ export const AITeacherScreen: React.FC = () => {
           </div>
 
           {/* ── TEACHER PERSONA SELECTOR TABS ── */}
-          <div className="mt-6 pt-5 border-t border-indigo-700/50">
-            <label className="text-[11px] font-bold text-indigo-300 uppercase tracking-wider block mb-2.5">
+          <div className="mt-6 pt-5 border-t border-brand-700/50">
+            <label className="text-[11px] font-bold text-brand-300 uppercase tracking-wider block mb-2.5">
               Choose Your Subject Guru:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -343,14 +343,14 @@ export const AITeacherScreen: React.FC = () => {
                     }}
                     className={`flex items-center gap-2 p-2.5 rounded-2xl text-left transition-all ${
                       isActive
-                        ? 'bg-white text-slate-900 shadow-lg scale-102 ring-2 ring-indigo-400 font-bold'
-                        : 'bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-200 border border-indigo-700/40 text-xs'
+                        ? 'bg-white text-slate-900 shadow-lg scale-102 ring-2 ring-brand-400 font-bold'
+                        : 'bg-brand-950/60 hover:bg-brand-900/60 text-brand-200 border border-brand-700/40 text-xs'
                     }`}
                   >
                     <span className="text-lg">{p.icon}</span>
                     <div className="truncate">
                       <div className="text-xs font-black truncate">{p.label}</div>
-                      <div className={`text-[9px] truncate ${isActive ? 'text-indigo-600' : 'text-indigo-400'}`}>
+                      <div className={`text-[9px] truncate ${isActive ? 'text-brand-700' : 'text-brand-400'}`}>
                         {p.badge}
                       </div>
                     </div>
@@ -366,7 +366,7 @@ export const AITeacherScreen: React.FC = () => {
           <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md space-y-3 animate-in slide-in-from-top-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <History className="w-4 h-4 text-indigo-500" />
+                <History className="w-4 h-4 text-brand-500" />
                 Recently Solved Doubts (Offline Saved)
               </h3>
               <button
@@ -382,10 +382,10 @@ export const AITeacherScreen: React.FC = () => {
                 <div
                   key={rd.id}
                   onClick={() => handleLoadPastDoubt(rd)}
-                  className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-500/50 bg-slate-50 dark:bg-slate-950/60 cursor-pointer transition-all hover:shadow-xs group"
+                  className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500/50 bg-slate-50 dark:bg-slate-950/60 cursor-pointer transition-all hover:shadow-xs group"
                 >
                   <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">{rd.guru.name}</span>
+                    <span className="font-bold text-brand-700 dark:text-brand-400">{rd.guru.name}</span>
                     <span>{rd.timestamp}</span>
                   </div>
                   <p className="text-xs font-medium text-slate-800 dark:text-slate-200 line-clamp-2">
@@ -405,7 +405,7 @@ export const AITeacherScreen: React.FC = () => {
             <Card className="p-5 space-y-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <HelpCircle className="w-4 h-4 text-indigo-500" />
+                  <HelpCircle className="w-4 h-4 text-brand-500" />
                   Submit Your Doubt
                 </span>
                 <span className="text-[11px] font-mono text-slate-400">
@@ -422,11 +422,11 @@ export const AITeacherScreen: React.FC = () => {
                       triggerHaptic('light');
                       cameraInputRef.current?.click();
                     }}
-                    className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border-2 border-dashed border-indigo-400/40 hover:border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition-all active:scale-98 cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border-2 border-dashed border-brand-400/40 hover:border-brand-500 bg-brand-50/50 dark:bg-brand-950/20 text-brand-700 dark:text-brand-300 font-bold text-xs transition-all active:scale-98 cursor-pointer"
                   >
-                    <Camera className="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-pulse" />
+                    <Camera className="w-5 h-5 text-brand-700 dark:text-brand-400 animate-pulse" />
                     <span>📷 Snap Photo</span>
-                    <span className="text-[10px] text-indigo-500 font-normal">Use Phone Camera</span>
+                    <span className="text-[10px] text-brand-500 font-normal">Use Phone Camera</span>
                   </button>
                   <input
                     ref={cameraInputRef}
@@ -445,7 +445,7 @@ export const AITeacherScreen: React.FC = () => {
                       triggerHaptic('light');
                       fileInputRef.current?.click();
                     }}
-                    className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 font-bold text-xs transition-all active:scale-98 cursor-pointer"
+                    className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 font-bold text-xs transition-all active:scale-98 cursor-pointer"
                   >
                     <Upload className="w-5 h-5 text-slate-500" />
                     <span>📁 Upload Image</span>
@@ -504,7 +504,7 @@ export const AITeacherScreen: React.FC = () => {
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
                   placeholder="e.g. Find roots of 2x^2 - 4x + 3 = 0, or paste any physics / reasoning question with options A, B, C, D..."
-                  className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed font-sans"
+                  className="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 leading-relaxed font-sans"
                 />
               </div>
 
@@ -521,7 +521,7 @@ export const AITeacherScreen: React.FC = () => {
                 variant="primary"
                 onClick={handleSolveDoubt}
                 disabled={isScanning || (!questionText.trim() && !selectedImage)}
-                className="w-full justify-center py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-sm shadow-md shadow-indigo-600/30 active:scale-98 transition-all"
+                className="w-full justify-center py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-500 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-extrabold text-sm shadow-md shadow-brand-600/30 active:scale-98 transition-all"
                 leftIcon={isScanning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
               >
                 {isScanning ? 'AI Guru is Solving...' : 'Solve Doubt with AI Guru'}
@@ -529,12 +529,12 @@ export const AITeacherScreen: React.FC = () => {
 
               {/* Progressive Scanning Feedback */}
               {isScanning && (
-                <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 space-y-2 text-center animate-pulse">
-                  <div className="text-xs font-bold text-indigo-900 dark:text-indigo-300">
+                <div className="p-3 rounded-2xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 space-y-2 text-center animate-pulse">
+                  <div className="text-xs font-bold text-brand-900 dark:text-brand-300">
                     {scanStepMessage}
                   </div>
-                  <div className="w-full bg-indigo-200 dark:bg-indigo-900 h-1.5 rounded-full overflow-hidden">
-                    <div className="bg-indigo-600 h-full rounded-full animate-indeterminate" />
+                  <div className="w-full bg-brand-200 dark:bg-brand-900 h-1.5 rounded-full overflow-hidden">
+                    <div className="bg-brand-700 h-full rounded-full animate-indeterminate" />
                   </div>
                 </div>
               )}
@@ -550,7 +550,7 @@ export const AITeacherScreen: React.FC = () => {
                       <button
                         key={idx}
                         onClick={() => handleLoadSample(s)}
-                        className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300 text-slate-700 dark:text-slate-300 text-[11px] font-medium transition-colors border border-slate-200 dark:border-slate-700 text-left truncate max-w-full"
+                        className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-300 text-slate-700 dark:text-slate-300 text-[11px] font-medium transition-colors border border-slate-200 dark:border-slate-700 text-left truncate max-w-full"
                       >
                         {s.title}
                       </button>
@@ -652,7 +652,7 @@ export const AITeacherScreen: React.FC = () => {
                 {/* ── STEP-BY-STEP DERIVATION CARDS ── */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-indigo-500" />
+                    <CheckCircle2 className="w-4 h-4 text-brand-500" />
                     Step-by-Step Pedagogical Walkthrough:
                   </h4>
 
@@ -662,7 +662,7 @@ export const AITeacherScreen: React.FC = () => {
                       className="p-4 sm:p-5 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 relative overflow-hidden"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-brand-700 text-white font-mono font-bold text-xs flex items-center justify-center shrink-0">
                           {st.step}
                         </span>
                         <h5 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white">
@@ -678,7 +678,7 @@ export const AITeacherScreen: React.FC = () => {
                       </div>
 
                       {st.math && (
-                        <div className="ml-8 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs overflow-x-auto text-indigo-700 dark:text-indigo-300">
+                        <div className="ml-8 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs overflow-x-auto text-brand-700 dark:text-brand-300">
                           <MathRenderer text={`$${st.math}$`} />
                         </div>
                       )}
@@ -748,7 +748,7 @@ export const AITeacherScreen: React.FC = () => {
                       className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all ${
                         savedToMistakes
                           ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                          : 'bg-brand-700 hover:bg-brand-800 text-white shadow-xs'
                       }`}
                     >
                       {savedToMistakes ? (
@@ -784,7 +784,7 @@ export const AITeacherScreen: React.FC = () => {
                         <BookOpen className="w-4 h-4 text-brand-500" />
                         Live Practice: 3 Similar Questions (From Examlyn Question Bank)
                       </h4>
-                      <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                      <span className="text-[10px] font-bold text-brand-700 dark:text-brand-400">
                         Test Your Understanding
                       </span>
                     </div>
@@ -831,7 +831,7 @@ export const AITeacherScreen: React.FC = () => {
                               {pq.options.map((opt) => {
                                 const isChosen = selectedOpt === opt.id;
                                 const isCorrect = opt.id === pq.correctAnswer;
-                                let optStyle = 'border-slate-200 dark:border-slate-800 hover:border-indigo-400 bg-slate-50 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200';
+                                let optStyle = 'border-slate-200 dark:border-slate-800 hover:border-brand-400 bg-slate-50 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200';
                                 
                                 if (isRevealed) {
                                   if (isCorrect) {
@@ -863,7 +863,7 @@ export const AITeacherScreen: React.FC = () => {
 
                             {/* Revealed Explanation */}
                             {isRevealed && pq.explanation && (
-                              <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-xs text-indigo-950 dark:text-indigo-200 leading-relaxed font-sans">
+                              <div className="p-3 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-xs text-brand-950 dark:text-brand-200 leading-relaxed font-sans">
                                 <strong>Explanation:</strong> <MathRenderer text={pq.explanation} />
                               </div>
                             )}
@@ -878,7 +878,7 @@ export const AITeacherScreen: React.FC = () => {
             ) : (
               /* Empty Placeholder Studio View */
               <Card className="p-8 sm:p-12 text-center space-y-4 border border-dashed border-slate-300 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60">
-                <div className="w-16 h-16 rounded-3xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto text-3xl">
+                <div className="w-16 h-16 rounded-3xl bg-brand-500/10 text-brand-700 dark:text-brand-400 flex items-center justify-center mx-auto text-3xl">
                   👨‍🏫
                 </div>
                 <div className="space-y-1">

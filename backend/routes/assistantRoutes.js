@@ -4,9 +4,9 @@ import multer from 'multer';
 import { processAssistantMessage, explainQuestionDetailed, solveDoubtWithTeacher } from '../utils/rasaAssistantEngine.js';
 import { extractTextFromImage } from '../utils/documentIngestionService.js';
 import { User } from '../models/User.js';
+import { JWT_SECRET } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'prepmaster_super_admin_jwt_secret_key_2026';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -126,21 +126,98 @@ router.get('/quick-prompts', (req, res) => {
 });
 
 /**
+ * Primary photo reader using Gemini Vision REST API (accurate on math, LaTeX, Hindi & handwriting).
+ * Falls back gracefully to null if GEMINI_API_KEY is unset or the request fails.
+ */
+async function readQuestionImageWithGeminiVision(imageBuffer, mimeType = 'image/jpeg') {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || !imageBuffer) return null;
+
+  try {
+    const base64Data = imageBuffer.toString('base64');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 18000);
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              {
+                text: 'Transcribe the academic question in this image accurately (keep Hindi/English wording, options A-D if visible, and write mathematical equations cleanly in plain or LaTeX form). Output ONLY the transcribed question text, nothing else.'
+              },
+              {
+                inlineData: {
+                  mimeType: mimeType || 'image/jpeg',
+                  data: base64Data
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 1024
+        }
+      })
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return text.trim() || null;
+  } catch (err) {
+    console.warn('[Assistant Vision] Gemini Vision skipped:', err?.message);
+    return null;
+  }
+}
+
+/**
  * POST /api/assistant/solve-doubt
- * Multimodal AI Teacher doubt resolution (Camera photo or typed question)
+ * Multimodal AI Teacher doubt resolution (Gemini Vision + Tesseract fallback or typed question)
  */
 router.post('/solve-doubt', upload.single('image'), extractStudentContext, async (req, res) => {
   try {
     let questionText = (req.body.questionText || '').trim();
     const subjectGuru = req.body.subjectGuru || 'auto';
     const examTarget = req.body.examTarget || '';
+    let scanEngine = 'text';
 
-    // If student uploaded or clicked photo, run Tesseract OCR
+    // If student uploaded or clicked photo, try Gemini Vision first (better for math/Hindi/handwriting), then Tesseract OCR
     if (req.file) {
-      const ocrResult = await extractTextFromImage(req.file.buffer, 'eng+hin');
-      const ocrText = (ocrResult?.text || '').trim();
+      const mime = String(req.file.mimetype || 'image/jpeg').toLowerCase();
+      if (!mime.startsWith('image/')) {
+        return res.status(400).json({
+          success: false,
+          error: 'Please upload a valid image file (JPG, PNG, or WEBP).'
+        });
+      }
+
+      let ocrText = await readQuestionImageWithGeminiVision(req.file.buffer, mime);
+      if (ocrText) {
+        scanEngine = 'gemini-vision';
+      } else {
+        try {
+          const ocrResult = await extractTextFromImage(req.file.buffer, 'eng+hin');
+          ocrText = (ocrResult?.text || '').trim();
+          if (ocrText) scanEngine = 'tesseract-ocr';
+        } catch (ocrErr) {
+          console.warn('[Assistant OCR] Fallback failed:', ocrErr?.message);
+        }
+      }
+
       if (ocrText) {
         questionText = questionText ? `${questionText}\n\n[Scanned Question]:\n${ocrText}` : ocrText;
+      } else if (!questionText) {
+        return res.status(422).json({
+          success: false,
+          error: 'Could not read text clearly from this image. Please capture a brighter, focused photo or type the question.'
+        });
       }
     }
 
@@ -160,7 +237,7 @@ router.post('/solve-doubt', upload.single('image'), extractStudentContext, async
       }
     });
 
-    res.json(solutionResult);
+    res.json({ ...solutionResult, scanEngine });
   } catch (err) {
     console.error('💥 [Assistant Solve Doubt Error]:', err);
     res.status(500).json({

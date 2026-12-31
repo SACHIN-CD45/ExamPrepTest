@@ -46,7 +46,7 @@ const getCategoryIcon = (iconName?: string, type?: string) => {
     case 'state':
       return <Award className="h-6 w-6 text-teal-500" />;
     default:
-      return <Folder className="h-6 w-6 text-indigo-500" />;
+      return <Folder className="h-6 w-6 text-brand-500" />;
   }
 };
 
@@ -223,7 +223,7 @@ export const ExploreScreen: React.FC = () => {
     <div className="space-y-8 animate-fade-in w-full max-w-[1700px] mx-auto pb-16">
 
       {/* ── HEADER HERO BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-indigo-500/20 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -238,115 +238,54 @@ export const ExploreScreen: React.FC = () => {
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight tracking-tight">
-            Explore All <span className="bg-gradient-to-r from-brand-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">Categories & Streams</span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
+            Explore Active Categories
           </h1>
-          <p className="text-xs sm:text-sm text-indigo-200/80 leading-relaxed max-w-3xl">
-            Complete centralized repository for School Boards (Class 9-12), College Degrees (B.Tech, BCA, B.Sc, B.Com, BA, MBA), National Entrances (JEE/NEET/CLAT/CAT), and All-India Recruitment (Banking, SSC, Railways, Police).
+          <p className="text-xs sm:text-sm text-brand-100 leading-relaxed max-w-2xl">
+            Every category, board, and exam shown here is synced live from Examlyn Super Admin.
           </p>
 
           {/* Search Input */}
-          <div className="relative max-w-xl pt-2">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 mt-1 h-4 w-4 text-indigo-300/70" />
+          <div className="relative max-w-xl pt-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-200/80" />
             <input
-              type="text"
-              placeholder="Search Class 10, B.Tech, BCA, SBI Clerk, NEET, JEE, Bihar Police, CTET..."
+              type="search"
+              placeholder="Search active category, board, or exam..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl text-xs sm:text-sm text-white placeholder:text-indigo-200/50 focus:outline-none focus:ring-2 focus:ring-brand-400/40 transition-all shadow-inner"
+              className="w-full h-11 pl-11 pr-4 bg-white/15 border border-white/20 rounded-xl text-sm text-white placeholder:text-brand-100/70 focus:outline-none focus:ring-2 focus:ring-white/40 transition-all"
             />
           </div>
 
-          {/* Quick Domain Filter Chips */}
-          <div className="flex items-center gap-2 pt-2 overflow-x-auto pb-1 text-xs font-bold no-scrollbar">
+          {/* Dynamic Filter Chips — Only Active Categories from MongoDB */}
+          <div className="flex items-center gap-2 pt-1 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
             <button
+              type="button"
               onClick={() => { triggerHaptic('light'); setActiveDomainFilter('all'); }}
               className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
+                "px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
                 activeDomainFilter === 'all'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
+                  ? "bg-white text-slate-900 font-bold"
+                  : "bg-white/15 text-brand-50 hover:bg-white/25"
               )}
             >
-              🔥 All Streams
+              All Active
             </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('schooling'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'schooling'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🏫 School (Class 9-12)
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('college-degrees'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'college-degrees'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🎓 College Degrees (B.Tech / BCA / B.Sc)
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('college-entrance'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'college-entrance'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🚀 Entrances (JEE / NEET / CLAT)
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('banking'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'banking'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              💰 Banking & Insurance
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('central'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'central'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🏢 Central SSC / Railways
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('police'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'police'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🛡️ Police & Defence
-            </button>
-            <button
-              onClick={() => { triggerHaptic('light'); setActiveDomainFilter('state'); }}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl transition-all cursor-pointer whitespace-nowrap",
-                activeDomainFilter === 'state'
-                  ? "bg-white text-slate-900 shadow-md font-extrabold"
-                  : "bg-white/10 text-indigo-200 hover:bg-white/20 hover:text-white"
-              )}
-            >
-              🗺️ State PSC & Teaching
-            </button>
+            {categorizedSections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => { triggerHaptic('light'); setActiveDomainFilter(sec.id); }}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
+                  activeDomainFilter === sec.id
+                    ? "bg-white text-slate-900 font-bold"
+                    : "bg-white/15 text-brand-50 hover:bg-white/25"
+                )}
+              >
+                {sec.badge}
+              </button>
+            ))}
           </div>
         </div>
       </div>

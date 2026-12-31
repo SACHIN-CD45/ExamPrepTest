@@ -47,7 +47,7 @@ export const ExamDetailScreen: React.FC = () => {
     const testId = testItem._id || testItem.id;
     setDownloadingTestId(testId);
     try {
-      const fullTest = await studentApi.getTestById(testId);
+      const fullTest = await studentApi.getTestById(testId, { includeAnswers: true });
       const testPosMarks = fullTest?.positiveMarks !== undefined ? Number(fullTest.positiveMarks) : (testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : (exam?.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1));
       const testNegMarks = fullTest?.negativeMarks !== undefined ? Number(fullTest.negativeMarks) : (testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0));
       const testTotalMarks = fullTest?.totalMarks !== undefined ? Number(fullTest.totalMarks) : (testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined);
@@ -220,7 +220,7 @@ export const ExamDetailScreen: React.FC = () => {
       </div>
 
       {/* ── EXAM HERO COMMAND BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-indigo-500/20 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -260,7 +260,7 @@ export const ExamDetailScreen: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-indigo-200/80 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-brand-200/80 max-w-2xl leading-relaxed">
             {exam.description || 'Comprehensive exam test series designed as per official examination standards.'}
           </p>
 
@@ -269,7 +269,7 @@ export const ExamDetailScreen: React.FC = () => {
             <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
               <Clock className="h-4 w-4 text-amber-400 shrink-0" />
               <div>
-                <p className="text-[10px] text-indigo-300 font-sans">Duration</p>
+                <p className="text-[10px] text-brand-300 font-sans">Duration</p>
                 <p className="text-xs font-black text-white">{exam.duration || 60} Minutes</p>
               </div>
             </div>
@@ -277,7 +277,7 @@ export const ExamDetailScreen: React.FC = () => {
             <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
               <Trophy className="h-4 w-4 text-amber-400 shrink-0" />
               <div>
-                <p className="text-[10px] text-indigo-300 font-sans">Total Marks</p>
+                <p className="text-[10px] text-brand-300 font-sans">Total Marks</p>
                 <p className="text-xs font-black text-white">{exam.totalMarks || 200} Marks</p>
               </div>
             </div>
@@ -285,7 +285,7 @@ export const ExamDetailScreen: React.FC = () => {
             <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
               <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
               <div>
-                <p className="text-[10px] text-indigo-300 font-sans">Marking</p>
+                <p className="text-[10px] text-brand-300 font-sans">Marking</p>
                 <p className="text-xs font-black text-emerald-400">+{exam.positiveMarks || 2} / -{exam.negativeMarks || 0.5}</p>
               </div>
             </div>
@@ -293,7 +293,7 @@ export const ExamDetailScreen: React.FC = () => {
             <div className="p-3 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 flex items-center gap-2.5">
               <FileText className="h-4 w-4 text-violet-400 shrink-0" />
               <div>
-                <p className="text-[10px] text-indigo-300 font-sans">Mock Tests</p>
+                <p className="text-[10px] text-brand-300 font-sans">Mock Tests</p>
                 <p className="text-xs font-black text-brand-300">{tests.length} Papers</p>
               </div>
             </div>

@@ -43,10 +43,11 @@ export type ProctoringCallback = (state: ProctoringState, triggeredEvent?: Secur
 export class ProctoringEngine {
   private videoElement: HTMLVideoElement | null = null;
   private videoStream: MediaStream | null = null;
-  private audioStream: MediaStream | null = null;
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private wakeLock: any = null;
+  private cleanupListeners: Array<() => void> = [];
+  private nativeListenerHandles: Array<{ remove?: () => Promise<void> | void }> = [];
 
   private canvas: HTMLCanvasElement | null = null;
   private canvasCtx: CanvasRenderingContext2D | null = null;
@@ -300,17 +301,25 @@ export class ProctoringEngine {
       }
     };
 
-    // 4. Keyboard Shortcuts Lockdown (F12, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Shift+I, Alt+Tab, Cmd+Option+I)
-    const onKeyDown = (e: KeyboardEvent) => {
-      const isRestrictedKey = 
-        e.key === 'F12' ||
-        e.key === 'F11' ||
-        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C' || e.key === 'K')) ||
-        (e.metaKey && e.altKey && (e.key === 'i' || e.key === 'I' || e.key === 'j' || e.key === 'J' || e.key === 'c' || e.key === 'C')) ||
-        (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 'c' || e.key === 'v' || e.key === 'x' || e.key === 'a' || e.key === 'p' || e.key === 's')) ||
-        (e.metaKey && (e.key === 'c' || e.key === 'v' || e.key === 'x' || e.key === 'a' || e.key === 'p' || e.key === 's'));
+    // 4. Keyboard Shortcuts Lockdown (F12, Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+Shift+I, Cmd+Option+I)
+    const isEditableTarget = (target: EventTarget | null) => {
+      const el = target as HTMLElement | null;
+      return Boolean(el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable));
+    };
 
-      if (isRestrictedKey) {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const inEditable = isEditableTarget(e.target);
+      const isDevToolsShortcut =
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'K'].includes(e.key.toUpperCase())) ||
+        (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+        ((e.ctrlKey || e.metaKey) && ['u', 'p', 's'].includes(e.key.toLowerCase()));
+
+      const isClipboardShortcut =
+        !inEditable &&
+        ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a'].includes(e.key.toLowerCase()));
+
+      if (isDevToolsShortcut || isClipboardShortcut) {
         e.preventDefault();
         e.stopPropagation();
         this.handleViolation('DEVTOOLS_ATTEMPT', 'Blocked restricted keyboard shortcut / clipboard copy-paste action');
@@ -324,40 +333,43 @@ export class ProctoringEngine {
       this.handleViolation('DEVTOOLS_ATTEMPT', 'Right-click inspect action blocked by exam proctoring');
     };
 
-    // 6. Anti-Copy, Anti-Paste, Anti-Cut Enforcement
+    // 6. Anti-Copy, Anti-Paste, Anti-Cut Enforcement (allow inside subjective answer inputs)
     const onCopy = (e: ClipboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       this.handleViolation('DEVTOOLS_ATTEMPT', 'Copying exam question content is strictly prohibited');
     };
 
     const onPaste = (e: ClipboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       this.handleViolation('DEVTOOLS_ATTEMPT', 'Pasting external text or bot content into exam is blocked');
     };
 
     const onCut = (e: ClipboardEvent) => {
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
     };
 
     // 7. Text Selection Lockdown on Question Paper
     const onSelectStart = (e: Event) => {
-      const target = e.target as HTMLElement;
-      // Allow selection only inside editable textarea / input
-      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) {
-        return;
-      }
+      if (isEditableTarget(e.target)) return;
       e.preventDefault();
     };
 
     // 8. Android Hardware Back Button & Popstate Trap
     const onPopState = (e: PopStateEvent) => {
+      if (this.isDestroyed) return;
       e.preventDefault();
       window.history.pushState(null, '', window.location.href);
       this.handleViolation('BACK_BUTTON_ATTEMPT', 'Candidate pressed hardware Back navigation');
     };
+
+    // Clear any previously registered listeners before attaching
+    this.removeSecurityTraps();
 
     // Push initial history state to trap back button
     window.history.pushState(null, '', window.location.href);
@@ -373,21 +385,50 @@ export class ProctoringEngine {
     document.addEventListener('selectstart', onSelectStart, true);
     window.addEventListener('popstate', onPopState);
 
+    this.cleanupListeners = [
+      () => document.removeEventListener('visibilitychange', onVisibilityChange),
+      () => window.removeEventListener('blur', onWindowBlur),
+      () => document.removeEventListener('fullscreenchange', onFullscreenChange),
+      () => document.removeEventListener('keydown', onKeyDown, true),
+      () => document.removeEventListener('contextmenu', onContextMenu, true),
+      () => document.removeEventListener('copy', onCopy, true),
+      () => document.removeEventListener('paste', onPaste, true),
+      () => document.removeEventListener('cut', onCut, true),
+      () => document.removeEventListener('selectstart', onSelectStart, true),
+      () => window.removeEventListener('popstate', onPopState),
+    ];
+
     // Capacitor App State Change (Mobile Background)
     if ((window as any).Capacitor?.Plugins?.App) {
       try {
-        (window as any).Capacitor.Plugins.App.addListener('appStateChange', (state: { isActive: boolean }) => {
+        const appStateHandle = (window as any).Capacitor.Plugins.App.addListener('appStateChange', (state: { isActive: boolean }) => {
           if (!state.isActive) {
             this.handleViolation('APP_BACKGROUND', 'Exam application sent to mobile background');
           }
         });
-        (window as any).Capacitor.Plugins.App.addListener('backButton', () => {
+        const backHandle = (window as any).Capacitor.Plugins.App.addListener('backButton', () => {
           this.handleViolation('BACK_BUTTON_ATTEMPT', 'Android hardware back button pressed');
         });
-      } catch (e) {
+        Promise.resolve(appStateHandle).then((h) => h && this.nativeListenerHandles.push(h)).catch(() => {});
+        Promise.resolve(backHandle).then((h) => h && this.nativeListenerHandles.push(h)).catch(() => {});
+      } catch {
         // Native plugin listener ignored if in pure web browser
       }
     }
+  }
+
+  private removeSecurityTraps() {
+    this.cleanupListeners.forEach((fn) => fn());
+    this.cleanupListeners = [];
+
+    this.nativeListenerHandles.forEach((handle) => {
+      try {
+        handle?.remove?.();
+      } catch {
+        // Safe ignore
+      }
+    });
+    this.nativeListenerHandles = [];
   }
 
   /**
@@ -456,9 +497,16 @@ export class ProctoringEngine {
    */
   public destroy() {
     this.isDestroyed = true;
+    this.removeSecurityTraps();
 
-    if (this.visionInterval) clearInterval(this.visionInterval);
-    if (this.audioInterval) clearInterval(this.audioInterval);
+    if (this.visionInterval) {
+      clearInterval(this.visionInterval);
+      this.visionInterval = null;
+    }
+    if (this.audioInterval) {
+      clearInterval(this.audioInterval);
+      this.audioInterval = null;
+    }
 
     if (this.videoStream) {
       this.videoStream.getTracks().forEach(t => t.stop());

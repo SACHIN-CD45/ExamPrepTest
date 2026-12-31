@@ -9,7 +9,7 @@ const paymentSettingsSchema = new mongoose.Schema(
     },
     upiId: {
       type: String,
-      default: 'zk6388502-1@okhdfcbank',
+      default: '',
       trim: true,
     },
     merchantName: {

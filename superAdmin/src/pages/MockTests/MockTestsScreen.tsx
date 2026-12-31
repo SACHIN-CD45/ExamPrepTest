@@ -416,10 +416,10 @@ export const MockTestsScreen: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* ── LIVE SYNCHRONIZATION HEADER BANNER ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-indigo-950/80 via-slate-900 to-slate-900 border border-indigo-500/30 text-xs shadow-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-brand-950/80 via-slate-900 to-slate-900 border border-brand-500/30 text-xs shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
-            <Radio className="w-5 h-5 animate-pulse text-indigo-400" />
+          <div className="p-2.5 rounded-xl bg-brand-500/20 text-brand-400 border border-brand-500/30 shrink-0">
+            <Radio className="w-5 h-5 animate-pulse text-brand-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -439,7 +439,7 @@ export const MockTestsScreen: React.FC = () => {
             href="https://www.examlyn.in/user/tests"
             target="_blank"
             rel="noreferrer"
-            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Open Student Tests (/user/tests)</span>
@@ -451,7 +451,7 @@ export const MockTestsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <FileCheck2 className="w-5 h-5 text-indigo-400" />
+            <FileCheck2 className="w-5 h-5 text-brand-400" />
             Mock Tests & CBT Test Manager
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -477,7 +477,7 @@ export const MockTestsScreen: React.FC = () => {
           <Button
             variant="secondary"
             onClick={() => navigate('/mock-tests/upload-studio')}
-            leftIcon={<FileCode className="w-4 h-4 text-indigo-400" />}
+            leftIcon={<FileCode className="w-4 h-4 text-brand-400" />}
             className="text-xs font-bold"
           >
             Raw Paper Upload Studio
@@ -531,7 +531,7 @@ export const MockTestsScreen: React.FC = () => {
             <p className="text-[10px] uppercase font-bold text-slate-400">Total in View</p>
             <p className="text-xl font-black text-white">{filteredTests.length}</p>
           </div>
-          <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-xl">
+          <div className="p-2 bg-brand-500/10 text-brand-400 rounded-xl">
             <FileCheck2 className="w-5 h-5" />
           </div>
         </div>
@@ -597,7 +597,7 @@ export const MockTestsScreen: React.FC = () => {
                 onClick={() => setTypeFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   typeFilter === tab.id
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white shadow-xs'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800'
                 }`}
               >
@@ -613,7 +613,7 @@ export const MockTestsScreen: React.FC = () => {
                 onClick={() => setViewMode('table')}
                 className={`p-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
                   viewMode === 'table'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
                 title="Dense Table Management View"
@@ -625,7 +625,7 @@ export const MockTestsScreen: React.FC = () => {
                 onClick={() => setViewMode('grid')}
                 className={`p-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-brand-700 text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
                 title="Visual Card Grid View"
@@ -647,7 +647,7 @@ export const MockTestsScreen: React.FC = () => {
               value={selectedExamFilter}
               onChange={(e) => setSelectedExamFilter(e.target.value)}
               aria-label="Filter tests by specific exam"
-              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500 font-medium"
             >
               <option value="all">🎯 All Exams ({tests.length} Total Papers)</option>
               {exams.map((ex: any) => {
@@ -668,7 +668,7 @@ export const MockTestsScreen: React.FC = () => {
               value={accessFilter}
               onChange={(e) => setAccessFilter(e.target.value as any)}
               aria-label="Filter tests by access type"
-              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500 font-medium"
             >
               <option value="all">⚡ All Access Types ({filteredTests.length})</option>
               <option value="free">🟢 Free Demo Only ({freeTestsCount})</option>
@@ -683,7 +683,7 @@ export const MockTestsScreen: React.FC = () => {
               value={selectedSubjectFilter}
               onChange={(e) => setSelectedSubjectFilter(e.target.value)}
               aria-label="Filter tests by subject"
-              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-indigo-500 font-medium"
+              className="w-full h-9.5 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500 font-medium"
             >
               <option value="all">📚 All Subjects</option>
               {subjects.map((s: any) => (
@@ -702,7 +702,7 @@ export const MockTestsScreen: React.FC = () => {
                 placeholder="Search test name, topic..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9.5 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                className="w-full h-9.5 pl-9 pr-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
               />
             </div>
           </div>
@@ -713,12 +713,12 @@ export const MockTestsScreen: React.FC = () => {
 
       {/* ── BULK ACTIONS FLOATING TOOLBAR ── */}
       {selectedTestIds.length > 0 && (
-        <div className="p-3.5 rounded-2xl bg-indigo-950 border-2 border-indigo-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xl animate-fade-in">
+        <div className="p-3.5 rounded-2xl bg-brand-950 border-2 border-brand-500/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xl animate-fade-in">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-mono font-bold text-xs">
+            <span className="px-2.5 py-1 rounded-lg bg-brand-700 text-white font-mono font-bold text-xs">
               {selectedTestIds.length} Selected
             </span>
-            <span className="text-indigo-200">
+            <span className="text-brand-200">
               Apply bulk actions to all selected mock test papers:
             </span>
           </div>
@@ -814,7 +814,7 @@ export const MockTestsScreen: React.FC = () => {
                 return (
                   <tr
                     key={t._id}
-                    className={`hover:bg-slate-800/40 transition-colors ${isSelected ? 'bg-indigo-950/25' : ''}`}
+                    className={`hover:bg-slate-800/40 transition-colors ${isSelected ? 'bg-brand-950/25' : ''}`}
                   >
                     <td className="p-3.5 text-center">
                       <input
@@ -837,7 +837,7 @@ export const MockTestsScreen: React.FC = () => {
                           {t.type === 'sample_paper' || t.type === 'model_paper' || t.isSamplePaper ? '📄 Board Sample' : t.type === 'topic_wise' ? 'Topic Drill' : t.type === 'sectional' ? 'Sectional' : t.type === 'full_mock' ? 'Full Mock' : t.type === 'pyq' ? 'PYQ' : t.type}
                         </span>
                         {t.topic && (
-                          <span className="text-[10px] text-indigo-300 bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-500/20 font-mono">
+                          <span className="text-[10px] text-brand-300 bg-brand-950/60 px-2 py-0.5 rounded border border-brand-500/20 font-mono">
                             {t.topic}
                           </span>
                         )}
@@ -884,7 +884,7 @@ export const MockTestsScreen: React.FC = () => {
                         </span>
                         <button
                           onClick={() => toggleAccessMutation.mutate(t._id)}
-                          className="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-brand-400 hover:text-brand-300 hover:underline cursor-pointer"
                           title="Click to toggle access type"
                         >
                           {isTestFree ? 'Make Paid 🔒' : 'Make Free 🟢'}
@@ -905,7 +905,7 @@ export const MockTestsScreen: React.FC = () => {
                           href="https://www.examlyn.in/user/tests"
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-400 hover:bg-slate-800 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-brand-400 hover:bg-slate-800 transition-colors"
                           title="View live on student app"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -983,7 +983,7 @@ export const MockTestsScreen: React.FC = () => {
                     </h3>
 
                     {(t.subjectId?.name || t.topic) && (
-                      <div className="flex items-center gap-1.5 text-xs text-indigo-400 font-medium mt-1">
+                      <div className="flex items-center gap-1.5 text-xs text-brand-400 font-medium mt-1">
                         {t.subjectId?.name && <span>{t.subjectId.name}</span>}
                         {t.subjectId?.name && t.topic && <span>•</span>}
                         {t.topic && <span className="text-amber-300 font-semibold">{t.topic}</span>}
@@ -1008,7 +1008,7 @@ export const MockTestsScreen: React.FC = () => {
                 <div className="grid grid-cols-2 gap-2 text-[11px] bg-slate-950/60 p-3 rounded-xl border border-slate-800/60 font-mono">
                   <div>Duration: <span className="text-white font-bold">{t.duration} Mins</span></div>
                   <div>Marks: <span className="text-white font-bold">{t.totalMarks} Total</span></div>
-                  <div>Questions: <span className="text-indigo-400 font-bold">{t.questionIds?.length || 0} MCQs</span></div>
+                  <div>Questions: <span className="text-brand-400 font-bold">{t.questionIds?.length || 0} MCQs</span></div>
                   <div>Marking: <span className="text-emerald-400 font-bold">+{t.positiveMarks} / -{t.negativeMarks}</span></div>
                 </div>
 
@@ -1016,7 +1016,7 @@ export const MockTestsScreen: React.FC = () => {
                 <div className="flex items-center justify-between text-[11px] px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-300">
                   <span className="text-slate-400 font-medium">Real Submissions:</span>
                   <span className="font-extrabold text-white flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-indigo-400" />
+                    <Users className="w-3.5 h-3.5 text-brand-400" />
                     {t.attemptsCount || 0} Candidates
                   </span>
                 </div>
@@ -1085,12 +1085,12 @@ export const MockTestsScreen: React.FC = () => {
                 type="button"
                 onClick={() => setCurrentStep(step)}
                 className={`flex items-center gap-2 text-xs font-bold ${
-                  currentStep === step ? 'text-indigo-400' : 'text-slate-500'
+                  currentStep === step ? 'text-brand-400' : 'text-slate-500'
                 }`}
               >
                 <span className={`w-6 h-6 rounded-full flex items-center justify-center border text-[11px] ${
                   currentStep === step
-                    ? 'bg-indigo-600 text-white border-indigo-500'
+                    ? 'bg-brand-700 text-white border-brand-500'
                     : 'bg-slate-800 border-slate-700'
                 }`}>
                   {step}
@@ -1179,7 +1179,7 @@ export const MockTestsScreen: React.FC = () => {
                     onClick={() => setTargetAudience('all')}
                     className={`p-3 rounded-xl border flex items-start gap-2.5 cursor-pointer transition-all ${
                       targetAudience === 'all'
-                        ? 'bg-indigo-950/60 border-indigo-500/70 text-white shadow-xs'
+                        ? 'bg-brand-950/60 border-brand-500/70 text-white shadow-xs'
                         : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
                     }`}
                   >
@@ -1188,10 +1188,10 @@ export const MockTestsScreen: React.FC = () => {
                       name="audienceRadio"
                       checked={targetAudience === 'all'}
                       onChange={() => setTargetAudience('all')}
-                      className="mt-0.5 text-indigo-500 focus:ring-indigo-500 cursor-pointer"
+                      className="mt-0.5 text-brand-500 focus:ring-brand-500 cursor-pointer"
                     />
                     <div>
-                      <span className="text-xs font-bold text-indigo-300 block">🌐 Universal (All)</span>
+                      <span className="text-xs font-bold text-brand-300 block">🌐 Universal (All)</span>
                       <span className="text-[10px] text-slate-400 block mt-0.5">Available to both normal students & teachers.</span>
                     </div>
                   </div>
@@ -1360,7 +1360,7 @@ export const MockTestsScreen: React.FC = () => {
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     placeholder="e.g. Percentage & Profit Loss"
-                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+                    className="w-full h-10 px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-500"
                   />
                 </div>
 
@@ -1375,7 +1375,7 @@ export const MockTestsScreen: React.FC = () => {
                         onClick={() => setTopic(tName)}
                         className={`text-[10px] px-2 py-0.5 rounded-lg border transition-colors ${
                           topic === tName
-                            ? 'bg-indigo-600 text-white border-indigo-500'
+                            ? 'bg-brand-700 text-white border-brand-500'
                             : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
                         }`}
                       >
@@ -1413,7 +1413,7 @@ export const MockTestsScreen: React.FC = () => {
                       setDuration(60);
                       setTotalMarks(200);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg bg-brand-500/10 hover:bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1"
                   >
                     <span>⚡</span> SSC / Police (-0.50 Neg, 60m, 200M)
                   </button>
@@ -1492,7 +1492,7 @@ export const MockTestsScreen: React.FC = () => {
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between pb-0.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                    <BookOpen className="w-3.5 h-3.5 text-brand-400" />
                     Official Examination Guidelines & Instructions
                   </label>
                   <button
@@ -1515,9 +1515,9 @@ export const MockTestsScreen: React.FC = () => {
                         `5. Detailed step-by-step solutions, accuracy, and All-India Rank generated instantly on submission.`
                       );
                     }}
-                    className="text-xs text-indigo-400 hover:text-indigo-300 font-bold flex items-center gap-1.5 transition-colors bg-indigo-950/60 hover:bg-indigo-900/60 px-2.5 py-1 rounded-lg border border-indigo-500/30"
+                    className="text-xs text-brand-400 hover:text-brand-300 font-bold flex items-center gap-1.5 transition-colors bg-brand-950/60 hover:bg-brand-900/60 px-2.5 py-1 rounded-lg border border-brand-500/30"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-brand-400" />
                     Auto-Generate Guidelines
                   </button>
                 </div>
@@ -1546,7 +1546,7 @@ export const MockTestsScreen: React.FC = () => {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-950 rounded-2xl border border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-indigo-400">
+                  <span className="text-xs font-bold text-brand-400">
                     {selectedQuestionIds.length} Questions Attached
                   </span>
                   <span className="text-slate-600">•</span>
@@ -1621,13 +1621,13 @@ export const MockTestsScreen: React.FC = () => {
                         onClick={() => toggleQuestionSelect(q._id)}
                         className={`p-3 rounded-xl border flex items-start gap-3 cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-indigo-950/40 border-indigo-500/50 text-white'
+                            ? 'bg-brand-950/40 border-brand-500/50 text-white'
                             : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700'
                         }`}
                       >
                         <div className="pt-0.5">
                           {isSelected ? (
-                            <CheckSquare className="w-4 h-4 text-indigo-400 shrink-0" />
+                            <CheckSquare className="w-4 h-4 text-brand-400 shrink-0" />
                           ) : (
                             <Square className="w-4 h-4 text-slate-600 shrink-0" />
                           )}

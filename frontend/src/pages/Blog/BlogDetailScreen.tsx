@@ -123,8 +123,8 @@ export const BlogDetailScreen: React.FC = () => {
   });
 
   const rawBlog = blogResponse?.data || blogResponse;
-  const blog = rawBlog || FALLBACK_ARTICLES.find(b => b.slug === slug || b.id === slug);
-  const relatedBlogs = blogResponse?.related || FALLBACK_ARTICLES.filter(b => b.slug !== slug);
+  const blog = rawBlog || null;
+  const relatedBlogs = blogResponse?.related || [];
 
   // Scroll reading progress listener
   useEffect(() => {
@@ -213,7 +213,7 @@ export const BlogDetailScreen: React.FC = () => {
         {/* Subtle Reading Progress Line */}
         <div className="h-1 bg-slate-100 dark:bg-slate-800 w-full overflow-hidden">
           <div 
-            className="h-full bg-gradient-to-r from-brand-600 via-indigo-600 to-amber-500 transition-all duration-150"
+            className="h-full bg-gradient-to-r from-brand-600 via-brand-600 to-amber-500 transition-all duration-150"
             style={{ width: `${readingProgress}%` }}
           />
         </div>
@@ -250,7 +250,7 @@ export const BlogDetailScreen: React.FC = () => {
               
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-black uppercase tracking-wider border border-indigo-200 dark:border-indigo-900">
+                  <span className="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-black uppercase tracking-wider border border-brand-200 dark:border-brand-900">
                     {blog.category}
                   </span>
                   {blog.relatedExamName && (
@@ -294,7 +294,7 @@ export const BlogDetailScreen: React.FC = () => {
               {/* Author & Published Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 pb-3 border-y border-slate-100 dark:border-slate-800 text-xs text-slate-500">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-700 text-white font-black text-xs flex items-center justify-center shadow-xs">
+                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-xs flex items-center justify-center shadow-xs">
                     {(blog.author?.name || 'E')[0]}
                   </div>
                   <div>
@@ -331,7 +331,7 @@ export const BlogDetailScreen: React.FC = () => {
             </header>
 
             {/* ⚡ High-Converting In-Article CTA */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-indigo-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider">
                   ⚡ 100% Real Exam Simulation
@@ -339,14 +339,14 @@ export const BlogDetailScreen: React.FC = () => {
                 <h3 className="text-base sm:text-lg font-black">
                   Attempt Official Mock Tests for {blog.relatedExamName || 'All Govt Exams'}
                 </h3>
-                <p className="text-xs text-indigo-100/90 max-w-md">
+                <p className="text-xs text-brand-100/90 max-w-md">
                   Experience server-authoritative CBT engine with negative marking, national percentile, and 1-Click Printable OMR Sheet.
                 </p>
               </div>
 
               <button
                 onClick={() => navigate('/user/tests')}
-                className="px-5 py-3 rounded-2xl bg-white hover:bg-indigo-50 text-brand-900 font-black text-xs shadow-lg transition-transform active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
+                className="px-5 py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-black text-xs shadow-lg transition-transform active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
               >
                 Start Free Mock Test ➔
               </button>
@@ -469,7 +469,7 @@ export const BlogDetailScreen: React.FC = () => {
                       to={`/blog/${rel.slug}`}
                       className="bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs hover:border-brand-500 transition-all block space-y-2 group"
                     >
-                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
                         {rel.category}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 line-clamp-2">
@@ -508,19 +508,19 @@ export const BlogDetailScreen: React.FC = () => {
             )}
 
             {/* 2. ATTEMPT FULL MOCK TEST PROMPT */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-indigo-900 text-white shadow-xl space-y-4">
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white shadow-xl space-y-4">
               <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-black uppercase tracking-wider">
                 🎯 Exam Preparedness
               </span>
               <h3 className="text-lg font-black leading-tight">
                 Practice Shift-Wise Mock Tests for {blog.relatedExamName || 'All Govt Exams'}
               </h3>
-              <p className="text-xs text-indigo-100/85 leading-relaxed">
+              <p className="text-xs text-brand-100/85 leading-relaxed">
                 Take timed mocks with live All-India leaderboard ranking and AI Weak-Area Radar.
               </p>
               <button
                 onClick={() => navigate('/user/tests')}
-                className="w-full py-3 rounded-2xl bg-white hover:bg-indigo-50 text-indigo-900 font-black text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-black text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Launch CBT Exam Simulation</span>
                 <ChevronRight className="h-4 w-4" />

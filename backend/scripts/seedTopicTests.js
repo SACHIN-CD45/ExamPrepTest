@@ -9,7 +9,7 @@ import { Test } from '../models/Test.js';
 
 async function seedTopicAndSubjectTests() {
   try {
-    const mongoUri = process.env.MONGODB_URI || 'mongodb+srv://zk6388502_db_user:gHei9psxxb0qoeJh@cluster0.y0qukn6.mongodb.net/ExamlynHub';
+    const mongoUri = process.env.MONGODB_URI;
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB Atlas');
 

@@ -191,7 +191,7 @@ export const BlogsScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
               SEO Traffic Engine
             </span>
             <span className="text-xs text-slate-500 font-bold">• Google SERP Optimization CMS</span>
@@ -206,7 +206,7 @@ export const BlogsScreen: React.FC = () => {
 
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-md shadow-indigo-600/30 flex items-center gap-2 transition-transform active:scale-95 self-start sm:self-auto"
+          className="px-4 py-2.5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white font-extrabold text-xs shadow-md shadow-brand-600/30 flex items-center gap-2 transition-transform active:scale-95 self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>Publish New SEO Article</span>
@@ -218,7 +218,7 @@ export const BlogsScreen: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Published Articles</span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{totalPublished}</span>
+            <span className="text-2xl font-black text-brand-700 dark:text-brand-400">{totalPublished}</span>
             <span className="text-xs text-slate-400 font-medium">of {blogs.length} Total</span>
           </div>
         </div>
@@ -235,7 +235,7 @@ export const BlogsScreen: React.FC = () => {
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Google Schema Status</span>
-          <div className="flex items-baseline gap-1.5 text-xs font-black text-indigo-600 dark:text-indigo-400">
+          <div className="flex items-baseline gap-1.5 text-xs font-black text-brand-700 dark:text-brand-400">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             JSON-LD Structured Schema Active
           </div>
@@ -260,7 +260,7 @@ export const BlogsScreen: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search articles by title, keywords or tags..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border-none text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/30"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border-none text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-brand-500/30"
           />
         </div>
 
@@ -269,7 +269,7 @@ export const BlogsScreen: React.FC = () => {
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
               selectedCategory === 'all'
-                ? 'bg-indigo-600 text-white font-black shadow-xs'
+                ? 'bg-brand-700 text-white font-black shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
             }`}
           >
@@ -281,7 +281,7 @@ export const BlogsScreen: React.FC = () => {
               onClick={() => setSelectedCategory(cat)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${
                 selectedCategory === cat
-                  ? 'bg-indigo-600 text-white font-black shadow-xs'
+                  ? 'bg-brand-700 text-white font-black shadow-xs'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
               }`}
             >
@@ -326,14 +326,14 @@ export const BlogsScreen: React.FC = () => {
                       <div className="font-bold text-slate-900 dark:text-white line-clamp-1">
                         {blog.title}
                       </div>
-                      <div className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 truncate mt-0.5">
+                      <div className="text-[11px] font-mono text-brand-700 dark:text-brand-400 truncate mt-0.5">
                         /blog/{blog.slug}
                       </div>
                     </td>
 
                     {/* Category */}
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-extrabold text-[11px] border border-indigo-200/60 dark:border-indigo-900/60">
+                      <span className="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 font-extrabold text-[11px] border border-brand-200/60 dark:border-brand-900/60">
                         {blog.category}
                       </span>
                     </td>
@@ -368,7 +368,7 @@ export const BlogsScreen: React.FC = () => {
                           href={`${getStudentPortalUrl()}/blog/${blog.slug}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-indigo-600 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-brand-700 transition-colors"
                           title="View on Public Portal"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -377,7 +377,7 @@ export const BlogsScreen: React.FC = () => {
                         {/* Edit Button */}
                         <button
                           onClick={() => handleOpenEdit(blog)}
-                          className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 transition-colors"
+                          className="p-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-400 hover:bg-brand-100 transition-colors"
                           title="Edit Article"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -442,7 +442,7 @@ export const BlogsScreen: React.FC = () => {
                   value={formData.title}
                   onChange={handleTitleChange}
                   placeholder="e.g. UP Police Constable 2026 Expected Cut-Off & Normalization Safe Score"
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white font-bold focus:ring-2 focus:ring-brand-500/30"
                 />
               </div>
 
@@ -472,7 +472,7 @@ export const BlogsScreen: React.FC = () => {
                     value={formData.slug || ''}
                     onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
                     placeholder="up-police-constable-2026-cut-off"
-                    className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-indigo-600 dark:text-indigo-400"
+                    className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-brand-700 dark:text-brand-400"
                   />
                 </div>
               </div>
@@ -542,9 +542,9 @@ export const BlogsScreen: React.FC = () => {
               </div>
 
               {/* ── GOOGLE SEARCH SNIPPET PREVIEW (ENTERPRISE SEO FEATURE) ── */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-indigo-200/60 dark:border-indigo-900/60 space-y-2">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-brand-200/60 dark:border-brand-900/60 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-400 flex items-center gap-1.5">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-brand-700 dark:text-brand-400 flex items-center gap-1.5">
                     <Globe2 className="h-3.5 w-3.5" />
                     Google Search Result Snippet Preview
                   </span>
@@ -599,7 +599,7 @@ export const BlogsScreen: React.FC = () => {
                     type="checkbox"
                     checked={formData.isPublished}
                     onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                    className="rounded text-brand-700 focus:ring-brand-500"
                   />
                   <span>Published (Live for Search Bots)</span>
                 </label>
@@ -609,7 +609,7 @@ export const BlogsScreen: React.FC = () => {
                     type="checkbox"
                     checked={formData.isFeatured}
                     onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })}
-                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                    className="rounded text-brand-700 focus:ring-brand-500"
                   />
                   <span>Featured Hero Article ⭐</span>
                 </label>
@@ -627,7 +627,7 @@ export const BlogsScreen: React.FC = () => {
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-md disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-black text-xs shadow-md disabled:opacity-50"
                 >
                   {createMutation.isPending || updateMutation.isPending ? 'Saving...' : editingBlog ? 'Update Article' : 'Publish Article'}
                 </button>

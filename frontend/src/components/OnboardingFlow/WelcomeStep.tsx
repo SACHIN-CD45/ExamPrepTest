@@ -25,9 +25,9 @@ export const WelcomeStep: React.FC<WelcomeStepProps> = ({ onNext }) => {
       title: '500+ Full CBT Mocks',
       subtitle: '100% authentic CBT interface with sectional timers and bilingual questions.',
       tag: 'Official CBT',
-      tagColor: 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60',
-      icon: <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />,
-      iconBg: 'bg-indigo-500/10 border-indigo-500/20'
+      tagColor: 'text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60',
+      icon: <FileText className="h-5 w-5 text-brand-700 dark:text-brand-400" />,
+      iconBg: 'bg-brand-500/10 border-brand-500/20'
     },
     {
       title: 'All India Live Arena',
@@ -65,7 +65,7 @@ export const WelcomeStep: React.FC<WelcomeStepProps> = ({ onNext }) => {
         </div>
         
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
-          Welcome to <span className="bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">Examlyn</span>
+          Welcome to <span className="bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 bg-clip-text text-transparent">Examlyn</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-lg mx-auto leading-relaxed">
           Master Central Govt, Banking, Police, State PSC & School Boards with authentic computer-based testing.
@@ -108,7 +108,7 @@ export const WelcomeStep: React.FC<WelcomeStepProps> = ({ onNext }) => {
             triggerHaptic('medium');
             onNext();
           }}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Choose Your Target Goal</span>
           <ArrowRight className="h-4 w-4" />

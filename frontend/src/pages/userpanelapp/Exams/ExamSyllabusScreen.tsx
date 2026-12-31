@@ -203,6 +203,16 @@ export const ExamSyllabusScreen: React.FC = () => {
     subjectIds: []
   };
 
+  const resolvedExamId = exam._id || exam.id || (targetGoal.examId !== 'all' ? targetGoal.examId : 'all');
+
+  // Query live subjects with chapters & topics from MongoDB (called unconditionally before early returns)
+  const { data: dbSubjects = [] } = useQuery({
+    queryKey: ['student-syllabus-subjects', resolvedExamId, exam.name || exam.title],
+    queryFn: () => (resolvedExamId && resolvedExamId !== 'exam_default' ? studentApi.getSubjectsWithTopics(resolvedExamId, exam.name || exam.title) : []),
+    enabled: Boolean(resolvedExamId) && !(isLoading && !cachedExam && !goalMatchedExam && id),
+    staleTime: 1000 * 60 * 5,
+  });
+
   if (isLoading && !cachedExam && !goalMatchedExam && id) {
     return (
       <div className="max-w-4xl mx-auto space-y-6 py-16 text-center animate-fade-in">
@@ -211,16 +221,6 @@ export const ExamSyllabusScreen: React.FC = () => {
       </div>
     );
   }
-
-  const resolvedExamId = exam._id || exam.id || (targetGoal.examId !== 'all' ? targetGoal.examId : 'all');
-
-  // Query live subjects with chapters & topics from MongoDB
-  const { data: dbSubjects = [] } = useQuery({
-    queryKey: ['student-syllabus-subjects', resolvedExamId, exam.name || exam.title],
-    queryFn: () => (resolvedExamId && resolvedExamId !== 'exam_default' ? studentApi.getSubjectsWithTopics(resolvedExamId, exam.name || exam.title) : []),
-    enabled: !!resolvedExamId,
-    staleTime: 1000 * 60 * 5,
-  });
 
   const isSchoolOrBoard = /class|matric|board|bseb|cbse|upmsp|icse|10th|12th|school/i.test(exam.name || exam.title || '');
 
@@ -354,7 +354,7 @@ export const ExamSyllabusScreen: React.FC = () => {
       )}
 
       {/* ── EXAM HERO BLUEPRINT CARD ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-indigo-950 to-slate-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-brand-200 border border-white/15 text-xs font-black">

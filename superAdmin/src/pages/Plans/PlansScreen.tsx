@@ -59,10 +59,11 @@ export const PlansScreen: React.FC = () => {
   const [copiedUtr, setCopiedUtr] = useState<string | null>(null);
 
   // UPI Gateway Settings State
-  const [upiIdInput, setUpiIdInput] = useState('zk6388502-1@okhdfcbank');
+  const [upiIdInput, setUpiIdInput] = useState('');
   const [merchantNameInput, setMerchantNameInput] = useState('Examlyn EdTech');
   const [customQrInput, setCustomQrInput] = useState('');
   const [saveSuccessMsg, setSaveSuccessMsg] = useState(false);
+  const [saveErrorMsg, setSaveErrorMsg] = useState('');
 
   // 1. Fetch Dynamic UPI Gateway Configuration
   const { data: upiSettings } = useQuery({
@@ -83,10 +84,11 @@ export const PlansScreen: React.FC = () => {
     mutationFn: (data: { upiId: string; merchantName: string; customQrImageUrl?: string }) => plansApi.updatePaymentSettings(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-payment-settings'] });
+      setSaveErrorMsg('');
       setSaveSuccessMsg(true);
       setTimeout(() => setSaveSuccessMsg(false), 3000);
     },
-    onError: (err: any) => alert(err?.response?.data?.error || 'Failed to update UPI settings'),
+    onError: (err: any) => setSaveErrorMsg(err?.response?.data?.error || 'Failed to update UPI settings'),
   });
 
   // 3. Fetch Aspirant Subscription Requests
@@ -346,6 +348,11 @@ export const PlansScreen: React.FC = () => {
                   <Check className="w-3.5 h-3.5" /> Updated in Database!
                 </span>
               )}
+              {saveErrorMsg && (
+                <span className="text-xs font-bold text-rose-400 flex items-center gap-1 bg-rose-500/10 px-3 py-1 rounded-lg border border-rose-500/30 animate-fade-in" role="alert">
+                  <AlertCircle className="w-3.5 h-3.5" /> {saveErrorMsg}
+                </span>
+              )}
             </div>
 
             <form onSubmit={handleSaveUpiSettings} className="space-y-4">
@@ -493,7 +500,7 @@ export const PlansScreen: React.FC = () => {
                           <div className="font-bold text-slate-200">{req.planName}</div>
                           <div className="text-xs font-black font-mono text-emerald-400">₹{req.finalAmount}</div>
                           {req.couponCode && (
-                            <span className="text-[10px] text-indigo-400 font-bold">Coupon: {req.couponCode}</span>
+                            <span className="text-[10px] text-brand-400 font-bold">Coupon: {req.couponCode}</span>
                           )}
                         </td>
 
@@ -675,8 +682,8 @@ export const PlansScreen: React.FC = () => {
 
                     {/* CTO Quota Chips */}
                     <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px] font-bold">
-                      <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-900/50">
-                        <span className="block text-[9px] uppercase font-black tracking-wider text-indigo-500">Mocks Allowed</span>
+                      <div className="p-2 rounded-xl bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border border-brand-200/50 dark:border-brand-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-brand-500">Mocks Allowed</span>
                         {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined ? '🔥 Unlimited' : `🎯 ${p.mockTestsLimit} Tests`}
                       </div>
                       <div className="p-2 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">

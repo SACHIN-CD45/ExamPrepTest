@@ -55,10 +55,11 @@ export const DailyQuizAutoPilotScreen: React.FC = () => {
   };
 
   const status = statusData || {
-    status: 'active',
-    lastRotatedAt: new Date().toISOString(),
-    activeTopic: 'Profit and Loss & Marked Price Discount',
-    todayTopic: { topic: 'Profit and Loss & Marked Price Discount', subject: 'Quantitative Aptitude', exam: 'SSC CGL' },
+    status: 'offline',
+    lastRotatedAt: null,
+    activeTopic: '',
+    todayTopic: null,
+    totalRotations: 0,
     upcomingQueue: [],
     history: []
   };
@@ -124,7 +125,7 @@ export const DailyQuizAutoPilotScreen: React.FC = () => {
             <Sparkles className="h-4 w-4 text-violet-500" />
           </div>
           <div className="text-base font-black text-slate-900 dark:text-white truncate">
-            {status.activeTopic || status.todayTopic?.topic || 'Percentages & Profit Loss'}
+            {status.activeTopic || status.todayTopic?.topic || 'Not synced yet'}
           </div>
           <p className="text-xs text-violet-600 dark:text-violet-400 font-bold">
             {status.todayTopic?.subject} • {status.todayTopic?.exam}
@@ -137,7 +138,7 @@ export const DailyQuizAutoPilotScreen: React.FC = () => {
             <Archive className="h-4 w-4 text-amber-500" />
           </div>
           <div className="text-xl font-black text-slate-900 dark:text-white">
-            {status.totalRotations || status.history?.length || 1} Days
+            {status.totalRotations || status.history?.length || 0} Days
           </div>
           <p className="text-xs text-slate-500">Auto-archived in history</p>
         </Card>
@@ -167,7 +168,7 @@ export const DailyQuizAutoPilotScreen: React.FC = () => {
               </h3>
               <div className="text-[11px] font-medium text-slate-500 flex items-center justify-between">
                 <span>{item.subject}</span>
-                <strong className="text-indigo-600 dark:text-indigo-400">{item.exam}</strong>
+                <strong className="text-brand-700 dark:text-brand-400">{item.exam}</strong>
               </div>
             </Card>
           ))}

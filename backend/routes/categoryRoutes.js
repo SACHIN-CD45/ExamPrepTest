@@ -11,17 +11,59 @@ const escapeRegex = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 const router = express.Router();
 
+// Helper: keep only categories whose entire ancestor chain is active
+function filterEffectivelyActive(allCategories) {
+  const byId = new Map();
+  allCategories.forEach(c => byId.set(String(c._id), c));
+
+  const memo = new Map();
+  const isEffectivelyActive = (cat, seen = new Set()) => {
+    const id = String(cat._id);
+    if (memo.has(id)) return memo.get(id);
+    if (seen.has(id)) return false;
+    if (cat.isActive === false) {
+      memo.set(id, false);
+      return false;
+    }
+    if (!cat.parentId) {
+      memo.set(id, true);
+      return true;
+    }
+    const parent = byId.get(String(cat.parentId));
+    // If parent record is missing (or deleted), keep only if active; if parent exists and inactive, hide child
+    if (!parent) {
+      memo.set(id, true);
+      return true;
+    }
+    seen.add(id);
+    const ok = isEffectivelyActive(parent, seen);
+    memo.set(id, ok);
+    return ok;
+  };
+
+  return allCategories.filter(c => isEffectivelyActive(c));
+}
+
+function purgeCategoryAndHierarchyCaches() {
+  cacheEngine.invalidateByTag('categories');
+  cacheEngine.invalidateByTag('categories-tree');
+  cacheEngine.invalidateByTag('categories-roots');
+  cacheEngine.invalidateByTag('hierarchy-tree');
+  cacheEngine.invalidateByTag('hierarchy-context');
+  cacheEngine.invalidateByTag('exams');
+  cacheEngine.delPattern('*categories*');
+  cacheEngine.delPattern('*hierarchy*');
+  cacheEngine.delPattern('*exams*');
+}
+
 // ──────────────────────────────────────────────────────────────────
-// GET /categories — Flat list (for SuperAdmin dropdowns & existing usage)
+// GET /categories — Flat list (for SuperAdmin dropdowns & student app)
 // ──────────────────────────────────────────────────────────────────
-router.get('/', cacheEngine.middleware(120, 'categories'), async (req, res) => {
+router.get('/', cacheEngine.middleware(60, 'categories'), async (req, res) => {
   try {
     const { activeOnly } = req.query;
-    const filter = {};
-    if (activeOnly === 'true') {
-      filter.isActive = true;
-    }
-    const categories = await Category.find(filter).sort({ sortOrder: 1, name: 1 }).lean();
+    const raw = await Category.find({}).sort({ sortOrder: 1, name: 1 }).lean();
+    const categories = activeOnly === 'true' ? filterEffectivelyActive(raw) : raw;
     res.json({ success: true, count: categories.length, categories });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -30,13 +72,12 @@ router.get('/', cacheEngine.middleware(120, 'categories'), async (req, res) => {
 
 // ──────────────────────────────────────────────────────────────────
 // GET /categories/tree — Full nested hierarchy for student app
-// Returns root categories with nested children arrays
+// Returns root categories with nested children arrays (active chain only)
 // ──────────────────────────────────────────────────────────────────
-router.get('/tree', cacheEngine.middleware(120, 'categories-tree'), async (req, res) => {
+router.get('/tree', cacheEngine.middleware(60, 'categories-tree'), async (req, res) => {
   try {
-    const all = await Category.find({ isActive: true })
-      .sort({ sortOrder: 1, name: 1 })
-      .lean();
+    const raw = await Category.find({}).sort({ sortOrder: 1, name: 1 }).lean();
+    const all = filterEffectivelyActive(raw);
 
     // Build tree from flat list
     const map = new Map();
@@ -307,9 +348,7 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
       parentId: parentQuery
     });
     await newCategory.save();
-    cacheEngine.invalidateByTag('categories');
-    cacheEngine.invalidateByTag('categories-tree');
-    cacheEngine.invalidateByTag('categories-roots');
+    purgeCategoryAndHierarchyCaches();
     res.status(201).json({ success: true, category: newCategory });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -322,9 +361,7 @@ router.post('/', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, 
 router.put('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (req, res) => {
   try {
     const updated = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    cacheEngine.invalidateByTag('categories');
-    cacheEngine.invalidateByTag('categories-tree');
-    cacheEngine.invalidateByTag('categories-roots');
+    purgeCategoryAndHierarchyCaches();
     res.json({ success: true, category: updated });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -378,12 +415,7 @@ router.delete('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), async (
     // 5. Delete all collected categories
     await Category.deleteMany({ _id: { $in: allIds } });
     
-    cacheEngine.invalidateByTag('categories');
-    cacheEngine.invalidateByTag('categories-tree');
-    cacheEngine.invalidateByTag('categories-roots');
-    cacheEngine.delPattern('*categories*');
-    cacheEngine.delPattern('*hierarchy*');
-    cacheEngine.delPattern('*exams*');
+    purgeCategoryAndHierarchyCaches();
 
     res.json({ success: true, message: `Deleted ${allIds.length} categories (incl. children) and unlinked all dependent items cleanly.` });
   } catch (err) {

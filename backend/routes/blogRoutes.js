@@ -169,20 +169,7 @@ router.get('/', cacheEngine.middleware(60, 'blogs'), async (req, res) => {
       console.warn('DB Blog fetch error, utilizing fallback blogs:', dbErr.message);
     }
 
-    // Fallback if database is empty
-    if (!blogs || blogs.length === 0) {
-      let filtered = [...FALLBACK_BLOGS];
-      if (category && category !== 'all') {
-        filtered = filtered.filter(b => b.category.toLowerCase() === String(category).toLowerCase());
-      }
-      if (search) {
-        const s = String(search).toLowerCase();
-        filtered = filtered.filter(b => b.title.toLowerCase().includes(s) || b.summary.toLowerCase().includes(s));
-      }
-      blogs = filtered;
-      total = filtered.length;
-    }
-
+    // Strictly return real DB blogs (ZERO hardcoded fallback articles)
     res.json({
       success: true,
       data: blogs,
@@ -195,7 +182,7 @@ router.get('/', cacheEngine.middleware(60, 'blogs'), async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching blogs:', error);
-    res.status(500).json({ success: false, message: 'Server error fetching blogs', data: FALLBACK_BLOGS });
+    res.status(500).json({ success: false, message: 'Server error fetching blogs', data: [] });
   }
 });
 
@@ -232,13 +219,6 @@ router.get('/:slug', async (req, res) => {
     }
 
     if (!blog) {
-      blog = FALLBACK_BLOGS.find(b => b.slug === slug || b.id === slug || b._id === slug);
-      if (blog) {
-        relatedBlogs = FALLBACK_BLOGS.filter(b => b.slug !== slug).slice(0, 3);
-      }
-    }
-
-    if (!blog) {
       return res.status(404).json({
         success: false,
         message: 'Blog article not found'
@@ -268,10 +248,6 @@ router.get('/admin/all', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN'), asyn
       blogs = await Blog.find().sort({ createdAt: -1 }).lean();
     } catch (dbErr) {
       console.warn('DB admin blog fetch error:', dbErr.message);
-    }
-
-    if (!blogs || blogs.length === 0) {
-      blogs = FALLBACK_BLOGS;
     }
 
     res.json({

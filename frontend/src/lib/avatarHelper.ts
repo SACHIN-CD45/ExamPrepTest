@@ -15,7 +15,7 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Male Scholar',
     gender: 'male',
     icon: '👨‍🎓',
-    bgGradient: 'from-blue-600 to-indigo-800',
+    bgGradient: 'from-blue-600 to-brand-800',
     textColor: 'text-blue-100',
     borderColor: 'border-blue-400'
   },
@@ -42,9 +42,9 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Male Topper',
     gender: 'male',
     icon: '🧑‍💻',
-    bgGradient: 'from-indigo-600 to-violet-800',
-    textColor: 'text-indigo-100',
-    borderColor: 'border-indigo-400'
+    bgGradient: 'from-brand-600 to-violet-800',
+    textColor: 'text-brand-100',
+    borderColor: 'border-brand-400'
   },
 
   // ── FEMALE AVATARS ──
@@ -62,7 +62,7 @@ export const AVATAR_COLLECTION: AvatarItem[] = [
     name: 'Female Officer',
     gender: 'female',
     icon: '👩‍💼',
-    bgGradient: 'from-purple-700 to-indigo-900',
+    bgGradient: 'from-purple-700 to-brand-900',
     textColor: 'text-purple-100',
     borderColor: 'border-purple-400'
   },

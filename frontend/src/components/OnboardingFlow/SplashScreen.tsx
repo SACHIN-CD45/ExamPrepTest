@@ -42,12 +42,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="flex flex-col items-center text-center space-y-6 animate-scale-up my-auto">
         <div className="relative">
           {/* Subtle Outer Glowing Purple Aura */}
-          <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500/40 to-purple-600/40 rounded-3xl blur-2xl opacity-75 animate-pulse" />
+          <div className="absolute -inset-4 bg-gradient-to-tr from-brand-500/40 to-purple-600/40 rounded-3xl blur-2xl opacity-75 animate-pulse" />
           
           {/* Geometric Graduation Cap Box */}
-          <div className="relative h-28 w-28 rounded-3xl bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#1e1b4b] border border-indigo-400/30 flex items-center justify-center text-white shadow-2xl shadow-indigo-500/30">
+          <div className="relative h-28 w-28 rounded-3xl bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#1e1b4b] border border-brand-400/30 flex items-center justify-center text-white shadow-2xl shadow-brand-500/30">
             <div className="relative flex items-center justify-center">
-              <GraduationCap className="h-14 w-14 text-indigo-300 drop-shadow-md" />
+              <GraduationCap className="h-14 w-14 text-brand-300 drop-shadow-md" />
               <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-400 animate-bounce" />
             </div>
           </div>
@@ -66,10 +66,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Bottom Particle Wave & Loading Spinner (Matching Screen 1) */}
       <div className="w-full max-w-xs flex flex-col items-center space-y-4 pb-safe relative">
         {/* Glowing Bottom Mesh Wave */}
-        <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-96 h-36 bg-gradient-to-t from-indigo-600/20 via-purple-500/10 to-transparent blur-xl pointer-events-none" />
+        <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-96 h-36 bg-gradient-to-t from-brand-600/20 via-purple-500/10 to-transparent blur-xl pointer-events-none" />
 
         <div className="flex items-center gap-2.5 text-xs text-slate-300 font-medium z-10">
-          <div className="h-4 w-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
+          <div className="h-4 w-4 rounded-full border-2 border-brand-400 border-t-transparent animate-spin" />
           <span>Loading...</span>
         </div>
       </div>

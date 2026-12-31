@@ -32,8 +32,8 @@ export function purgeHierarchyCache() {
 // ──────────────────────────────────────────────────────────────────
 router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, res) => {
   try {
-    const [categories, groups, exams] = await Promise.all([
-      Category.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+    const [rawCategories, groups, rawExams] = await Promise.all([
+      Category.find({}).sort({ sortOrder: 1, name: 1 }).lean(),
       PreparationGroup.find({ isActive: true }).sort({ sortOrder: 1, name: 1 }).lean(),
       Exam.find({ status: { $ne: 'archived' } })
         .select('name slug conductingBody logo categoryIds groupId enabledModules duration totalMarks subjectIds status')
@@ -41,7 +41,30 @@ router.get('/tree', cacheEngine.middleware(60, 'hierarchy-tree'), async (req, re
         .lean()
     ]);
 
+    // Filter out any category whose own flag OR ancestor flag is inactive
+    const catById = new Map();
+    rawCategories.forEach(c => catById.set(String(c._id), c));
+    const memo = new Map();
+    const isCatChainActive = (cat, seen = new Set()) => {
+      const id = String(cat._id);
+      if (memo.has(id)) return memo.get(id);
+      if (seen.has(id) || cat.isActive === false) { memo.set(id, false); return false; }
+      if (!cat.parentId) { memo.set(id, true); return true; }
+      const p = catById.get(String(cat.parentId));
+      if (!p) { memo.set(id, true); return true; }
+      seen.add(id);
+      const ok = isCatChainActive(p, seen);
+      memo.set(id, ok);
+      return ok;
+    };
+    const categories = rawCategories.filter(c => isCatChainActive(c));
     const activeCatIds = new Set(categories.map(c => String(c._id)));
+
+    // Keep exams that either have no categories assigned OR belong to at least one active category
+    const exams = rawExams.filter(ex => {
+      if (!Array.isArray(ex.categoryIds) || ex.categoryIds.length === 0) return true;
+      return ex.categoryIds.some(cId => activeCatIds.has(String(cId)));
+    });
 
     // Group exams by groupId and also by categoryId (only for active categories)
     const examMap = new Map(); // groupId -> exams[]

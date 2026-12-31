@@ -103,7 +103,7 @@ export const StatesScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800/80">
         <div>
           <h1 className="text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-indigo-400" />
+            <MapPin className="w-5 h-5 text-brand-400" />
             Dynamic States Master
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -128,7 +128,7 @@ export const StatesScreen: React.FC = () => {
             placeholder="Search state name or code (e.g. BR, UP, MH)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </Card>
@@ -138,7 +138,7 @@ export const StatesScreen: React.FC = () => {
         <div className="p-12 text-center text-xs text-slate-500">Loading states from MongoDB...</div>
       ) : states.length === 0 ? (
         <EmptyState
-          icon={<MapPin className="w-8 h-8 text-indigo-400" />}
+          icon={<MapPin className="w-8 h-8 text-brand-400" />}
           title="No states created yet"
           description="Create your first state or union territory (e.g., Bihar, Uttar Pradesh, Rajasthan) to categorize state exams."
           actionLabel="Create State"
@@ -162,7 +162,7 @@ export const StatesScreen: React.FC = () => {
                 {filteredStates.map((st) => (
                   <tr key={st._id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-4 font-bold text-slate-100">{st.name}</td>
-                    <td className="py-3 px-4 font-mono text-indigo-400">{st.code}</td>
+                    <td className="py-3 px-4 font-mono text-brand-400">{st.code}</td>
                     <td className="py-3 px-4 font-mono text-slate-400">/{st.slug}</td>
                     <td className="py-3 px-4">
                       <Badge variant="outline">{st.type}</Badge>

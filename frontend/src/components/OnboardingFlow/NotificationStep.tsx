@@ -54,7 +54,7 @@ export const NotificationStep: React.FC<NotificationStepProps> = ({
       <div className="flex flex-col items-center text-center space-y-3 pt-2">
         <div className="relative">
           <div className="absolute -inset-3 bg-purple-500/20 rounded-full blur-xl animate-pulse" />
-          <div className="relative h-20 w-20 rounded-3xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-brand-500 flex items-center justify-center text-white shadow-xl shadow-purple-500/30">
+          <div className="relative h-20 w-20 rounded-3xl bg-gradient-to-tr from-purple-600 via-brand-600 to-brand-500 flex items-center justify-center text-white shadow-xl shadow-purple-500/30">
             <Bell className="h-10 w-10 animate-bounce" />
             <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-300" />
           </div>
@@ -97,7 +97,7 @@ export const NotificationStep: React.FC<NotificationStepProps> = ({
         <button
           type="button"
           onClick={handleEnable}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-indigo-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-600 via-brand-600 to-purple-600 hover:from-brand-700 hover:to-purple-700 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Enable Notifications</span>
           <ArrowRight className="h-4 w-4" />

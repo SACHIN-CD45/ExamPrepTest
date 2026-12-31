@@ -216,7 +216,7 @@ export const NotesScreen: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="p-2 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
               <BookOpen className="w-5 h-5" />
             </span>
             <h1 className="text-xl font-black text-white tracking-tight">
@@ -236,7 +236,7 @@ export const NotesScreen: React.FC = () => {
             rel="noreferrer"
             className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white transition-all flex items-center gap-1.5 shadow-2xs"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-indigo-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-brand-400" />
             <span>Open Student Notes (/user/notes)</span>
           </a>
 
@@ -257,7 +257,7 @@ export const NotesScreen: React.FC = () => {
         </Card>
         <Card className="p-3.5 border-slate-800 bg-slate-900/60">
           <p className="text-[11px] font-bold text-slate-400">PDF Attached</p>
-          <p className="text-2xl font-black text-indigo-400 mt-0.5">
+          <p className="text-2xl font-black text-brand-400 mt-0.5">
             {notes.filter(n => !!n.pdfUrl).length}
           </p>
         </Card>
@@ -287,7 +287,7 @@ export const NotesScreen: React.FC = () => {
               placeholder="Search title, subject, or exam..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -296,7 +296,7 @@ export const NotesScreen: React.FC = () => {
             <select
               value={selectedExamFilter}
               onChange={(e) => setSelectedExamFilter(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
             >
               <option value="all">🎯 All Target Exams ({notes.length} Materials)</option>
               {exams.map((ex: any) => {
@@ -318,7 +318,7 @@ export const NotesScreen: React.FC = () => {
             <select
               value={selectedTypeFilter}
               onChange={(e) => setSelectedTypeFilter(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
             >
               <option value="all">📁 All Material Types</option>
               <option value="revision_notes">📖 Revision Notes</option>
@@ -334,7 +334,7 @@ export const NotesScreen: React.FC = () => {
             <select
               value={selectedAccessFilter}
               onChange={(e) => setSelectedAccessFilter(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
             >
               <option value="all">💎 All Access Levels</option>
               <option value="free">🟢 Free Demo Only</option>
@@ -350,7 +350,7 @@ export const NotesScreen: React.FC = () => {
         <div className="p-16 text-center text-xs text-slate-500">Loading study materials from MongoDB Atlas...</div>
       ) : filteredNotes.length === 0 ? (
         <EmptyState
-          icon={<FileText className="w-8 h-8 text-indigo-400" />}
+          icon={<FileText className="w-8 h-8 text-brand-400" />}
           title="No study materials match your filter"
           description="Create comprehensive revision notes or select a different target exam filter above."
           actionLabel="Add Study Note"
@@ -367,7 +367,7 @@ export const NotesScreen: React.FC = () => {
               <Card key={n._id} hoverEffect className="p-5 flex flex-col justify-between space-y-4 border-slate-800 bg-slate-900/70">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-400 border border-brand-500/20">
                       {n.subject}
                     </span>
 
@@ -401,7 +401,7 @@ export const NotesScreen: React.FC = () => {
                     </h3>
 
                     {parentExam && (
-                      <p className="text-[11px] font-semibold text-indigo-300/80 mt-1 flex items-center gap-1">
+                      <p className="text-[11px] font-semibold text-brand-300/80 mt-1 flex items-center gap-1">
                         <span>🎯</span>
                         <span className="truncate">{parentExam}</span>
                       </p>
@@ -434,7 +434,7 @@ export const NotesScreen: React.FC = () => {
                     href={`https://www.examlyn.in/user/notes/${n._id}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-semibold text-slate-400 hover:text-indigo-400 transition-colors flex items-center gap-1"
+                    className="text-xs font-semibold text-slate-400 hover:text-brand-400 transition-colors flex items-center gap-1"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Preview</span>
@@ -496,7 +496,7 @@ export const NotesScreen: React.FC = () => {
               <select
                 value={selectedExamId}
                 onChange={(e) => setSelectedExamId(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="">Select Target Exam</option>
                 {exams.map((ex: any) => (
@@ -518,7 +518,7 @@ export const NotesScreen: React.FC = () => {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Bihar GK, General Science, Hindi"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 required
               />
             </div>
@@ -534,7 +534,7 @@ export const NotesScreen: React.FC = () => {
               <select
                 value={materialType}
                 onChange={(e) => setMaterialType(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="revision_notes">📖 Revision Notes</option>
                 <option value="pdf_capsule">📄 PDF Study Capsule</option>
@@ -552,7 +552,7 @@ export const NotesScreen: React.FC = () => {
               <select
                 value={isFree ? 'free' : 'premium'}
                 onChange={(e) => setIsFree(e.target.value === 'free')}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="free">🟢 Free Demo for All</option>
                 <option value="premium">🔒 Premium Pass Required</option>
@@ -570,7 +570,7 @@ export const NotesScreen: React.FC = () => {
                 max={60}
                 value={readTimeMinutes}
                 onChange={(e) => setReadTimeMinutes(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
           </div>
@@ -590,7 +590,7 @@ export const NotesScreen: React.FC = () => {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Write high-yield revision facts, formulas, bullet points in markdown..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[160px] font-mono leading-relaxed"
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-[160px] font-mono leading-relaxed"
               required
             />
           </div>

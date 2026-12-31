@@ -57,7 +57,6 @@ import {
   ExamGridSkeleton 
 } from '../../../components/ui';
 import { CategoryBrowserModal, MainCategoryType } from '../../../components/Categories/CategoryBrowserModal';
-import { GOAL_PRESETS } from '../../../components/Goal/GoalSelectorModal';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { t } from '../../../lib/i18n/translations';
 import { SUBJECT_CHAPTER_BANK } from '../Exams/ExamSyllabusScreen';
@@ -69,67 +68,29 @@ import {
   downloadOMRKitPDF 
 } from '../../../lib/pdfExport';
 
-// Eye-friendly, high-contrast Testbook-style subject color system
+// Calm, consistent subject card accent system (single neutral card surface, subtle icon tint)
 export const getSubjectCardTheme = (name: string = '') => {
   const lower = name.toLowerCase();
+  const baseCard = 'bg-white dark:bg-slate-900';
+  const baseBorder = 'border-slate-200 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700';
+  const baseBadge = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700';
+
   if (lower.includes('math') || lower.includes('quant') || lower.includes('aptitude') || lower.includes('arithmetic') || lower.includes('ganit') || lower.includes('गणित') || lower.includes('ankganit') || lower.includes('अंकगणित')) {
-    return {
-      cardBg: 'bg-gradient-to-br from-blue-50/80 via-white to-sky-50/40 dark:from-blue-950/20 dark:via-slate-900 dark:to-slate-900',
-      border: 'border-blue-200/80 dark:border-blue-800/60 hover:border-blue-400 dark:hover:border-blue-700',
-      iconBox: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-      badge: 'bg-blue-100/90 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/40',
-      actionText: 'text-blue-700 dark:text-blue-300',
-      tag: 'Quantitative Aptitude',
-    };
+    return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'Quantitative Aptitude' };
   }
   if (lower.includes('reason') || lower.includes('logic') || lower.includes('tark') || lower.includes('तर्क') || lower.includes('intelligence') || lower.includes('mental')) {
-    return {
-      cardBg: 'bg-gradient-to-br from-purple-50/80 via-white to-fuchsia-50/40 dark:from-purple-950/20 dark:via-slate-900 dark:to-slate-900',
-      border: 'border-purple-200/80 dark:border-purple-800/60 hover:border-purple-400 dark:hover:border-purple-700',
-      iconBox: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
-      badge: 'bg-purple-100/90 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/40',
-      actionText: 'text-purple-700 dark:text-purple-300',
-      tag: 'Logical Reasoning',
-    };
+    return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'Logical Reasoning' };
   }
   if (lower.includes('gk') || lower.includes('general knowledge') || lower.includes('samanya') || lower.includes('सामान्य') || lower.includes('current') || lower.includes('history') || lower.includes('polity') || lower.includes('geography') || lower.includes('gs') || lower.includes('studies')) {
-    return {
-      cardBg: 'bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40 dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900',
-      border: 'border-amber-200/80 dark:border-amber-800/60 hover:border-amber-400 dark:hover:border-amber-700',
-      iconBox: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-      badge: 'bg-amber-100/90 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200/60 dark:border-amber-800/40',
-      actionText: 'text-amber-700 dark:text-amber-300',
-      tag: 'General Awareness',
-    };
+    return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'General Awareness' };
   }
   if (lower.includes('hindi') || lower.includes('english') || lower.includes('language') || lower.includes('bhasha') || lower.includes('भाषा') || lower.includes('grammar') || lower.includes('vyakaran') || lower.includes('व्याकरण')) {
-    return {
-      cardBg: 'bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/40 dark:from-emerald-950/20 dark:via-slate-900 dark:to-slate-900',
-      border: 'border-emerald-200/80 dark:border-emerald-800/60 hover:border-emerald-400 dark:hover:border-emerald-700',
-      iconBox: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-      badge: 'bg-emerald-100/90 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40',
-      actionText: 'text-emerald-700 dark:text-emerald-300',
-      tag: 'Language & Grammar',
-    };
+    return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'Language & Grammar' };
   }
   if (lower.includes('science') || lower.includes('vigyan') || lower.includes('विज्ञान') || lower.includes('physics') || lower.includes('chemistry') || lower.includes('biology')) {
-    return {
-      cardBg: 'bg-gradient-to-br from-cyan-50/80 via-white to-sky-50/40 dark:from-cyan-950/20 dark:via-slate-900 dark:to-slate-900',
-      border: 'border-cyan-200/80 dark:border-cyan-800/60 hover:border-cyan-400 dark:hover:border-cyan-700',
-      iconBox: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-      badge: 'bg-cyan-100/90 text-cyan-800 dark:bg-cyan-950/80 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-800/40',
-      actionText: 'text-cyan-700 dark:text-cyan-300',
-      tag: 'General Science',
-    };
+    return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'General Science' };
   }
-  return {
-    cardBg: 'bg-gradient-to-br from-indigo-50/80 via-white to-blue-50/40 dark:from-indigo-950/20 dark:via-slate-900 dark:to-slate-900',
-    border: 'border-indigo-200/80 dark:border-indigo-800/60 hover:border-indigo-400 dark:hover:border-indigo-700',
-    iconBox: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400',
-    badge: 'bg-indigo-100/90 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40',
-    actionText: 'text-indigo-700 dark:text-indigo-300',
-    tag: 'Core Subject',
-  };
+  return { cardBg: baseCard, border: baseBorder, iconBox: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300', badge: baseBadge, actionText: 'text-brand-600 dark:text-brand-400', tag: 'Core Subject' };
 };
 
 export const HomeScreen: React.FC = () => {
@@ -168,6 +129,14 @@ export const HomeScreen: React.FC = () => {
     queryKey: ['student-home-exams'],
     queryFn: () => studentApi.getExams(),
     staleTime: 1000 * 60 * 5,
+  });
+
+  // Live SuperAdmin-controlled active categories (zero hardcoded streams)
+  const { data: activeCategoryTree = [], isError: isCategoryError, refetch: refetchCategories } = useQuery({
+    queryKey: ['student-home-category-tree'],
+    queryFn: () => studentApi.getCategoryTree(),
+    staleTime: 1000 * 60 * 2,
+    retry: 1,
   });
 
   const { data: serverSubjects = [], isLoading: isSubjectsLoading } = useQuery({
@@ -254,7 +223,7 @@ export const HomeScreen: React.FC = () => {
           isFree: t.isFree === true || t.accessType === 'free',
           startAt: t.startAt,
           endAt: t.endAt,
-          bgGradient: 'from-[#12132e] via-[#1a1b49] to-[#0d0e24]'
+          bgGradient: 'from-[#092B29] via-[#0F4C46] to-[#081F1E]'
         }))
       : [];
 
@@ -357,8 +326,7 @@ export const HomeScreen: React.FC = () => {
 
   const activeTargetGoal = isCustomGoalActive 
     ? (activeExamContext?.name || targetGoal.examName) 
-    : 'All Govt & Academic Exams';
-  const activePreset = GOAL_PRESETS.find(p => p.id === targetGoal.examId);
+    : 'All Exams & Courses';
 
   // Smart AI Recommended Mock Tests for the active goal
   const matchedRecommendedTests = serverTests.filter((t: any) => {
@@ -617,28 +585,53 @@ export const HomeScreen: React.FC = () => {
               A. DISCOVERY MODE (ONLY WHEN NO SPECIFIC GOAL IS ACTIVE)
           ───────────────────────────────────────────────────────── */}
           {!isCustomGoalActive && (
-            <div className="space-y-5 sm:space-y-6">
-              
-              {/* Six Core Academic & Exam Domain Tiles */}
-              <div className="space-y-2">
+            <div className="space-y-4 sm:space-y-5">
+              {/* Cloud Offline Warning (never substitutes hardcoded fake categories) */}
+              {isCategoryError && (
+                <div className="flex items-center justify-between gap-3 py-2.5 border-y border-amber-300/70 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
+                  <span className="font-medium">Unable to reach Examlyn server. Live categories will load once connected.</span>
+                  <button
+                    type="button"
+                    onClick={() => refetchCategories()}
+                    className="px-3 py-1 rounded-full bg-amber-600 text-white font-semibold shrink-0 cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
+              {/* Calm Android Material Greeting Row (Mobile) */}
+              <div className="lg:hidden flex items-center justify-between pt-0.5">
+                <h1 className="text-[20px] font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate pr-3">
+                  {isAuthenticated
+                    ? `Hi, ${user?.name?.split(' ')[0] || 'Student'}`
+                    : (language === 'hi' ? 'आज क्या पढ़ें?' : 'Explore & Learn')}
+                </h1>
+                {!isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal()}
+                    className="px-3.5 py-1.5 rounded-full bg-brand-700 text-white text-[12px] font-semibold shrink-0 cursor-pointer active:scale-95 transition-transform"
+                  >
+                    {language === 'hi' ? 'लॉग इन' : 'Sign In'}
+                  </button>
+                )}
+              </div>
+
+              {/* Dynamic SuperAdmin-Controlled Categories & Video Batches */}
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                      <Target className="h-3.5 w-3.5 text-brand-500" />
-                      Select Domain & Streams
-                    </span>
-                    <span className="hidden sm:inline-flex text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-full">
-                      Swipe / Slide ➔
-                    </span>
-                  </div>
+                  <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+                    {language === 'hi' ? 'श्रेणियां और बैच' : 'Explore Categories'}
+                  </h2>
 
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1">
+                    <div className="hidden md:flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => scrollStreams('left')}
                         aria-label="Scroll left"
-                        className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                        className="p-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-brand-700 transition-colors cursor-pointer"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </button>
@@ -646,7 +639,7 @@ export const HomeScreen: React.FC = () => {
                         type="button"
                         onClick={() => scrollStreams('right')}
                         aria-label="Scroll right"
-                        className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-800 hover:text-brand-600 transition-all active:scale-95 shadow-2xs cursor-pointer"
+                        className="p-1.5 rounded-full border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-brand-700 transition-colors cursor-pointer"
                       >
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
@@ -654,101 +647,89 @@ export const HomeScreen: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => navigate('/user/explore')}
-                      className="text-[11px] font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 ml-1 cursor-pointer"
+                      onClick={() => openGoalModal()}
+                      className="text-[12.5px] font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                     >
-                      <span>Browse All ({serverExams.length > 0 ? serverExams.length : '18+'} Exams)</span>
-                      <ChevronRight className="h-3 w-3" />
+                      <span>{language === 'hi' ? 'सभी देखें' : 'See All'}</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Horizontally Slideable Track */}
+                {/* Live Horizontally Slideable Track — 100% Controlled by SuperAdmin */}
                 <div 
                   ref={streamsScrollRef}
-                  className="flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory scroll-smooth -mx-1 px-1 touch-pan-x"
+                  className="flex items-stretch gap-2.5 overflow-x-auto pb-1 scrollbar-none snap-x snap-mandatory scroll-smooth -mx-0.5 px-0.5 touch-pan-x"
                 >
                   <button
                     type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/school'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-purple-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                    onClick={() => { triggerHaptic('light'); navigate('/user/courses'); }}
+                    className="snap-start shrink-0 w-[132px] sm:w-[150px] min-h-[118px] p-3.5 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white transition-all flex flex-col items-start justify-between gap-2.5 cursor-pointer active:scale-[0.98]"
                   >
-                    <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 group-hover:scale-110 transition-transform">
-                      <School className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <div className="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center">
+                      <PlayCircle className="h-5 w-5" />
                     </div>
-                    <div>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">School</span>
-                      <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block mt-0.5">9th-12th Boards</span>
+                    <div className="text-left">
+                      <span className="text-[13px] font-semibold text-white block leading-snug">Video Batches</span>
+                      <span className="text-[11px] text-brand-100 block mt-0.5">Free &amp; Pro</span>
                     </div>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/college'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
-                      <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">College</span>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">NEET • JEE • CUET</span>
-                    </div>
-                  </button>
+                  {activeCategoryTree.map((cat: any) => {
+                    const subCount = Array.isArray(cat.children) ? cat.children.length : 0;
+                    const catLower = `${cat.type || ''} ${cat.name || ''}`.toLowerCase();
+                    const icon = catLower.includes('school') || catLower.includes('board') || catLower.includes('class')
+                      ? <School className="h-4.5 w-4.5 text-amber-700 dark:text-amber-400" />
+                      : catLower.includes('police') || catLower.includes('defence')
+                      ? <ShieldCheck className="h-4.5 w-4.5 text-rose-700 dark:text-rose-400" />
+                      : catLower.includes('bank') || catLower.includes('ibps') || catLower.includes('sbi')
+                      ? <BankIcon className="h-4.5 w-4.5 text-amber-700 dark:text-amber-400" />
+                      : catLower.includes('college') || catLower.includes('jee') || catLower.includes('neet')
+                      ? <GraduationCap className="h-4.5 w-4.5 text-emerald-700 dark:text-emerald-400" />
+                      : <Building2 className="h-4.5 w-4.5 text-brand-700 dark:text-brand-400" />;
+                    const tint = catLower.includes('police') || catLower.includes('defence')
+                      ? 'bg-rose-50 dark:bg-rose-950/50'
+                      : catLower.includes('school') || catLower.includes('board') || catLower.includes('bank')
+                      ? 'bg-amber-50 dark:bg-amber-950/50'
+                      : catLower.includes('college') || catLower.includes('jee') || catLower.includes('neet')
+                      ? 'bg-emerald-50 dark:bg-emerald-950/50'
+                      : 'bg-brand-50 dark:bg-brand-950/60';
+                    return (
+                      <button
+                        key={cat._id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          navigate(`/user/explore/${cat.slug}`);
+                        }}
+                        className="snap-start shrink-0 w-[132px] sm:w-[150px] min-h-[118px] p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500 transition-all flex flex-col items-start justify-between gap-2.5 cursor-pointer active:scale-[0.98]"
+                      >
+                        <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center', tint)}>
+                          {icon}
+                        </div>
+                        <div className="text-left min-w-0 w-full">
+                          <span className="text-[12.5px] font-semibold text-slate-900 dark:text-white block leading-snug line-clamp-2">
+                            {cat.name}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 truncate">
+                            {subCount > 0 ? `${subCount} tracks` : 'Explore'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
 
                   <button
                     type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/central-govt'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
+                    onClick={() => { triggerHaptic('light'); openGoalModal(); }}
+                    className="snap-start shrink-0 w-[124px] sm:w-[140px] p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 border border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 transition-all flex flex-col items-start justify-between gap-3 cursor-pointer active:scale-[0.98]"
                   >
-                    <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 group-hover:scale-110 transition-transform">
-                      <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-400 flex items-center justify-center">
+                      <Layers className="h-4.5 w-4.5" />
                     </div>
-                    <div>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">SSC & Railway</span>
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold block mt-0.5">CGL • GD • NTPC</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/banking'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-amber-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
-                      <BankIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Banking</span>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold block mt-0.5">SBI • IBPS • RBI</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore/police'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-rose-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
-                      <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-200 block leading-tight">Defence</span>
-                      <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold block mt-0.5">Police • NDA • CDS</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => { triggerHaptic('light'); navigate('/user/explore'); }}
-                    className="snap-start shrink-0 w-[125px] sm:w-[145px] p-3 rounded-2xl bg-gradient-to-br from-brand-50 to-indigo-50 dark:from-brand-950/40 dark:to-indigo-950/40 border border-brand-300 dark:border-brand-800 hover:border-brand-500 hover:shadow-md transition-all flex flex-col items-center text-center justify-between gap-1.5 group cursor-pointer active:scale-95 shadow-2xs"
-                  >
-                    <div className="p-2 rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/30 group-hover:scale-110 transition-transform">
-                      <Layers className="h-4 w-4 sm:h-5 sm:w-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black text-brand-700 dark:text-brand-300 block leading-tight">All Streams</span>
-                      <span className="text-[10px] text-brand-600 dark:text-brand-400 font-semibold block mt-0.5">Explore All ➔</span>
+                    <div className="text-left">
+                      <span className="text-[13px] font-semibold text-slate-800 dark:text-slate-200 block leading-snug">All Goals</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">Choose yours</span>
                     </div>
                   </button>
                 </div>
@@ -759,29 +740,29 @@ export const HomeScreen: React.FC = () => {
                 <HeroBannerSkeleton />
               ) : carouselItems.length > 0 ? (
                 <div 
-                  className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#12132e] via-[#1a1b49] to-[#0d0e24] text-white p-4 sm:p-5 shadow-lg border border-indigo-500/30 select-none"
+                  className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#092B29] via-[#0F4C46] to-[#081F1E] text-white p-5 sm:p-6 shadow-md border border-brand-700/40 select-none"
                   onMouseEnter={() => setIsPaused(true)}
                   onMouseLeave={() => setIsPaused(false)}
                 >
-                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
                   
                   {carouselItems[currentSlide] && (
-                    <div className="relative z-10 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
-                          <Radio className="h-3 w-3 animate-pulse text-rose-400" />
-                          {carouselItems[currentSlide].badgeText || 'LIVE MOCK ARENA'}
-                        </span>
-                        <span className="text-[11px] text-slate-400 font-mono">
+                  <div className="relative z-10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-300/30 flex items-center gap-1.5">
+                        <Radio className="h-3 w-3 text-amber-300" />
+                        {carouselItems[currentSlide].badgeText || 'Live Arena'}
+                      </span>
+                        <span className="text-[11px] text-brand-100/80 font-mono">
                           {currentSlide + 1} / {carouselItems.length}
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <h2 className="text-base sm:text-lg font-black text-white leading-snug">
+                        <h2 className="text-[16px] sm:text-xl font-bold text-white leading-snug line-clamp-2">
                           {carouselItems[currentSlide].title}
                         </h2>
-                        <p className="text-xs text-indigo-200/80 line-clamp-2">
+                        <p className="text-[12.5px] sm:text-sm text-brand-100/85 line-clamp-1 max-w-[60ch]">
                           {carouselItems[currentSlide].subtitle}
                         </p>
                       </div>
@@ -789,23 +770,38 @@ export const HomeScreen: React.FC = () => {
                       <div className="flex items-center justify-between pt-1">
                         <button
                           onClick={() => handleBannerAction(carouselItems[currentSlide])}
-                          className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md shadow-brand-600/30 flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                          className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                         >
-                          <span>{carouselItems[currentSlide].ctaText || 'Join Live Arena'}</span>
+                          <span>{carouselItems[currentSlide].ctaText || 'Join Now'}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </button>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex sm:hidden items-center gap-1.5">
+                          {carouselItems.map((_: any, idx: number) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              aria-label={`Slide ${idx + 1}`}
+                              onClick={() => setCurrentSlide(idx)}
+                              className={cn(
+                                'h-1.5 rounded-full transition-all cursor-pointer',
+                                idx === currentSlide ? 'w-5 bg-amber-400' : 'w-1.5 bg-white/35'
+                              )}
+                            />
+                          ))}
+                        </div>
+
+                        <div className="hidden sm:flex items-center gap-1.5">
                           <button
                             onClick={handlePrevSlide}
-                            className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
                             aria-label="Previous Slide"
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
                           <button
                             onClick={handleNextSlide}
-                            className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
                             aria-label="Next Slide"
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -818,20 +814,17 @@ export const HomeScreen: React.FC = () => {
               ) : null}
 
               {/* Discovery Exam Series Grid */}
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      Official Recruitment Exam Series
-                    </h2>
-                    <p className="text-xs text-slate-500">15-mock comprehensive blueprint series</p>
-                  </div>
+                  <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+                    Exam Series
+                  </h2>
                   <button
                     onClick={() => navigate('/user/exams')}
-                    className="text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="text-[12.5px] font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                   >
-                    <span>View All ({serverExams.length})</span>
-                    <ChevronRight className="h-3 w-3" />
+                    <span>See All ({serverExams.length})</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
@@ -852,29 +845,26 @@ export const HomeScreen: React.FC = () => {
                         }}
                       >
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-                              {exam.conductingBody || 'Examination Authority'}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-semibold text-brand-700 dark:text-brand-400 truncate">
+                              {exam.conductingBody || 'Official'}
                             </span>
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
                               {getExamEligibility(exam)}
                             </span>
                           </div>
 
-                          <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
+                          <h3 className="text-[14.5px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-1">
                             {exam.name}
                           </h3>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
-                            {exam.description || 'Full standard simulation mock papers with detailed solutions.'}
-                          </p>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold">
-                          <span className="text-[11px] text-slate-400">
-                            {actualExamTests > 0 ? `${actualExamTests} Full Mocks` : `${actualExamTests} Mocks`}
+                        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                          <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
+                            {actualExamTests === 0 ? 'Upcoming' : actualExamTests === 1 ? '1 Mock' : `${actualExamTests} Mocks`}
                           </span>
-                          <span className="text-brand-600 dark:text-brand-400 flex items-center gap-0.5 text-xs">
-                            Exam Hub <ChevronRight className="h-3 w-3" />
+                          <span className="text-brand-700 dark:text-brand-400 flex items-center gap-0.5 text-[12.5px] font-semibold">
+                            Open <ChevronRight className="h-3.5 w-3.5" />
                           </span>
                         </div>
                       </Card>
@@ -904,9 +894,9 @@ export const HomeScreen: React.FC = () => {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     {displayedSubjects.length === 0 ? (
-                      <div className="col-span-full py-6 text-center bg-white/60 dark:bg-slate-900/60 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-1">
-                        <p className="text-xs font-black text-slate-700 dark:text-slate-300">
-                          🚀 Practice Drills for {activeTargetGoal}
+                      <div className="col-span-full py-6 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1">
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                          Practice Drills for {activeTargetGoal}
                         </p>
                         <p className="text-[11px] text-slate-400">
                           Curriculum subjects and chapter modules are dynamically published via Super Admin.
@@ -957,7 +947,7 @@ export const HomeScreen: React.FC = () => {
             <div className="space-y-5">
               
               {/* 1. GOAL MISSION COMMAND HERO CARD (MOBILE-FIRST) */}
-              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
+              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
                 <div className="absolute top-0 right-0 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
                 
                 {/* Header Title + Action Controls */}
@@ -967,7 +957,7 @@ export const HomeScreen: React.FC = () => {
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-black uppercase tracking-wider">
                         <Sparkles className="w-3 h-3 text-amber-400" /> Active Preparation Goal
                       </span>
-                      <span className="text-[10px] font-bold text-indigo-200/90 bg-white/10 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-brand-200/90 bg-white/10 px-2 py-0.5 rounded-full">
                         {activeExamContext?.group?.name || activeExamContext?.category?.name || 'National Competitive Exam'}
                       </span>
                     </div>
@@ -976,7 +966,7 @@ export const HomeScreen: React.FC = () => {
                       {activeExamContext?.name || targetGoal.examName}
                     </h1>
 
-                    <p className="text-xs text-indigo-200/80 font-medium flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-brand-200/80 font-medium flex flex-wrap items-center gap-2">
                       <span>Authority: <strong className="text-white">{activeExamContext?.conductingBody || 'National Testing Authority'}</strong></span>
                       <span>•</span>
                       <span>Target State: <strong className="text-white">{targetGoal.state || 'All India'}</strong></span>
@@ -1005,7 +995,7 @@ export const HomeScreen: React.FC = () => {
                       className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
                       title="Switch active target exam"
                     >
-                      <Target className="w-3.5 h-3.5 text-indigo-300" />
+                      <Target className="w-3.5 h-3.5 text-brand-300" />
                       <span>Switch Goal</span>
                     </button>
                   </div>
@@ -1021,7 +1011,7 @@ export const HomeScreen: React.FC = () => {
                   const realTotalMarks = latestTest?.totalMarks || (realQuestions * realPosMarks) || activeExamContext?.totalMarks || 50;
 
                   return (
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-indigo-100">
+                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-brand-100">
                       <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-amber-300" />
                         <span>{realDuration} Mins CBT</span>
@@ -1111,17 +1101,17 @@ export const HomeScreen: React.FC = () => {
                 isTeacherCoachingMode ? (
                   <div className="space-y-6 animate-fade-in">
                     {/* ── 1. EDUCATOR COMMAND CENTER HEADER ── */}
-                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white p-6 sm:p-8 border border-indigo-500/30 shadow-2xl space-y-5">
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-2xl space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 font-mono">
-                            <Building2 className="w-3.5 h-3.5 text-indigo-400" /> COACHING & EDUCATOR ARENA
+                          <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 flex items-center gap-1.5 font-mono">
+                            <Building2 className="w-3.5 h-3.5 text-brand-400" /> COACHING & EDUCATOR ARENA
                           </span>
                           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                             ✓ Verified Commission Curriculum
                           </span>
                         </div>
-                        <span className="text-xs text-indigo-200/80 font-mono">
+                        <span className="text-xs text-brand-200/80 font-mono">
                           {teacherClassroomPapers.length} Active Classroom Question Sets
                         </span>
                       </div>
@@ -1130,7 +1120,7 @@ export const HomeScreen: React.FC = () => {
                         <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
                           Coaching Institute & Teacher Command Center
                         </h1>
-                        <p className="text-xs sm:text-sm text-indigo-200/80 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-brand-200/80 leading-relaxed">
                           Download print-ready classroom question booklets for your students (clean layout without answers), master answer keys with step-by-step solutions, and 1-page fiducial OMR answer response sheets.
                         </p>
                       </div>
@@ -1138,7 +1128,7 @@ export const HomeScreen: React.FC = () => {
                       {/* Coaching Customizer Strip */}
                       <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-1">
-                          <label className="text-xs font-bold text-indigo-200 block">
+                          <label className="text-xs font-bold text-brand-200 block">
                             🏫 Your Institute / Coaching Name (Printed at top of Question Papers & OMR Sheets):
                           </label>
                           <input
@@ -1146,10 +1136,10 @@ export const HomeScreen: React.FC = () => {
                             value={coachingInstituteName}
                             onChange={(e) => handleUpdateCoachingName(e.target.value)}
                             placeholder="e.g. Apex Coaching Institute, Target IAS Academy, Vidya Classes..."
-                            className="w-full sm:w-96 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-indigo-400/40 text-xs text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-400"
+                            className="w-full sm:w-96 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-brand-400/40 text-xs text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-400"
                           />
                         </div>
-                        <div className="text-[11px] text-indigo-200/70 max-w-xs sm:text-right">
+                        <div className="text-[11px] text-brand-200/70 max-w-xs sm:text-right">
                           Auto-saved • Appears automatically on official test booklets, solution keys, and OMR sheets.
                         </div>
                       </div>
@@ -1169,7 +1159,7 @@ export const HomeScreen: React.FC = () => {
                         </div>
                         <button
                           onClick={() => navigate('/user/omr-portal')}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-all border border-indigo-200 dark:border-indigo-800 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/50 hover:bg-brand-100 text-brand-700 dark:text-brand-400 text-xs font-bold transition-all border border-brand-200 dark:border-brand-800 cursor-pointer"
                         >
                           AI Camera Scanner ➔
                         </button>
@@ -1257,7 +1247,7 @@ export const HomeScreen: React.FC = () => {
                               >
                                 <div className="space-y-1">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/40">
+                                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/40">
                                       {test.examId?.name || test.category || 'Classroom Test Paper'}
                                     </span>
                                     <span className="text-xs font-bold text-slate-500">
@@ -1320,10 +1310,10 @@ export const HomeScreen: React.FC = () => {
                                         }
                                       );
                                     }}
-                                    className="p-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    className="p-2 rounded-xl bg-brand-50 hover:bg-brand-100 dark:bg-brand-950/50 dark:hover:bg-brand-900/50 text-brand-700 dark:text-brand-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                                     title="Print with answers and step solutions"
                                   >
-                                    <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                                    <Sparkles className="w-3.5 h-3.5 text-brand-700" />
                                     <span>Master Key</span>
                                   </button>
 
@@ -1359,7 +1349,7 @@ export const HomeScreen: React.FC = () => {
                     </div>
 
                     {/* ── 4. AI OMR SCANNER PROMO ── */}
-                    <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-indigo-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                    <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-brand-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
                       <div className="space-y-1 text-center sm:text-left">
                         <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
                           📷 Offline Sheet Evaluation
@@ -1367,7 +1357,7 @@ export const HomeScreen: React.FC = () => {
                         <h3 className="text-base sm:text-lg font-black">
                           Scan & Grade Physical OMR Sheets with Smartphone Camera
                         </h3>
-                        <p className="text-xs text-indigo-100 max-w-xl">
+                        <p className="text-xs text-brand-100 max-w-xl">
                           Our fiducial 4-corner AI vision engine grades physical 50Q/100Q/150Q/200Q bubble sheets in under 0.8 seconds and automatically ranks candidates on the national leaderboard.
                         </p>
                       </div>
@@ -1386,7 +1376,7 @@ export const HomeScreen: React.FC = () => {
 
                   
                   {/* DAILY MISSION / STUDY HABIT CHECKLIST (MOBILE & TABLET) */}
-                  <div className="xl:hidden p-3.5 rounded-2xl bg-gradient-to-r from-indigo-50/80 via-white to-brand-50/80 dark:from-slate-900 dark:via-slate-900/90 dark:to-indigo-950/40 border border-indigo-100 dark:border-slate-800 shadow-xs space-y-2.5">
+                  <div className="xl:hidden p-3.5 rounded-2xl bg-gradient-to-r from-brand-50/80 via-white to-brand-50/80 dark:from-slate-900 dark:via-slate-900/90 dark:to-brand-950/40 border border-brand-100 dark:border-slate-800 shadow-xs space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="p-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
@@ -1416,13 +1406,13 @@ export const HomeScreen: React.FC = () => {
 
                       <button
                         onClick={() => setActiveGoalTab('practice')}
-                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-brand-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">2. Chapters</span>
-                          <BookOpen className="w-3 h-3 text-indigo-500" />
+                          <BookOpen className="w-3 h-3 text-brand-500" />
                         </div>
-                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 mt-1 block">Practice ➔</span>
+                        <span className="text-[10px] font-bold text-brand-700 dark:text-brand-400 mt-1 block">Practice ➔</span>
                       </button>
 
                       <button
@@ -1754,7 +1744,7 @@ export const HomeScreen: React.FC = () => {
                   <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-slate-200">
-                        <Layers className="w-4 h-4 text-indigo-500" />
+                        <Layers className="w-4 h-4 text-brand-500" />
                         <span>Official Syllabus Checklist Available</span>
                       </div>
                       <p className="text-[11px] text-slate-500">
@@ -1908,7 +1898,7 @@ export const HomeScreen: React.FC = () => {
                         type="button"
                         onClick={() => handleLaunchPracticeSession()}
                         disabled={isGeneratingPractice}
-                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-500 hover:to-brand-500 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
                       >
                         {isGeneratingPractice ? (
                           <>
@@ -2023,7 +2013,7 @@ export const HomeScreen: React.FC = () => {
                                     >
                                       <div className="flex items-center justify-between">
                                         <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
-                                          <span className="text-indigo-600 dark:text-indigo-400 font-mono">
+                                          <span className="text-brand-700 dark:text-brand-400 font-mono">
                                             {chIdx + 1}.
                                           </span>
                                           {ch.name}
@@ -2449,8 +2439,8 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {(goalPyqTests.length > 0 ? goalPyqTests : goalMockTests).map((test: any, idx: number) => {
-                      const year = 2024 - (idx % 4);
+                    {goalPyqTests.map((test: any) => {
+                      const year = test.year || 'Official';
                       return (
                         <Card
                           key={test._id || test.id}
@@ -2469,12 +2459,12 @@ export const HomeScreen: React.FC = () => {
                                 {year} OFFICIAL PYQ
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">
-                                Shift {((idx % 3) + 1)}
+                                {test.shift || 'Official'}
                               </span>
                             </div>
 
                             <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                              {test.title?.includes('PYQ') ? test.title : `${activeTargetGoal} Official Exam (${year})`}
+                              {test.title}
                             </h4>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
                               Authentic previous year question paper with official answer key & detailed step solutions.
@@ -2531,7 +2521,7 @@ export const HomeScreen: React.FC = () => {
                               LIVE CONTEST
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono">
-                              {test.attemptsCount || 140}+ Active Students
+                              {test.attemptsCount || 0} Attempts
                             </span>
                           </div>
 
@@ -2618,7 +2608,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   {/* AI Mistake Notebook Vault Card */}
-                  <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/20 to-indigo-950/20 border border-purple-500/25 space-y-3">
+                  <div className="p-5 rounded-2xl bg-gradient-to-br from-purple-950/20 to-brand-950/20 border border-purple-500/25 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -2839,7 +2829,7 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {/* Widget 3: AI Mistake Notebook */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-950/20 to-indigo-950/20 border border-purple-500/20 shadow-xs space-y-2.5">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-950/20 to-brand-950/20 border border-purple-500/20 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
                 <RotateCcw className="h-3 w-3" /> Error Eliminator

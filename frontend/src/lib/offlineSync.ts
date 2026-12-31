@@ -19,6 +19,16 @@ export interface PendingAttempt {
 }
 
 const STORAGE_KEY = 'examlyn_pending_sync_queue';
+const MAX_RETRY_COUNT = 5;
+let isSyncingQueue = false;
+
+function persistQueue(list: PendingAttempt[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch (err) {
+    console.error('Failed to persist offline sync queue:', err);
+  }
+}
 
 /**
  * Retrieve all pending attempts waiting to be synced to MongoDB
@@ -108,49 +118,62 @@ export async function syncAllPendingAttempts(
   submitApiFn: (payload: any) => Promise<any>,
   onSuccess?: (attemptId: string, serverAttempt: any) => void
 ): Promise<{ syncedCount: number; failedCount: number }> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+  if (isSyncingQueue || (typeof navigator !== 'undefined' && !navigator.onLine)) {
     return { syncedCount: 0, failedCount: 0 };
   }
 
   const list = getPendingOfflineAttempts();
   if (list.length === 0) return { syncedCount: 0, failedCount: 0 };
 
+  isSyncingQueue = true;
   let syncedCount = 0;
   let failedCount = 0;
+  const remaining: PendingAttempt[] = [];
 
-  for (const item of list) {
-    // Only attempt real server tests (not mock- dummy IDs)
-    if (!item.testId || item.testId.startsWith('mock-')) {
-      removePendingOfflineAttempt(item.id);
-      continue;
-    }
+  try {
+    for (const item of list) {
+      // Only attempt real server tests (not mock- dummy IDs)
+      if (!item.testId || item.testId.startsWith('mock-')) {
+        continue;
+      }
 
-    try {
-      item.status = 'syncing';
-      const serverRes = await submitApiFn({
-        testId: item.testId,
-        userName: item.userName,
-        timeSpentSeconds: item.timeSpentSeconds,
-        answers: item.answers
-      });
+      if ((item.retryCount || 0) >= MAX_RETRY_COUNT) {
+        remaining.push({ ...item, status: 'failed' });
+        continue;
+      }
 
-      if (serverRes?.success || serverRes?.attempt) {
-        removePendingOfflineAttempt(item.id);
-        syncedCount++;
-        if (onSuccess) {
-          onSuccess(item.id, serverRes.attempt);
+      try {
+        item.status = 'syncing';
+        const serverRes = await submitApiFn({
+          testId: item.testId,
+          userName: item.userName,
+          timeSpentSeconds: item.timeSpentSeconds,
+          answers: item.answers
+        });
+
+        if (serverRes?.success || serverRes?.attempt) {
+          syncedCount++;
+          if (onSuccess) {
+            onSuccess(item.id, serverRes.attempt);
+          }
+        } else {
+          remaining.push({ ...item, status: 'failed', retryCount: (item.retryCount || 0) + 1 });
+          failedCount++;
         }
-      } else {
-        item.status = 'failed';
-        item.retryCount += 1;
+      } catch (err: any) {
+        remaining.push({
+          ...item,
+          status: 'failed',
+          retryCount: (item.retryCount || 0) + 1,
+          error: err?.message || 'Network sync failed'
+        });
         failedCount++;
       }
-    } catch (err: any) {
-      item.status = 'failed';
-      item.retryCount += 1;
-      item.error = err?.message || 'Network sync failed';
-      failedCount++;
     }
+
+    persistQueue(remaining);
+  } finally {
+    isSyncingQueue = false;
   }
 
   return { syncedCount, failedCount };

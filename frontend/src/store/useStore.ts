@@ -48,6 +48,7 @@ interface AppStore {
   setUserRole: (role: User['role']) => void;
 
   // Universal Configuration-Driven Preparation Context
+  hasSelectedGoal: boolean;
   targetGoal: {
     examId: string;
     examName: string;
@@ -146,7 +147,7 @@ export const GUEST_USER: User = {
   name: 'Guest Aspirant',
   email: '',
   phone: '',
-  rollNumber: 'EXM-2026-LIVE89',
+  rollNumber: '',
   avatar: '',
   role: 'STUDENT',
   selectedState: '',
@@ -212,7 +213,7 @@ export const useStore = create<AppStore>()(
 
       loginStudent: (userData, token) => {
         localStorage.setItem('student_token', token);
-        const rollNumber = userData.rollNumber || (userData.id ? `EXM-2026-${userData.id.slice(-6).toUpperCase()}` : 'EXM-2026-782914');
+        const rollNumber = userData.rollNumber || (userData.id ? `EXM-${userData.id.slice(-6).toUpperCase()}` : '');
         const primaryTargetExam = userData.targetExams?.[0];
         
         set((state) => ({
@@ -238,14 +239,18 @@ export const useStore = create<AppStore>()(
 
       logoutStudent: () => {
         localStorage.removeItem('student_token');
+        try {
+          localStorage.removeItem('examlyn_goal_selected');
+        } catch (_) {}
         set({
           user: GUEST_USER,
           token: null,
           isAuthenticated: false,
           attempts: [],
+          hasSelectedGoal: false,
           targetGoal: {
             examId: 'all',
-            examName: 'All Govt & Academic Exams',
+            examName: 'All Exams & Courses',
             state: 'All India'
           }
         });
@@ -256,9 +261,10 @@ export const useStore = create<AppStore>()(
       })),
       setUserRole: (role) => set((state) => ({ user: { ...state.user, role } })),
 
+      hasSelectedGoal: typeof window !== 'undefined' && localStorage.getItem('examlyn_goal_selected') === 'true',
       targetGoal: {
         examId: 'all',
-        examName: 'All Govt & Academic Exams',
+        examName: 'All Exams & Courses',
         state: 'All India',
       },
 
@@ -275,16 +281,20 @@ export const useStore = create<AppStore>()(
       },
 
       setTargetGoal: (examId, examName, state = 'All India', extra) => {
+        try {
+          localStorage.setItem('examlyn_goal_selected', 'true');
+        } catch (_) {}
         set((prev) => ({
+          hasSelectedGoal: true,
           targetGoal: {
             examId,
             examName,
             state,
-            categoryId: extra?.categoryId || prev.targetGoal.categoryId,
-            categoryName: extra?.categoryName || prev.targetGoal.categoryName,
-            groupId: extra?.groupId || prev.targetGoal.groupId,
-            groupName: extra?.groupName || prev.targetGoal.groupName,
-            conductingBody: extra?.conductingBody || prev.targetGoal.conductingBody,
+            categoryId: extra?.categoryId,
+            categoryName: extra?.categoryName,
+            groupId: extra?.groupId,
+            groupName: extra?.groupName,
+            conductingBody: extra?.conductingBody,
           },
           user: {
             ...prev.user,
@@ -705,20 +715,16 @@ export const useStore = create<AppStore>()(
         const accuracy = totalAttempted > 0 ? Number(((correctCount / totalAttempted) * 100).toFixed(1)) : 0;
         const timeSpentSeconds = (test.durationMinutes * 60) - timeRemainingSeconds;
 
-        // 1. Calculate dynamic percentile strictly (0 - 100%)
-        const scoreRatio = Math.max(0, Math.min(1, score / Math.max(1, test.totalMarks)));
-        const percentile = Number(Math.min(99.8, Math.max(15.0, (scoreRatio * 75 + (accuracy * 0.20) + 5))).toFixed(1));
-
-        // 2. Mathematically Sound Rank Calculation (Rank <= totalParticipants ALWAYS)
-        const baseParticipants = Math.max(1, (test.attemptsCount || 0) + 1);
-        const computedRank = Math.max(1, Math.round(((100 - percentile) / 100) * (baseParticipants - 1)) + 1);
-        const allIndiaRank = Math.min(baseParticipants, computedRank);
+        // Provisional local estimates until authoritative server grading returns
+        const percentile = 0;
+        const baseParticipants = Math.max(1, test.attemptsCount || 1);
+        const allIndiaRank = 0;
         const totalParticipants = baseParticipants;
-        const stateRank = Math.max(1, Math.min(allIndiaRank, Math.round(allIndiaRank * 0.08)));
+        const stateRank = 0;
 
         const isLive = test.type === 'live' || test.isLive || test.status === 'live';
 
-        // 3. Preserve the EXACT questions belonging to THIS test
+        // Preserve the EXACT questions belonging to THIS test
         const testQIds = test.sections ? test.sections.flatMap(s => s.questionIds) : [];
         const questionSnapshots = testQIds.map(qid => state.questions.find(q => q.id === qid)).filter(Boolean);
 
@@ -730,7 +736,7 @@ export const useStore = create<AppStore>()(
           userId: state.user.id,
           userName: state.user.name,
           userAvatar: state.user.avatar,
-          rollNumber: state.user.rollNumber || (state.user.id ? `EXM-2026-${state.user.id.slice(-6).toUpperCase()}` : 'EXM-2026-LIVE89'),
+          rollNumber: state.user.rollNumber || (state.user.id ? `EXM-${state.user.id.slice(-6).toUpperCase()}` : 'GUEST'),
           startTime: startedAt || new Date().toISOString(),
           submitTime: new Date().toISOString(),
           answers,
@@ -746,8 +752,8 @@ export const useStore = create<AppStore>()(
           totalParticipants,
           stateRank,
           userCategory: state.user.socialCategory || 'UR',
-          categoryRank: Math.max(1, Math.min(allIndiaRank, Math.round(allIndiaRank * 0.35))),
-          totalCategoryParticipants: Math.max(1, Math.round(totalParticipants * 0.35)),
+          categoryRank: 0,
+          totalCategoryParticipants: 0,
           timeSpentSeconds,
           sectionBreakdown: Object.values(sectionResults),
           isLive,

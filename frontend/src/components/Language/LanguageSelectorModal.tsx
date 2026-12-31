@@ -35,9 +35,9 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
         className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col my-auto"
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-r from-indigo-50/50 to-purple-50/30 dark:from-slate-850 dark:to-indigo-950/20">
+        <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-850">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <div className="p-2 rounded-xl bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
               <Globe2 className="h-5 w-5" />
             </div>
             <div>
@@ -73,7 +73,7 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
                 }}
                 className={`w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all text-left cursor-pointer ${
                   isSelected
-                    ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-500/40 text-indigo-900 dark:text-indigo-200 shadow-xs'
+                    ? 'bg-brand-50 dark:bg-brand-950/50 border-brand-500/40 text-brand-900 dark:text-brand-200 shadow-xs'
                     : 'bg-white dark:bg-slate-850/60 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-200'
                 }`}
               >
@@ -86,15 +86,15 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
                         ({lang.name})
                       </span>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      {lang.shortLabel} • Indian Regional Script
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      {lang.code === 'en' ? 'English interface & bilingual tests' : `${lang.shortLabel} • Regional language`}
                     </span>
                   </div>
                 </div>
 
                 <div className={`h-6 w-6 rounded-full flex items-center justify-center border transition-all ${
                   isSelected 
-                    ? 'bg-indigo-600 text-white border-indigo-600' 
+                    ? 'bg-brand-700 text-white border-brand-600' 
                     : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
                 }`}>
                   {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}

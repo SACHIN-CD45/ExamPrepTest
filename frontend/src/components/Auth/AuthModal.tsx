@@ -1,51 +1,135 @@
-import React, { useState, useEffect } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { 
-  Lock, 
-  Mail, 
-  Phone, 
-  User as UserIcon, 
-  Sparkles, 
   ArrowRight, 
   CheckCircle2, 
   X,
-  ShieldCheck,
-  Zap,
-  Award,
-  MapPin,
-  GraduationCap
+  Target,
+  ChevronRight,
+  ShieldCheck
 } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { Button, Input, Badge, Select } from '../ui';
-import { api } from '../../lib/api';
+import { Button, Input, Select, Badge } from '../ui';
+import { api, studentApi } from '../../lib/api';
 import { triggerHaptic } from '../../lib/utils';
 
 export const AuthModal: React.FC = () => {
-  const { authModalOpen, closeAuthModal, loginStudent, user, setUser, setTargetGoal, targetGoal } = useStore();
+  const { authModalOpen, closeAuthModal, loginStudent, setUser, setTargetGoal, targetGoal, openGoalModal } = useStore();
 
-  const inferQual = (examName: string) => {
-    const lower = examName.toLowerCase();
-    if (lower.includes('class 9') || lower.includes('9th')) return 'Class 9th (School Student)';
-    if (lower.includes('class 10') || lower.includes('10th') || lower.includes('matric')) return 'Class 10th (Matric Appearing)';
-    if (lower.includes('class 11') || lower.includes('11th')) return 'Class 11th (Senior Secondary)';
-    if (lower.includes('class 12') || lower.includes('12th') || lower.includes('inter')) return 'Class 12th (Inter Appearing)';
-    if (lower.includes('police')) return '12th Pass (Higher Secondary)';
-    if (lower.includes('gd constable') || lower.includes('group d')) return '10th Pass (Matriculation)';
-    return 'Graduate (Any Stream)';
-  };
-
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'otp'>('login');
   const [step, setStep] = useState<'auth' | 'profile'>('auth');
   const [identifier, setIdentifier] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpInfo, setOtpInfo] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Profile completion fields
+  const handleSendOtp = async () => {
+    setErrorMsg('');
+    setOtpInfo('');
+    const cleanEmail = identifier.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const res = await studentApi.sendEmailOtp(cleanEmail);
+      setOtpSent(true);
+      setOtpInfo(res?.message || `OTP sent to ${cleanEmail}`);
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.error || 'Could not send OTP right now.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setErrorMsg('');
+    setOtpBusy(true);
+    try {
+      const res = await studentApi.verifyEmailOtp({
+        email: identifier.trim().toLowerCase(),
+        otp: otpCode.trim(),
+        name: name.trim() || undefined,
+      });
+      if (res?.token && res?.user) {
+        loginStudent(res.user, res.token);
+        setOtpCode('');
+        setOtpSent(false);
+        setOtpInfo('');
+        closeAuthModal();
+      } else {
+        setErrorMsg(res?.error || 'Verification failed.');
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.error || 'Incorrect or expired OTP.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  // Profile completion fields — populated from live SuperAdmin active categories/exams/states
   const [socialCategory, setSocialCategory] = useState<'UR' | 'OBC_NCL' | 'OBC_CL' | 'EWS' | 'SC' | 'ST'>('UR');
-  const [selectedState, setSelectedState] = useState(targetGoal?.state || 'Bihar');
-  const [targetExam, setTargetExam] = useState(targetGoal?.examId !== 'all' ? targetGoal?.examName : 'General Competitive Exam');
-  const [qualification, setQualification] = useState(inferQual(targetGoal?.examId !== 'all' ? targetGoal?.examName : 'Graduate'));
+  const [selectedState, setSelectedState] = useState(targetGoal?.state || 'All India');
+  const [selectedGoalValue, setSelectedGoalValue] = useState(
+    targetGoal?.examId && targetGoal.examId !== 'all' ? targetGoal.examName : ''
+  );
+
+  const { data: liveCategories = [] } = useQuery({
+    queryKey: ['auth-live-active-categories'],
+    queryFn: () => studentApi.getCategories(),
+    enabled: authModalOpen,
+    staleTime: 1000 * 60,
+  });
+
+  const { data: liveExams = [] } = useQuery({
+    queryKey: ['auth-live-active-exams'],
+    queryFn: () => studentApi.getExams(),
+    enabled: authModalOpen,
+    staleTime: 1000 * 60,
+  });
+
+  const { data: liveStates = [] } = useQuery({
+    queryKey: ['auth-live-states'],
+    queryFn: () => studentApi.getStates(),
+    enabled: authModalOpen,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const goalOptions = useMemo(() => {
+    const out: Array<{ label: string; value: string; id: string; categoryId?: string; group: string }> = [];
+    liveCategories.forEach((cat: any) => {
+      out.push({
+        label: cat.name,
+        value: cat.name,
+        id: cat.slug || String(cat._id),
+        categoryId: String(cat._id),
+        group: 'Active Categories & Boards',
+      });
+    });
+    liveExams.forEach((ex: any) => {
+      if (!out.some((o) => o.label.toLowerCase() === String(ex.name || '').toLowerCase())) {
+        out.push({
+          label: ex.name,
+          value: ex.name,
+          id: ex.slug || String(ex._id),
+          categoryId: ex.categoryIds?.[0]?._id ? String(ex.categoryIds[0]._id) : undefined,
+          group: 'Active Exams',
+        });
+      }
+    });
+    return out;
+  }, [liveCategories, liveExams]);
+
+  useEffect(() => {
+    if (targetGoal?.examId && targetGoal.examId !== 'all') {
+      setSelectedGoalValue(targetGoal.examName);
+    }
+  }, [targetGoal?.examId, targetGoal?.examName]);
 
   // Close on Escape key
   useEffect(() => {
@@ -105,7 +189,14 @@ export const AuthModal: React.FC = () => {
       if (data.user) {
         setUser(data.user);
       }
-      setTargetGoal(targetExam.toLowerCase().replace(/[^a-z0-9]/g, '_'), targetExam, selectedState);
+      const chosenName = selectedGoalValue || targetGoal.examName;
+      const chosenOpt = goalOptions.find((o) => o.value === chosenName);
+      if (chosenName && chosenName !== 'All Exams & Courses') {
+        setTargetGoal(chosenOpt?.id || targetGoal.examId || 'all', chosenName, selectedState, {
+          categoryId: chosenOpt?.categoryId || targetGoal.categoryId,
+          categoryName: chosenOpt?.label || targetGoal.categoryName,
+        });
+      }
       handleClose();
     },
     onError: (err: any) => {
@@ -132,11 +223,11 @@ export const AuthModal: React.FC = () => {
     setErrorMsg('');
 
     if (step === 'profile') {
+      const chosenGoal = selectedGoalValue || (targetGoal.examId !== 'all' ? targetGoal.examName : '');
       profileMutation.mutate({
         socialCategory,
         selectedState,
-        qualification,
-        targetExams: [targetExam]
+        targetExams: chosenGoal ? [chosenGoal] : [],
       });
       return;
     }
@@ -152,12 +243,16 @@ export const AuthModal: React.FC = () => {
         setErrorMsg('Please provide your Name and Mobile/Email.');
         return;
       }
+      if (!password || password.length < 6) {
+        setErrorMsg('Please choose a password of at least 6 characters.');
+        return;
+      }
       const isEmail = identifier.includes('@');
       registerMutation.mutate({
         name,
         email: isEmail ? identifier : undefined,
         phone: !isEmail ? identifier : undefined,
-        password: password || 'Candidate@123'
+        password
       });
     }
   };
@@ -188,7 +283,7 @@ export const AuthModal: React.FC = () => {
         </button>
 
         {/* Modal Header */}
-        <div className="p-6 pb-4 bg-gradient-to-br from-indigo-900 via-brand-900 to-slate-950 text-white relative overflow-hidden">
+        <div className="p-6 pb-4 bg-gradient-to-br from-brand-900 via-brand-900 to-slate-950 text-white relative overflow-hidden">
           <div className="relative z-10 space-y-1.5 pr-8">
             <div className="flex items-center gap-2">
               <Badge variant="brand" size="sm">
@@ -196,7 +291,7 @@ export const AuthModal: React.FC = () => {
                   {step === 'profile' ? 'PROFILE SETUP' : 'ASPIRANT ACCESS'}
                 </span>
               </Badge>
-              <span className="text-[11px] text-indigo-200 font-semibold flex items-center gap-1">
+              <span className="text-[11px] text-brand-200 font-semibold flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 Verified Prep Portal
               </span>
@@ -207,7 +302,7 @@ export const AuthModal: React.FC = () => {
                 ? 'Complete Aspirant Profile' 
                 : (mode === 'login' ? 'Sign In to Examlyn' : 'Create Free Account')}
             </h2>
-            <p className="text-xs text-indigo-200/90 leading-relaxed">
+            <p className="text-xs text-brand-200/90 leading-relaxed">
               {step === 'profile' 
                 ? 'Select category & state for accurate All-India Rank and cut-off predictions.'
                 : 'Unlock All-India Live Mocks, national ranks, and AI performance coaching.'}
@@ -219,13 +314,14 @@ export const AuthModal: React.FC = () => {
         {step === 'auth' && (
           <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850/60 p-1">
             <button
+              type="button"
               onClick={() => {
                 setMode('login');
                 setErrorMsg('');
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 mode === 'login'
-                  ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -233,22 +329,95 @@ export const AuthModal: React.FC = () => {
             </button>
 
             <button
+              type="button"
+              onClick={() => {
+                setMode('otp');
+                setErrorMsg('');
+                setOtpInfo('');
+              }}
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                mode === 'otp'
+                  ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Email OTP
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 setMode('register');
                 setErrorMsg('');
               }}
-              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 mode === 'register'
-                  ? 'bg-white dark:bg-slate-800 text-brand-600 dark:text-brand-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-800 text-brand-700 dark:text-brand-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              New Registration
+              Register
             </button>
           </div>
         )}
 
         {/* Form Body */}
+        {step === 'auth' && mode === 'otp' ? (
+          <div className="p-6 space-y-4">
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
+                {errorMsg}
+              </div>
+            )}
+            {otpInfo && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                {otpInfo}
+              </div>
+            )}
+            <Input
+              label="Email Address *"
+              type="email"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="student@example.com"
+              disabled={otpSent}
+            />
+            {otpSent && (
+              <>
+                <Input
+                  label="6-Digit Email OTP *"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit code"
+                />
+                <Input
+                  label="Full Name (only if new account)"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                />
+              </>
+            )}
+            {!otpSent ? (
+              <Button type="button" className="w-full" isLoading={otpBusy} onClick={handleSendOtp} rightIcon={<ArrowRight className="h-4 w-4" />}>
+                Send Verification OTP
+              </Button>
+            ) : (
+              <div className="space-y-2">
+                <Button type="button" className="w-full" isLoading={otpBusy} disabled={otpCode.length !== 6} onClick={handleVerifyOtp}>
+                  Verify OTP &amp; Sign In
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => { setOtpSent(false); setOtpCode(''); setOtpInfo(''); }}
+                  className="w-full text-center text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline cursor-pointer"
+                >
+                  Change email or resend OTP
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
@@ -258,6 +427,33 @@ export const AuthModal: React.FC = () => {
 
           {step === 'auth' ? (
             <>
+              {/* Selected Goal Chip (PW / KGS style pre-selection before signup) */}
+              {mode === 'register' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('light');
+                    openGoalModal();
+                  }}
+                  className="w-full p-3 rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50/70 dark:bg-brand-950/40 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-950/60 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-brand-700 text-white flex items-center justify-center shrink-0">
+                      <Target className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-400 block">
+                        Selected Category / Goal
+                      </span>
+                      <span className="text-[13px] font-semibold text-slate-900 dark:text-white truncate block">
+                        {targetGoal.examId !== 'all' ? targetGoal.examName : 'Tap to choose your class or exam'}
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0" />
+                </button>
+              )}
+
               {mode === 'register' && (
                 <Input
                   label="Full Name *"
@@ -277,11 +473,12 @@ export const AuthModal: React.FC = () => {
               />
 
               <Input
-                label={mode === 'login' ? 'Password (Optional for Instant Access)' : 'Password *'}
+                label="Password *"
                 type="password"
-                placeholder="••••••••"
+                placeholder={mode === 'register' ? 'At least 6 characters' : 'Enter your password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                required
               />
 
               <Button
@@ -291,11 +488,11 @@ export const AuthModal: React.FC = () => {
                 isLoading={loginMutation.isPending || registerMutation.isPending}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
-                {mode === 'login' ? 'Sign In & Continue' : 'Register & Setup Profile'}
+                {mode === 'login' ? 'Sign In & Continue' : 'Create Account'}
               </Button>
             </>
           ) : (
-            /* ── STEP 2: PROFILE SETUP (GEN / OBC / SC / ST, State, Target Exam) ── */
+            /* ── STEP 2: PROFILE SETUP (Live SuperAdmin Categories, State, Reservation) ── */
             <div className="space-y-3.5">
               <Select
                 label="Social Category (For Cut-off & Reservation)"
@@ -310,75 +507,48 @@ export const AuthModal: React.FC = () => {
                 <option value="ST">ST (Scheduled Tribe)</option>
               </Select>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Select
                   label="Home State"
                   value={selectedState}
                   onChange={(e) => setSelectedState(e.target.value)}
                 >
-                  <option value="Bihar">Bihar</option>
-                  <option value="Uttar Pradesh">Uttar Pradesh</option>
-                  <option value="Rajasthan">Rajasthan</option>
-                  <option value="Madhya Pradesh">Madhya Pradesh</option>
-                  <option value="Delhi">Delhi NCR</option>
-                  <option value="Haryana">Haryana</option>
-                  <option value="West Bengal">West Bengal</option>
-                  <option value="Jharkhand">Jharkhand</option>
-                  <option value="Maharashtra">Maharashtra</option>
                   <option value="All India">All India</option>
+                  {liveStates.map((st: any) => (
+                    <option key={st._id || st.name} value={st.name}>
+                      {st.name}
+                    </option>
+                  ))}
                 </Select>
 
                 <Select
-                  label="Target Exam Goal *"
-                  value={targetExam}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setTargetExam(val);
-                    setQualification(inferQual(val));
-                  }}
+                  label="Target Category / Exam"
+                  value={selectedGoalValue}
+                  onChange={(e) => setSelectedGoalValue(e.target.value)}
                 >
-                  <optgroup label="👮 State Police Examinations">
-                    <option value="Bihar Police Constable (CSBC)">Bihar Police Constable (CSBC)</option>
-                    <option value="Bihar Police SI Sub-Inspector (BPSSC)">Bihar Police SI (BPSSC)</option>
-                    <option value="UP Police Constable 2026">UP Police Constable 2026</option>
-                    <option value="UP Police Sub Inspector (UPSI)">UP Police Sub Inspector (UPSI)</option>
-                    <option value="MP Police Constable (ESB)">MP Police Constable (ESB)</option>
-                    <option value="Rajasthan Police Constable">Rajasthan Police Constable</option>
-                  </optgroup>
-                  <optgroup label="🏛️ Staff Selection (SSC)">
-                    <option value="SSC CGL (Tier-I & Tier-II)">SSC CGL (Tier-I & Tier-II)</option>
-                    <option value="SSC CHSL (10+2 Combined Level)">SSC CHSL (10+2 Level)</option>
-                    <option value="SSC GD Constable (CAPF, SSF)">SSC GD Constable</option>
-                    <option value="SSC MTS & Havaldar">SSC MTS & Havaldar</option>
-                  </optgroup>
-                  <optgroup label="🚆 Railways RRB">
-                    <option value="Railway RRB NTPC (CBT-1 & CBT-2)">Railway RRB NTPC (CBT-1 & 2)</option>
-                    <option value="Railway Group D (Level-1)">Railway Group D (Level-1)</option>
-                    <option value="RRB ALP & Technician">RRB ALP & Technician</option>
-                  </optgroup>
-                  <optgroup label="🏦 Banking & Insurance">
-                    <option value="SBI Clerk (Junior Associates)">SBI Clerk Prelims & Mains</option>
-                    <option value="SBI Probationary Officer (PO)">SBI PO Prelims & Mains</option>
-                    <option value="IBPS PO Prelims & Mains">IBPS PO Prelims & Mains</option>
-                    <option value="IBPS Clerk Prelims">IBPS Clerk Prelims</option>
-                  </optgroup>
-                  <optgroup label="📜 State PSC & Civil Services">
-                    <option value="BPSC Integrated CCE Prelims (71st/72nd)">BPSC Integrated CCE (Bihar PSC)</option>
-                    <option value="UPPSC Combined State Services (PCS)">UPPSC Combined State Services (UP PCS)</option>
-                    <option value="MPPSC State Service Prelims">MPPSC State Service Prelims</option>
-                  </optgroup>
-                  <optgroup label="🎓 College Degrees & Semester Exams">
-                    <option value="B.Tech Computer Science & Engineering">B.Tech Engineering (All Branches)</option>
-                    <option value="BCA (Bachelor of Computer Applications)">BCA Semester Examination</option>
-                    <option value="B.Sc (Physics, Chemistry, Math / Bio)">B.Sc Science Semester</option>
-                  </optgroup>
-                  <optgroup label="🏫 School Boards">
-                    <option value="CBSE & State Board Class 9th Foundations">CBSE & State Board Class 9th Foundations</option>
-                    <option value="CBSE Class 10th Board Exam">CBSE Class 10th Board</option>
-                    <option value="CBSE Class 12th Board Exam (Science/Commerce/Arts)">CBSE Class 12th Board</option>
-                    <option value="Bihar Board Class 12th (BSEB Inter)">Bihar Board 12th (BSEB)</option>
-                    <option value="UP Board Class 12th (UPMSP Intermediate)">UP Board 12th (UPMSP)</option>
-                  </optgroup>
+                  <option value="">All Active Categories</option>
+                  {goalOptions.filter((o) => o.group === 'Active Categories & Boards').length > 0 && (
+                    <optgroup label="Categories & Boards">
+                      {goalOptions
+                        .filter((o) => o.group === 'Active Categories & Boards')
+                        .map((opt) => (
+                          <option key={`cat-${opt.id}`} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                  {goalOptions.filter((o) => o.group === 'Active Exams').length > 0 && (
+                    <optgroup label="Exams">
+                      {goalOptions
+                        .filter((o) => o.group === 'Active Exams')
+                        .map((opt) => (
+                          <option key={`ex-${opt.id}`} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
                 </Select>
               </div>
 
@@ -405,6 +575,7 @@ export const AuthModal: React.FC = () => {
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

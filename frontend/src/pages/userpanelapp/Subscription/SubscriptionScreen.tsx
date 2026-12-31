@@ -58,22 +58,6 @@ export const SubscriptionScreen: React.FC = () => {
     },
   });
 
-  const subscribeMutation = useMutation({
-    mutationFn: (payload: any) => studentApi.subscribePlan(payload),
-    onSuccess: (data: any) => {
-      triggerHaptic('success');
-      setUser({
-        ...user,
-        ...data.user
-      });
-      setIsCheckoutOpen(false);
-      setIsSuccessModalOpen(true);
-    },
-    onError: (err: any) => {
-      alert(err?.response?.data?.error || 'Payment processing failed');
-    },
-  });
-
   const handleSelectPlan = (plan: any) => {
     triggerHaptic('heavy');
     const pId = plan._id || plan.id || plan.slug || 'pro_yearly';
@@ -103,14 +87,9 @@ export const SubscriptionScreen: React.FC = () => {
   const handlePayNow = () => {
     if (!selectedPlan) return;
     triggerHaptic('heavy');
-    subscribeMutation.mutate({
-      planId: selectedPlan._id || selectedPlan.id,
-      userId: user.id,
-      email: user.email,
-      paymentId: `PAY_UPI_${Date.now()}`,
-      couponCode: appliedCoupon?.code || '',
-      finalAmount: calculateFinalPrice()
-    });
+    const pId = selectedPlan._id || selectedPlan.id || selectedPlan.slug;
+    setIsCheckoutOpen(false);
+    navigate(`/user/checkout/${pId}`);
   };
 
   const faqs = [
@@ -136,37 +115,32 @@ export const SubscriptionScreen: React.FC = () => {
     <div className="w-full max-w-[1600px] mx-auto space-y-8 animate-fade-in pb-16">
       
       {/* ── HERO BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 shadow-2xl border border-indigo-500/20">
-        <div className="relative z-10 max-w-2xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-xs font-black tracking-wider uppercase">
-            <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-            India's Most Affordable Exam Pass
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+        <div className="relative z-10 max-w-2xl space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-xs font-semibold">
+            All-Access Test Pass
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-            Unlock 500+ Official CBT Mocks Starting at Just <span className="text-amber-400">₹49</span>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Unlock full mock tests and printable OMR packs
           </h1>
 
-          <p className="text-xs sm:text-sm text-indigo-200 leading-relaxed">
-            All-India live rankings, bilingual dual-test engine, mistake notebook, and AI performance coaching designed for serious aspirants.
+          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Get full-length timed CBT tests, bilingual Hindi-English explanations, mistake tracking, and sectional analysis with a single pass.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-bold text-slate-300">
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> 100% Official Blueprint
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Official exam patterns
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> English + हिन्दी Switcher
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> English &amp; Hindi toggle
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> AI Weakness Radar
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Mistake vault drills
             </span>
           </div>
         </div>
-
-        {/* Decorative Golden Crown Glow */}
-        <div className="absolute -right-6 -bottom-6 w-64 h-64 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
-        <Crown className="absolute right-8 top-1/2 -translate-y-1/2 h-44 w-44 text-white/5 pointer-events-none hidden sm:block" />
       </div>
 
       {/* ── PRICING PASSES CARDS GRID ── */}
@@ -236,8 +210,8 @@ export const SubscriptionScreen: React.FC = () => {
 
                     {/* Mock Tests & OMR Quotas */}
                     <div className="mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px] font-bold">
-                      <div className="p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-900/50">
-                        <span className="block text-[9px] uppercase font-black tracking-wider text-indigo-500">Mocks Included</span>
+                      <div className="p-2 rounded-xl bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300 border border-brand-200/50 dark:border-brand-900/50">
+                        <span className="block text-[9px] uppercase font-black tracking-wider text-brand-500">Mocks Included</span>
                         {p.mockTestsLimit === -1 || p.mockTestsLimit === undefined ? '🔥 Unlimited' : `🎯 ${p.mockTestsLimit} Tests`}
                       </div>
                       <div className="p-2 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">
@@ -399,14 +373,13 @@ export const SubscriptionScreen: React.FC = () => {
               <Button
                 variant="primary"
                 size="lg"
-                className="w-full font-black"
+                className="w-full font-semibold"
                 onClick={handlePayNow}
-                isLoading={subscribeMutation.isPending}
               >
-                Pay ₹{calculateFinalPrice()} & Unlock All Tests
+                Continue to Checkout (₹{calculateFinalPrice()})
               </Button>
-              <p className="text-[10px] text-center text-slate-400 mt-2 flex items-center justify-center gap-1">
-                <Lock className="h-3 w-3" /> 256-Bit SSL Encrypted Instant Payment Simulation
+              <p className="text-[11px] text-center text-slate-500 mt-2 flex items-center justify-center gap-1">
+                <Lock className="h-3 w-3" /> UPI Payment &amp; UTR Verification
               </p>
             </div>
           </div>

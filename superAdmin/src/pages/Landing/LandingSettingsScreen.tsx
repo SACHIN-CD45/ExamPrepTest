@@ -490,7 +490,7 @@ export const LandingSettingsScreen: React.FC = () => {
                   type="text"
                   value={form.statPatternAccuracy}
                   onChange={(e) => setForm(prev => ({ ...prev, statPatternAccuracy: e.target.value }))}
-                  className="text-xs font-black text-center text-indigo-400"
+                  className="text-xs font-black text-center text-brand-400"
                 />
               </div>
             </div>

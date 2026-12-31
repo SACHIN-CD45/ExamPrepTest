@@ -197,7 +197,7 @@ export const ProfileScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. CANDIDATE HERO PROFILE CARD (With Stylized Vector Avatar)
       ───────────────────────────────────────────────────────────── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-indigo-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
+      <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
         <div className="relative">
           <UserAvatar
             avatarId={selectedAvatarId}
@@ -227,8 +227,8 @@ export const ProfileScreen: React.FC = () => {
               </Badge>
             )}
           </div>
-          <p className="text-xs text-indigo-100">{email}</p>
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-indigo-200 font-medium">
+          <p className="text-xs text-brand-100">{email}</p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1 text-xs text-brand-200 font-medium">
             <span className="flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-amber-300" /> {selectedState}
             </span>
@@ -282,7 +282,7 @@ export const ProfileScreen: React.FC = () => {
                 ? 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white' 
                 : latestUtrRequest?.status === 'pending'
                 ? 'bg-gradient-to-br from-amber-500 to-orange-600 text-white animate-pulse'
-                : 'bg-gradient-to-br from-indigo-500 to-brand-700 text-white'
+                : 'bg-gradient-to-br from-brand-500 to-brand-700 text-white'
             }`}>
               {isProActive ? <ShieldCheck className="h-6 w-6" /> : latestUtrRequest?.status === 'pending' ? <Clock className="h-6 w-6" /> : <CreditCard className="h-6 w-6" />}
             </div>
@@ -363,7 +363,7 @@ export const ProfileScreen: React.FC = () => {
                 Validity & Expiry Date
               </span>
               <p className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-indigo-500" />
+                <Clock className="h-4 w-4 text-brand-500" />
                 {formattedExpiry || '365 Days Access'}
               </p>
               <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
@@ -371,8 +371,8 @@ export const ProfileScreen: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/40 space-y-1">
-              <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">
+            <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800/40 space-y-1">
+              <span className="text-[11px] font-bold text-brand-700 dark:text-brand-400 uppercase tracking-wider">
                 Included Benefits
               </span>
               <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1 pt-0.5 font-medium">
@@ -643,7 +643,7 @@ export const ProfileScreen: React.FC = () => {
             </Select>
 
             <Select
-              label="Primary Target Exam *"
+              label="Primary Target Category / Exam"
               value={targetExam}
               onChange={(e) => {
                 const newTarget = e.target.value;
@@ -651,51 +651,15 @@ export const ProfileScreen: React.FC = () => {
                 setQualification(inferDefaultQualification(newTarget));
               }}
             >
-              <optgroup label="👮 State Police Examinations">
-                <option value="Bihar Police Constable (CSBC)">Bihar Police Constable (CSBC)</option>
-                <option value="Bihar Police SI Sub-Inspector (BPSSC)">Bihar Police SI (BPSSC)</option>
-                <option value="UP Police Constable 2026">UP Police Constable 2026</option>
-                <option value="UP Police Sub Inspector (UPSI)">UP Police Sub Inspector (UPSI)</option>
-                <option value="MP Police Constable (ESB)">MP Police Constable (ESB)</option>
-                <option value="Rajasthan Police Constable">Rajasthan Police Constable</option>
-              </optgroup>
-              <optgroup label="🏛️ Staff Selection (SSC)">
-                <option value="SSC CGL (Tier-I & Tier-II)">SSC CGL (Tier-I & Tier-II)</option>
-                <option value="SSC CHSL (10+2 Combined Level)">SSC CHSL (10+2 Level)</option>
-                <option value="SSC GD Constable (CAPF, SSF)">SSC GD Constable</option>
-                <option value="SSC MTS & Havaldar">SSC MTS & Havaldar</option>
-              </optgroup>
-              <optgroup label="🚆 Railways RRB">
-                <option value="Railway RRB NTPC (CBT-1 & CBT-2)">Railway RRB NTPC (CBT-1 & 2)</option>
-                <option value="Railway Group D (Level-1)">Railway Group D (Level-1)</option>
-                <option value="RRB ALP & Technician">RRB ALP & Technician</option>
-              </optgroup>
-              <optgroup label="🏦 Banking & Insurance">
-                <option value="SBI Clerk (Junior Associates)">SBI Clerk Prelims & Mains</option>
-                <option value="SBI Probationary Officer (PO)">SBI PO Prelims & Mains</option>
-                <option value="IBPS PO Prelims & Mains">IBPS PO Prelims & Mains</option>
-                <option value="IBPS Clerk Prelims">IBPS Clerk Prelims</option>
-              </optgroup>
-              <optgroup label="📜 State PSC & Civil Services">
-                <option value="BPSC Integrated CCE Prelims (71st/72nd)">BPSC Integrated CCE (Bihar PSC)</option>
-                <option value="UPPSC Combined State Services (PCS)">UPPSC Combined State Services (UP PCS)</option>
-                <option value="MPPSC State Service Prelims">MPPSC State Service Prelims</option>
-              </optgroup>
-              <optgroup label="🎓 College Degrees & Semester Exams">
-                <option value="B.Tech Computer Science & Engineering">B.Tech Engineering (All Branches)</option>
-                <option value="BCA (Bachelor of Computer Applications)">BCA Semester Examination</option>
-                <option value="B.Sc (Physics, Chemistry, Math / Bio)">B.Sc Science Semester</option>
-              </optgroup>
-              <optgroup label="🏫 School Boards">
-                <option value="CBSE & State Board Class 9th Foundations">CBSE & State Board Class 9th Foundations</option>
-                <option value="CBSE Class 10th Board Exam">CBSE Class 10th Board</option>
-                <option value="CBSE Class 12th Board Exam (Science/Commerce/Arts)">CBSE Class 12th Board</option>
-                <option value="Bihar Board Class 10th (BSEB Matric)">Bihar Board 10th (BSEB Matric)</option>
-                <option value="Bihar Board Class 12th (BSEB Inter)">Bihar Board 12th (BSEB Inter)</option>
-                <option value="UP Board Class 10th (UPMSP High School)">UP Board 10th (UPMSP High School)</option>
-                <option value="UP Board Class 12th (UPMSP Intermediate)">UP Board 12th (UPMSP)</option>
-              </optgroup>
+              <option value="">All Active Categories</option>
+              {targetExam && (
+                <option value={targetExam}>{targetExam}</option>
+              )}
+              <option value="General Competitive Exam">General Competitive Exam</option>
             </Select>
+            <p className="text-[11px] text-slate-500 mt-1">
+              To switch across all active boards, classes, and exams managed by Super Admin, use the goal switcher in the top bar.
+            </p>
           </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">

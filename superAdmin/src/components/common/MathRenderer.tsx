@@ -18,19 +18,14 @@ export const MathRenderer: React.FC<MathRendererProps> = ({
   inline = false,
   style,
 }) => {
-  if (!text || typeof text !== 'string') {
-    return null;
-  }
-
-  // Fast-path: 0 overhead for plain text without any math markers
-  if (!MATH_HEURISTIC_REGEX.test(text)) {
-    return <span className={className} style={style}>{text}</span>;
-  }
+  const safeText = typeof text === 'string' ? text : '';
+  const hasMath = Boolean(safeText && MATH_HEURISTIC_REGEX.test(safeText));
 
   const renderedElements = useMemo(() => {
-    const tokenRegex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$(?:\\\$|[^\$])+?\$|\\\([\s\S]+?\\\))/g;
+    if (!hasMath || !safeText) return null;
+    const tokenRegex = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\$(?:\\\$|[^$])+?\$|\\\([\s\S]+?\\\))/g;
 
-    const trimmed = text.trim();
+    const trimmed = safeText.trim();
     const hasDelimiters = tokenRegex.test(trimmed);
     tokenRegex.lastIndex = 0;
 
@@ -50,7 +45,7 @@ export const MathRenderer: React.FC<MathRendererProps> = ({
           />
         );
       } catch {
-        return <span>{text}</span>;
+        return <span>{safeText}</span>;
       }
     }
 
@@ -59,9 +54,9 @@ export const MathRenderer: React.FC<MathRendererProps> = ({
     let match: RegExpExecArray | null;
     let tokenKey = 0;
 
-    while ((match = tokenRegex.exec(text)) !== null) {
+    while ((match = tokenRegex.exec(safeText)) !== null) {
       if (match.index > lastIndex) {
-        const plainText = text.substring(lastIndex, match.index);
+        const plainText = safeText.substring(lastIndex, match.index);
         parts.push(<span key={`text-${tokenKey++}`}>{plainText}</span>);
       }
 
@@ -105,12 +100,20 @@ export const MathRenderer: React.FC<MathRendererProps> = ({
       lastIndex = tokenRegex.lastIndex;
     }
 
-    if (lastIndex < text.length) {
-      parts.push(<span key={`text-end-${tokenKey}`}>{text.substring(lastIndex)}</span>);
+    if (lastIndex < safeText.length) {
+      parts.push(<span key={`text-end-${tokenKey}`}>{safeText.substring(lastIndex)}</span>);
     }
 
     return parts;
-  }, [text, inline]);
+  }, [hasMath, safeText, inline]);
+
+  if (!safeText) {
+    return null;
+  }
+
+  if (!hasMath) {
+    return <span className={className} style={style}>{safeText}</span>;
+  }
 
   return (
     <span className={`katex-wrapper inline leading-relaxed ${className}`} style={style}>

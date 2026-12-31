@@ -241,6 +241,10 @@ export const testsApi = {
     api.patch('/admin/tests/bulk-access', { testIds, isFree }).then(r => r.data),
   bulkDelete: (testIds: string[]) =>
     api.post('/admin/tests/bulk-delete', { testIds }).then(r => r.data),
+  getStructure: (id: string) =>
+    api.get(`/admin/tests/${id}/structure`).then(r => r.data),
+  updateStructure: (id: string, data: { title?: string; duration?: number; sections: any[] }) =>
+    api.patch(`/admin/tests/${id}/structure`, data).then(r => r.data),
 };
 
 export const aiPaperApi = {
@@ -430,6 +434,77 @@ export const digitizerApi = {
     }).then(r => r.data),
   createTest: (data: { testMeta: any; questions: any[]; saveToQuestionBank?: boolean }) =>
     api.post('/digitizer/create-test', data).then(r => r.data)
+};
+
+export const coursesApi = {
+  getAll: () => api.get('/courses/admin/all').then(r => r.data),
+  create: (data: any) => api.post('/courses', data).then(r => r.data),
+  update: (id: string, data: any) => api.patch(`/courses/${id}`, data).then(r => r.data),
+  delete: (id: string) => api.delete(`/courses/${id}`).then(r => r.data),
+  getLectures: (courseId: string) => api.get(`/courses/admin/${courseId}/lectures`).then(r => r.data),
+  addLecture: (courseId: string, data: any) => api.post(`/courses/${courseId}/lectures`, data).then(r => r.data),
+  updateLecture: (courseId: string, lectureId: string, data: any) =>
+    api.patch(`/courses/${courseId}/lectures/${lectureId}`, data).then(r => r.data),
+  deleteLecture: (courseId: string, lectureId: string) =>
+    api.delete(`/courses/${courseId}/lectures/${lectureId}`).then(r => r.data),
+  getEnrollments: (params?: { type?: string; courseId?: string }) =>
+    api.get('/courses/admin/enrollments', { params }).then(r => r.data),
+  grantAccess: (courseId: string, userId: string) =>
+    api.post(`/courses/${courseId}/grant-access`, { userId }).then(r => r.data),
+};
+
+export const staffApi = {
+  getStaff: () => api.get('/admin/staff').then(r => r.data),
+  createStaff: (data: any) => api.post('/admin/staff', data).then(r => r.data),
+  updateStaff: (id: string, data: any) => api.patch(`/admin/staff/${id}`, data).then(r => r.data),
+  deleteStaff: (id: string) => api.delete(`/admin/staff/${id}`).then(r => r.data),
+  getTasks: (params?: { status?: string; assignedTo?: string; priority?: string }) =>
+    api.get('/admin/staff/tasks/all', { params }).then(r => r.data),
+  createTask: (data: any) => api.post('/admin/staff/tasks', data).then(r => r.data),
+  updateTask: (id: string, data: any) => api.patch(`/admin/staff/tasks/${id}`, data).then(r => r.data),
+  deleteTask: (id: string) => api.delete(`/admin/staff/tasks/${id}`).then(r => r.data),
+};
+
+export const reviewQueueApi = {
+  getAll: (filter: 'pending' | 'changes_requested' | 'all' = 'pending') =>
+    api.get('/admin/review-queue', { params: { filter } }).then(r => r.data),
+  approve: (id: string, targetStatus: 'published' | 'live' | 'scheduled' = 'published', notes?: string) =>
+    api.post(`/admin/review-queue/${id}/approve`, { targetStatus, notes }).then(r => r.data),
+  reject: (id: string, notes: string) =>
+    api.post(`/admin/review-queue/${id}/reject`, { notes }).then(r => r.data),
+};
+
+export const dailyLiveSeriesApi = {
+  getAll: () => api.get('/admin/daily-live-series').then(r => r.data),
+  schedule: (data: { testIds: string[]; seriesName: string; startDate: string; startTime: string; durationHours: number }) =>
+    api.post('/admin/daily-live-series/schedule', data).then(r => r.data),
+};
+
+export const omrSettingsApi = {
+  get: () => api.get('/plans/omr-settings').then(r => r.data),
+  update: (data: { teacherFreeQuota: number; teacherProPrice: number; teacherProBooklets: number; studentPassPrice: number; enableAiCameraScan: boolean }) =>
+    api.put('/plans/admin/omr-settings', data).then(r => r.data),
+};
+
+export const teachersApi = {
+  getAll: () => api.get('/admin/teachers').then(r => r.data),
+  verify: (id: string, isEducatorVerified: boolean) =>
+    api.patch(`/admin/teachers/${id}/verify`, { isEducatorVerified, role: 'TEACHER' }).then(r => r.data),
+};
+
+export const revenueApi = {
+  getOverview: () => api.get('/admin/revenue/overview').then(r => r.data),
+};
+
+export const appControlApi = {
+  get: () => api.get('/settings/app-config').then(r => r.data),
+  update: (data: any) => api.put('/settings/app-config', data).then(r => r.data),
+};
+
+export const integrationsApi = {
+  getConfig: () => api.get('/integrations/config').then(r => r.data),
+  updateConfig: (data: any) => api.put('/integrations/config', data).then(r => r.data),
+  testSmtp: (to: string) => api.post('/integrations/test-smtp', { to }).then(r => r.data),
 };
 
 

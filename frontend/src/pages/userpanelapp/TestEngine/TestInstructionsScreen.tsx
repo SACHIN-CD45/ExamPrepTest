@@ -417,14 +417,14 @@ export const TestInstructionsScreen: React.FC = () => {
 
       {/* ── UPCOMING LIVE ARENA SCHEDULE CARD ── */}
       {isUpcoming && effectiveStart && (
-        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-brand-950 via-indigo-950 to-slate-900 text-white border border-brand-500/40 shadow-xl space-y-4">
+        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-brand-950 via-brand-950 to-slate-900 text-white border border-brand-500/40 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
                 <Radio className="h-3.5 w-3.5 animate-pulse text-rose-400" />
                 Scheduled Live Arena
               </span>
-              <span className="text-xs font-bold text-indigo-300 flex items-center gap-1">
+              <span className="text-xs font-bold text-brand-300 flex items-center gap-1">
                 <Users className="h-3.5 w-3.5" />
                 {formatNumber(test.registeredCandidatesCount)} Candidates Registered
               </span>
@@ -438,7 +438,7 @@ export const TestInstructionsScreen: React.FC = () => {
 
           <div className="space-y-1">
             <h2 className="text-lg sm:text-xl font-black text-white">{test.title}</h2>
-            <p className="text-xs text-indigo-200/90 leading-relaxed">
+            <p className="text-xs text-brand-200/90 leading-relaxed">
               {isHindi
                 ? 'अखिल भारतीय रैंकिंग लाइव मॉक टेस्ट। लाइव विंडो समाप्त होने पर ऑल इंडिया रैंक, पर्सेंटाइल स्कोरकार्ड और समाधान जारी किए जाएंगे।'
                 : 'National Ranking Live Mock. All India Rank, Percentile scorecards, and solutions will be released at the conclusion of the live window.'}
@@ -503,7 +503,7 @@ export const TestInstructionsScreen: React.FC = () => {
         <div className="lg:col-span-8 space-y-6">
           
           {/* 1. TEST BLUEPRINT METRICS HERO CARD */}
-          <Card className="p-6 bg-gradient-to-br from-brand-50/80 via-white to-indigo-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/20 border-brand-200/90 dark:border-brand-900/50 shadow-sm">
+          <Card className="p-6 bg-gradient-to-br from-brand-50/80 via-white to-brand-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/20 border-brand-200/90 dark:border-brand-900/50 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <Badge variant="brand" size="sm">{test.examName}</Badge>
@@ -636,7 +636,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-indigo-500/10 text-indigo-600 font-black flex items-center justify-center shrink-0 text-xs">3</span>
+                  <span className="h-6 w-6 rounded-xl bg-brand-500/10 text-brand-700 font-black flex items-center justify-center shrink-0 text-xs">3</span>
                   <p>
                     {isHindi
                       ? 'आप प्रश्न पैलेट या अगला / पिछला बटन का उपयोग करके प्रश्नों के बीच स्वतंत्र रूप से नेविगेट कर सकते हैं।'
