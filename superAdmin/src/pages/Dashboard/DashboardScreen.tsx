@@ -130,7 +130,7 @@ export const DashboardScreen: React.FC = () => {
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Total Users</span>
-            <Users className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+            <Users className="w-4 h-4 text-brand-700 dark:text-brand-400" />
           </div>
           <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.totalStudents || 0}</p>
           <p className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">
@@ -161,17 +161,17 @@ export const DashboardScreen: React.FC = () => {
         <Card className="p-4 cursor-pointer hover:border-brand-400 transition-colors" onClick={() => navigate('/staff')}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">Staff &amp; Open Tasks</span>
-            <ClipboardList className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+            <ClipboardList className="w-4 h-4 text-brand-700 dark:text-brand-400" />
           </div>
           <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.staffCount || 0} / {stats.openTasksCount || 0}</p>
-          <p className="text-[11px] text-brand-700 dark:text-teal-400 mt-1 font-medium">Manage team &amp; assign work</p>
+          <p className="text-[11px] text-brand-700 dark:text-brand-400 mt-1 font-medium">Manage team &amp; assign work</p>
         </Card>
       </div>
 
       {/* Executive KPI Row 2: Courses, Free vs Paid Joins, Tests & Content */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <Card className="p-3.5 cursor-pointer hover:border-brand-400" onClick={() => navigate('/courses')}>
-          <div className="flex items-center justify-between"><span className="text-[11px] text-slate-500">Video Batches</span><Video className="w-3.5 h-3.5 text-brand-700 dark:text-teal-400" /></div>
+          <div className="flex items-center justify-between"><span className="text-[11px] text-slate-500">Video Batches</span><Video className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" /></div>
           <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.totalCourses || 0}</p>
           <p className="text-[10px] text-slate-500">{stats.totalVideoLectures || 0} lectures</p>
         </Card>
@@ -189,7 +189,7 @@ export const DashboardScreen: React.FC = () => {
         </Card>
 
         <Card className="p-3.5 cursor-pointer hover:border-brand-400" onClick={() => navigate('/mock-tests')}>
-          <div className="flex items-center justify-between"><span className="text-[11px] text-slate-500">Mock Tests</span><FileCheck2 className="w-3.5 h-3.5 text-brand-700 dark:text-teal-400" /></div>
+          <div className="flex items-center justify-between"><span className="text-[11px] text-slate-500">Mock Tests</span><FileCheck2 className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" /></div>
           <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{stats.totalMockTests || 0}</p>
           <p className="text-[10px] text-slate-500">{stats.publishedTests || 0} published</p>
         </Card>
@@ -212,7 +212,7 @@ export const DashboardScreen: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <FolderTree className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+              <FolderTree className="w-4 h-4 text-brand-700 dark:text-brand-400" />
               Boards &amp; Exam Stream Activation Control
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -267,7 +267,7 @@ export const DashboardScreen: React.FC = () => {
               className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500 text-left transition-colors cursor-pointer space-y-1.5"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-brand-700 dark:text-teal-400">Step {item.step}</span>
+                <span className="text-[11px] font-bold text-brand-700 dark:text-brand-400">Step {item.step}</span>
                 <Icon className="w-4 h-4 text-slate-400" />
               </div>
               <div className="text-sm font-bold text-slate-900 dark:text-white">{item.title}</div>
@@ -288,7 +288,7 @@ export const DashboardScreen: React.FC = () => {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="revenue" fill="#0F766E" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="revenue" fill="#0B5CAD" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -303,7 +303,7 @@ export const DashboardScreen: React.FC = () => {
                 <XAxis dataKey="_id" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="attempts" stroke="#0F766E" fill="#0D9488" fillOpacity={0.18} />
+                <Area type="monotone" dataKey="attempts" stroke="#0B5CAD" fill="#0D9488" fillOpacity={0.18} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -314,7 +314,7 @@ export const DashboardScreen: React.FC = () => {
       <Card className="p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent Admin Activity</h3>
-          <button onClick={() => navigate('/settings')} className="text-xs font-semibold text-brand-700 dark:text-teal-400 hover:underline cursor-pointer">
+          <button onClick={() => navigate('/settings')} className="text-xs font-semibold text-brand-700 dark:text-brand-400 hover:underline cursor-pointer">
             View Audit Logs
           </button>
         </div>

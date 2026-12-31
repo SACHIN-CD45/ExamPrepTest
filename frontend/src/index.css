@@ -24,11 +24,19 @@
     overflow-y: visible;
     -webkit-overflow-scrolling: touch;
     font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     line-height: 1.5;
+    background-color: #F6F8FB;
+    color: #0F172A;
+  }
+
+  .dark body {
+    background-color: #0B1120;
+    color: #F1F5F9;
   }
 
   /* Prevent Android WebView / mobile auto-zoom when focusing inputs */
@@ -47,7 +55,7 @@
   }
 
   :where(a:any-link, button, input, select, textarea):focus-visible {
-    outline: 2px solid #0F766E;
+    outline: 2px solid #0B5CAD;
     outline-offset: 2px;
   }
 }
@@ -391,7 +399,7 @@ font[style*="vertical-align: inherit;"] {
 .rich-markdown-stream h3 {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #0F766E;
+  color: #0B5CAD;
   margin-top: 0.65rem;
   margin-bottom: 0.3rem;
   line-height: 1.35;
@@ -450,7 +458,7 @@ font[style*="vertical-align: inherit;"] {
 .dark .rich-markdown-stream hr { border-color: rgba(51, 65, 85, 0.5); }
 
 .rich-markdown-stream blockquote:not(.callout-box) {
-  border-left: 3px solid #0F766E;
+  border-left: 3px solid #0B5CAD;
   padding-left: 0.75rem;
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;

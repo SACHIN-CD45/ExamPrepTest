@@ -44,7 +44,7 @@ const typeThemes: Record<string, { bg: string; border: string; text: string; gra
   central: { bg: 'bg-blue-500/10', border: 'border-blue-500/20', text: 'text-blue-600 dark:text-blue-400', gradient: 'from-blue-500 to-brand-600', hoverBorder: 'hover:border-blue-500', darkBg: 'from-blue-950 via-slate-900 to-slate-950' },
   banking: { bg: 'bg-amber-500/10', border: 'border-amber-500/20', text: 'text-amber-600 dark:text-amber-400', gradient: 'from-amber-500 to-orange-600', hoverBorder: 'hover:border-amber-500', darkBg: 'from-amber-950 via-slate-900 to-slate-950' },
   police: { bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-600 dark:text-rose-400', gradient: 'from-brand-700 to-brand-800', hoverBorder: 'hover:border-rose-500', darkBg: 'from-rose-950 via-slate-900 to-slate-950' },
-  state: { bg: 'bg-teal-500/10', border: 'border-teal-500/20', text: 'text-teal-600 dark:text-teal-400', gradient: 'from-teal-500 to-cyan-600', hoverBorder: 'hover:border-teal-500', darkBg: 'from-teal-950 via-slate-900 to-slate-950' },
+  state: { bg: 'bg-brand-500/10', border: 'border-teal-500/20', text: 'text-teal-600 dark:text-brand-400', gradient: 'from-teal-500 to-cyan-600', hoverBorder: 'hover:border-teal-500', darkBg: 'from-teal-950 via-slate-900 to-slate-950' },
   teaching: { bg: 'bg-brand-500/10', border: 'border-brand-500/20', text: 'text-brand-700 dark:text-brand-400', gradient: 'from-brand-500 to-blue-600', hoverBorder: 'hover:border-brand-500', darkBg: 'from-brand-950 via-slate-900 to-slate-950' },
   custom: { bg: 'bg-slate-500/10', border: 'border-slate-500/20', text: 'text-slate-600 dark:text-slate-400', gradient: 'from-slate-500 to-gray-600', hoverBorder: 'hover:border-slate-500', darkBg: 'from-slate-950 via-slate-900 to-slate-950' },
 };
@@ -137,7 +137,7 @@ export const ExploreCategoryScreen: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-16">
-        <div className="h-48 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-48 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="h-32 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
@@ -151,7 +151,7 @@ export const ExploreCategoryScreen: React.FC = () => {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <Layers className="h-12 w-12 text-slate-400 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Category Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Category Not Found</h2>
         <p className="text-xs text-slate-500">
           The requested category does not exist or has been modified.
         </p>
@@ -199,7 +199,7 @@ export const ExploreCategoryScreen: React.FC = () => {
       </nav>
 
       {/* ── CATEGORY HERO HEADER ── */}
-      <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${theme.darkBg} text-white p-6 sm:p-8 border border-white/10 shadow-xl`}>
+      <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${theme.darkBg} text-white p-6 sm:p-8 border border-white/10 shadow-xl`}>
         <div className={`absolute -top-16 -right-16 w-56 h-56 bg-gradient-to-br ${theme.gradient} opacity-15 rounded-full blur-3xl pointer-events-none`} />
         <div className={`absolute -bottom-16 -left-16 w-56 h-56 bg-gradient-to-br ${theme.gradient} opacity-10 rounded-full blur-3xl pointer-events-none`} />
 
@@ -221,7 +221,7 @@ export const ExploreCategoryScreen: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-3xl font-black text-white leading-tight tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-bold text-white leading-tight tracking-tight">
               {category.name}
             </h1>
             <p className="text-xs sm:text-sm text-white/70 leading-relaxed max-w-2xl">
@@ -254,16 +254,16 @@ export const ExploreCategoryScreen: React.FC = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             {children.length > 0 && (
               <div className="p-3 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[75px]">
-                <p className="text-base sm:text-lg font-black text-white">{children.length}</p>
+                <p className="text-base sm:text-lg font-bold text-white">{children.length}</p>
                 <p className="text-[9px] text-white/70 font-bold uppercase">Sub-Domains</p>
               </div>
             )}
             <div className="p-3 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[75px]">
-              <p className="text-base sm:text-lg font-black text-white">{categoryExams.length || stats.examCount || 0}</p>
+              <p className="text-base sm:text-lg font-bold text-white">{categoryExams.length || stats.examCount || 0}</p>
               <p className="text-[9px] text-white/70 font-bold uppercase">Exam Series</p>
             </div>
             <div className="p-3 rounded-2xl bg-white/10 border border-white/10 text-center min-w-[75px]">
-              <p className="text-base sm:text-lg font-black text-white">{categoryTests.length || stats.testCount || 0}</p>
+              <p className="text-base sm:text-lg font-bold text-white">{categoryTests.length || stats.testCount || 0}</p>
               <p className="text-[9px] text-white/70 font-bold uppercase">Mock Papers</p>
             </div>
           </div>
@@ -282,7 +282,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                     key={boardName}
                     onClick={() => { triggerHaptic('light'); setSelectedBoardFilter(boardName); }}
                     className={cn(
-                      "px-3 py-1 rounded-xl transition-all cursor-pointer whitespace-nowrap text-[11px]",
+"px-3 py-1 rounded-xl transition-all cursor-pointer whitespace-nowrap text-[11px]",
                       selectedBoardFilter === boardName
                         ? "bg-white text-slate-900 font-extrabold shadow-sm"
                         : "bg-white/10 text-white/80 hover:bg-white/20"
@@ -297,7 +297,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                     key={stateName}
                     onClick={() => { triggerHaptic('light'); setSelectedStateFilter(stateName); }}
                     className={cn(
-                      "px-3 py-1 rounded-xl transition-all cursor-pointer whitespace-nowrap text-[11px]",
+"px-3 py-1 rounded-xl transition-all cursor-pointer whitespace-nowrap text-[11px]",
                       selectedStateFilter === stateName
                         ? "bg-white text-slate-900 font-extrabold shadow-sm"
                         : "bg-white/10 text-white/80 hover:bg-white/20"
@@ -328,7 +328,7 @@ export const ExploreCategoryScreen: React.FC = () => {
       {children.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Target className="h-3.5 w-3.5 text-brand-500" />
               {isSchoolDomain ? 'Select Board / Standard' : 'Select Target Stream & Exam'}
             </h2>
@@ -370,7 +370,7 @@ export const ExploreCategoryScreen: React.FC = () => {
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate">
+                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors truncate">
                           {child.name}
                         </h3>
                         <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
@@ -411,7 +411,7 @@ export const ExploreCategoryScreen: React.FC = () => {
         {/* Exams Section */}
         {categoryExams.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <GraduationCap className="h-3.5 w-3.5 text-brand-500" />
               Official Examination Series ({categoryExams.length})
             </h2>
@@ -440,7 +440,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                         </span>
                       </div>
 
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
                         {exam.name || exam.title}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
@@ -452,15 +452,15 @@ export const ExploreCategoryScreen: React.FC = () => {
                     <div className="grid grid-cols-3 gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-center">
                       <div>
                         <p className="text-[9px] text-slate-400 font-bold">Duration</p>
-                        <p className="text-xs font-black text-slate-700 dark:text-slate-300">{exam.duration || 60}m</p>
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{exam.duration || 60}m</p>
                       </div>
                       <div>
                         <p className="text-[9px] text-slate-400 font-bold">Total Marks</p>
-                        <p className="text-xs font-black text-slate-700 dark:text-slate-300">{exam.totalMarks || 200}</p>
+                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300">{exam.totalMarks || 200}</p>
                       </div>
                       <div>
                         <p className="text-[9px] text-slate-400 font-bold">Mock Series</p>
-                        <p className="text-xs font-black text-brand-600 dark:text-brand-400">{exam.mocksCount ?? exam.totalTests ?? 0} Tests</p>
+                        <p className="text-xs font-bold text-brand-600 dark:text-brand-400">{exam.mocksCount ?? exam.totalTests ?? 0} Tests</p>
                       </div>
                     </div>
 
@@ -483,7 +483,7 @@ export const ExploreCategoryScreen: React.FC = () => {
         {/* Tests Section */}
         {categoryTests.length > 0 && (
           <div className="space-y-3">
-            <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <FileText className="h-3.5 w-3.5 text-brand-500" />
               Available Mock Test Papers ({categoryTests.length})
             </h2>
@@ -514,7 +514,7 @@ export const ExploreCategoryScreen: React.FC = () => {
                       )}
                     </div>
 
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors line-clamp-2">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors line-clamp-2">
                       {test.title}
                     </h4>
 
@@ -541,8 +541,8 @@ export const ExploreCategoryScreen: React.FC = () => {
         {/* ── COMING SOON / IN PREPARATION STATE (Never Blank, Never Broken) ── */}
         {(category.isComingSoon || (categoryExams.length === 0 && categoryTests.length === 0 && children.length === 0)) && (
           <div className="space-y-6">
-            <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-white via-brand-500/5 to-slate-50 dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 border border-brand-500/20 dark:border-brand-500/30 shadow-md space-y-5">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400">
+            <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-white via-brand-500/5 to-slate-50 dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 border border-brand-500/20 dark:border-brand-500/30 shadow-md space-y-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
                 <span className="px-3 py-1 rounded-full bg-brand-500/10 dark:bg-brand-500/20 border border-brand-500/30 flex items-center gap-1.5">
                   <Zap className="h-3.5 w-3.5 text-brand-500 animate-pulse" />
                   <span>🚀 2026 Test Series In Active Preparation</span>
@@ -550,7 +550,7 @@ export const ExploreCategoryScreen: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                   {category.name} — Full Mock Papers & Syllabus Curriculum
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed mt-2 max-w-2xl">
@@ -560,21 +560,21 @@ export const ExploreCategoryScreen: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                 <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
-                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                     <BookOpen className="h-4 w-4 text-emerald-500" /> Bilingual Question Bank
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">Authentic Hindi & English questions with complete pedagogical reasoning.</p>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
-                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                     <Clock className="h-4 w-4 text-amber-500" /> Official Sectional CBT
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">Exact negative marking, sectional timing, and real commission interface simulation.</p>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-750 space-y-1.5 shadow-2xs">
-                  <span className="text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                     <Trophy className="h-4 w-4 text-brand-500" /> All-India Percentile
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">Live competitor ranking, accuracy analytics, and cutoff predictions.</p>
@@ -584,7 +584,7 @@ export const ExploreCategoryScreen: React.FC = () => {
               <div className="pt-4 flex flex-wrap items-center gap-3 border-t border-slate-200/80 dark:border-slate-800">
                 <button
                   onClick={() => navigate('/user/tests')}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-black text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-bold text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <PlayCircle className="h-4 w-4" />
                   <span>Browse Active Mock Tests</span>

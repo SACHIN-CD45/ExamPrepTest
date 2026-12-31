@@ -138,7 +138,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-lg animate-fade-in">
       <div 
-        className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-scale-up"
+        className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg overflow-hidden flex flex-col max-h-[92vh] animate-scale-up"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -168,18 +168,18 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
         <div className="p-6 sm:p-8 flex-1 overflow-y-auto space-y-6">
           
           {/* Visual Hero Area */}
-          <div className={`relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br ${slide.bgGradient} border border-slate-200/60 dark:border-slate-800 flex flex-col items-center justify-center text-center min-h-[150px]`}>
+          <div className={`relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br ${slide.bgGradient} border border-slate-200/60 dark:border-slate-800 flex flex-col items-center justify-center text-center min-h-[150px]`}>
             <div className="p-4 rounded-2xl bg-white/80 dark:bg-slate-800/80 shadow-md backdrop-blur-md mb-2">
               {slide.icon}
             </div>
-            <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${slide.badgeColor}`}>
+            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${slide.badgeColor}`}>
               {slide.badge}
             </span>
           </div>
 
           {/* Text Information */}
           <div className="space-y-1.5 text-center sm:text-left">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {slide.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -201,7 +201,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
             </div>
           ) : (
             <div className="space-y-2.5">
-              <label className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Target className="h-4 w-4 text-brand-500" />
                 Select Your Dream Exam:
               </label>
@@ -252,7 +252,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
           {/* Action Button */}
           <button
             onClick={handleNext}
-            className="py-3 px-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-black text-xs sm:text-sm shadow-md shadow-brand-500/20 active:scale-98 transition-all flex items-center gap-2"
+            className="py-3 px-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-brand-500/20 active:scale-98 transition-all flex items-center gap-2"
           >
             <span>{currentSlide === 4 ? 'Start Practicing 🚀' : 'Next'}</span>
             <ArrowRight className="h-4 w-4" />

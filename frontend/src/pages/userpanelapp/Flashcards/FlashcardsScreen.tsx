@@ -176,18 +176,18 @@ export const FlashcardsScreen: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1400px] mx-auto pb-16">
       
       {/* ── 1. HEADER & ACTIVE RECALL STATUS ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-gradient-to-r from-brand-900 via-brand-900 to-slate-950 text-white shadow-xl border border-brand-800/40">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-gradient-to-r from-brand-900 via-brand-900 to-slate-950 text-white shadow-xl border border-brand-800/40">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-[10px] font-bold uppercase tracking-wider">
               Scientific Leitner Active Recall
             </span>
-            <span className="flex items-center gap-1 text-xs font-black text-amber-400">
+            <span className="flex items-center gap-1 text-xs font-bold text-amber-400">
               <Flame className="h-3.5 w-3.5 fill-current" />
               {dailyStreak} Day Streak 🔥
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Spaced-Repetition Smart Flashcards
           </h1>
           <p className="text-xs text-slate-300 max-w-xl">
@@ -221,7 +221,7 @@ export const FlashcardsScreen: React.FC = () => {
             }}
             className={`px-4 py-2.5 rounded-2xl text-xs font-bold shrink-0 transition-all ${
               selectedCategory === cat.id
-                ? 'bg-brand-600 text-white shadow-sm ring-2 ring-brand-500/30 font-black'
+                ? 'bg-brand-600 text-white shadow-sm ring-2 ring-brand-500/30 font-bold'
                 : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
             }`}
           >
@@ -250,7 +250,7 @@ export const FlashcardsScreen: React.FC = () => {
             className="group relative h-[320px] sm:h-[360px] w-full cursor-pointer perspective-1000 select-none"
           >
             <div
-              className={`relative h-full w-full rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-2 shadow-xl transition-all duration-500 transform-style-3d ${
+              className={`relative h-full w-full rounded-2xl p-6 sm:p-8 flex flex-col justify-between border-2 shadow-xl transition-all duration-500 transform-style-3d ${
                 isFlipped
                   ? 'bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white border-brand-500/50 rotate-y-180'
                   : 'bg-gradient-to-br from-white via-brand-50/20 to-white dark:from-slate-900 dark:via-brand-950/20 dark:to-slate-900 text-slate-900 dark:text-white border-brand-200/80 dark:border-brand-900/60'
@@ -258,7 +258,7 @@ export const FlashcardsScreen: React.FC = () => {
             >
               {/* Card Top Pill */}
               <div className="flex items-center justify-between">
-                <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg ${
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg ${
                   isFlipped ? 'bg-brand-500/20 text-brand-300' : 'bg-brand-500/10 text-brand-600'
                 }`}>
                   {isFlipped ? '💡 Answer & Core Rule' : '❓ Active Recall Prompt'}
@@ -272,7 +272,7 @@ export const FlashcardsScreen: React.FC = () => {
 
               {/* Card Main Content */}
               <div className="my-auto text-center space-y-3">
-                <div className={`font-black tracking-tight leading-relaxed ${
+                <div className={`font-bold tracking-tight leading-relaxed ${
                   isFlipped ? 'text-sm sm:text-base text-slate-100' : 'text-lg sm:text-2xl text-slate-900 dark:text-white'
                 }`}>
                   <MathRenderer
@@ -306,7 +306,7 @@ export const FlashcardsScreen: React.FC = () => {
               onClick={() => handleLeitnerResponse(1)}
               className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 transition-all flex flex-col items-center justify-center gap-0.5 active:scale-95 shadow-2xs"
             >
-              <span className="text-xs font-black">🔴 Hard / Forgot</span>
+              <span className="text-xs font-bold">🔴 Hard / Forgot</span>
               <span className="text-[10px] font-medium text-rose-500">Review Tomorrow</span>
             </button>
 
@@ -314,7 +314,7 @@ export const FlashcardsScreen: React.FC = () => {
               onClick={() => handleLeitnerResponse(2)}
               className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/20 hover:bg-amber-100 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-900/50 text-amber-700 dark:text-amber-300 transition-all flex flex-col items-center justify-center gap-0.5 active:scale-95 shadow-2xs"
             >
-              <span className="text-xs font-black">🟡 Good / Polish</span>
+              <span className="text-xs font-bold">🟡 Good / Polish</span>
               <span className="text-[10px] font-medium text-amber-500">Review in 3 Days</span>
             </button>
 
@@ -322,7 +322,7 @@ export const FlashcardsScreen: React.FC = () => {
               onClick={() => handleLeitnerResponse(3)}
               className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-300 transition-all flex flex-col items-center justify-center gap-0.5 active:scale-95 shadow-2xs"
             >
-              <span className="text-xs font-black">🟢 Easy / Mastered</span>
+              <span className="text-xs font-bold">🟢 Easy / Mastered</span>
               <span className="text-[10px] font-medium text-emerald-500">Review in 7 Days</span>
             </button>
           </div>
@@ -354,7 +354,7 @@ export const FlashcardsScreen: React.FC = () => {
 
         </div>
       ) : (
-        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 text-slate-400">
+        <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400">
           No flashcards available in this deck.
         </div>
       )}

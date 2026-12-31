@@ -41,28 +41,31 @@ const INTRO_SLIDES = [
   {
     id: 'batches',
     icon: PlayCircle,
-    accent: 'bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200',
+    image: '/images/hero-edtech-aspirants.jpg',
+    accent: 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300',
     title: 'Structured Video Batches & Notes',
     description:
-      'Watch chapter-wise free and Pro video classes, read revision PDFs, and track your lecture completion across every active course managed from the cloud.',
+      'Watch chapter-wise free and Pro video classes, read revision PDFs, and track lecture completion synced live from the cloud.',
     highlights: ['Free & Pro batches synced live', 'Chapter-wise notes & progress tracking'],
   },
   {
     id: 'cbt-omr',
     icon: FileCheck2,
-    accent: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200',
+    image: '/images/hero-students-cbt.jpg',
+    accent: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     title: 'CBT Mock Tests & Teacher OMR Kits',
     description:
-      'Practice in a real computer-based test hall with bilingual questions and instant scorecards. Teachers can also download printable A4 question booklets and OMR sheets.',
+      'Practice in a real computer-based test hall with bilingual questions and instant scorecards. Teachers can print A4 booklets and OMR sheets.',
     highlights: ['Timed bilingual CBT test engine', '1-click printable paper & OMR kits for coaching'],
   },
   {
     id: 'ai-scan',
     icon: ScanLine,
-    accent: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200',
+    image: '/images/welcome-ai-doubt.jpg',
+    accent: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     title: 'AI Photo Doubt Scanner',
     description:
-      'Stuck on a maths, science, or reasoning question? Take a photo or type your doubt — Examlyn reads the question and explains it step by step in English and Hindi.',
+      'Stuck on a maths, science, or reasoning question? Click a photo or type your doubt for step-by-step bilingual explanations.',
     highlights: ['Camera read & scan powered by Vision AI', 'Step-by-step solutions with formulas & tricks'],
   },
 ];
@@ -166,7 +169,7 @@ export const WelcomeScreen: React.FC = () => {
   const SlideIcon = activeSlide.icon;
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-[#0D1414] text-slate-900 dark:text-white flex flex-col justify-between overflow-x-clip">
+    <div className="min-h-dvh bg-white dark:bg-[#0F172A] text-slate-900 dark:text-white flex flex-col justify-between overflow-x-clip">
       {/* Flat Material 3 Top Bar */}
       <header className="pt-safe border-b border-slate-200/70 dark:border-slate-800/80">
         <div className="px-4 h-14 flex items-center justify-between max-w-2xl w-full mx-auto">
@@ -214,27 +217,42 @@ export const WelcomeScreen: React.FC = () => {
 
       {/* Main Content */}
       {!isGoalStep ? (
-        <main className="flex-1 w-full max-w-xl mx-auto px-5 py-8 flex flex-col justify-center gap-7">
-          <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center', activeSlide.accent)}>
-            <SlideIcon className="w-8 h-8" strokeWidth={1.9} />
+        <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-5 py-5 sm:py-7 flex flex-col justify-center gap-5">
+          {/* Editorial Onboarding Hero Photograph */}
+          <div className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 shadow-subtle">
+            <img
+              src={activeSlide.image}
+              alt={activeSlide.title}
+              className="w-full h-full object-cover transition-opacity duration-300"
+              loading="eager"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = '/images/hero-edtech-aspirants.jpg';
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#041D3D]/60 via-transparent to-transparent" />
+            <div className="absolute bottom-3 left-3 flex items-center gap-2">
+              <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center bg-white/95 shadow-sm', 'text-brand-700')}>
+                <SlideIcon className="w-4 h-4" strokeWidth={2.2} />
+              </span>
+              <span className="px-2.5 py-1 rounded-md bg-white/95 text-[11px] font-semibold text-slate-900 shadow-sm">
+                Step {step + 1} of {INTRO_SLIDES.length}
+              </span>
+            </div>
           </div>
 
-          <div className="space-y-3">
-            <span className="text-[12px] font-semibold text-brand-700 dark:text-brand-400">
-              Step {step + 1} of {INTRO_SLIDES.length}
-            </span>
-            <h1 className="text-[24px] sm:text-3xl font-bold tracking-tight leading-snug text-slate-900 dark:text-white">
+          <div className="space-y-2">
+            <h1 className="text-[22px] sm:text-[26px] font-bold tracking-tight leading-snug text-slate-900 dark:text-white">
               {activeSlide.title}
             </h1>
-            <p className="text-[14.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="text-[14px] leading-relaxed text-slate-600 dark:text-slate-400">
               {activeSlide.description}
             </p>
           </div>
 
-          <ul className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <ul className="space-y-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
             {activeSlide.highlights.map((h) => (
-              <li key={h} className="flex items-center gap-2.5 text-[13.5px] text-slate-700 dark:text-slate-300">
-                <CheckCircle2 className="w-4.5 h-4.5 text-brand-700 dark:text-brand-400 shrink-0" />
+              <li key={h} className="flex items-center gap-2.5 text-[13.5px] font-medium text-slate-700 dark:text-slate-300">
+                <CheckCircle2 className="w-4 h-4 text-brand-700 dark:text-brand-400 shrink-0" />
                 <span>{h}</span>
               </li>
             ))}
@@ -242,7 +260,7 @@ export const WelcomeScreen: React.FC = () => {
 
           {/* Compact Educator Note on CBT Slide */}
           {activeSlide.id === 'cbt-omr' && (
-            <div className="flex items-center gap-2.5 text-[12.5px] text-slate-600 dark:text-slate-400 pt-1">
+            <div className="flex items-center gap-2 text-[12px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2.5">
               <Printer className="w-4 h-4 text-amber-600 shrink-0" />
               <span>Coaching teachers can download printable test papers &amp; OMR sheets anytime.</span>
             </div>

@@ -238,7 +238,7 @@ export const LiveTestsScreen: React.FC = () => {
             </span>
             <span className="text-xs text-slate-500 font-semibold">• Real-Time Examination Hall</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-2 flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-2 flex items-center gap-2">
             <Radio className="h-6 w-6 text-rose-500" />
             All-India Live Mock Examinations
           </h1>
@@ -292,9 +292,9 @@ export const LiveTestsScreen: React.FC = () => {
                   setSelectedCategory(cat.id);
                 }}
                 className={cn(
-                  "px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer",
+"px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-all border flex items-center gap-1.5 cursor-pointer",
                   isSelected
-                    ? "bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-600/20 font-black"
+                    ? "bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-600/20 font-bold"
                     : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
                 )}
               >
@@ -308,10 +308,10 @@ export const LiveTestsScreen: React.FC = () => {
 
       {/* ── TODAY'S DAILY LIVE TEST SERIES (1 Live Test Every Day from MongoDB) ── */}
       {(dailyTodayTests.length > 0 || dailyUpcomingTests.length > 0) && (
-        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white border border-brand-500/30 shadow-lg space-y-4">
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white border border-brand-500/30 shadow-lg space-y-4">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-black uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-bold uppercase tracking-wider">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping" />
                 Daily Live Series
               </span>
@@ -329,11 +329,11 @@ export const LiveTestsScreen: React.FC = () => {
               {dailyTodayTests.map((dt: any) => (
                 <div key={dt.id || dt._id} className="p-4 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 flex flex-col justify-between gap-3">
                   <div>
-                    <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
                       {dt.seriesName || 'Daily Live Series'} {dt.examName ? `• ${dt.examName}` : ''}
                     </div>
-                    <h3 className="text-sm font-black text-white mt-0.5">{dt.title}</h3>
-                    <div className="text-[11px] text-teal-100/90 mt-1">
+                    <h3 className="text-sm font-bold text-white mt-0.5">{dt.title}</h3>
+                    <div className="text-[11px] text-brand-100/90 mt-1">
                       {dt.totalQuestions || 0} Qs • {dt.totalMarks || 0} Marks • {dt.duration || 60} Min
                     </div>
                   </div>
@@ -343,7 +343,7 @@ export const LiveTestsScreen: React.FC = () => {
                       triggerHaptic('medium');
                       requireAuth(() => navigate(`/user/tests/${dt.id || dt._id}/instructions`));
                     }}
-                    className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>{dt.isLiveNow ? 'Join Today’s Live Test' : 'View Live Slot'}</span>
@@ -399,13 +399,13 @@ export const LiveTestsScreen: React.FC = () => {
         <div 
           onClick={() => setActiveTab('live')}
           className={cn(
-            "p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
+"p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
             activeTab === 'live'
               ? "bg-rose-500/10 border-rose-500/50 shadow-md shadow-rose-500/10"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-rose-300"
           )}
         >
-          <p className="text-xl font-black text-rose-600 dark:text-rose-400">{liveTests.length}</p>
+          <p className="text-xl font-bold text-rose-600 dark:text-rose-400">{liveTests.length}</p>
           <p className="text-[10px] font-bold uppercase tracking-wider text-rose-500/90 flex items-center justify-center gap-1 mt-0.5">
             <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-ping" />
             Active Live
@@ -415,26 +415,26 @@ export const LiveTestsScreen: React.FC = () => {
         <div 
           onClick={() => setActiveTab('upcoming')}
           className={cn(
-            "p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
+"p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
             activeTab === 'upcoming'
               ? "bg-amber-500/10 border-amber-500/50 shadow-md shadow-amber-500/10"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-amber-300"
           )}
         >
-          <p className="text-xl font-black text-amber-600 dark:text-amber-400">{scheduledTests.length}</p>
+          <p className="text-xl font-bold text-amber-600 dark:text-amber-400">{scheduledTests.length}</p>
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-500/90 mt-0.5">Upcoming Schedule</p>
         </div>
 
         <div 
           onClick={() => setActiveTab('completed')}
           className={cn(
-            "p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
+"p-3.5 rounded-2xl text-center cursor-pointer transition-all border",
             activeTab === 'completed'
               ? "bg-emerald-500/10 border-emerald-500/50 shadow-md shadow-emerald-500/10"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-emerald-300"
           )}
         >
-          <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">{completedTests.length}</p>
+          <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{completedTests.length}</p>
           <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-500/90 mt-0.5">Completed</p>
         </div>
       </div>
@@ -450,7 +450,7 @@ export const LiveTestsScreen: React.FC = () => {
           {isLoading && serverTests.length === 0 ? (
             <TestGridSkeleton count={2} />
           ) : liveTests.length === 0 ? (
-            <div className="text-center py-10 px-4 rounded-3xl border border-dashed border-rose-200 dark:border-rose-900/40 bg-white dark:bg-slate-900">
+            <div className="text-center py-10 px-4 rounded-2xl border border-dashed border-rose-200 dark:border-rose-900/40 bg-white dark:bg-slate-900">
               <Radio className="h-9 w-9 text-rose-300 dark:text-rose-700 mx-auto mb-2" />
               <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No live tests running at this moment</p>
               <p className="text-xs text-slate-500 mt-0.5">Explore scheduled upcoming tests below or attempt full mocks</p>
@@ -460,12 +460,12 @@ export const LiveTestsScreen: React.FC = () => {
               {liveTests.map((test: any) => (
                 <div
                   key={test._id || test.id}
-                  className="rounded-3xl bg-gradient-to-br from-white to-rose-50/40 dark:from-slate-900 dark:to-rose-950/20 border-2 border-rose-400 dark:border-rose-800 shadow-lg p-5 sm:p-6 space-y-4 hover:shadow-xl transition-all relative overflow-hidden"
+                  className="rounded-2xl bg-gradient-to-br from-white to-rose-50/40 dark:from-slate-900 dark:to-rose-950/20 border-2 border-rose-400 dark:border-rose-800 shadow-lg p-5 sm:p-6 space-y-4 hover:shadow-xl transition-all relative overflow-hidden"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black tracking-wider shadow-xs">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold tracking-wider shadow-xs">
                           <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
                           LIVE ARENA OPEN
                         </span>
@@ -482,7 +482,7 @@ export const LiveTestsScreen: React.FC = () => {
                           {test.examName || test.examId?.name || 'All India Exam'}
                         </span>
                       </div>
-                      <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-2">
+                      <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-2">
                         {test.title}
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -492,7 +492,7 @@ export const LiveTestsScreen: React.FC = () => {
 
                     <div className="text-right shrink-0">
                       <span className="text-[10px] uppercase font-bold text-slate-400 block">Participants</span>
-                      <span className="text-sm font-black text-rose-600 dark:text-rose-400 flex items-center justify-end gap-1">
+                      <span className="text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center justify-end gap-1">
                         <Users className="h-3.5 w-3.5" />
                         {formatNumber(test.attemptsCount || 0)}
                       </span>
@@ -521,7 +521,7 @@ export const LiveTestsScreen: React.FC = () => {
 
                   <button
                     onClick={() => handleJoinTest(test)}
-                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-brand-700 hover:from-rose-700 hover:to-brand-700 text-white font-black text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-rose-600/30 active:scale-98 cursor-pointer"
+                    className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-brand-700 hover:from-rose-700 hover:to-brand-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-rose-600/30 active:scale-98 cursor-pointer"
                   >
                     <Play className="h-4 w-4 fill-current" />
                     Enter Live Examination Hall ➔
@@ -556,13 +556,13 @@ export const LiveTestsScreen: React.FC = () => {
               return (
                 <div
                   key={testId}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/40 p-5 sm:p-6 space-y-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                  className="rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/40 p-5 sm:p-6 space-y-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-black border border-amber-500/20">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-500/20">
                             <Clock className="h-3 w-3" />
                             SCHEDULED ARENA
                           </span>
@@ -570,7 +570,7 @@ export const LiveTestsScreen: React.FC = () => {
                             {test.examId?.name || test.examName || 'National Examination'}
                           </span>
                         </div>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white mt-1.5">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-1.5">
                           {test.title}
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -580,7 +580,7 @@ export const LiveTestsScreen: React.FC = () => {
 
                       <div className="text-right shrink-0">
                         <span className="text-[10px] uppercase font-bold text-slate-400 block">Aspirants</span>
-                        <span className="text-xs font-black text-amber-600 dark:text-amber-400 flex items-center justify-end gap-1">
+                        <span className="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center justify-end gap-1">
                           <Users className="h-3.5 w-3.5" />
                           {formatNumber(enrolledCount)}
                         </span>
@@ -594,7 +594,7 @@ export const LiveTestsScreen: React.FC = () => {
                           <Calendar className="h-4 w-4 text-amber-600" />
                           Live Date: {test.startAt ? new Date(test.startAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Scheduled Soon'}
                         </span>
-                        <span className="font-mono font-black text-[11px] bg-amber-500/20 px-2 py-0.5 rounded-md text-amber-700 dark:text-amber-300">
+                        <span className="font-mono font-bold text-[11px] bg-amber-500/20 px-2 py-0.5 rounded-md text-amber-700 dark:text-amber-300">
                           {test.duration || 60} Mins
                         </span>
                       </div>
@@ -612,7 +612,7 @@ export const LiveTestsScreen: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setAdmitCardTest(test)}
-                          className="flex-1 py-3 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 font-black text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="flex-1 py-3 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                           <span>✓ Registered (View Hall Ticket)</span>
@@ -629,7 +629,7 @@ export const LiveTestsScreen: React.FC = () => {
                       <button
                         onClick={() => handleRegisterClick(test)}
                         disabled={registerMutation.isPending}
-                        className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-amber-500/20 active:scale-98 cursor-pointer"
+                        className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-amber-500/20 active:scale-98 cursor-pointer"
                       >
                         <Sparkles className="h-4 w-4 fill-current" />
                         <span>Pre-Register for Live Arena (Instant Seat Allotment) ➔</span>
@@ -658,14 +658,14 @@ export const LiveTestsScreen: React.FC = () => {
                 className="rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/70 dark:border-emerald-900/40 p-4 space-y-3 shadow-2xs"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
                     AIR Published
                   </span>
                   <span className="text-[10px] text-slate-400">
                     {test.attemptsCount || 0} Candidates Ranked
                   </span>
                 </div>
-                <h4 className="text-sm font-black text-slate-900 dark:text-white line-clamp-1">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
                   {test.title}
                 </h4>
                 <p className="text-[11px] text-slate-500 line-clamp-1">
@@ -703,7 +703,7 @@ export const LiveTestsScreen: React.FC = () => {
         {isLoading && serverTests.length === 0 ? (
           <TestGridSkeleton count={3} />
         ) : serverTests.length === 0 ? (
-          <div className="text-center py-12 px-4 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <FileText className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-300">No tests available yet</p>
             <p className="text-xs text-slate-500 mt-0.5">Publish tests from Super Admin</p>
@@ -756,7 +756,7 @@ export const LiveTestsScreen: React.FC = () => {
             {/* Admit Slip Header */}
             <div className="p-5 rounded-2xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-900 text-white space-y-3 border border-brand-500/30">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   ✓ Verified Hall Ticket
                 </span>
                 <span className="text-xs font-mono text-brand-300">
@@ -765,7 +765,7 @@ export const LiveTestsScreen: React.FC = () => {
               </div>
 
               <div>
-                <h3 className="text-base sm:text-lg font-black">{admitCardTest.title}</h3>
+                <h3 className="text-base sm:text-lg font-bold">{admitCardTest.title}</h3>
                 <p className="text-xs text-brand-200/80">
                   {admitCardTest.examName || admitCardTest.examId?.name || 'All India Competitive Exam'}
                 </p>

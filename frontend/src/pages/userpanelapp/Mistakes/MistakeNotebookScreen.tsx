@@ -93,16 +93,16 @@ export const MistakeNotebookScreen: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1200px] mx-auto pb-16 pt-4">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-8 sm:p-12 border border-brand-500/30 shadow-2xl text-center space-y-6">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-8 sm:p-12 border border-brand-500/30 shadow-lg text-center space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/20 text-brand-400 border border-brand-500/30 flex items-center justify-center mx-auto shadow-inner">
             <RotateCcw className="w-8 h-8 text-brand-400" />
           </div>
 
           <div className="max-w-xl mx-auto space-y-2">
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-black border border-brand-500/30">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 text-xs font-bold border border-brand-500/30">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" /> PERSONALIZED MISTAKE NOTEBOOK
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Sign In to Track & Eliminate Exam Errors
             </h1>
             <p className="text-sm text-brand-100/80 leading-relaxed">
@@ -112,19 +112,19 @@ export const MistakeNotebookScreen: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto text-left">
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-              <span className="text-xs font-black text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Target className="w-4 h-4 text-emerald-400" /> Auto-Capture
               </span>
               <p className="text-[11px] text-slate-400">Errors recorded instantly upon test submission</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-              <span className="text-xs font-black text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Zap className="w-4 h-4 text-amber-400" /> 1-Click Drills
               </span>
               <p className="text-[11px] text-slate-400">Generate targeted practice from weak topics</p>
             </div>
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-1">
-              <span className="text-xs font-black text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-brand-400" /> Step Solutions
               </span>
               <p className="text-[11px] text-slate-400">Official bilingual explanations & shortcuts</p>
@@ -134,7 +134,7 @@ export const MistakeNotebookScreen: React.FC = () => {
           <div className="pt-2">
             <button
               onClick={() => openAuthModal()}
-              className="px-8 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-black text-sm shadow-xl shadow-brand-600/40 transition-all cursor-pointer active:scale-95 inline-flex items-center gap-2"
+              className="px-8 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-xl shadow-brand-600/40 transition-all cursor-pointer active:scale-95 inline-flex items-center gap-2"
             >
               Sign In / Create Free Account
               <ArrowRight className="w-4 h-4" />
@@ -151,18 +151,18 @@ export const MistakeNotebookScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. MISTAKE VAULT HERO STATS CARD
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-rose-950/60 to-slate-950 text-white p-6 sm:p-8 border border-rose-500/30 shadow-floating">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-rose-950/60 to-slate-950 text-white p-6 sm:p-8 border border-rose-500/30 shadow-floating">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-xl">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-black border border-rose-500/30 font-mono">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold border border-rose-500/30 font-mono">
                 <RotateCcw className="h-3 w-3 text-rose-400" />
                 ERROR NOTEBOOK VAULT
               </span>
               <span className="text-xs text-rose-200/90">• AI Accuracy Booster</span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Eliminate Your Exam Mistakes
             </h1>
             <p className="text-xs sm:text-sm text-rose-100/80 leading-relaxed">
@@ -172,12 +172,12 @@ export const MistakeNotebookScreen: React.FC = () => {
             {/* Quick Metrics */}
             <div className="flex items-center gap-4 pt-2">
               <div>
-                <p className="text-2xl font-black text-rose-400">{totalMistakes}</p>
+                <p className="text-2xl font-bold text-rose-400">{totalMistakes}</p>
                 <p className="text-[10px] uppercase font-bold text-slate-400">Unmastered Errors</p>
               </div>
               <div className="h-8 w-px bg-slate-800" />
               <div>
-                <p className="text-2xl font-black text-emerald-400">{masteredCount}</p>
+                <p className="text-2xl font-bold text-emerald-400">{masteredCount}</p>
                 <p className="text-[10px] uppercase font-bold text-slate-400">Mastered & Cleared</p>
               </div>
             </div>
@@ -187,7 +187,7 @@ export const MistakeNotebookScreen: React.FC = () => {
             <Button
               onClick={handleStartMistakeDrill}
               disabled={totalMistakes === 0}
-              className="bg-gradient-to-r from-brand-700 to-brand-800 hover:from-rose-400 hover:to-brand-600 text-white font-black shadow-lg shadow-rose-500/20 px-6 py-3.5 text-sm rounded-2xl flex items-center gap-2"
+              className="bg-gradient-to-r from-brand-700 to-brand-800 hover:from-rose-400 hover:to-brand-600 text-white font-bold shadow-lg shadow-rose-500/20 px-6 py-3.5 text-sm rounded-2xl flex items-center gap-2"
             >
               <Target className="h-4 w-4" />
               Start 1-Click Error Drill ({totalMistakes})
@@ -261,7 +261,7 @@ export const MistakeNotebookScreen: React.FC = () => {
       {isLoading && mistakes.length === 0 ? (
         <MistakeSkeleton count={3} />
       ) : mistakes.length === 0 ? (
-        <div className="text-center py-16 px-4 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
           <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
           <p className="text-base font-bold text-slate-700 dark:text-slate-300">
             {activeTab === 'unmastered' ? 'No active mistakes in your vault! 🎉' : 'No mastered questions yet.'}

@@ -269,7 +269,7 @@ export const AuthModal: React.FC = () => {
       }}
     >
       <div 
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all"
+        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all"
         role="dialog"
         aria-modal="true"
       >

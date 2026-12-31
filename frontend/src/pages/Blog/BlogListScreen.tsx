@@ -132,12 +132,12 @@ export const BlogListScreen: React.FC = () => {
 
         <div className="max-w-5xl mx-auto text-center space-y-4 relative z-10">
           
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30 text-xs font-black uppercase tracking-wider shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30 text-xs font-bold uppercase tracking-wider shadow-sm">
             <Sparkles className="h-3.5 w-3.5 text-amber-400" />
             <span>Official Exam Insights & Faculty Research</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white leading-tight">
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
             Official Exam Guides, Cut-Offs & Syllabus Breakdown
           </h1>
 
@@ -194,7 +194,7 @@ export const BlogListScreen: React.FC = () => {
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer flex items-center gap-2 shadow-2xs ${
                 selectedCategory === cat.id
-                  ? 'bg-brand-600 text-white font-black shadow-md shadow-brand-600/30 scale-102'
+                  ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-600/30 scale-102'
                   : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-850'
               }`}
             >
@@ -218,11 +218,11 @@ export const BlogListScreen: React.FC = () => {
             
             {/* 🌟 FEATURED MASTER GUIDE (HERO CARD) */}
             {featuredBlog && !searchTerm && selectedCategory === 'all' && (
-              <div className="bg-white dark:bg-slate-900 rounded-3xl border border-brand-200/80 dark:border-brand-900/60 p-6 sm:p-8 shadow-lg hover:shadow-xl transition-all relative overflow-hidden group">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-brand-200/80 dark:border-brand-900/60 p-6 sm:p-8 shadow-lg hover:shadow-xl transition-all relative overflow-hidden group">
                 <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="px-3 py-1 rounded-full bg-brand-600 text-white text-[10px] font-black uppercase tracking-wider shadow-xs">
+                  <span className="px-3 py-1 rounded-full bg-brand-600 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
                     ⭐ Featured Master Guide
                   </span>
                   <span className="px-2.5 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-extrabold border border-brand-200 dark:border-brand-900">
@@ -238,7 +238,7 @@ export const BlogListScreen: React.FC = () => {
                   </span>
                 </div>
 
-                <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors leading-snug">
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors leading-snug">
                   <Link to={`/blog/${featuredBlog.slug}`}>
                     {featuredBlog.title}
                   </Link>
@@ -250,7 +250,7 @@ export const BlogListScreen: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white flex items-center justify-center font-black text-xs shadow-xs">
+                    <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                       {(featuredBlog.author?.name || 'E')[0]}
                     </div>
                     <div>
@@ -265,7 +265,7 @@ export const BlogListScreen: React.FC = () => {
 
                   <Link
                     to={`/blog/${featuredBlog.slug}`}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-black shadow-md shadow-brand-600/30 transition-transform active:scale-95 self-start sm:self-auto"
+                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-md shadow-brand-600/30 transition-transform active:scale-95 self-start sm:self-auto"
                   >
                     <span>Read Complete Guide</span>
                     <ArrowRight className="h-4 w-4" />
@@ -276,7 +276,7 @@ export const BlogListScreen: React.FC = () => {
 
             {/* FEED SECTION HEADER */}
             <div className="flex items-center justify-between pt-2">
-              <h3 className="text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                 <BookOpen className="h-4 w-4 text-brand-500" />
                 <span>All Published Exam Analysis & Articles ({blogs.length})</span>
               </h3>
@@ -322,7 +322,7 @@ export const BlogListScreen: React.FC = () => {
 
                     <Link
                       to={`/blog/${blog.slug}`}
-                      className="text-xs font-black text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1"
+                      className="text-xs font-bold text-brand-600 dark:text-brand-400 group-hover:underline flex items-center gap-1"
                     >
                       <span>Read Guide</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -338,11 +338,11 @@ export const BlogListScreen: React.FC = () => {
           <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-20">
             
             {/* 1. TEST PASS BANNER WIDGET */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 text-slate-950 shadow-xl space-y-4">
-              <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 text-[10px] font-black uppercase tracking-wider shadow-xs">
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 text-slate-950 shadow-xl space-y-4">
+              <span className="px-3 py-1 rounded-full bg-slate-950 text-amber-300 text-[10px] font-bold uppercase tracking-wider shadow-xs">
                 ⚡ Examlyn Pass From ₹49
               </span>
-              <h3 className="text-lg font-black leading-tight text-slate-950">
+              <h3 className="text-lg font-bold leading-tight text-slate-950">
                 Unlock 260+ Full CBT Mock Tests & Shift PYQs
               </h3>
               <p className="text-xs text-amber-950/80 leading-relaxed font-semibold">
@@ -350,7 +350,7 @@ export const BlogListScreen: React.FC = () => {
               </p>
               <button
                 onClick={() => navigate('/user/pass')}
-                className="w-full py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white font-black text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-slate-950 hover:bg-slate-900 text-white font-bold text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Zap className="h-4 w-4 text-amber-400" />
                 <span>View Test Pass Plans (₹49 / ₹79)</span>
@@ -358,9 +358,9 @@ export const BlogListScreen: React.FC = () => {
             </div>
 
             {/* 2. SMART FLASHCARDS ACTIVE RECALL WIDGET */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/60 shadow-xs space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/60 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[10px] font-black uppercase tracking-wider border border-brand-600/20">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[10px] font-bold uppercase tracking-wider border border-brand-600/20">
                   🧠 Active Recall
                 </span>
                 <span className="text-[11px] font-bold text-amber-500 flex items-center gap-1">
@@ -368,7 +368,7 @@ export const BlogListScreen: React.FC = () => {
                 </span>
               </div>
 
-              <h4 className="text-sm font-black text-slate-900 dark:text-white">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 Spaced-Repetition Smart Flashcards
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -377,7 +377,7 @@ export const BlogListScreen: React.FC = () => {
 
               <button
                 onClick={() => navigate('/user/flashcards')}
-                className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-700 text-white text-xs font-black shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-700 text-white text-xs font-bold shadow-xs transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Brain className="h-4 w-4" />
                 <span>Practice Flashcard Decks</span>
@@ -385,8 +385,8 @@ export const BlogListScreen: React.FC = () => {
             </div>
 
             {/* 3. POPULAR EXAMS DIRECTORY */}
-            <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <GraduationCap className="h-4 w-4 text-brand-500" />
                 <span>Popular Mock Test Series</span>
               </h4>

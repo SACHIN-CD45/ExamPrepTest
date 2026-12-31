@@ -147,16 +147,16 @@ export const TestSolutionsScreen: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="w-full max-w-[700px] mx-auto py-16 px-4 animate-fade-in text-center space-y-6">
-        <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
+        <div className="p-8 sm:p-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 text-brand-700 dark:text-brand-400 flex items-center justify-center mx-auto border border-brand-500/20 shadow-sm">
             <BookOpen className="w-8 h-8 text-brand-700 dark:text-brand-400" />
           </div>
 
           <div className="space-y-2">
-            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
+            <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20">
               Verified Solutions & Answer Key
             </span>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Sign In to View Step-by-Step Solutions
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -169,7 +169,7 @@ export const TestSolutionsScreen: React.FC = () => {
               variant="primary"
               size="lg"
               onClick={() => openAuthModal()}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg shadow-brand-500/25"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-brand-500/25"
             >
               Sign In / Register ➔
             </Button>
@@ -192,8 +192,8 @@ export const TestSolutionsScreen: React.FC = () => {
       <div className="space-y-6 animate-fade-in w-full max-w-[1600px] mx-auto pb-16">
         <div className="h-20 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div className="lg:col-span-3 h-96 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-          <div className="h-96 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+          <div className="lg:col-span-3 h-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+          <div className="h-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
         </div>
       </div>
     );
@@ -203,7 +203,7 @@ export const TestSolutionsScreen: React.FC = () => {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <AlertTriangle className="h-12 w-12 text-slate-400 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Attempt Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Attempt Not Found</h2>
         <p className="text-sm text-slate-500">The scorecard or solutions could not be retrieved.</p>
         <button
           onClick={() => navigate('/user/results')}
@@ -386,7 +386,7 @@ export const TestSolutionsScreen: React.FC = () => {
     <div className="space-y-6 animate-fade-in w-full max-w-[1600px] mx-auto pb-16 select-none">
 
       {/* ── TOP HEADER & SCORE SUMMARY BAR ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => navigate(`/user/results/${id}`)}
@@ -409,7 +409,7 @@ export const TestSolutionsScreen: React.FC = () => {
                 Roll: {user?.rollNumber || (user?.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')}
               </span>
             </div>
-            <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight mt-0.5 truncate">
+            <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight mt-0.5 truncate">
               {attempt.testTitle || attempt.testId?.title || 'Mock Test Solutions'}
             </h1>
           </div>
@@ -441,7 +441,7 @@ export const TestSolutionsScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setFilterMode('all'); setCurrentQIndex(0); }}
             className={`px-3 py-1.5 rounded-xl transition-all ${
-              filterMode === 'all' ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-xs font-black' : 'text-slate-500'
+              filterMode === 'all' ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-xs font-bold' : 'text-slate-500'
             }`}
           >
             All ({enrichedQuestions.length})
@@ -449,7 +449,7 @@ export const TestSolutionsScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setFilterMode('correct'); setCurrentQIndex(0); }}
             className={`px-3 py-1.5 rounded-xl transition-all ${
-              filterMode === 'correct' ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-xs font-black' : 'text-slate-500'
+              filterMode === 'correct' ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-xs font-bold' : 'text-slate-500'
             }`}
           >
             🟢 Correct ({correctCount})
@@ -457,7 +457,7 @@ export const TestSolutionsScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setFilterMode('wrong'); setCurrentQIndex(0); }}
             className={`px-3 py-1.5 rounded-xl transition-all ${
-              filterMode === 'wrong' ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs font-black' : 'text-slate-500'
+              filterMode === 'wrong' ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-xs font-bold' : 'text-slate-500'
             }`}
           >
             🔴 Incorrect ({wrongCount})
@@ -465,7 +465,7 @@ export const TestSolutionsScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setFilterMode('skipped'); setCurrentQIndex(0); }}
             className={`px-3 py-1.5 rounded-xl transition-all ${
-              filterMode === 'skipped' ? 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 shadow-xs font-black' : 'text-slate-500'
+              filterMode === 'skipped' ? 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-300 shadow-xs font-bold' : 'text-slate-500'
             }`}
           >
             ⚪ Skipped ({skippedCount})
@@ -522,7 +522,7 @@ export const TestSolutionsScreen: React.FC = () => {
                 {/* Question Header Status Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="h-7 w-7 rounded-xl bg-brand-600 text-white font-mono font-black text-xs flex items-center justify-center">
+                  <span className="h-7 w-7 rounded-xl bg-brand-600 text-white font-mono font-bold text-xs flex items-center justify-center">
                     {activeQuestion.qNumber}
                   </span>
                   <span className="text-xs font-bold text-slate-500">
@@ -588,7 +588,7 @@ export const TestSolutionsScreen: React.FC = () => {
                 <div className="space-y-3">
                   <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850/60 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         <Award className="h-4 w-4 text-brand-500" />
                         Candidate's Typed Response:
                       </span>
@@ -658,7 +658,7 @@ export const TestSolutionsScreen: React.FC = () => {
               {/* ── DETAILED EXPLANATION BOX ── */}
               <div className="p-4 sm:p-5 rounded-2xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
                     <Sparkles className="h-4 w-4 text-brand-500" />
                     Step-by-Step Solution & Concept:
                   </span>
@@ -757,7 +757,7 @@ export const TestSolutionsScreen: React.FC = () => {
         {/* RIGHT COLUMN: QUESTION PALETTE GRID (1 COL) */}
         <div className="space-y-4">
           <Card className="p-4 sm:p-5 space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 text-brand-500" />
               Question Palette
             </h3>
@@ -777,7 +777,7 @@ export const TestSolutionsScreen: React.FC = () => {
                       setCurrentQIndex(idx);
                     }}
                     className={`h-9 w-9 rounded-xl font-bold flex items-center justify-center transition-all ${bgStyle} ${
-                      isActive ? 'ring-2 ring-brand-500 scale-105 font-black' : ''
+                      isActive ? 'ring-2 ring-brand-500 scale-105 font-bold' : ''
                     }`}
                   >
                     {q.qNumber}
@@ -817,7 +817,7 @@ export const TestSolutionsScreen: React.FC = () => {
             {reportSuccess ? (
               <div className="p-6 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-                <h4 className="text-sm font-black text-slate-900 dark:text-white">Report Submitted!</h4>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Report Submitted!</h4>
                 <p className="text-xs text-slate-500">Our academic board will review this question within 24 hours.</p>
               </div>
             ) : (
@@ -853,7 +853,7 @@ export const TestSolutionsScreen: React.FC = () => {
 
                 <Button
                   variant="primary"
-                  className="w-full justify-center text-xs font-black"
+                  className="w-full justify-center text-xs font-bold"
                   onClick={handleSendReport}
                   leftIcon={<Send className="h-3.5 w-3.5" />}
                 >

@@ -54,14 +54,14 @@ export const NotificationStep: React.FC<NotificationStepProps> = ({
       <div className="flex flex-col items-center text-center space-y-3 pt-2">
         <div className="relative">
           <div className="absolute -inset-3 bg-brand-600/20 rounded-full blur-xl animate-pulse" />
-          <div className="relative h-20 w-20 rounded-3xl bg-gradient-to-tr from-brand-700 to-brand-800 flex items-center justify-center text-white shadow-xl shadow-brand-600/30">
-            <Bell className="h-10 w-10 animate-bounce" />
+          <div className="relative h-20 w-20 rounded-2xl bg-gradient-to-tr from-brand-700 to-brand-800 flex items-center justify-center text-white shadow-xl shadow-brand-600/30">
+            <Bell className="h-10 w-10 " />
             <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-300" />
           </div>
         </div>
 
         <div className="space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Enable Live Test & Result Alerts
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium max-w-md">
@@ -81,7 +81,7 @@ export const NotificationStep: React.FC<NotificationStepProps> = ({
               {item.icon}
             </div>
             <div>
-              <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-tight">
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
                 {item.title}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium leading-relaxed">
@@ -97,7 +97,7 @@ export const NotificationStep: React.FC<NotificationStepProps> = ({
         <button
           type="button"
           onClick={handleEnable}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-bold text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Enable Notifications</span>
           <ArrowRight className="h-4 w-4" />

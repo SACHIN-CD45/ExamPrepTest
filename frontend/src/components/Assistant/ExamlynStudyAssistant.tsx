@@ -199,7 +199,7 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
 
       {/* ── CHAT DRAWER / WINDOW ── */}
       {isOpen && (
-        <div className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 w-full sm:w-[440px] h-[85vh] sm:h-[640px] flex flex-col bg-slate-900 border border-brand-500/30 sm:rounded-3xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+        <div className="fixed bottom-0 right-0 sm:bottom-6 sm:right-6 z-50 w-full sm:w-[440px] h-[85vh] sm:h-[640px] flex flex-col bg-slate-900 border border-brand-500/30 sm:rounded-2xl shadow-lg overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
           
           {/* Header */}
           <div className="p-4 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md flex items-center justify-between shrink-0">
@@ -324,9 +324,9 @@ Aap mujhse koi bhi doubt ya sawal pooch sakte hain!`,
                 </div>
                 <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-slate-400 flex items-center gap-2">
                   <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full animate-bounce" />
-                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full animate-bounce [animation-delay:0.2s]" />
-                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full animate-bounce [animation-delay:0.4s]" />
+                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full " />
+                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full  [animation-delay:0.2s]" />
+                    <span className="w-1.5 h-1.5 bg-brand-400 rounded-full  [animation-delay:0.4s]" />
                   </div>
                   <span className="text-[10px] font-mono text-slate-400">Examlyn AI is thinking...</span>
                 </div>

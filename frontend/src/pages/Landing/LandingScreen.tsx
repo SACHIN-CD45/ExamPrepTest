@@ -438,7 +438,7 @@ export const LandingScreen: React.FC = () => {
   }, [dbExams, activeTab, dynamicCategories]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F14] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-700 selection:text-white w-full antialiased">
+    <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-brand-700 selection:text-white w-full antialiased">
       <SeoHead 
         title="Examlyn: Enterprise CBT Mock Tests & 1-Click Printable OMR Kits | SSC, Police, Railways, Boards"
         description="Attempt 100% authentic Online CBT Mock Tests, Real-Time AIR Leaderboards, 1-Click Printable OMR Question Papers, AI Mistake Vault, and Bilingual Speed Drills for SSC, Banking, Railways, State Police (Bihar/UP/MP/Rajasthan), State PSC & School Boards."
@@ -490,7 +490,7 @@ export const LandingScreen: React.FC = () => {
                   ) : (
                     <>
                       Mock tests, video batches &amp; printable OMR —{' '}
-                      <span className="text-brand-700 dark:text-teal-400">
+                      <span className="text-brand-700 dark:text-brand-400">
                         in one simple app
                       </span>
                     </>
@@ -522,7 +522,7 @@ export const LandingScreen: React.FC = () => {
                     }}
                     className="h-11 px-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-slate-400 text-slate-900 dark:text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
                   >
-                    <Download className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+                    <Download className="w-4 h-4 text-brand-700 dark:text-brand-400" />
                     <span>Download Android App</span>
                   </button>
                 </div>
@@ -794,7 +794,7 @@ export const LandingScreen: React.FC = () => {
                   onClick={() => navigate(feat.to)}
                   className="text-left p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer space-y-1.5"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-brand-700 dark:text-teal-400">
+                  <div className="w-9 h-9 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-brand-700 dark:text-brand-400">
                     <Icon className="w-4 h-4" />
                   </div>
                   <h2 className="text-sm font-bold text-slate-900 dark:text-white">{feat.title}</h2>
@@ -911,7 +911,7 @@ export const LandingScreen: React.FC = () => {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 rounded border border-brand-200 dark:border-brand-800 truncate max-w-[150px]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2 py-0.5 rounded border border-brand-200 dark:border-brand-800 truncate max-w-[150px]">
                         {tag}
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 truncate max-w-[130px]">
@@ -919,7 +919,7 @@ export const LandingScreen: React.FC = () => {
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1" title={examName}>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1" title={examName}>
                       {examName}
                     </h3>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5" title={conductingBody}>
@@ -993,7 +993,7 @@ export const LandingScreen: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
             
             {/* Mode 1: Video Batches & Classes */}
-            <div className="p-6 rounded-2xl bg-[#FAF9F6] dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-5">
+            <div className="p-6 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="h-11 w-11 rounded-xl bg-brand-700 text-white flex items-center justify-center">
                   <PlayCircle className="h-5 w-5" />
@@ -1029,7 +1029,7 @@ export const LandingScreen: React.FC = () => {
             </div>
 
             {/* Mode 2: The Online CBT Hall */}
-            <div className="p-6 rounded-2xl bg-[#FAF9F6] dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-5">
+            <div className="p-6 rounded-2xl bg-[#F6F8FB] dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <div className="h-11 w-11 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-400 border border-brand-200 dark:border-brand-800 flex items-center justify-center">
                   <Laptop className="h-5 w-5" />
@@ -1128,7 +1128,7 @@ export const LandingScreen: React.FC = () => {
                     onClick={() => navigate(`/user/pass?coupon=${encodeURIComponent(offer.code)}`)}
                     className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:border-brand-700 cursor-pointer"
                   >
-                    <span className="font-mono font-bold text-brand-700 dark:text-teal-400">{offer.code}</span>
+                    <span className="font-mono font-bold text-brand-700 dark:text-brand-400">{offer.code}</span>
                     <span>
                       {offer.discountType === 'percentage' ? `${offer.discountValue}% OFF` : `₹${offer.discountValue} OFF`}
                     </span>
@@ -1141,13 +1141,13 @@ export const LandingScreen: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             
             {/* Tier 1: Free Aspirant */}
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">Free Aspirant</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Free Aspirant</h3>
                   <p className="text-xs text-slate-500 mt-0.5">Explore standard mocks and exam syllabi.</p>
                 </div>
-                <div className="text-3xl font-black text-slate-900 dark:text-white">₹0 <span className="text-xs text-slate-400 font-semibold">/ Forever</span></div>
+                <div className="text-3xl font-bold text-slate-900 dark:text-white">₹0 <span className="text-xs text-slate-400 font-semibold">/ Forever</span></div>
                 <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 font-medium">
                   <li className="flex items-center gap-2">
                     <Check className="h-4 w-4 text-emerald-500" /> 2 Free Full Mocks per Exam
@@ -1177,7 +1177,7 @@ export const LandingScreen: React.FC = () => {
                 return (
                   <div
                     key={plan._id || plan.id}
-                    className={`p-6 rounded-3xl flex flex-col justify-between space-y-6 relative ${
+                    className={`p-6 rounded-2xl flex flex-col justify-between space-y-6 relative ${
                       isHighlight
                         ? 'bg-slate-900 text-white border border-slate-800 shadow-md'
                         : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
@@ -1241,7 +1241,7 @@ export const LandingScreen: React.FC = () => {
                 );
               })
             ) : (
-              <div className="md:col-span-2 p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
+              <div className="md:col-span-2 p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-3">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Live Plans Load from Examlyn Server</h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   All subscription passes and video batch pricing are managed live from SuperAdmin. Open Plans to view active offers and coupons.
@@ -1262,10 +1262,10 @@ export const LandingScreen: React.FC = () => {
         <section className="py-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 w-full">
           <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 space-y-8">
             <div className="text-center space-y-2">
-              <span className="text-xs font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-full border border-emerald-200">
                 Verified Candidate Feedback
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
                 Trusted by Serious Aspirants Nationwide
               </h2>
             </div>
@@ -1287,7 +1287,7 @@ export const LandingScreen: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium italic">
-                    "{rev.comment || rev.feedback}"
+"{rev.comment || rev.feedback}"
                   </p>
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white">
                     {rev.userName || 'Candidate'} <span className="text-slate-400 font-normal">• {rev.targetExam || 'Competitive Exam'}</span>
@@ -1304,7 +1304,7 @@ export const LandingScreen: React.FC = () => {
         <div className="w-full max-w-[1000px] mx-auto px-4 sm:px-6 md:px-8 space-y-8">
           
           <div className="text-center space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
               Frequently Asked Questions
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 font-medium">
@@ -1339,7 +1339,7 @@ export const LandingScreen: React.FC = () => {
                   onClick={() => setFaqOpenIndex(faqOpenIndex === idx ? null : idx)}
                   className="w-full p-4 text-left flex items-center justify-between gap-4 cursor-pointer"
                 >
-                  <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                     {faq.q}
                   </span>
                   <ChevronDown className={`h-4 w-4 text-slate-400 shrink-0 transition-transform ${faqOpenIndex === idx ? 'rotate-180 text-brand-600' : ''}`} />
@@ -1359,7 +1359,7 @@ export const LandingScreen: React.FC = () => {
       {/* ── FINAL CLEAN CTA BANNER ── */}
       <section className="py-12 bg-slate-900 text-white w-full border-t border-slate-800">
         <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 text-center space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Ready to Experience Official-Standard CBT Exam Hall Practice?
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto font-medium">

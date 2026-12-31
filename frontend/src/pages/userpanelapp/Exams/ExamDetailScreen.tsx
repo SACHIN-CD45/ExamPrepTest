@@ -145,7 +145,7 @@ export const ExamDetailScreen: React.FC = () => {
   if (isExamLoading) {
     return (
       <div className="space-y-6 animate-fade-in max-w-6xl mx-auto pb-16">
-        <div className="h-48 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-48 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
         <div className="h-12 w-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => (
@@ -160,7 +160,7 @@ export const ExamDetailScreen: React.FC = () => {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <GraduationCap className="h-12 w-12 text-slate-400 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Exam Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Exam Not Found</h2>
         <p className="text-sm text-slate-500">The exam you are looking for does not exist.</p>
         <button
           onClick={() => navigate('/user/exams')}
@@ -220,7 +220,7 @@ export const ExamDetailScreen: React.FC = () => {
       </div>
 
       {/* ── EXAM HERO COMMAND BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f1026] via-[#161743] to-[#0a0a1a] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-600/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -234,7 +234,7 @@ export const ExamDetailScreen: React.FC = () => {
                 <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30">
                   {exam.conductingBody || 'National Recruitment Board'}
                 </span>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight mt-1">
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight mt-1">
                   {exam.name}
                 </h1>
               </div>
@@ -270,7 +270,7 @@ export const ExamDetailScreen: React.FC = () => {
               <Clock className="h-4 w-4 text-amber-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-brand-300 font-sans">Duration</p>
-                <p className="text-xs font-black text-white">{exam.duration || 60} Minutes</p>
+                <p className="text-xs font-bold text-white">{exam.duration || 60} Minutes</p>
               </div>
             </div>
 
@@ -278,7 +278,7 @@ export const ExamDetailScreen: React.FC = () => {
               <Trophy className="h-4 w-4 text-amber-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-brand-300 font-sans">Total Marks</p>
-                <p className="text-xs font-black text-white">{exam.totalMarks || 200} Marks</p>
+                <p className="text-xs font-bold text-white">{exam.totalMarks || 200} Marks</p>
               </div>
             </div>
 
@@ -286,7 +286,7 @@ export const ExamDetailScreen: React.FC = () => {
               <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-brand-300 font-sans">Marking</p>
-                <p className="text-xs font-black text-emerald-400">+{exam.positiveMarks || 2} / -{exam.negativeMarks || 0.5}</p>
+                <p className="text-xs font-bold text-emerald-400">+{exam.positiveMarks || 2} / -{exam.negativeMarks || 0.5}</p>
               </div>
             </div>
 
@@ -294,7 +294,7 @@ export const ExamDetailScreen: React.FC = () => {
               <FileText className="h-4 w-4 text-brand-400 shrink-0" />
               <div>
                 <p className="text-[10px] text-brand-300 font-sans">Mock Tests</p>
-                <p className="text-xs font-black text-brand-300">{tests.length} Papers</p>
+                <p className="text-xs font-bold text-brand-300">{tests.length} Papers</p>
               </div>
             </div>
           </div>
@@ -326,7 +326,7 @@ export const ExamDetailScreen: React.FC = () => {
             <button
               key={tabItem.id}
               onClick={() => { triggerHaptic('light'); setActiveTab(tabItem.id); }}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-black flex items-center gap-2 transition-all shrink-0 ${
+              className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all shrink-0 ${
                 activeTab === tabItem.id
                   ? 'bg-brand-600 text-white shadow-md shadow-brand-500/20'
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -351,7 +351,7 @@ export const ExamDetailScreen: React.FC = () => {
                 onClick={() => setTestTypeFilter('all')}
                 className={`px-3 py-1.5 rounded-xl transition-all ${
                   testTypeFilter === 'all'
-                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-bold shadow-xs'
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -361,7 +361,7 @@ export const ExamDetailScreen: React.FC = () => {
                 onClick={() => setTestTypeFilter('full_mock')}
                 className={`px-3 py-1.5 rounded-xl transition-all ${
                   testTypeFilter === 'full_mock'
-                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-bold shadow-xs'
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -371,7 +371,7 @@ export const ExamDetailScreen: React.FC = () => {
                 onClick={() => setTestTypeFilter('sectional')}
                 className={`px-3 py-1.5 rounded-xl transition-all ${
                   testTypeFilter === 'sectional'
-                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-bold shadow-xs'
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -381,7 +381,7 @@ export const ExamDetailScreen: React.FC = () => {
                 onClick={() => setTestTypeFilter('sample_paper')}
                 className={`px-3 py-1.5 rounded-xl transition-all ${
                   testTypeFilter === 'sample_paper'
-                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-black shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 font-bold shadow-xs'
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -391,7 +391,7 @@ export const ExamDetailScreen: React.FC = () => {
           </div>
 
           {filteredTests.length === 0 ? (
-            <div className="py-16 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+            <div className="py-16 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3">
               <FileText className="h-10 w-10 text-slate-400 mx-auto" />
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Tests Found</h3>
               <p className="text-xs text-slate-500">Mocks are being published for this exam series by SuperAdmin.</p>
@@ -410,7 +410,7 @@ export const ExamDetailScreen: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                             test.type === 'live' ? 'bg-rose-500/10 text-rose-500 border border-rose-500/20' :
                             test.type === 'full_mock' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' :
                             'bg-slate-100 dark:bg-slate-800 text-slate-500'
@@ -433,18 +433,18 @@ export const ExamDetailScreen: React.FC = () => {
                         </div>
 
                         {isFree ? (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                             FREE MOCK
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
                             PRO PASS
                           </span>
                         )}
                       </div>
 
                       <div>
-                        <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
+                        <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                           {test.title}
                         </h4>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
@@ -456,17 +456,17 @@ export const ExamDetailScreen: React.FC = () => {
                       <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 text-center font-mono">
                         <div>
                           <p className="text-[9px] text-slate-400 font-sans font-bold">Duration</p>
-                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{test.duration || 60}m</p>
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">{test.duration || 60}m</p>
                         </div>
                         <div>
                           <p className="text-[9px] text-slate-400 font-sans font-bold">Questions</p>
-                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">
                             {test.totalQuestions || test.questionSnapshots?.length || test.questionIds?.length || 100} Qs
                           </p>
                         </div>
                         <div>
                           <p className="text-[9px] text-slate-400 font-sans font-bold">Marks</p>
-                          <p className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{test.totalMarks || 200}</p>
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">{test.totalMarks || 200}</p>
                         </div>
                       </div>
                     </div>
@@ -474,7 +474,7 @@ export const ExamDetailScreen: React.FC = () => {
                     <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <button
                         onClick={() => handleStartTest(test._id || test.id, isFree)}
-                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 cursor-pointer ${
+                        className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-98 cursor-pointer ${
                           isFree
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20'
                             : 'bg-brand-600 hover:bg-brand-700 text-white shadow-brand-500/20'
@@ -518,10 +518,10 @@ export const ExamDetailScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {activeTab === 'pattern' && (
         <div className="space-y-5">
-          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="h-5 w-5 text-brand-600" />
-              <h3 className="text-base font-black text-slate-900 dark:text-white">Computer Based Test (CBT) Scheme</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Computer Based Test (CBT) Scheme</h3>
             </div>
 
             <div className="overflow-x-auto">
@@ -584,10 +584,10 @@ export const ExamDetailScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {activeTab === 'syllabus' && (
         <div className="space-y-4">
-          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Official Syllabus Overview</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Official Syllabus Overview</h3>
                 <p className="text-xs text-slate-500">Core subjects tested in {exam.name}</p>
               </div>
               <Link
@@ -603,7 +603,7 @@ export const ExamDetailScreen: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {exam.subjectIds.map((sub: any, idx: number) => (
                   <div key={idx} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800 space-y-1">
-                    <h4 className="text-xs font-black text-slate-900 dark:text-white">{sub.name || sub}</h4>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{sub.name || sub}</h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">Core syllabus subject verified from examination standards.</p>
                   </div>
                 ))}
@@ -622,11 +622,11 @@ export const ExamDetailScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {activeTab === 'cutoffs' && (
         <div className="space-y-4">
-          <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
             <div className="flex items-center gap-2.5">
               <Trophy className="h-5 w-5 text-amber-500" />
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">Previous Year Cutoff Marks & Safe Score</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Previous Year Cutoff Marks & Safe Score</h3>
                 <p className="text-xs text-slate-500">Benchmark your mock performance against national qualifiers</p>
               </div>
             </div>

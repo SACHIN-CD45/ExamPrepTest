@@ -258,7 +258,7 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 relative overflow-hidden space-y-5 my-auto text-slate-900 dark:text-white"
+        className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-7 relative overflow-hidden space-y-5 my-auto text-slate-900 dark:text-white"
       >
         {/* Close Button */}
         <button
@@ -270,10 +270,10 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
 
         {/* Modal Header */}
         <div className="space-y-1.5 pr-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-[11px] font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 border border-brand-500/20 text-[11px] font-bold uppercase tracking-wider">
             <Building2 className="w-3.5 h-3.5" /> Coaching & Teacher Exam Portal
           </div>
-          <h3 className="text-xl sm:text-2xl font-black tracking-tight">
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
             Free Offline OMR & Question Paper Kit
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -427,7 +427,7 @@ export const TeacherKitModal: React.FC<TeacherKitModalProps> = ({
           <button
             onClick={handleGenerateCompletePack}
             disabled={isGenerating || !currentTest}
-            className="w-full py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-500/25 transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            className="w-full py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand-500/25 transition-all active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             {isGenerating ? (
               <span className="flex items-center gap-2">

@@ -130,7 +130,7 @@ export const LeaderboardScreen: React.FC = () => {
 
         {/* Category Filter Pills (When exploring or in Category Tab) */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar pt-1">
-          <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1">
             <Users className="h-3.5 w-3.5 text-brand-500" />
             Category:
           </span>
@@ -144,7 +144,7 @@ export const LeaderboardScreen: React.FC = () => {
                   setSelectedCategory(pill.id);
                 }}
                 className={cn(
-                  "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+"px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
                   isSelected
                     ? "bg-brand-600 text-white border-brand-600 shadow-2xs"
                     : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-brand-400"
@@ -192,16 +192,16 @@ export const LeaderboardScreen: React.FC = () => {
                   <Card
                     key={entry.attemptId || idx}
                     className={cn(
-                      "relative overflow-hidden p-5 border text-center flex flex-col items-center justify-between shadow-xs",
+"relative overflow-hidden p-5 border text-center flex flex-col items-center justify-between shadow-xs",
                       medalColors[idx]
                     )}
                   >
                     <div className="flex flex-col items-center space-y-2 w-full">
                       <div className="relative">
-                        <div className="h-14 w-14 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-lg font-black border-2 border-white dark:border-slate-800 shadow-md">
+                        <div className="h-14 w-14 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-lg font-bold border-2 border-white dark:border-slate-800 shadow-md">
                           {(entry.userName || 'U').charAt(0).toUpperCase()}
                         </div>
-                        <span className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-slate-900 text-white font-mono font-black text-xs flex items-center justify-center border border-slate-700">
+                        <span className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full bg-slate-900 text-white font-mono font-bold text-xs flex items-center justify-center border border-slate-700">
                           #{idx + 1}
                         </span>
                       </div>
@@ -211,7 +211,7 @@ export const LeaderboardScreen: React.FC = () => {
                           {entry.userName}
                         </h3>
                         <div className="flex items-center justify-center gap-1.5 mt-1">
-                          <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded-full border", getCategoryBadgeStyle(entry.userCategory))}>
+                          <span className={cn("text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border", getCategoryBadgeStyle(entry.userCategory))}>
                             {getCategoryLabel(entry.userCategory)}
                           </span>
                         </div>
@@ -261,14 +261,14 @@ export const LeaderboardScreen: React.FC = () => {
                         </td>
                         <td className="py-3 px-4 font-sans font-semibold text-slate-900 dark:text-white">
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-[10px] font-black">
+                            <div className="h-6 w-6 rounded-full bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center text-white text-[10px] font-bold">
                               {(entry.userName || 'U').charAt(0).toUpperCase()}
                             </div>
                             <span>{entry.userName}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4 font-sans">
-                          <span className={cn("text-[10px] font-black uppercase px-2 py-0.5 rounded-full border", getCategoryBadgeStyle(entry.userCategory))}>
+                          <span className={cn("text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border", getCategoryBadgeStyle(entry.userCategory))}>
                             {getCategoryLabel(entry.userCategory)}
                           </span>
                         </td>

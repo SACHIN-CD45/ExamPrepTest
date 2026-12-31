@@ -5,7 +5,7 @@ import { Download, X } from 'lucide-react';
 import { studentApi, clearApiReadCache } from '../../lib/api';
 
 // Keep synchronized with SuperAdmin Integrations -> apkVersionCode when building a new native APK
-const INSTALLED_APK_VERSION_CODE = 2;
+const INSTALLED_APK_VERSION_CODE = 3;
 const WEB_VER_KEY = 'examlyn_synced_web_ver';
 
 const isSafeDownloadUrl = (url = '') => {
@@ -61,7 +61,7 @@ export const AppUpdateChecker: React.FC = () => {
     <div
       role="dialog"
       aria-label="App update available"
-      className="fixed bottom-20 inset-x-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 z-50 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl p-4 flex items-start gap-3"
+      className="fixed bottom-20 inset-x-3 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 z-50 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-lg p-4 flex items-start gap-3"
     >
       <img
         src="/examlyn-icon-192.png"

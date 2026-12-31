@@ -197,7 +197,7 @@ export const ProfileScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. CANDIDATE HERO PROFILE CARD (With Stylized Vector Avatar)
       ───────────────────────────────────────────────────────────── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
+      <div className="p-6 rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row items-center gap-5">
         <div className="relative">
           <UserAvatar
             avatarId={selectedAvatarId}
@@ -217,12 +217,12 @@ export const ProfileScreen: React.FC = () => {
 
         <div className="text-center sm:text-left space-y-1 flex-1">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <h1 className="text-xl sm:text-2xl font-black">{name}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">{name}</h1>
             <Badge variant="brand" size="sm" className="bg-white/20 text-white border-white/30">
               {isAuthenticated ? 'VERIFIED ASPIRANT' : 'GUEST CANDIDATE'}
             </Badge>
             {isProActive && (
-              <Badge variant="success" size="sm" className="bg-emerald-400/20 text-emerald-300 border-emerald-400/30 flex items-center gap-1 font-black">
+              <Badge variant="success" size="sm" className="bg-emerald-400/20 text-emerald-300 border-emerald-400/30 flex items-center gap-1 font-bold">
                 <Zap className="h-3 w-3 fill-emerald-300" /> PRO PASS ACTIVE
               </Badge>
             )}
@@ -288,7 +288,7 @@ export const ProfileScreen: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {isProActive ? (currentSub.planName || 'Examlyn Pass Pro') : 'Membership & Pass Status'}
                 </h3>
                 {isProActive ? (
@@ -335,7 +335,7 @@ export const ProfileScreen: React.FC = () => {
               size="sm"
               onClick={() => navigate('/user/pass')}
               leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-400" />}
-              className="text-xs font-black"
+              className="text-xs font-bold"
             >
               {isProActive ? 'Upgrade / Extend Pass' : 'View Pass Plans'}
             </Button>
@@ -349,7 +349,7 @@ export const ProfileScreen: React.FC = () => {
               <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                 Active Pass Plan
               </span>
-              <p className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+              <p className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Zap className="h-4 w-4 text-emerald-600 fill-emerald-600" />
                 {currentSub.planName || 'Examlyn Pass Pro'}
               </p>
@@ -362,7 +362,7 @@ export const ProfileScreen: React.FC = () => {
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Validity & Expiry Date
               </span>
-              <p className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+              <p className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <Clock className="h-4 w-4 text-brand-500" />
                 {formattedExpiry || '365 Days Access'}
               </p>
@@ -390,7 +390,7 @@ export const ProfileScreen: React.FC = () => {
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-amber-900 dark:text-amber-200 uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
                   Payment Verification in Progress (UTR: {latestUtrRequest.utrNumber})
                 </h4>
                 <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
@@ -412,7 +412,7 @@ export const ProfileScreen: React.FC = () => {
             <div className="flex items-start gap-3">
               <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-black text-rose-900 dark:text-rose-200 uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider">
                   Payment Reference Issue
                 </h4>
                 <p className="text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
@@ -434,7 +434,7 @@ export const ProfileScreen: React.FC = () => {
         ) : (
           <div className="mt-4 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs font-black text-slate-800 dark:text-slate-200">
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 You are currently on the Free Aspirant tier
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -460,7 +460,7 @@ export const ProfileScreen: React.FC = () => {
       {showAvatarPicker && (
         <Card className="p-5 border-brand-300 dark:border-brand-900 bg-brand-50/40 dark:bg-slate-850 space-y-4 animate-fade-in">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <Smile className="h-4 w-4 text-brand-600" />
               Choose Category Avatar
             </h3>
@@ -475,7 +475,7 @@ export const ProfileScreen: React.FC = () => {
                 }}
                 className={`px-3 py-1 rounded-lg transition-all ${
                   selectedGender === 'male'
-                    ? 'bg-blue-600 text-white shadow-xs font-black'
+                    ? 'bg-blue-600 text-white shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -490,7 +490,7 @@ export const ProfileScreen: React.FC = () => {
                 }}
                 className={`px-3 py-1 rounded-lg transition-all ${
                   selectedGender === 'female'
-                    ? 'bg-brand-700 text-white shadow-xs font-black'
+                    ? 'bg-brand-700 text-white shadow-xs font-bold'
                     : 'text-slate-600 dark:text-slate-400'
                 }`}
               >
@@ -546,28 +546,28 @@ export const ProfileScreen: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 font-mono">
           <Card className="p-4 border-slate-200/80 dark:border-slate-800 text-center">
             <p className="text-[11px] text-slate-500 font-sans">Total Mocks Attempted</p>
-            <p className="text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
               {totalTests}
             </p>
           </Card>
 
           <Card className="p-4 border-slate-200/80 dark:border-slate-800 text-center">
             <p className="text-[11px] text-slate-500 font-sans">Average Accuracy</p>
-            <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
               {avgAccuracy}%
             </p>
           </Card>
 
           <Card className="p-4 border-slate-200/80 dark:border-slate-800 text-center">
             <p className="text-[11px] text-slate-500 font-sans">Average Score</p>
-            <p className="text-2xl font-black text-brand-600 dark:text-brand-400 mt-1">
+            <p className="text-2xl font-bold text-brand-600 dark:text-brand-400 mt-1">
               {avgScore}
             </p>
           </Card>
 
           <Card className="p-4 border-slate-200/80 dark:border-slate-800 text-center">
             <p className="text-[11px] text-slate-500 font-sans">Personal Best Score</p>
-            <p className="text-2xl font-black text-amber-500 mt-1">
+            <p className="text-2xl font-bold text-amber-500 mt-1">
               {bestScore}
             </p>
           </Card>

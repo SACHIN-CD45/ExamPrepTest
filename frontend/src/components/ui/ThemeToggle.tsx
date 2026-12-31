@@ -10,7 +10,7 @@ export const ThemeToggle: React.FC<{ className?: string; iconClassName?: string 
     <button
       onClick={toggleDarkMode}
       className={cn(
-        "touch-target h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors shadow-subtle cursor-pointer",
+"touch-target h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors shadow-subtle cursor-pointer",
         className
       )}
       aria-label="Toggle Dark Mode"

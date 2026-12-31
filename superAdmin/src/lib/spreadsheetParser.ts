@@ -358,7 +358,7 @@ export function openPrintableModelPaper(opts: {
     }).join('');
     return `
       <div style="margin-top: 14px;">
-        <div style="background: #0F766E; color: #fff; padding: 5px 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; border-radius: 4px; margin-bottom: 8px;">
+        <div style="background: #0B5CAD; color: #fff; padding: 5px 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; border-radius: 4px; margin-bottom: 8px;">
           ${escapeHtml(sec.name)} (${sec.questions.length} Questions)
         </div>
         ${qHtml}
@@ -379,9 +379,9 @@ export function openPrintableModelPaper(opts: {
   body { font-family: Inter, 'Noto Sans Devanagari', sans-serif; color: #0f172a; margin: 0; padding: 12px; }
 </style></head>
 <body>
-  <div style="border-bottom: 2.5px solid #0F766E; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+  <div style="border-bottom: 2.5px solid #0B5CAD; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
     <div>
-      <div style="font-size: 10px; font-weight: 800; color: #0F766E; letter-spacing: 1px; text-transform: uppercase;">${escapeHtml(opts.examName)} • MODEL QUESTION PAPER</div>
+      <div style="font-size: 10px; font-weight: 800; color: #0B5CAD; letter-spacing: 1px; text-transform: uppercase;">${escapeHtml(opts.examName)} • MODEL QUESTION PAPER</div>
       <h1 style="margin: 3px 0; font-size: 18px; font-weight: 900;">${escapeHtml(opts.title)}</h1>
       <div style="font-size: 11px; color: #475569; font-weight: 600;">
         Questions: ${totalQ} • Max Marks: ${totalMarks} • Time: ${opts.duration} Min • Marking: +${opts.positiveMarks} / ${opts.negativeMarks > 0 ? `-${opts.negativeMarks}` : '0'}
@@ -396,7 +396,7 @@ export function openPrintableModelPaper(opts: {
   ${sectionsHtml}
   ${opts.includeAnswerKey ? `
     <div style="page-break-before: always; margin-top: 20px;">
-      <h2 style="font-size: 14px; font-weight: 900; border-bottom: 2px solid #0F766E; padding-bottom: 4px; color: #0F766E;">Official Master Answer Key</h2>
+      <h2 style="font-size: 14px; font-weight: 900; border-bottom: 2px solid #0B5CAD; padding-bottom: 4px; color: #0B5CAD;">Official Master Answer Key</h2>
       <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px;">${answerKeyRows}</div>
     </div>` : ''}
   <div style="margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 6px; font-size: 9px; color: #64748b; text-align: center;">

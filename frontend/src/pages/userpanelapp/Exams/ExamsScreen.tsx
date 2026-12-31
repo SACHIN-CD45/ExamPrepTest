@@ -239,7 +239,7 @@ export const ExamsScreen: React.FC = () => {
             </span>
             <span className="text-xs text-slate-500 font-bold">• {filteredExams.length} {filteredExams.length === 1 ? 'Exam' : 'Exams'} Available</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
             {searchQuery ? `Search Results for "${searchQuery}"` : currentMetadata.title}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 max-w-3xl">
@@ -281,7 +281,7 @@ export const ExamsScreen: React.FC = () => {
               <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
+                className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full ${
                   isActive
                     ? 'bg-white/20 text-white'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
@@ -330,7 +330,7 @@ export const ExamsScreen: React.FC = () => {
       {isLoading && exams.length === 0 ? (
         <ExamGridSkeleton count={6} />
       ) : filteredExams.length === 0 ? (
-        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3">
           <Award className="h-10 w-10 text-slate-400 mx-auto" />
           <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Exams Match Your Search</h3>
           <p className="text-xs text-slate-500">Try searching for SSC, Railway, Banking, or State PSC.</p>
@@ -347,11 +347,11 @@ export const ExamsScreen: React.FC = () => {
                 <div className="space-y-3">
                   {/* Top Badges */}
                   <div className="flex items-start justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                       {exam.organization}
                     </span>
                     {exam.totalTests > 0 ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         <Flame className="w-3 h-3 fill-emerald-500 text-emerald-500 shrink-0" />
                         {exam.totalTests} {exam.totalTests === 1 ? 'Mock Paper' : 'Mock Papers'}
                       </span>
@@ -365,7 +365,7 @@ export const ExamsScreen: React.FC = () => {
 
                   {/* Title & Description */}
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                       {exam.title}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
@@ -377,15 +377,15 @@ export const ExamsScreen: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200/60 dark:border-slate-800/80 text-center font-mono">
                     <div>
                       <div className="text-[10px] text-slate-400 font-sans font-bold">Duration</div>
-                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{exam.durationMinutes} M</div>
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">{exam.durationMinutes} M</div>
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-400 font-sans font-bold">Max Marks</div>
-                      <div className="text-xs font-black text-slate-800 dark:text-slate-200 mt-0.5">{exam.totalMarks}</div>
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mt-0.5">{exam.totalMarks}</div>
                     </div>
                     <div>
                       <div className="text-[10px] text-slate-400 font-sans font-bold">Negative</div>
-                      <div className="text-xs font-black text-rose-500 mt-0.5">-{exam.negativeMarks}</div>
+                      <div className="text-xs font-bold text-rose-500 mt-0.5">-{exam.negativeMarks}</div>
                     </div>
                   </div>
 
@@ -430,7 +430,7 @@ export const ExamsScreen: React.FC = () => {
                   <Button
                     variant="primary"
                     size="sm"
-                    className="w-1/2 text-xs font-black justify-center shadow-xs"
+                    className="w-1/2 text-xs font-bold justify-center shadow-xs"
                     onClick={() => {
                       triggerHaptic('heavy');
                       navigate(`/user/exams/${exam.id}`);
@@ -458,7 +458,7 @@ export const ExamsScreen: React.FC = () => {
             <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200/60 dark:border-brand-800/40">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-black text-brand-900 dark:text-brand-200">{selectedExam.title}</h4>
+                  <h4 className="text-sm font-bold text-brand-900 dark:text-brand-200">{selectedExam.title}</h4>
                   <p className="text-xs text-brand-700 dark:text-brand-400 mt-0.5">{selectedExam.organization}</p>
                 </div>
                 <Badge variant="brand">{selectedExam.mocksCount > 0 ? `${selectedExam.mocksCount} Mock Papers` : 'Official Series'}</Badge>
@@ -466,7 +466,7 @@ export const ExamsScreen: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <h5 className="text-xs font-black uppercase tracking-wider text-slate-500">Official Syllabus Coverage</h5>
+              <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500">Official Syllabus Coverage</h5>
               <div className="space-y-2">
                 {(selectedExam.syllabus || []).map((subj: string, idx: number) => (
                   <div key={idx} className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
@@ -490,7 +490,7 @@ export const ExamsScreen: React.FC = () => {
 
             <Button
               variant="primary"
-              className="w-full justify-center text-xs font-black py-3 rounded-xl shadow-md shadow-brand-500/20"
+              className="w-full justify-center text-xs font-bold py-3 rounded-xl shadow-md shadow-brand-500/20"
               onClick={() => handleStartExamTests(selectedExam.id)}
               leftIcon={<Play className="h-4 w-4 fill-current" />}
             >

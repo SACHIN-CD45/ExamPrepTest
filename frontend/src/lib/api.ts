@@ -1,20 +1,35 @@
 import axios from 'axios';
+import { Capacitor } from '@capacitor/core';
+
+const PROD_API_URL = 'https://api.examlyn.in/api';
 
 /**
  * Enterprise-grade Dynamic API Base URL Resolver
- * 1. Checks explicit VITE_API_URL (from Vercel Environment Variables or .env)
- * 2. Defaults to production domain https://api.examlyn.in/api in production mode
- * 3. Defaults to http://localhost:5001/api in development mode
+ * 1. Explicit VITE_API_URL always wins (except never localhost on native Android/iOS APK).
+ * 2. Native Capacitor APK ALWAYS connects to https://api.examlyn.in/api (fixes localhost WebView bug).
+ * 3. Local web dev (`vite dev`) connects to http://localhost:5001/api.
+ * 4. Production web builds always default to https://api.examlyn.in/api.
  */
 export const getApiBaseUrl = (): string => {
   const envUrl = import.meta.env.VITE_API_URL;
+  const isNative = typeof window !== 'undefined' && Capacitor.isNativePlatform();
+
   if (envUrl && typeof envUrl === 'string' && envUrl.trim() !== '') {
-    return envUrl.trim().replace(/\/+$/, '');
+    const normalized = envUrl.trim().replace(/\/+$/, '');
+    if (!(isNative && /^http:\/\/(localhost|127\.0\.0\.1)/i.test(normalized))) {
+      return normalized;
+    }
   }
-  if (import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))) {
+
+  if (isNative) {
+    return PROD_API_URL;
+  }
+
+  if (import.meta.env.DEV) {
     return 'http://localhost:5001/api';
   }
-  return 'https://api.examlyn.in/api';
+
+  return PROD_API_URL;
 };
 
 export const API_BASE_URL = getApiBaseUrl();

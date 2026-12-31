@@ -279,7 +279,7 @@ export const BookmarksScreen: React.FC = () => {
               <Card key={q.id || idx} className="p-5 sm:p-6 space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                    <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                       {q.subject || 'General Studies'}
                     </span>
                     {q.testTitle && (
@@ -302,7 +302,7 @@ export const BookmarksScreen: React.FC = () => {
                 <div className="space-y-2">
                   {showEnglish && (
                     <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-relaxed flex items-baseline">
-                      <span className="text-brand-600 dark:text-brand-400 font-mono font-black mr-1.5 shrink-0">Q{idx + 1}.</span>
+                      <span className="text-brand-600 dark:text-brand-400 font-mono font-bold mr-1.5 shrink-0">Q{idx + 1}.</span>
                       <MathRenderer text={q.question} inline />
                     </div>
                   )}
@@ -336,7 +336,7 @@ export const BookmarksScreen: React.FC = () => {
                           }`}
                         >
                           <div>
-                            <span className="font-mono font-black mr-1.5">({optId})</span>
+                            <span className="font-mono font-bold mr-1.5">({optId})</span>
                             {showEnglish && <span><MathRenderer text={optLabel} inline /></span>}
                             {showHindi && optLabelHi && (
                               <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">

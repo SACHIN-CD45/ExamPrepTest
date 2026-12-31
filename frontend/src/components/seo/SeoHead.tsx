@@ -134,16 +134,16 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // 5. Build Dynamic JSON-LD Schema Graph
     const schemaGraph: any[] = [
       {
-        "@type": "WebPage",
-        "@id": `${resolvedCanonical}#webpage`,
-        "url": resolvedCanonical,
-        "name": title,
-        "description": description,
-        "isPartOf": {
-          "@type": "WebSite",
-          "@id": `${BASE_URL}/#website`,
-          "name": "Examlyn",
-          "url": BASE_URL,
+"@type": "WebPage",
+"@id": `${resolvedCanonical}#webpage`,
+"url": resolvedCanonical,
+"name": title,
+"description": description,
+"isPartOf": {
+"@type": "WebSite",
+"@id": `${BASE_URL}/#website`,
+"name": "Examlyn",
+"url": BASE_URL,
         },
       }
     ];
@@ -151,13 +151,13 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // Breadcrumbs Schema
     if (breadcrumbs && breadcrumbs.length > 0) {
       schemaGraph.push({
-        "@type": "BreadcrumbList",
-        "@id": `${resolvedCanonical}#breadcrumb`,
-        "itemListElement": breadcrumbs.map((crumb, idx) => ({
-          "@type": "ListItem",
-          "position": idx + 1,
-          "name": crumb.name,
-          "item": crumb.url.startsWith('http') ? crumb.url : `${BASE_URL}${crumb.url}`
+"@type": "BreadcrumbList",
+"@id": `${resolvedCanonical}#breadcrumb`,
+"itemListElement": breadcrumbs.map((crumb, idx) => ({
+"@type": "ListItem",
+"position": idx + 1,
+"name": crumb.name,
+"item": crumb.url.startsWith('http') ? crumb.url : `${BASE_URL}${crumb.url}`
         }))
       });
     }
@@ -165,14 +165,14 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // FAQ Schema
     if (faqs && faqs.length > 0) {
       schemaGraph.push({
-        "@type": "FAQPage",
-        "@id": `${resolvedCanonical}#faq`,
-        "mainEntity": faqs.map(f => ({
-          "@type": "Question",
-          "name": f.question,
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": f.answer
+"@type": "FAQPage",
+"@id": `${resolvedCanonical}#faq`,
+"mainEntity": faqs.map(f => ({
+"@type": "Question",
+"name": f.question,
+"acceptedAnswer": {
+"@type": "Answer",
+"text": f.answer
           }
         }))
       });
@@ -181,30 +181,30 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     // Article Schema for Blogs
     if (ogType === 'article' && articleMeta) {
       schemaGraph.push({
-        "@type": "Article",
-        "@id": `${resolvedCanonical}#article`,
-        "headline": title,
-        "description": description,
-        "image": ogImage,
-        "datePublished": articleMeta.publishedTime || new Date().toISOString(),
-        "dateModified": articleMeta.modifiedTime || new Date().toISOString(),
-        "author": {
-          "@type": "Person",
-          "name": articleMeta.authorName || "Examlyn Editorial Board"
+"@type": "Article",
+"@id": `${resolvedCanonical}#article`,
+"headline": title,
+"description": description,
+"image": ogImage,
+"datePublished": articleMeta.publishedTime || new Date().toISOString(),
+"dateModified": articleMeta.modifiedTime || new Date().toISOString(),
+"author": {
+"@type": "Person",
+"name": articleMeta.authorName || "Examlyn Editorial Board"
         },
-        "publisher": {
-          "@type": "EducationalOrganization",
-          "name": "EXAMLYN.IN",
-          "logo": {
-            "@type": "ImageObject",
-            "url": `${BASE_URL}/weblogoexamlyn.webp`
+"publisher": {
+"@type": "EducationalOrganization",
+"name": "EXAMLYN.IN",
+"logo": {
+"@type": "ImageObject",
+"url": `${BASE_URL}/weblogoexamlyn.webp`
           }
         },
-        "mainEntityOfPage": {
-          "@type": "WebPage",
-          "@id": resolvedCanonical
+"mainEntityOfPage": {
+"@type": "WebPage",
+"@id": resolvedCanonical
         },
-        "keywords": articleMeta.tags ? articleMeta.tags.join(', ') : keywords
+"keywords": articleMeta.tags ? articleMeta.tags.join(', ') : keywords
       });
     }
 
@@ -215,28 +215,28 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
 
     // Software Application Schema
     const softwareAppSchema: any = {
-      "@type": "SoftwareApplication",
-      "name": "Examlyn",
-      "applicationCategory": "EducationalApplication",
-      "operatingSystem": "Web, Android, iOS, Windows, macOS"
+"@type": "SoftwareApplication",
+"name": "Examlyn",
+"applicationCategory": "EducationalApplication",
+"operatingSystem": "Web, Android, iOS, Windows, macOS"
     };
 
     // Only inject genuine verified AggregateRating when actual reviews exist
     if (reviewStats && reviewStats.totalReviews > 0) {
       softwareAppSchema.aggregateRating = {
-        "@type": "AggregateRating",
-        "ratingValue": reviewStats.avgRating.toFixed(1),
-        "ratingCount": reviewStats.totalReviews.toString(),
-        "bestRating": "5",
-        "worstRating": "1"
+"@type": "AggregateRating",
+"ratingValue": reviewStats.avgRating.toFixed(1),
+"ratingCount": reviewStats.totalReviews.toString(),
+"bestRating": "5",
+"worstRating": "1"
       };
     }
 
     schemaGraph.push(softwareAppSchema);
 
     const fullJsonLd = {
-      "@context": "https://schema.org",
-      "@graph": schemaGraph
+"@context": "https://schema.org",
+"@graph": schemaGraph
     };
 
     // Inject into head

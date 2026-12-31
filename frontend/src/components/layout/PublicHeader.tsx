@@ -244,13 +244,13 @@ export const PublicHeader: React.FC = () => {
               {megaMenuOpen && (
                 <div 
                   ref={megaMenuRef}
-                  className="absolute top-full left-0 mt-2 w-[860px] xl:w-[940px] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+                  className="absolute top-full left-0 mt-2 w-[860px] xl:w-[940px] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-lg overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150"
                 >
                   <div className="flex h-[440px]">
                     
                     {/* Left Panel: Category Sidebar */}
                     <div className="w-[280px] bg-slate-50/80 dark:bg-slate-950/60 p-2.5 border-r border-slate-100 dark:border-slate-800 overflow-y-auto space-y-1">
-                      <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                      <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Exam Streams & Boards
                       </div>
                       
@@ -288,10 +288,10 @@ export const PublicHeader: React.FC = () => {
                       <div>
                         <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
                           <div>
-                            <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 dark:text-brand-400">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">
                               Selected Category
                             </span>
-                            <h3 className="text-base font-black text-slate-900 dark:text-white">
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white">
                               {activeCategory.name}
                             </h3>
                           </div>
@@ -329,7 +329,7 @@ export const PublicHeader: React.FC = () => {
                                     {exam.eligibility}
                                   </span>
                                 </div>
-                                <h4 className="text-xs font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
+                                <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
                                   {exam.title}
                                 </h4>
                                 <p className="text-[10px] text-slate-400 dark:text-slate-500 line-clamp-1 mt-0.5">
@@ -600,7 +600,7 @@ export const PublicHeader: React.FC = () => {
 
             {/* Mobile Categories Quick Jump */}
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
                 Popular Exam Categories:
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -626,7 +626,7 @@ export const PublicHeader: React.FC = () => {
       {/* ── SEARCH MODAL OVERLAY (CMD+K) ── */}
       {searchModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start justify-center pt-20 p-4 animate-in fade-in">
-          <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
               <Search className="h-5 w-5 text-slate-400" />
               <input

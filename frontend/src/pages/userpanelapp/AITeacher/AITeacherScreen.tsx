@@ -286,13 +286,13 @@ export const AITeacherScreen: React.FC = () => {
       <div className="max-w-6xl mx-auto px-3 sm:px-6 space-y-6">
 
         {/* ── TOP HERO HEADER ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-900 via-brand-800 to-slate-800 p-5 sm:p-8 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-900 via-brand-800 to-slate-800 p-5 sm:p-8 text-white shadow-xl">
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-500/20 rounded-full blur-3xl pointer-events-none" />
           
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-brand-500/30 text-brand-200 border border-brand-400/30 text-[10px] sm:text-xs font-black tracking-wide uppercase flex items-center gap-1.5">
+                <span className="px-2.5 py-0.5 rounded-full bg-brand-500/30 text-brand-200 border border-brand-400/30 text-[10px] sm:text-xs font-bold tracking-wide uppercase flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                   100% Free Forever • Zero API Bills
                 </span>
@@ -349,7 +349,7 @@ export const AITeacherScreen: React.FC = () => {
                   >
                     <span className="text-lg">{p.icon}</span>
                     <div className="truncate">
-                      <div className="text-xs font-black truncate">{p.label}</div>
+                      <div className="text-xs font-bold truncate">{p.label}</div>
                       <div className={`text-[9px] truncate ${isActive ? 'text-brand-700' : 'text-brand-400'}`}>
                         {p.badge}
                       </div>
@@ -363,9 +363,9 @@ export const AITeacherScreen: React.FC = () => {
 
         {/* ── RECENT DOUBTS DRAWER (Collapsible) ── */}
         {showHistoryDrawer && recentDoubts.length > 0 && (
-          <div className="p-4 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md space-y-3 animate-in slide-in-from-top-3">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md space-y-3 animate-in slide-in-from-top-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <History className="w-4 h-4 text-brand-500" />
                 Recently Solved Doubts (Offline Saved)
               </h3>
@@ -404,7 +404,7 @@ export const AITeacherScreen: React.FC = () => {
           <div className="lg:col-span-5 space-y-4">
             <Card className="p-5 space-y-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <HelpCircle className="w-4 h-4 text-brand-500" />
                   Submit Your Doubt
                 </span>
@@ -567,9 +567,9 @@ export const AITeacherScreen: React.FC = () => {
               <div className="space-y-4 animate-in fade-in-50 duration-200">
                 
                 {/* ── TEACHER GREETING & PERSONA BANNER ── */}
-                <div className={`p-4 rounded-3xl bg-gradient-to-r ${activeSolution.guru.avatarBg} text-white shadow-md flex items-center justify-between gap-3`}>
+                <div className={`p-4 rounded-2xl bg-gradient-to-r ${activeSolution.guru.avatarBg} text-white shadow-md flex items-center justify-between gap-3`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-xl shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-xl shrink-0">
                       👨‍🏫
                     </div>
                     <div>
@@ -611,7 +611,7 @@ export const AITeacherScreen: React.FC = () => {
 
                 {/* ── SCANNED QUESTION CONFIRMATION BOX ── */}
                 <Card className="p-4 sm:p-5 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Identified Question Prompt:
                   </div>
                   <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
@@ -622,7 +622,7 @@ export const AITeacherScreen: React.FC = () => {
                 {/* ── CORE CONCEPT & FORMULA CARD ── */}
                 <Card className="p-5 border border-amber-300 dark:border-amber-900/60 bg-gradient-to-br from-amber-50/50 via-white to-orange-50/30 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20 space-y-3 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
                       <Lightbulb className="w-4 h-4 text-amber-500" />
                       Core Concept & Governing Identity:
                     </span>
@@ -651,7 +651,7 @@ export const AITeacherScreen: React.FC = () => {
 
                 {/* ── STEP-BY-STEP DERIVATION CARDS ── */}
                 <div className="space-y-3">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-brand-500" />
                     Step-by-Step Pedagogical Walkthrough:
                   </h4>
@@ -689,7 +689,7 @@ export const AITeacherScreen: React.FC = () => {
                 {/* ── EXAM SHORTCUT TRICK ("EXAMLYN PRO TIP") ── */}
                 {activeSolution.solution.shortcutTrick && (
                   <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/10 border border-amber-500/30 space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                       <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
                       Examlyn 30-Second Shortcut Trick:
                     </div>
@@ -709,7 +709,7 @@ export const AITeacherScreen: React.FC = () => {
                 {/* ── COMMON MISTAKE TRAP WARNING ── */}
                 {activeSolution.solution.commonMistake && (
                   <div className="p-4 rounded-2xl bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-400">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
                       <AlertTriangle className="w-4 h-4 text-rose-500" />
                       Exam Trap & Silly Mistake to Avoid:
                     </div>
@@ -780,7 +780,7 @@ export const AITeacherScreen: React.FC = () => {
                 {activeSolution.relatedPracticeQuestions.length > 0 && (
                   <div className="space-y-3 pt-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <BookOpen className="w-4 h-4 text-brand-500" />
                         Live Practice: 3 Similar Questions (From Examlyn Question Bank)
                       </h4>
@@ -805,7 +805,7 @@ export const AITeacherScreen: React.FC = () => {
                               </span>
                               {selectedOpt && (
                                 <span
-                                  className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                                     selectedOpt === pq.correctAnswer
                                       ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                                       : 'bg-rose-500/20 text-rose-600 dark:text-rose-400'
@@ -878,7 +878,7 @@ export const AITeacherScreen: React.FC = () => {
             ) : (
               /* Empty Placeholder Studio View */
               <Card className="p-8 sm:p-12 text-center space-y-4 border border-dashed border-slate-300 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60">
-                <div className="w-16 h-16 rounded-3xl bg-brand-500/10 text-brand-700 dark:text-brand-400 flex items-center justify-center mx-auto text-3xl">
+                <div className="w-16 h-16 rounded-2xl bg-brand-500/10 text-brand-700 dark:text-brand-400 flex items-center justify-center mx-auto text-3xl">
                   👨‍🏫
                 </div>
                 <div className="space-y-1">

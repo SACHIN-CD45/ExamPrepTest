@@ -656,13 +656,13 @@ export const UserLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B0F14] flex font-sans antialiased text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#F6F8FB] dark:bg-[#0B1120] flex font-sans antialiased text-slate-900 dark:text-slate-100">
       
       {/* ─────────────────────────────────────────────────────────────
           ENTERPRISE DESKTOP SIDEBAR (>= 1024px) (COLLAPSIBLE)
       ───────────────────────────────────────────────────────────── */}
       <aside className={cn(
-        "hidden lg:flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl sticky top-0 h-screen z-30 shrink-0 shadow-xs transition-all duration-300 ease-in-out",
+"hidden lg:flex flex-col border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl sticky top-0 h-screen z-30 shrink-0 shadow-xs transition-all duration-300 ease-in-out",
         isSidebarCollapsed ? "w-20 min-w-20 max-w-20" : "w-64 min-w-64 max-w-64"
       )}>
         
@@ -726,11 +726,11 @@ export const UserLayout: React.FC = () => {
           <div className="px-3 pt-2.5 pb-1">
             <div className="p-2 rounded-xl bg-slate-100/70 dark:bg-slate-950/70 border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between group">
               <div className="min-w-0 pr-1.5 overflow-hidden">
-                <div className="flex items-center gap-1.5 text-[9px] uppercase font-black tracking-wider text-slate-400 dark:text-slate-500 truncate">
+                <div className="flex items-center gap-1.5 text-[9px] uppercase font-bold tracking-wider text-slate-400 dark:text-slate-500 truncate">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                   <span className="truncate">{isCustomGoalActive ? (goalContext?.conductingBody || 'Target Examination') : 'Ecosystem Scope'}</span>
                 </div>
-                <p className="text-xs font-black text-brand-600 dark:text-brand-400 truncate mt-0.5" title={targetGoal.examName}>
+                <p className="text-xs font-bold text-brand-600 dark:text-brand-400 truncate mt-0.5" title={targetGoal.examName}>
                   {targetGoal.examId !== 'all' ? (goalContext?.name || targetGoal.examName) : 'All Govt & Academic Exams'}
                 </p>
               </div>
@@ -752,7 +752,7 @@ export const UserLayout: React.FC = () => {
           {activeSidebarNavGroups.map((group) => (
             <div key={group.group} className="space-y-1">
               {!isSidebarCollapsed ? (
-                <p className="px-2.5 text-[9px] font-black uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80 truncate" title={group.group}>
+                <p className="px-2.5 text-[9px] font-bold uppercase tracking-widest text-slate-400/80 dark:text-slate-500/80 truncate" title={group.group}>
                   {group.group}
                 </p>
               ) : (
@@ -781,7 +781,7 @@ export const UserLayout: React.FC = () => {
                       key={item.path + item.label}
                       to={item.path}
                       className={cn(
-                        "flex items-center rounded-xl text-xs font-bold transition-all duration-150 group relative my-0.5",
+"flex items-center rounded-xl text-xs font-bold transition-all duration-150 group relative my-0.5",
                         isSidebarCollapsed 
                           ? "justify-center p-2.5" 
                           : "justify-between px-3 py-2",
@@ -795,7 +795,7 @@ export const UserLayout: React.FC = () => {
                       )}
                       <div className={cn("flex items-center min-w-0 overflow-hidden", isSidebarCollapsed ? "justify-center" : "gap-2.5")}>
                         <span className={cn(
-                          "transition-transform duration-150 group-hover:scale-110 shrink-0", 
+"transition-transform duration-150 group-hover:scale-110 shrink-0", 
                           isActive ? "text-brand-600 dark:text-brand-400" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300"
                         )}>
                           {item.icon}
@@ -803,7 +803,7 @@ export const UserLayout: React.FC = () => {
                         {!isSidebarCollapsed && <span className="truncate">{item.label}</span>}
                       </div>
                       {!isSidebarCollapsed && item.badge && (
-                        <span className={cn("text-[10px] font-black px-1.5 py-0.5 rounded-md border shrink-0 ml-1.5", item.badgeColor || 'bg-brand-500/10 text-brand-600 border-brand-500/20')}>
+                        <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ml-1.5", item.badgeColor || 'bg-brand-500/10 text-brand-600 border-brand-500/20')}>
                           {item.badge}
                         </span>
                       )}
@@ -813,7 +813,7 @@ export const UserLayout: React.FC = () => {
                         <div className="absolute left-full ml-3 px-3 py-1.5 bg-slate-900/95 dark:bg-slate-800/95 text-white text-xs font-bold rounded-xl shadow-xl whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50 flex items-center gap-2 border border-slate-700/80 backdrop-blur-md">
                           <span>{item.label}</span>
                           {item.badge && (
-                            <span className={cn("text-[9px] font-black px-1.5 py-0.5 rounded border", item.badgeColor)}>
+                            <span className={cn("text-[9px] font-bold px-1.5 py-0.5 rounded border", item.badgeColor)}>
                               {item.badge}
                             </span>
                           )}
@@ -901,7 +901,7 @@ export const UserLayout: React.FC = () => {
                 >
                   <UserAvatar avatarId={user.avatar} name={user.name} size="xs" />
                   <div className="min-w-0">
-                    <p className="text-xs font-black text-slate-900 dark:text-white truncate">{user.name}</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.name}</p>
                     <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                       <span>Candidate Online</span>
@@ -948,7 +948,7 @@ export const UserLayout: React.FC = () => {
         {/* ── NATIVE ANDROID APP HEADER (< 1024px) ── */}
         <header
           className={cn(
-            "lg:hidden sticky top-0 z-40 w-full bg-white dark:bg-[#0F141B] border-b transition-all pt-safe",
+"lg:hidden sticky top-0 z-40 w-full bg-white dark:bg-[#0F172A] border-b transition-all pt-safe",
             isScrolled
               ? "border-slate-200 dark:border-slate-800 shadow-[0_1px_4px_rgba(15,23,42,0.06)]"
               : "border-slate-200/70 dark:border-slate-800/70"
@@ -1063,7 +1063,7 @@ export const UserLayout: React.FC = () => {
               {/* Row 2: Compact Search + Language Switcher + Notification Bell (collapses smoothly on scroll) */}
               <div
                 className={cn(
-                  "overflow-hidden transition-all duration-200 ease-out",
+"overflow-hidden transition-all duration-200 ease-out",
                   isScrolled ? "max-h-0 opacity-0 pb-0 pointer-events-none" : "max-h-14 opacity-100 pb-2.5"
                 )}
               >
@@ -1091,7 +1091,7 @@ export const UserLayout: React.FC = () => {
                     aria-label="Change language"
                     className="h-10 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <Globe2 className="w-3.5 h-3.5 text-brand-700 dark:text-teal-400" />
+                    <Globe2 className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
                     <span>{currentLang.shortLabel}</span>
                   </button>
 
@@ -1116,7 +1116,7 @@ export const UserLayout: React.FC = () => {
         </header>
 
         {/* ── DESKTOP TOP COMMAND BAR (>= 1024px) ── */}
-        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/95 dark:bg-[#0F141B]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20">
+        <header className="hidden lg:flex items-center justify-between h-16 px-8 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-20">
 
           <div className="flex items-center gap-3 relative z-10">
             {/* Desktop Sidebar Quick Collapse/Expand Toggle */}
@@ -1162,7 +1162,7 @@ export const UserLayout: React.FC = () => {
           <div className="flex items-center gap-4 relative z-10">
             {isAuthenticated && user.streakDays > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-extrabold shadow-2xs">
-                <Flame className="h-4 w-4 text-amber-500 fill-amber-500 animate-bounce" />
+                <Flame className="h-4 w-4 text-amber-500 fill-amber-500 " />
                 <span>{user.streakDays} Day Streak 🔥</span>
               </div>
             )}
@@ -1222,9 +1222,9 @@ export const UserLayout: React.FC = () => {
         ───────────────────────────────────────────────────────────── */}
         <nav
           aria-label="Primary mobile navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#0D1414] border-t border-slate-200/85 dark:border-slate-800 pb-safe"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-[#0F172A] border-t border-slate-200/85 dark:border-slate-800 pb-safe"
         >
-          <div className="grid grid-cols-5 h-[68px] w-full max-w-2xl mx-auto items-center">
+          <div className="grid grid-cols-5 h-[64px] w-full max-w-2xl mx-auto items-center">
             {mobileNavItems.map((item) => {
               const isActive = item.exact
                 ? location.pathname === item.path
@@ -1239,7 +1239,7 @@ export const UserLayout: React.FC = () => {
                 >
                   <span
                     className={cn(
-                      "w-14 h-7 rounded-full flex items-center justify-center transition-colors",
+"w-14 h-7 rounded-full flex items-center justify-center transition-colors",
                       isActive
                         ? "bg-brand-100 dark:bg-brand-900/70 text-brand-800 dark:text-brand-200"
                         : "text-slate-600 dark:text-slate-400"
@@ -1249,7 +1249,7 @@ export const UserLayout: React.FC = () => {
                   </span>
                   <span
                     className={cn(
-                      "text-[11px] leading-none truncate max-w-[68px]",
+"text-[11px] leading-none truncate max-w-[68px]",
                       isActive
                         ? "font-bold text-slate-900 dark:text-white"
                         : "font-medium text-slate-600 dark:text-slate-400"
@@ -1272,7 +1272,7 @@ export const UserLayout: React.FC = () => {
             >
               <span
                 className={cn(
-                  "w-14 h-7 rounded-full flex items-center justify-center transition-colors",
+"w-14 h-7 rounded-full flex items-center justify-center transition-colors",
                   moreSheetOpen
                     ? "bg-brand-100 dark:bg-brand-900/70 text-brand-800 dark:text-brand-200"
                     : "text-slate-600 dark:text-slate-400"
@@ -1282,7 +1282,7 @@ export const UserLayout: React.FC = () => {
               </span>
               <span
                 className={cn(
-                  "text-[11px] leading-none truncate max-w-[68px]",
+"text-[11px] leading-none truncate max-w-[68px]",
                   moreSheetOpen
                     ? "font-bold text-slate-900 dark:text-white"
                     : "font-medium text-slate-600 dark:text-slate-400"
@@ -1398,7 +1398,7 @@ export const UserLayout: React.FC = () => {
                   </div>
                   <span
                     className={cn(
-                      "w-11 h-6 rounded-full p-0.5 transition-colors flex items-center",
+"w-11 h-6 rounded-full p-0.5 transition-colors flex items-center",
                       isDarkMode ? "bg-brand-600 justify-end" : "bg-slate-300 dark:bg-slate-600 justify-start"
                     )}
                   >

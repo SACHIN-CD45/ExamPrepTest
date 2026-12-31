@@ -326,7 +326,7 @@ export const CourseDetailScreen: React.FC = () => {
       {myCourseRequest?.status === 'pending' && !course.isEnrolled && (
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
           <span>Payment submitted (UTR: <code>{myCourseRequest.utrNumber}</code>) — awaiting Admin verification for ₹{myCourseRequest.finalAmount}.</span>
-          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-[10px] font-black uppercase">Pending</span>
+          <span className="px-2 py-0.5 rounded bg-amber-500/20 text-[10px] font-bold uppercase">Pending</span>
         </div>
       )}
 
@@ -618,11 +618,11 @@ export const CourseDetailScreen: React.FC = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4"
+              className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-5 space-y-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white truncate">Buy Batch: {course.title}</h3>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">Buy Batch: {course.title}</h3>
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
                     <ShieldCheck className="w-3 h-3" /> Verified
                   </span>
@@ -683,7 +683,7 @@ export const CourseDetailScreen: React.FC = () => {
                 <div className="space-y-3">
                   {gatewayOrder ? (
                     <div className="p-3.5 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 text-xs space-y-2">
-                      <div className="flex items-center gap-2 font-bold text-brand-800 dark:text-teal-300">
+                      <div className="flex items-center gap-2 font-bold text-brand-800 dark:text-brand-300">
                         <Loader2 className="w-4 h-4 animate-spin" />
                         <span>Checking payment status every 4s...</span>
                       </div>
@@ -701,7 +701,7 @@ export const CourseDetailScreen: React.FC = () => {
                       type="button"
                       disabled={startingGateway}
                       onClick={handleStartCourseGateway}
-                      className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-black flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                      className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                     >
                       {startingGateway ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-amber-300" />}
                       <span>{startingGateway ? 'Creating Order...' : `Pay ₹${payable} Securely`}</span>
@@ -735,7 +735,7 @@ export const CourseDetailScreen: React.FC = () => {
                           {safeUpiUri && (
                             <a
                               href={safeUpiUri}
-                              className="block w-full text-center min-h-[44px] py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black"
+                              className="block w-full text-center min-h-[44px] py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold"
                             >
                               Open UPI App to Pay ₹{payable}
                             </a>
@@ -783,7 +783,7 @@ export const CourseDetailScreen: React.FC = () => {
                     type="button"
                     disabled={utrInput.trim().length < 10 || buyCourseMutation.isPending}
                     onClick={() => buyCourseMutation.mutate()}
-                    className="min-h-[42px] px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-black disabled:opacity-50 cursor-pointer"
+                    className="min-h-[42px] px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
                   >
                     {buyCourseMutation.isPending ? 'Submitting...' : 'Submit Payment UTR'}
                   </button>

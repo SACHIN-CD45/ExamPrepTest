@@ -151,7 +151,7 @@ export const NotesScreen: React.FC = () => {
         <button
           onClick={() => setSelectedSubject('all')}
           className={cn(
-            "px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border",
+"px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border",
             selectedSubject === 'all'
               ? "bg-brand-600 text-white border-brand-600 shadow-xs"
               : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -165,7 +165,7 @@ export const NotesScreen: React.FC = () => {
             key={sub}
             onClick={() => setSelectedSubject(sub)}
             className={cn(
-              "px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border",
+"px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all border",
               selectedSubject === sub
                 ? "bg-brand-600 text-white border-brand-600 shadow-xs"
                 : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"

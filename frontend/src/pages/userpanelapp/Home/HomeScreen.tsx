@@ -869,7 +869,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                         Subject Wise Chapter Mastery
                       </h2>
                       <p className="text-xs text-slate-500">Strengthen core subjects with targeted topic tests</p>
@@ -938,14 +938,14 @@ export const HomeScreen: React.FC = () => {
             <div className="space-y-5">
               
               {/* 1. GOAL MISSION COMMAND HERO CARD (MOBILE-FIRST) */}
-              <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
                 <div className="absolute top-0 right-0 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
                 
                 {/* Header Title + Action Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-black uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-bold uppercase tracking-wider">
                         <Sparkles className="w-3 h-3 text-amber-400" /> Active Preparation Goal
                       </span>
                       <span className="text-[10px] font-bold text-brand-200/90 bg-white/10 px-2 py-0.5 rounded-full">
@@ -953,7 +953,7 @@ export const HomeScreen: React.FC = () => {
                       </span>
                     </div>
 
-                    <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight truncate">
+                    <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-tight truncate">
                       {activeExamContext?.name || targetGoal.examName}
                     </h1>
 
@@ -974,7 +974,7 @@ export const HomeScreen: React.FC = () => {
                           navigate('/user/tests');
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-black shadow-lg shadow-brand-600/40 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-600/40 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                     >
                       <PlayCircle className="w-4 h-4" /> Start Next Mock
                     </button>
@@ -1032,19 +1032,19 @@ export const HomeScreen: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">My Progress</span>
-                    <span className="text-sm sm:text-base font-black text-amber-400 mt-0.5 block">
+                    <span className="text-sm sm:text-base font-bold text-amber-400 mt-0.5 block">
                       {user?.testsAttempted > 0 ? `${user.testsAttempted} Taken` : '0 Attempted'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Accuracy</span>
-                    <span className="text-sm sm:text-base font-black text-emerald-400 mt-0.5 block">
+                    <span className="text-sm sm:text-base font-bold text-emerald-400 mt-0.5 block">
                       {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : 'Pending'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mock Series</span>
-                    <span className="text-sm sm:text-base font-black text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
+                    <span className="text-sm sm:text-base font-bold text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
                   </div>
                 </div>
               </div>
@@ -1064,7 +1064,7 @@ export const HomeScreen: React.FC = () => {
                         }}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
                           isActive
-                            ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30 scale-102 font-black'
+                            ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30 scale-102 font-bold'
                             : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 hover:border-brand-500/50 hover:bg-brand-50/50 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -1092,7 +1092,7 @@ export const HomeScreen: React.FC = () => {
                 isTeacherCoachingMode ? (
                   <div className="space-y-6 animate-fade-in">
                     {/* ── 1. EDUCATOR COMMAND CENTER HEADER ── */}
-                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-2xl space-y-5">
+                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-lg space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
                           <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 flex items-center gap-1.5 font-mono">
@@ -1108,7 +1108,7 @@ export const HomeScreen: React.FC = () => {
                       </div>
 
                       <div className="space-y-2 max-w-3xl">
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
                           Coaching Institute & Teacher Command Center
                         </h1>
                         <p className="text-xs sm:text-sm text-brand-200/80 leading-relaxed">
@@ -1140,7 +1140,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <FileText className="w-4 h-4 text-brand-600" />
                             Printable Official OMR Sheets (Standard Sizes)
                           </h3>
@@ -1176,7 +1176,7 @@ export const HomeScreen: React.FC = () => {
                             }}
                             className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:shadow-md transition-all text-left group cursor-pointer"
                           >
-                            <div className="text-xs font-black text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
+                            <div className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 transition-colors">
                               🖨️ {item.label} OMR
                             </div>
                             <div className="text-[10px] text-slate-500 mt-0.5">{item.sub}</div>
@@ -1192,7 +1192,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <FileText className="w-4 h-4 text-emerald-500" />
                             Printable Classroom Question Papers & Solution Master Keys
                           </h3>
@@ -1238,7 +1238,7 @@ export const HomeScreen: React.FC = () => {
                               >
                                 <div className="space-y-1">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/40">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200/60 dark:border-brand-800/40">
                                       {test.examId?.name || test.category || 'Classroom Test Paper'}
                                     </span>
                                     <span className="text-xs font-bold text-slate-500">
@@ -1246,7 +1246,7 @@ export const HomeScreen: React.FC = () => {
                                     </span>
                                   </div>
 
-                                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white pt-1">
+                                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white pt-1">
                                     {test.title}
                                   </h4>
                                   <p className="text-xs text-slate-500 line-clamp-2">
@@ -1340,12 +1340,12 @@ export const HomeScreen: React.FC = () => {
                     </div>
 
                     {/* ── 4. AI OMR SCANNER PROMO ── */}
-                    <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-brand-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                    <div className="p-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
                       <div className="space-y-1 text-center sm:text-left">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20">
                           📷 Offline Sheet Evaluation
                         </span>
-                        <h3 className="text-base sm:text-lg font-black">
+                        <h3 className="text-base sm:text-lg font-bold">
                           Scan & Grade Physical OMR Sheets with Smartphone Camera
                         </h3>
                         <p className="text-xs text-brand-100 max-w-xl">
@@ -1355,7 +1355,7 @@ export const HomeScreen: React.FC = () => {
 
                       <button
                         onClick={() => navigate('/user/omr-portal')}
-                        className="py-3 px-6 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs transition-all shadow-lg active:scale-95 shrink-0 flex items-center gap-2 cursor-pointer"
+                        className="py-3 px-6 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs transition-all shadow-lg active:scale-95 shrink-0 flex items-center gap-2 cursor-pointer"
                       >
                         <span>Launch AI OMR Scanner</span>
                         <ArrowRight className="w-4 h-4 text-brand-600" />
@@ -1374,11 +1374,11 @@ export const HomeScreen: React.FC = () => {
                           <Flame className="w-3.5 h-3.5 fill-amber-500" />
                         </div>
                         <div>
-                          <span className="text-xs font-black text-slate-900 dark:text-white">Daily Study Mission</span>
+                          <span className="text-xs font-bold text-slate-900 dark:text-white">Daily Study Mission</span>
                           <span className="text-[10px] text-slate-500 block">3 essential daily habits to crack {activeTargetGoal}</span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                         Streak: {user?.streakDays || 0}d 🔥
                       </span>
                     </div>
@@ -1389,7 +1389,7 @@ export const HomeScreen: React.FC = () => {
                         className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-amber-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">1. Speed Drill</span>
+                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">1. Speed Drill</span>
                           <Zap className="w-3 h-3 text-amber-500" />
                         </div>
                         <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1 block">10 Qs Quiz ➔</span>
@@ -1400,7 +1400,7 @@ export const HomeScreen: React.FC = () => {
                         className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-brand-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">2. Chapters</span>
+                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">2. Chapters</span>
                           <BookOpen className="w-3 h-3 text-brand-500" />
                         </div>
                         <span className="text-[10px] font-bold text-brand-700 dark:text-brand-400 mt-1 block">Practice ➔</span>
@@ -1417,7 +1417,7 @@ export const HomeScreen: React.FC = () => {
                         className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-black text-slate-700 dark:text-slate-300">3. Full Mock</span>
+                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">3. Full Mock</span>
                           <Target className="w-3 h-3 text-emerald-500" />
                         </div>
                         <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">Start Mock ➔</span>
@@ -1434,13 +1434,13 @@ export const HomeScreen: React.FC = () => {
                       className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
                           AI Readiness
                         </span>
                         <Target className="w-3.5 h-3.5 text-blue-500" />
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-slate-900 dark:text-white font-mono">
+                        <span className="text-lg font-bold text-slate-900 dark:text-white font-mono">
                           {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '--'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400">
@@ -1461,13 +1461,13 @@ export const HomeScreen: React.FC = () => {
                       className="p-3 rounded-2xl bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-brand-400 dark:hover:border-brand-700 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-brand-700 dark:text-slate-300">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-brand-700 dark:text-slate-300">
                           Mistake Vault
                         </span>
                         <RotateCcw className="w-3.5 h-3.5 text-brand-600" />
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-brand-700 dark:text-brand-400 font-mono">
+                        <span className="text-lg font-bold text-brand-700 dark:text-brand-400 font-mono">
                           {isAuthenticated ? (mistakesData?.mistakes?.length || 0) : '--'}
                         </span>
                         <span className="text-[10px] font-bold text-slate-400">Errors</span>
@@ -1483,13 +1483,13 @@ export const HomeScreen: React.FC = () => {
                       className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-amber-400 dark:hover:border-amber-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
                           <Flame className="w-3 h-3 text-amber-500 fill-amber-500" /> Speed Drill
                         </span>
                         <Zap className="w-3.5 h-3.5 text-amber-500" />
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-amber-600 dark:text-amber-400 font-mono">10</span>
+                        <span className="text-lg font-bold text-amber-600 dark:text-amber-400 font-mono">10</span>
                         <span className="text-[10px] font-bold text-slate-400">MCQs</span>
                       </div>
                       <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-0.5">
@@ -1503,12 +1503,12 @@ export const HomeScreen: React.FC = () => {
                       className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all active:scale-98"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-0.5">
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-0.5">
                           <Trophy className="w-3 h-3 text-amber-500" /> Live AIR
                         </span>
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                        <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">
                           {user?.bestRank && user.bestRank > 0 
                             ? `#${user.bestRank}` 
                             : (serverLeaderboard[0] ? `#1 AIR` : 'Podium')}
@@ -1530,7 +1530,7 @@ export const HomeScreen: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <BookOpen className="w-4 h-4 text-brand-500" />
                           Subject Wise Chapter Mastery
                         </h3>
@@ -1548,7 +1548,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                       {effectiveSubjects.length === 0 ? (
                         <div className="col-span-full py-8 text-center bg-slate-50/70 dark:bg-slate-900/70 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-1">
-                          <p className="text-xs font-black text-slate-700 dark:text-slate-300">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
                             🚀 Coming Soon: Practice Drills for {activeTargetGoal}
                           </p>
                           <p className="text-[11px] text-slate-400">
@@ -1567,7 +1567,7 @@ export const HomeScreen: React.FC = () => {
                               handleLaunchPracticeSession(sub.id || sub._id);
                             }}
                             className={cn(
-                              "p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-2 group shadow-xs hover:shadow-md",
+"p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-2 group shadow-xs hover:shadow-md",
                               theme.cardBg,
                               theme.border
                             )}
@@ -1603,7 +1603,7 @@ export const HomeScreen: React.FC = () => {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <FileText className="w-4 h-4 text-emerald-500" />
                           Recommended CBT Mock Tests
                         </h3>
@@ -1648,7 +1648,7 @@ export const HomeScreen: React.FC = () => {
                             >
                               <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                  <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                                  <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                                     isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
                                   }`}>
                                     {isFree ? 'FREE MOCK' : 'PRO CBT'}
@@ -1686,7 +1686,7 @@ export const HomeScreen: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <BookOpen className="w-4 h-4 text-brand-600" />
                             Goal Revision Formula Capsules
                           </h3>
@@ -1712,7 +1712,7 @@ export const HomeScreen: React.FC = () => {
                             className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-brand-600/50 hover:shadow-xs transition-all cursor-pointer flex items-center justify-between gap-3 group"
                           >
                             <div className="space-y-1 min-w-0">
-                              <span className="text-[9px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
+                              <span className="text-[9px] font-bold uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
                                 {note.subject || 'Revision Note'}
                               </span>
                               <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-700 transition-colors">
@@ -1734,7 +1734,7 @@ export const HomeScreen: React.FC = () => {
                   {/* Official Syllabus Snapshot */}
                   <div className="p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-slate-200">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
                         <Layers className="w-4 h-4 text-brand-500" />
                         <span>Official Syllabus Checklist Available</span>
                       </div>
@@ -1772,14 +1772,14 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-5 animate-fade-in">
                   
                   {/* Dynamic Difficulty Level Controller (Adaptive Practice Generator) */}
-                  <div className="p-4 sm:p-5 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-4">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
                           <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
                             <Target className="w-4 h-4" />
                           </div>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                             Adaptive Practice Generator
                           </h3>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 uppercase tracking-wider">
@@ -1889,7 +1889,7 @@ export const HomeScreen: React.FC = () => {
                         type="button"
                         onClick={() => handleLaunchPracticeSession()}
                         disabled={isGeneratingPractice}
-                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-500 hover:to-brand-500 text-white font-black text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
+                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-500 hover:to-brand-500 text-white font-bold text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
                       >
                         {isGeneratingPractice ? (
                           <>
@@ -1909,7 +1909,7 @@ export const HomeScreen: React.FC = () => {
                   {/* Subject & Topics Interactive Dynamic Accordion */}
                   <div className="space-y-3">
                     {effectiveSubjects.length === 0 ? (
-                      <div className="py-12 px-6 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-3xl max-w-lg mx-auto space-y-3 shadow-xs">
+                      <div className="py-12 px-6 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl max-w-lg mx-auto space-y-3 shadow-xs">
                         <div className="h-12 w-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
                           <Clock className="h-6 w-6" />
                         </div>
@@ -1937,7 +1937,7 @@ export const HomeScreen: React.FC = () => {
                         <div
                           key={subId}
                           className={cn(
-                            "rounded-2xl border transition-all overflow-hidden shadow-xs",
+"rounded-2xl border transition-all overflow-hidden shadow-xs",
                             theme.cardBg,
                             theme.border
                           )}
@@ -1953,10 +1953,10 @@ export const HomeScreen: React.FC = () => {
                               </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                                  <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                                     {sub.name}
                                   </h4>
-                                  <span className={cn("text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded font-mono", theme.badge)}>
+                                  <span className={cn("text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded font-mono", theme.badge)}>
                                     {mongoChapters.length > 0 ? `${mongoChapters.length} Chapters • ` : ''}{totalTopicsCount > 0 ? `${totalTopicsCount} Topics` : 'Ready to Practice'}
                                   </span>
                                 </div>
@@ -2003,7 +2003,7 @@ export const HomeScreen: React.FC = () => {
                                       className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2"
                                     >
                                       <div className="flex items-center justify-between">
-                                        <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
                                           <span className="text-brand-700 dark:text-brand-400 font-mono">
                                             {chIdx + 1}.
                                           </span>
@@ -2047,7 +2047,7 @@ export const HomeScreen: React.FC = () => {
                                 {directTopics.length > 0 && (
                                   <div className="col-span-full p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-2">
                                     <div className="flex items-center justify-between">
-                                      <h5 className="text-xs font-black text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
+                                      <h5 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
                                         <Sparkles className="w-3.5 h-3.5 text-brand-500" />
                                         <span>Topic Drills & Concepts</span>
                                       </h5>
@@ -2165,7 +2165,7 @@ export const HomeScreen: React.FC = () => {
 
                   {/* Mock Tests Grid */}
                   {filteredGoalMocks.length === 0 ? (
-                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3 shadow-xs">
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3 shadow-xs">
                       <div className="h-10 w-10 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center mx-auto">
                         <Sparkles className="h-5 w-5 text-brand-500" />
                       </div>
@@ -2194,7 +2194,7 @@ export const HomeScreen: React.FC = () => {
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
+                              <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
                                 isFree ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-brand-500/15 text-brand-600 dark:text-brand-400'
                               }`}>
                                 {isFree ? 'FREE MOCK' : 'PRO CBT'}
@@ -2236,7 +2236,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                         Study Notes & Formula Capsules
                       </h3>
                       <p className="text-xs text-slate-500">Concise study summaries for rapid exam revision</p>
@@ -2251,7 +2251,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   {goalNotes.length === 0 ? (
-                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3">
                       <BookOpen className="h-10 w-10 text-slate-400 mx-auto" />
                       <h4 className="text-base font-extrabold text-slate-900 dark:text-white">No Notes Published Yet</h4>
                       <p className="text-xs text-slate-500">Revision notes and study capsules for this goal will be updated by faculty.</p>
@@ -2270,7 +2270,7 @@ export const HomeScreen: React.FC = () => {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
+                            <span className="text-[9px] font-bold uppercase text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2 py-0.5 rounded">
                               {note.subject || 'Formula Sheet'}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono">
@@ -2306,7 +2306,7 @@ export const HomeScreen: React.FC = () => {
                   {/* Header Strip with PDF download */}
                   <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Layers className="w-4 h-4 text-brand-500" />
                         Official Syllabus Breakdown & Weightage
                       </h3>
@@ -2341,7 +2341,7 @@ export const HomeScreen: React.FC = () => {
                         <div 
                           key={sub.id || sub._id}
                           className={cn(
-                            "p-4 rounded-2xl border space-y-3 shadow-xs",
+"p-4 rounded-2xl border space-y-3 shadow-xs",
                             theme.cardBg,
                             theme.border
                           )}
@@ -2352,7 +2352,7 @@ export const HomeScreen: React.FC = () => {
                                 <BookOpen className="w-4 h-4" />
                               </div>
                               <div>
-                                <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                                   {sub.name}
                                 </h4>
                                 <span className="text-[10px] text-slate-500 dark:text-slate-400">
@@ -2421,7 +2421,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <RotateCcw className="w-4 h-4 text-rose-500" />
                         Previous Year Question Papers (PYQ)
                       </h3>
@@ -2446,7 +2446,7 @@ export const HomeScreen: React.FC = () => {
                         >
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded">
+                              <span className="text-[9px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded">
                                 {year} OFFICIAL PYQ
                               </span>
                               <span className="text-[10px] text-slate-400 font-mono">
@@ -2484,7 +2484,7 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-4 animate-fade-in">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
                         National Live Mock Arena
                       </h3>
@@ -2507,7 +2507,7 @@ export const HomeScreen: React.FC = () => {
                       >
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <span className="text-[9px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
                               LIVE CONTEST
                             </span>
@@ -2544,7 +2544,7 @@ export const HomeScreen: React.FC = () => {
                   <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <BarChart3 className="w-4 h-4 text-brand-500" />
                           AI Exam Readiness Benchmark
                         </h3>
@@ -2572,7 +2572,7 @@ export const HomeScreen: React.FC = () => {
                             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                           />
                         </svg>
-                        <span className="absolute font-mono font-black text-sm text-slate-900 dark:text-white">
+                        <span className="absolute font-mono font-bold text-sm text-slate-900 dark:text-white">
                           {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '0%'}
                         </span>
                       </div>
@@ -2602,13 +2602,13 @@ export const HomeScreen: React.FC = () => {
                   <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-brand-600/25 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <RotateCcw className="w-4 h-4 text-brand-600" />
                           AI Error Eliminator & Mistake Vault
                         </h3>
                         <p className="text-xs text-slate-500">Auto-saved incorrect questions from your mock attempts</p>
                       </div>
-                      <span className="text-xs font-mono font-black text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2.5 py-1 rounded-xl">
+                      <span className="text-xs font-mono font-bold text-brand-700 dark:text-brand-400 bg-brand-600/10 px-2.5 py-1 rounded-xl">
                         {isAuthenticated ? `${mistakesData?.mistakes?.length || 0} Bookmarked` : 'Sign In Required'}
                       </span>
                     </div>
@@ -2631,7 +2631,7 @@ export const HomeScreen: React.FC = () => {
                   {/* Live Leaderboard Podium for Active Goal */}
                   <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Trophy className="w-4 h-4 text-amber-500" />
                         National AIR Leaderboard Podium
                       </h3>
@@ -2714,7 +2714,7 @@ export const HomeScreen: React.FC = () => {
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                       />
                     </svg>
-                    <span className="absolute font-mono font-black text-xs text-slate-900 dark:text-white">
+                    <span className="absolute font-mono font-bold text-xs text-slate-900 dark:text-white">
                       {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '0%'}
                     </span>
                   </div>
@@ -2861,10 +2861,10 @@ export const HomeScreen: React.FC = () => {
           {/* Widget 4: Pass Pro Monetization Card */}
           <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-amber-500/5 border border-amber-500/30 shadow-xs space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-bold uppercase tracking-wider">
                 TEST PASS PRO
               </span>
-              <span className="text-xs font-mono font-black text-amber-600 dark:text-amber-400">From ₹49</span>
+              <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400">From ₹49</span>
             </div>
 
             <p className="text-xs text-slate-700 dark:text-slate-300 font-medium">

@@ -179,9 +179,9 @@ export const TestInstructionsScreen: React.FC = () => {
   // Handle Missing Test
   if (!rawTest) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+      <div className="max-w-md mx-auto my-12 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
         <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Mock Test Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Mock Test Not Found</h2>
         <p className="text-xs text-slate-500">The requested test may have been unlisted or moved.</p>
         <Button variant="primary" size="sm" onClick={() => navigate('/user/tests')}>
           Back to Mock Tests
@@ -343,16 +343,16 @@ export const TestInstructionsScreen: React.FC = () => {
   const seoKeywords = `${testTitle}, ${resolvedExamName} mock test 2026, ${resolvedExamName} model paper, ${subName ? `${subName} online test, ` : ''}Bihar Board 10th matric model paper, UP Police Constable, SSC CGL, free cbt practice, printable omr sheet, examlyn, examlyn.in`;
 
   const quizSchema = {
-    "@context": "https://schema.org",
-    "@type": "Quiz",
-    "name": testTitle,
-    "description": seoDesc,
-    "educationalLevel": resolvedExamName,
-    "timeRequired": `PT${durationMins}M`,
-    "provider": {
-      "@type": "EducationalOrganization",
-      "name": "Examlyn",
-      "url": "https://www.examlyn.in"
+"@context": "https://schema.org",
+"@type": "Quiz",
+"name": testTitle,
+"description": seoDesc,
+"educationalLevel": resolvedExamName,
+"timeRequired": `PT${durationMins}M`,
+"provider": {
+"@type": "EducationalOrganization",
+"name": "Examlyn",
+"url": "https://www.examlyn.in"
     }
   };
 
@@ -385,14 +385,14 @@ export const TestInstructionsScreen: React.FC = () => {
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                 {test.examName}
               </span>
               <span className="text-[10px] font-bold text-slate-400">
                 CBT Hall Ticket Verification
               </span>
             </div>
-            <h1 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {isHindi ? 'परीक्षा निर्देश एवं ब्लूप्रिंट' : 'Test Instructions & Blueprint'}
             </h1>
           </div>
@@ -407,7 +407,7 @@ export const TestInstructionsScreen: React.FC = () => {
           <select
             value={selectedLanguage}
             onChange={(e) => handleLanguageChange(e.target.value as any)}
-            className="bg-transparent text-xs font-black text-brand-600 dark:text-brand-400 focus:outline-none cursor-pointer"
+            className="bg-transparent text-xs font-bold text-brand-600 dark:text-brand-400 focus:outline-none cursor-pointer"
           >
             <option value="English" className="text-slate-900 dark:text-white">English</option>
             <option value="Hindi" className="text-slate-900 dark:text-white">Hindi (हिंदी)</option>
@@ -417,10 +417,10 @@ export const TestInstructionsScreen: React.FC = () => {
 
       {/* ── UPCOMING LIVE ARENA SCHEDULE CARD ── */}
       {isUpcoming && effectiveStart && (
-        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-brand-950 via-brand-950 to-slate-900 text-white border border-brand-500/40 shadow-xl space-y-4">
+        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-brand-950 via-brand-950 to-slate-900 text-white border border-brand-500/40 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
                 <Radio className="h-3.5 w-3.5 animate-pulse text-rose-400" />
                 Scheduled Live Arena
               </span>
@@ -437,7 +437,7 @@ export const TestInstructionsScreen: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-lg sm:text-xl font-black text-white">{test.title}</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-white">{test.title}</h2>
             <p className="text-xs text-brand-200/90 leading-relaxed">
               {isHindi
                 ? 'अखिल भारतीय रैंकिंग लाइव मॉक टेस्ट। लाइव विंडो समाप्त होने पर ऑल इंडिया रैंक, पर्सेंटाइल स्कोरकार्ड और समाधान जारी किए जाएंगे।'
@@ -507,7 +507,7 @@ export const TestInstructionsScreen: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <Badge variant="brand" size="sm">{test.examName}</Badge>
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+                <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">
                   {test.title}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -520,25 +520,25 @@ export const TestInstructionsScreen: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-5 pt-5 border-t border-brand-100 dark:border-slate-800">
               <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 block">{isHindi ? 'समय अवधि' : 'Duration'}</span>
-                <p className="font-black text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
+                <p className="font-bold text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
                   {test.durationMinutes} <span className="text-xs font-semibold text-slate-500">{isHindi ? 'मिनट' : 'Mins'}</span>
                 </p>
               </div>
               <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 block">{isHindi ? 'कुल अंक' : 'Total Marks'}</span>
-                <p className="font-black text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
+                <p className="font-bold text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
                   {test.totalMarks} <span className="text-xs font-semibold text-slate-500">{isHindi ? 'अंक' : 'Marks'}</span>
                 </p>
               </div>
               <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 block">{isHindi ? 'कुल प्रश्न' : 'Total Questions'}</span>
-                <p className="font-black text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
+                <p className="font-bold text-slate-900 dark:text-white text-base sm:text-lg mt-0.5">
                   {test.totalQuestions} <span className="text-xs font-semibold text-slate-500">{isHindi ? 'प्रश्न' : 'MCQs'}</span>
                 </p>
               </div>
               <div className="p-3 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-400 block">{isHindi ? 'अंकन योजना' : 'Marking'}</span>
-                <p className="font-black text-emerald-600 dark:text-emerald-400 text-base sm:text-lg mt-0.5">
+                <p className="font-bold text-emerald-600 dark:text-emerald-400 text-base sm:text-lg mt-0.5">
                   +{test.positiveMarks} / {test.negativeMarks > 0 ? `-${test.negativeMarks}` : '0 (No Negative)'}
                 </p>
               </div>
@@ -549,7 +549,7 @@ export const TestInstructionsScreen: React.FC = () => {
           {test.sections.length > 0 && (
             <Card className="p-5 space-y-3.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <BookOpen className="h-4 w-4 text-brand-500" />
                   {isHindi ? 'आधिकारिक अनुभाग वितरण' : 'Official Sectional Distribution'}
                 </h3>
@@ -575,11 +575,11 @@ export const TestInstructionsScreen: React.FC = () => {
           {Boolean(test.description || rawTest.description) && (
             <Card className="p-5 sm:p-6 space-y-3.5 border-l-4 border-l-brand-500 bg-brand-50/20 dark:bg-brand-950/10">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
                   <FileText className="h-4 w-4 text-brand-600 dark:text-brand-400" />
                   {isHindi ? 'आधिकारिक पाठ्यक्रम एवं परीक्षा निर्देश' : 'Official Syllabus Guidelines & Paper Blueprint'}
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400">
                   Verified Blueprint
                 </span>
               </div>
@@ -601,14 +601,14 @@ export const TestInstructionsScreen: React.FC = () => {
             </div>
 
             <div className="relative z-10 space-y-5">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2.5">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
                 <Info className="h-5 w-5 text-brand-600" />
                 {isHindi ? 'सामान्य परीक्षा दिशानिर्देश एवं नियम' : 'General Examination Guidelines & Rules'}
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-brand-500/10 text-brand-600 font-black flex items-center justify-center shrink-0 text-xs">1</span>
+                  <span className="h-6 w-6 rounded-xl bg-brand-500/10 text-brand-600 font-bold flex items-center justify-center shrink-0 text-xs">1</span>
                   <p>
                     {isHindi
                       ? 'परीक्षण घड़ी सर्वर पर सेट की जाएगी। शीर्ष पर उल्टी गिनती का टाइमर शेष समय को दर्शाता है।'
@@ -617,7 +617,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-emerald-500/10 text-emerald-600 font-black flex items-center justify-center shrink-0 text-xs">2</span>
+                  <span className="h-6 w-6 rounded-xl bg-emerald-500/10 text-emerald-600 font-bold flex items-center justify-center shrink-0 text-xs">2</span>
                   <p>
                     {isHindi ? (
                       test.negativeMarks > 0 ? (
@@ -636,7 +636,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-brand-500/10 text-brand-700 font-black flex items-center justify-center shrink-0 text-xs">3</span>
+                  <span className="h-6 w-6 rounded-xl bg-brand-500/10 text-brand-700 font-bold flex items-center justify-center shrink-0 text-xs">3</span>
                   <p>
                     {isHindi
                       ? 'आप प्रश्न पैलेट या अगला / पिछला बटन का उपयोग करके प्रश्नों के बीच स्वतंत्र रूप से नेविगेट कर सकते हैं।'
@@ -645,7 +645,7 @@ export const TestInstructionsScreen: React.FC = () => {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850/60 border border-slate-200/70 dark:border-slate-800 flex items-start gap-3">
-                  <span className="h-6 w-6 rounded-xl bg-brand-600/10 text-brand-700 font-black flex items-center justify-center shrink-0 text-xs">4</span>
+                  <span className="h-6 w-6 rounded-xl bg-brand-600/10 text-brand-700 font-bold flex items-center justify-center shrink-0 text-xs">4</span>
                   <p>
                     {isHindi
                       ? 'अंतिम जमा करने से पहले समीक्षा करने के लिए आप किसी भी प्रश्न को समीक्षा के लिए चिह्नित (बैंगनी स्थिति) कर सकते हैं।'
@@ -656,7 +656,7 @@ export const TestInstructionsScreen: React.FC = () => {
 
               {/* Question Palette Legend Guide */}
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                   {isHindi ? 'प्रश्न पैलेट स्थिति गाइड' : 'Official Question Palette Status Guide'}
                 </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
@@ -685,7 +685,7 @@ export const TestInstructionsScreen: React.FC = () => {
           {/* Candidate Profile Verification Card */}
           <Card className="p-5 space-y-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Candidate Profile
               </span>
               <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold border border-emerald-500/20">
@@ -695,11 +695,11 @@ export const TestInstructionsScreen: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-2xl bg-brand-500/10 border-2 border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-black text-lg">
+              <div className="h-12 w-12 rounded-2xl bg-brand-500/10 border-2 border-brand-500/30 flex items-center justify-center text-brand-600 dark:text-brand-400 font-bold text-lg">
                 {user?.name ? user.name[0].toUpperCase() : 'A'}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
                   {user?.name || 'Candidate Aspirant'}
                 </div>
                 <div className="text-[11px] text-slate-400 truncate">
@@ -796,7 +796,7 @@ export const TestInstructionsScreen: React.FC = () => {
               disabled={!hasAgreed || isUpcoming || isStartingExam}
               isLoading={isStartingExam}
               onClick={handleStartExam}
-              className="w-full justify-center text-sm font-black py-4 rounded-2xl shadow-xl shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-98 transition-all"
+              className="w-full justify-center text-sm font-bold py-4 rounded-2xl shadow-xl shadow-brand-500/25 disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-98 transition-all"
               leftIcon={<Play className="h-4 w-4 fill-current" />}
             >
               {isUpcoming 

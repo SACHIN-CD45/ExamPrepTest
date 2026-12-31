@@ -110,7 +110,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-scale-up"
+        className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg overflow-hidden flex flex-col max-h-[85vh] animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ── SEARCH INPUT HEADER ── */}
@@ -158,7 +158,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           {!trimmed ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   ⚡ Popular Search Recommendations
                 </span>
                 <span className="text-[11px] text-brand-500 font-bold">Press / anytime to search</span>
@@ -193,7 +193,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                   <div className="p-1.5 w-fit rounded-lg bg-brand-500 text-white mb-2">
                     <FileText className="w-4 h-4" />
                   </div>
-                  <p className="text-xs font-black text-slate-900 dark:text-white">Mock Test Series</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Mock Test Series</p>
                   <p className="text-[10px] text-slate-500">Official Exam Simulation</p>
                 </button>
 
@@ -204,7 +204,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                   <div className="p-1.5 w-fit rounded-lg bg-rose-500 text-white mb-2">
                     <Radio className="w-4 h-4" />
                   </div>
-                  <p className="text-xs font-black text-slate-900 dark:text-white">Live Exam Arena</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Live Exam Arena</p>
                   <p className="text-[10px] text-slate-500">Real-time AIR Ranking</p>
                 </button>
 
@@ -215,7 +215,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                   <div className="p-1.5 w-fit rounded-lg bg-brand-600 text-white mb-2">
                     <BookOpen className="w-4 h-4" />
                   </div>
-                  <p className="text-xs font-black text-slate-900 dark:text-white">Revision Capsules</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Revision Capsules</p>
                   <p className="text-[10px] text-slate-500">Formulas & GK Notes</p>
                 </button>
               </div>
@@ -231,7 +231,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               {/* 1. MOCK TESTS RESULTS */}
               {filteredTests.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-brand-500 flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-500 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5" /> Mock Tests ({filteredTests.length})
                   </span>
                   <div className="space-y-1.5">
@@ -251,21 +251,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                                 {test.examId?.name || test.examName || 'Exam'}
                               </span>
                               {(test.type === 'pyq' || test.isPyq || test.title?.toLowerCase().includes('pyq') || test.title?.toLowerCase().includes('previous')) && (
-                                <span className="px-1.5 py-0.2 rounded bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[9px] font-black">
+                                <span className="px-1.5 py-0.2 rounded bg-brand-600/10 text-brand-700 dark:text-brand-400 text-[9px] font-bold">
                                   📜 PYQ
                                 </span>
                               )}
                               {(test.isLive || test.type === 'live') && (
-                                <span className="px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[9px] font-black animate-pulse">
+                                <span className="px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[9px] font-bold animate-pulse">
                                   🔴 LIVE
                                 </span>
                               )}
                               {test.isFree || test.accessType === 'free' ? (
-                                <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-black">
+                                <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-bold">
                                   🟢 FREE
                                 </span>
                               ) : (
-                                <span className="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[9px] font-black">
+                                <span className="px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[9px] font-bold">
                                   🔒 PASS
                                 </span>
                               )}
@@ -291,7 +291,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               {/* 2. EXAM TARGETS */}
               {filteredExams.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5" /> Exam Series ({filteredExams.length})
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -302,7 +302,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
                         className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between cursor-pointer transition-all group"
                       >
                         <div>
-                          <h4 className="text-xs font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                          <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                             {exam.name}
                           </h4>
                           <p className="text-[10px] text-slate-500">
@@ -319,7 +319,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               {/* 3. REVISION NOTES */}
               {filteredNotes.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-brand-600 flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-600 flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5" /> Revision Notes & Capsules ({filteredNotes.length})
                   </span>
                   <div className="space-y-1.5">

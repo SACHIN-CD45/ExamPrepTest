@@ -125,15 +125,15 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-700 dark:text-brand-400 text-[10px] font-bold uppercase tracking-wider">
                 AI Growth Engine
               </span>
-              <span className="flex items-center gap-1 text-[11px] font-black text-amber-500">
+              <span className="flex items-center gap-1 text-[11px] font-bold text-amber-500">
                 <Sparkles className="h-3 w-3 fill-current" />
                 Live Rank Predictor
               </span>
             </div>
-            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-0.5">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5">
               Rank Shift & Cutoff Simulator
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -154,7 +154,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
                   selectedSubject === sec
-                    ? 'bg-brand-700 text-white shadow-xs font-black'
+                    ? 'bg-brand-700 text-white shadow-xs font-bold'
                     : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-brand-400'
                 }`}
               >
@@ -168,11 +168,11 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
       {/* ── INTERACTIVE SLIDER ARENA ── */}
       <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-2xs">
         <div className="flex items-center justify-between">
-          <label className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+          <label className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Sliders className="h-4 w-4 text-brand-500" />
             <span>Simulate Extra Marks in <strong className="text-brand-700 dark:text-brand-400">{selectedSubject}</strong>:</span>
           </label>
-          <div className="px-3 py-1 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-700 dark:text-brand-400 font-mono font-black text-sm sm:text-base">
+          <div className="px-3 py-1 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-700 dark:text-brand-400 font-mono font-bold text-sm sm:text-base">
             +{extraMarks} Marks
           </div>
         </div>
@@ -204,11 +204,11 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
             Projected Score
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+            <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               {simulation.simulatedScore}
             </span>
             <span className="text-xs text-slate-400 font-medium">/ {attempt.totalMarks}</span>
-            <span className="ml-auto text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center">
+            <span className="ml-auto text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center">
               <ArrowUpRight className="h-3.5 w-3.5" /> +{extraMarks}
             </span>
           </div>
@@ -223,11 +223,11 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
             Projected All India Rank
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-brand-700 dark:text-brand-400">
+            <span className="text-2xl sm:text-3xl font-bold text-brand-700 dark:text-brand-400">
               #{formatNumber(simulation.simulatedRank)}
             </span>
             {simulation.rankJump > 0 && (
-              <span className="ml-auto px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-black">
+              <span className="ml-auto px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">
                 ↑ {formatNumber(simulation.rankJump)} Jump
               </span>
             )}
@@ -243,10 +243,10 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
             Projected Percentile
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400">
+            <span className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">
               {simulation.simulatedPercentile}%ile
             </span>
-            <span className="ml-auto text-xs font-black text-emerald-600 dark:text-emerald-400 flex items-center">
+            <span className="ml-auto text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center">
               <ArrowUpRight className="h-3.5 w-3.5" /> +{Number((simulation.simulatedPercentile - attempt.percentile).toFixed(1))}%
             </span>
           </div>
@@ -262,7 +262,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-black tracking-tight">Category Cutoff Forecast:</span>
+            <span className="text-xs font-bold tracking-tight">Category Cutoff Forecast:</span>
           </div>
           <span className="text-[10px] text-slate-400 font-mono">
             {simulation.clearsUR ? '🟢 General Merit Cleared' : simulation.clearsOBC ? '🟡 OBC/EWS Cleared' : '🔴 Requires Practice'}
@@ -332,7 +332,7 @@ export const RankShiftCutoffSimulator: React.FC<RankShiftCutoffSimulatorProps> =
               triggerHaptic('heavy');
               navigate(`/user/mistakes?subject=${encodeURIComponent(selectedSubject)}`);
             }}
-            className="shrink-0 bg-brand-700 hover:bg-brand-800 text-white font-black text-xs py-2 px-4 rounded-xl shadow-sm"
+            className="shrink-0 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs py-2 px-4 rounded-xl shadow-sm"
             rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
           >
             Practice Weakness Now

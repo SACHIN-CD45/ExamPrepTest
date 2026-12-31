@@ -256,7 +256,7 @@ export const SamplePapersScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. HERO COMMAND BANNER
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a0f1d] via-[#101935] to-[#080d1a] border border-brand-500/20 text-white p-6 sm:p-8 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0a0f1d] via-[#101935] to-[#080d1a] border border-brand-500/20 text-white p-6 sm:p-8 shadow-xl">
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -270,7 +270,7 @@ export const SamplePapersScreen: React.FC = () => {
               <span className="text-xs text-slate-300 font-bold">• 50% Objective + 50% Subjective</span>
             </div>
             
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
               Official Board Model Papers & Sample Question Booklets
             </h1>
             
@@ -283,15 +283,15 @@ export const SamplePapersScreen: React.FC = () => {
           {/* Quick Stats Pill */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-              <div className="text-lg font-black text-emerald-400">100% Free</div>
+              <div className="text-lg font-bold text-emerald-400">100% Free</div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">A4 PDF Downloads</div>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center">
-              <div className="text-lg font-black text-amber-400">3h 15m</div>
+              <div className="text-lg font-bold text-amber-400">3h 15m</div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Official Timing</div>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center col-span-2 sm:col-span-1">
-              <div className="text-lg font-black text-brand-400">Step-by-Step</div>
+              <div className="text-lg font-bold text-brand-400">Step-by-Step</div>
               <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Marking Scheme</div>
             </div>
           </div>
@@ -301,7 +301,7 @@ export const SamplePapersScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           AI QUESTION PAPER DIGITIZER ACTION STRIP (Nougat & OCR)
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-brand-950/80 via-slate-900 to-brand-950/80 border border-brand-500/30 p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-950/80 via-slate-900 to-brand-950/80 border border-brand-500/30 p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-2xl bg-brand-500/20 text-brand-400 border border-brand-500/30 shrink-0">
             <Cpu className="w-6 h-6 animate-pulse" />
@@ -368,7 +368,7 @@ export const SamplePapersScreen: React.FC = () => {
                   setSelectedBoard(board.id);
                 }}
                 className={cn(
-                  "px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer",
+"px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer",
                   selectedBoard === board.id
                     ? "bg-brand-600 text-white shadow-xs"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
@@ -394,7 +394,7 @@ export const SamplePapersScreen: React.FC = () => {
                   setSelectedClass(cls.id);
                 }}
                 className={cn(
-                  "px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
+"px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer",
                   selectedClass === cls.id
                     ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-xs"
                     : "bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -429,16 +429,16 @@ export const SamplePapersScreen: React.FC = () => {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-64 rounded-3xl bg-slate-100 dark:bg-slate-850 animate-pulse border border-slate-200/50 dark:border-slate-800" />
+            <div key={i} className="h-64 rounded-2xl bg-slate-100 dark:bg-slate-850 animate-pulse border border-slate-200/50 dark:border-slate-800" />
           ))}
         </div>
       ) : filteredPapers.length === 0 ? (
-        <div className="py-20 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 p-8 max-w-lg mx-auto space-y-4 shadow-xs">
+        <div className="py-20 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8 max-w-lg mx-auto space-y-4 shadow-xs">
           <div className="w-16 h-16 rounded-2xl bg-brand-50 dark:bg-brand-950/50 border border-brand-200 dark:border-brand-800 flex items-center justify-center mx-auto text-brand-700">
             <FileText className="w-8 h-8" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
               No Board Sample Papers Found
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -474,13 +474,13 @@ export const SamplePapersScreen: React.FC = () => {
               <Card
                 key={paper.id || paper._id}
                 hoverEffect
-                className="p-5 flex flex-col justify-between space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-3xl shadow-xs transition-all hover:shadow-lg hover:border-brand-500/40"
+                className="p-5 flex flex-col justify-between space-y-4 border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-2xl shadow-xs transition-all hover:shadow-lg hover:border-brand-500/40"
               >
                 <div className="space-y-3">
                   {/* Top Badges */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={cn("text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border", boardColor)}>
+                      <span className={cn("text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md border", boardColor)}>
                         {paper.board} • {paper.classLevel}
                       </span>
                       <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -488,13 +488,13 @@ export const SamplePapersScreen: React.FC = () => {
                       </span>
                     </div>
 
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                       Free A4 PDF
                     </span>
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white leading-snug line-clamp-2">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
                     {paper.title}
                   </h3>
 
@@ -510,15 +510,15 @@ export const SamplePapersScreen: React.FC = () => {
                     <div className="grid grid-cols-3 gap-2 text-center">
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Marks</span>
-                        <strong className="text-xs font-black text-slate-900 dark:text-white">{paper.totalMarks} Marks</strong>
+                        <strong className="text-xs font-bold text-slate-900 dark:text-white">{paper.totalMarks} Marks</strong>
                       </div>
                       <div className="border-x border-slate-200 dark:border-slate-800">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Duration</span>
-                        <strong className="text-xs font-black text-slate-900 dark:text-white">{Math.floor(paper.duration / 60)}h {paper.duration % 60}m</strong>
+                        <strong className="text-xs font-bold text-slate-900 dark:text-white">{Math.floor(paper.duration / 60)}h {paper.duration % 60}m</strong>
                       </div>
                       <div>
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Language</span>
-                        <strong className="text-xs font-black text-emerald-600 dark:text-emerald-400">Bilingual (हिन्दी/En)</strong>
+                        <strong className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Bilingual (हिन्दी/En)</strong>
                       </div>
                     </div>
 
@@ -570,7 +570,7 @@ export const SamplePapersScreen: React.FC = () => {
                     {/* Action 3: Take Interactive Online Practice Test */}
                     <button
                       onClick={() => handleStartOnlinePractice(paper)}
-                      className="py-2 px-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-black text-[11px] flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20 cursor-pointer"
+                      className="py-2 px-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 shadow-md shadow-brand-500/20 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>Online Test 💻</span>
@@ -586,10 +586,10 @@ export const SamplePapersScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           4. EDUCATIONAL FAQ & BOARD STRATEGY CAPSULE
       ───────────────────────────────────────────────────────────── */}
-      <div className="bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4">
+      <div className="bg-slate-50 dark:bg-slate-850 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4">
         <div className="flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-brand-600 dark:text-brand-400" />
-          <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             बोर्ड परीक्षा मॉडल पेपर से तैयारी कैसे करें? (Senior Strategy Guide)
           </h2>
         </div>

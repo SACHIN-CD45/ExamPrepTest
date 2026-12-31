@@ -29,9 +29,9 @@ const systemConfigSchema = new mongoose.Schema(
     },
     appDistribution: {
       apkDownloadUrl: { type: String, default: '/Examlyn.apk', trim: true },
-      apkVersionLabel: { type: String, default: 'v1.2 Android APK', trim: true },
-      apkVersionCode: { type: Number, default: 2 },
-      webReleaseVersion: { type: String, default: '2026.12.31.r3', trim: true },
+      apkVersionLabel: { type: String, default: 'v1.3 Android APK', trim: true },
+      apkVersionCode: { type: Number, default: 3 },
+      webReleaseVersion: { type: String, default: '2027.01.01.r4', trim: true },
       forceUpdate: { type: Boolean, default: false },
       updateMessage: { type: String, default: '', trim: true },
       showDownloadPopup: { type: Boolean, default: true },

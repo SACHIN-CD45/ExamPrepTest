@@ -42,8 +42,8 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
     return (
       <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-16">
         <div className="h-10 w-48 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-44 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-96 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-44 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
       </div>
     );
   }
@@ -52,7 +52,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <Globe2 className="h-12 w-12 text-slate-400 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Article Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Article Not Found</h2>
         <p className="text-sm text-slate-500">The current affairs capsule could not be located.</p>
         <button
           onClick={() => navigate('/user/current-affairs')}
@@ -134,7 +134,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setSelectedLang('en'); }}
             className={`px-2.5 py-1 rounded-xl transition-all ${
-              selectedLang === 'en' ? 'bg-white dark:bg-slate-700 text-brand-600 font-black shadow-xs' : 'text-slate-500'
+              selectedLang === 'en' ? 'bg-white dark:bg-slate-700 text-brand-600 font-bold shadow-xs' : 'text-slate-500'
             }`}
           >
             English
@@ -142,7 +142,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
           <button
             onClick={() => { triggerHaptic('light'); setSelectedLang('hi'); }}
             className={`px-2.5 py-1 rounded-xl transition-all ${
-              selectedLang === 'hi' ? 'bg-white dark:bg-slate-700 text-brand-600 font-black shadow-xs' : 'text-slate-500'
+              selectedLang === 'hi' ? 'bg-white dark:bg-slate-700 text-brand-600 font-bold shadow-xs' : 'text-slate-500'
             }`}
           >
             हिंदी
@@ -151,7 +151,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
       </div>
 
       {/* ── ARTICLE HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c102a] via-[#141b44] to-[#0a0d20] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0c102a] via-[#141b44] to-[#0a0d20] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
             {item.category || 'National Affairs'}
@@ -163,7 +163,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
           </span>
         </div>
 
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
           {selectedLang === 'hi' && item.titleHi ? item.titleHi : item.title}
         </h1>
       </div>
@@ -179,7 +179,7 @@ export const CurrentAffairsDetailScreen: React.FC = () => {
       {/* ── KEY EXAM TAKEAWAYS BOX ── */}
       {((selectedLang === 'hi' && item.keyTakeawaysHi?.length > 0) || item.keyTakeaways?.length > 0) && (
         <div className="p-5 rounded-2xl bg-brand-50/80 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-800/60 space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-brand-900 dark:text-brand-300 flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-brand-500" />
             High-Yield Exam Takeaways (One-Liners)
           </h3>

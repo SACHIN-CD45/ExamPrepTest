@@ -186,7 +186,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = '#F6F8FB';
     ctx.font = 'bold 36px sans-serif';
     ctx.fillText(`${medalIcon} ${medalTitle.toUpperCase()}`, 600, 670);
 
@@ -247,7 +247,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
     // Certificate metadata text
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = '#F6F8FB';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText('AUTHENTICATED PERFORMANCE CREDENTIAL', 350, 1020);
 
@@ -334,7 +334,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-slate-900 rounded-3xl border border-amber-500/40 shadow-2xl overflow-hidden relative space-y-5 my-auto text-white p-5 sm:p-8"
+        className="w-full max-w-2xl bg-slate-900 rounded-2xl border border-amber-500/40 shadow-lg overflow-hidden relative space-y-5 my-auto text-white p-5 sm:p-8"
       >
         {/* Close Button */}
         <button
@@ -354,10 +354,10 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
           {/* Top Brand Header */}
           <div className="text-center space-y-1 relative z-10 border-b border-amber-500/20 pb-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-black tracking-wider uppercase">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-bold tracking-wider uppercase">
               <Sparkles className="w-3 h-3 text-amber-400" /> Official Merit Credential
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-amber-400 tracking-wide font-serif">
+            <h2 className="text-xl sm:text-2xl font-bold text-amber-400 tracking-wide font-serif">
               EXAMLYN.IN
             </h2>
             <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">
@@ -370,7 +370,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
             <p className="text-xs text-slate-300 italic font-serif">
               This is to proudly certify that
             </p>
-            <h3 className="text-2xl sm:text-3xl font-black text-white tracking-wide border-b-2 border-amber-500/40 inline-block px-4 pb-1">
+            <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-wide border-b-2 border-amber-500/40 inline-block px-4 pb-1">
               {data.candidateName || 'Candidate'}
             </h3>
             <p className="text-xs text-slate-300 pt-1">
@@ -382,7 +382,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
           </div>
 
           {/* Medal Tier Banner */}
-          <div className={`relative z-10 p-3 rounded-2xl bg-gradient-to-r ${medalColor} text-slate-950 font-black flex items-center justify-center gap-2 shadow-lg border ${medalBorder}`}>
+          <div className={`relative z-10 p-3 rounded-2xl bg-gradient-to-r ${medalColor} text-slate-950 font-bold flex items-center justify-center gap-2 shadow-lg border ${medalBorder}`}>
             <span className="text-2xl">{medalIcon}</span>
             <div className="text-center">
               <div className="text-xs sm:text-sm uppercase tracking-wider">{medalTitle}</div>
@@ -394,25 +394,25 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 relative z-10 pt-1">
             <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
               <span className="text-[9px] text-slate-400 font-bold block uppercase">Score</span>
-              <span className="text-sm sm:text-base font-black text-white">{data.score} / {data.totalMarks}</span>
+              <span className="text-sm sm:text-base font-bold text-white">{data.score} / {data.totalMarks}</span>
               <span className="text-[9px] text-emerald-400 block font-semibold">({percentage}%)</span>
             </div>
 
             <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
               <span className="text-[9px] text-slate-400 font-bold block uppercase">All-India Rank</span>
-              <span className="text-sm sm:text-base font-black text-amber-400">AIR #{data.allIndiaRank}</span>
+              <span className="text-sm sm:text-base font-bold text-amber-400">AIR #{data.allIndiaRank}</span>
               <span className="text-[9px] text-slate-400 block font-semibold">of {data.totalParticipants}</span>
             </div>
 
             <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
               <span className="text-[9px] text-slate-400 font-bold block uppercase">Accuracy</span>
-              <span className="text-sm sm:text-base font-black text-emerald-400">{data.accuracy}%</span>
+              <span className="text-sm sm:text-base font-bold text-emerald-400">{data.accuracy}%</span>
               <span className="text-[9px] text-slate-400 block font-semibold">Precision</span>
             </div>
 
             <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
               <span className="text-[9px] text-slate-400 font-bold block uppercase">Percentile</span>
-              <span className="text-sm sm:text-base font-black text-brand-400">{data.percentile}%ile</span>
+              <span className="text-sm sm:text-base font-bold text-brand-400">{data.percentile}%ile</span>
               <span className="text-[9px] text-slate-400 block font-semibold">National Stand</span>
             </div>
           </div>
@@ -434,7 +434,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
             <button
               onClick={handleDownload}
               disabled={isGenerating}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>{isGenerating ? 'Generating Image...' : 'Download Certificate Image (PNG)'}</span>
@@ -442,7 +442,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
             <button
               onClick={handleWhatsAppShare}
-              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
               <span>Share to WhatsApp Status & Groups</span>

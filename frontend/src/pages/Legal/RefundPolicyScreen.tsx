@@ -66,7 +66,7 @@ export const RefundPolicyScreen: React.FC = () => {
         <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left">
           
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-black uppercase tracking-wider shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold uppercase tracking-wider shadow-xs">
               <RefreshCw className="h-3.5 w-3.5 text-amber-400" /> Fair Transparency & Refund Guarantee
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
@@ -74,7 +74,7 @@ export const RefundPolicyScreen: React.FC = () => {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
             Refund & Cancellation Policy
           </h1>
 
@@ -97,10 +97,10 @@ export const RefundPolicyScreen: React.FC = () => {
           
           {/* ── LEFT STICKY TABLE OF CONTENTS (4 COLS) ── */}
           <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <Bookmark className="h-4 w-4 text-brand-500" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                   Table of Contents
                 </h3>
               </div>
@@ -112,7 +112,7 @@ export const RefundPolicyScreen: React.FC = () => {
                     onClick={() => scrollToSection(sec.id)}
                     className={`w-full text-left py-2 px-3 rounded-xl transition-all flex items-center justify-between cursor-pointer ${
                       activeSection === sec.id
-                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-black border border-brand-200 dark:border-brand-800'
+                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-bold border border-brand-200 dark:border-brand-800'
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -130,11 +130,11 @@ export const RefundPolicyScreen: React.FC = () => {
           </aside>
 
           {/* ── RIGHT LEGAL CLAUSES (8 COLS) ── */}
-          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             
             {/* SECTION 1 */}
             <section id="nature" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Zap className="h-5 w-5 text-brand-600 shrink-0" /> 
                 <span>1. Nature of Digital Educational Services</span>
               </h2>
@@ -148,7 +148,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 2 */}
             <section id="eligibility" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" /> 
                 <span>2. 48-Hour Fair Refund Eligibility Criteria</span>
               </h2>
@@ -181,7 +181,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 3 */}
             <section id="nonrefundable" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Ban className="h-5 w-5 text-rose-600 shrink-0" /> 
                 <span>3. Non-Refundable Scenarios & Exceptions</span>
               </h2>
@@ -197,7 +197,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 4 */}
             <section id="procedure" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Mail className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>4. Step-by-Step Refund Application Protocol</span>
               </h2>
@@ -211,7 +211,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 5 */}
             <section id="timelines" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Clock className="h-5 w-5 text-teal-600 shrink-0" /> 
                 <span>5. Bank Disbursal Timelines (3-5 Days SLA)</span>
               </h2>
@@ -228,7 +228,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 6 */}
             <section id="upgrades" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <DollarSign className="h-5 w-5 text-amber-600 shrink-0" /> 
                 <span>6. Plan Upgrades & Prorated Adjustments</span>
               </h2>
@@ -239,7 +239,7 @@ export const RefundPolicyScreen: React.FC = () => {
 
             {/* SECTION 7 */}
             <section id="chargebacks" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <AlertCircle className="h-5 w-5 text-rose-600 shrink-0" /> 
                 <span>7. Chargebacks & Payment Disputes</span>
               </h2>
@@ -252,12 +252,12 @@ export const RefundPolicyScreen: React.FC = () => {
             <section id="helpdesk" className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800 scroll-mt-28">
               <div className="flex items-center gap-2">
                 <Building className="h-5 w-5 text-brand-600 shrink-0" />
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   8. Dedicated Billing Help Desk & Resolution
                 </h2>
               </div>
               
-              <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-slate-400 block font-bold">Billing & Invoicing Desk:</span>

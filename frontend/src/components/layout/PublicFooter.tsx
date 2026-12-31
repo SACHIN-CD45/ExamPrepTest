@@ -17,9 +17,9 @@ export const PublicFooter: React.FC = () => {
 
   return (
     <footer className="mt-auto border-t border-slate-800/90 bg-slate-950 w-full text-slate-400">
-      <div className="w-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16 pt-16 pb-8">
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 lg:px-10 pt-12 pb-8">
         
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-12 border-b border-slate-800/80">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-10 border-b border-slate-800/80">
           
           {/* Column 1: Brand & Security Badges */}
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">

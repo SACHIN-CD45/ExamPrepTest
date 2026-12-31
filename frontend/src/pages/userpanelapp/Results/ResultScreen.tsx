@@ -136,16 +136,16 @@ export const ResultScreen: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="w-full max-w-[700px] mx-auto py-16 px-4 animate-fade-in text-center space-y-6">
-        <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
+        <div className="p-8 sm:p-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-6">
           <div className="w-16 h-16 rounded-2xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mx-auto border border-brand-500/20 shadow-sm">
             <Lock className="w-8 h-8 text-brand-600 dark:text-brand-400" />
           </div>
 
           <div className="space-y-2">
-            <span className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+            <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
               Official Examination Result Verification
             </span>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Sign In to View Examination Results
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -158,7 +158,7 @@ export const ResultScreen: React.FC = () => {
               variant="primary"
               size="lg"
               onClick={() => openAuthModal()}
-              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm shadow-lg shadow-brand-500/25"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-brand-500/25"
             >
               Sign In / Register to View Result ➔
             </Button>
@@ -209,14 +209,14 @@ export const ResultScreen: React.FC = () => {
       <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
         
         {/* ── TOP HERO BANNER ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white p-6 sm:p-8 border border-brand-800/40 shadow-xl space-y-4">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-950 text-white p-6 sm:p-8 border border-brand-800/40 shadow-xl space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 font-mono">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-bold text-[10px] border border-brand-500/30 font-mono">
                 <BarChart3 className="h-3.5 w-3.5" />
                 OFFICIAL CANDIDATE SCORECARD VAULT
               </span>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight mt-2">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight mt-2">
                 My Scorecards & Test Attempts ({totalCompleted})
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed mt-1">
@@ -240,19 +240,19 @@ export const ResultScreen: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/10 font-mono">
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
               <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Tests Taken</span>
-              <span className="text-xl sm:text-2xl font-black text-white mt-1 block">{totalCompleted}</span>
+              <span className="text-xl sm:text-2xl font-bold text-white mt-1 block">{totalCompleted}</span>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
               <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Avg Accuracy</span>
-              <span className="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">{avgAccuracy}%</span>
+              <span className="text-xl sm:text-2xl font-bold text-emerald-400 mt-1 block">{avgAccuracy}%</span>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
               <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Best Score</span>
-              <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">{bestScore}</span>
+              <span className="text-xl sm:text-2xl font-bold text-amber-400 mt-1 block">{bestScore}</span>
             </div>
             <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
               <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block font-sans">Best AIR</span>
-              <span className="text-xl sm:text-2xl font-black text-slate-300 mt-1 block">#{bestRank === 9999 ? 1 : bestRank}</span>
+              <span className="text-xl sm:text-2xl font-bold text-slate-300 mt-1 block">#{bestRank === 9999 ? 1 : bestRank}</span>
             </div>
           </div>
         </div>
@@ -276,14 +276,14 @@ export const ResultScreen: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                        <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                           {att.examName || 'Official Examination'}
                         </span>
                         <span className="text-xs text-slate-400 font-medium">
                           Submitted on {dateStr}
                         </span>
                       </div>
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-1">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-1">
                         {att.testTitle || 'Official Mock Test'}
                       </h3>
                     </div>
@@ -313,19 +313,19 @@ export const ResultScreen: React.FC = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs font-mono">
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
                       <span className="text-[10px] font-sans text-slate-400 block font-bold">Score</span>
-                      <span className="font-black text-brand-600 dark:text-brand-400 text-sm mt-0.5 block">{att.score} / {att.totalMarks || 200}</span>
+                      <span className="font-bold text-brand-600 dark:text-brand-400 text-sm mt-0.5 block">{att.score} / {att.totalMarks || 200}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
                       <span className="text-[10px] font-sans text-slate-400 block font-bold">Accuracy</span>
-                      <span className={`font-black text-sm mt-0.5 block ${accuracy >= 70 ? 'text-emerald-500' : (accuracy >= 50 ? 'text-amber-500' : 'text-rose-500')}`}>
+                      <span className={`font-bold text-sm mt-0.5 block ${accuracy >= 70 ? 'text-emerald-500' : (accuracy >= 50 ? 'text-amber-500' : 'text-rose-500')}`}>
                         {accuracy}%
                       </span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
                       <span className="text-[10px] font-sans text-slate-400 block font-bold">All-India Rank</span>
-                      <span className="font-black text-amber-500 text-sm mt-0.5 block">#{safeAIR}</span>
+                      <span className="font-bold text-amber-500 text-sm mt-0.5 block">#{safeAIR}</span>
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
@@ -337,7 +337,7 @@ export const ResultScreen: React.FC = () => {
 
                     <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800 col-span-2 sm:col-span-1">
                       <span className="text-[10px] font-sans text-slate-400 block font-bold">Time Spent</span>
-                      <span className="font-black text-slate-800 dark:text-slate-200 text-xs mt-0.5 block">{formatTime(att.timeSpentSeconds || 0)}</span>
+                      <span className="font-bold text-slate-800 dark:text-slate-200 text-xs mt-0.5 block">{formatTime(att.timeSpentSeconds || 0)}</span>
                     </div>
                   </div>
                 </Card>
@@ -345,12 +345,12 @@ export const ResultScreen: React.FC = () => {
             })}
           </div>
         ) : (
-          <Card className="p-8 sm:p-14 text-center border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 rounded-3xl shadow-sm">
-            <div className="h-16 w-16 mx-auto rounded-3xl bg-brand-500/10 flex items-center justify-center text-brand-600 border border-brand-500/20">
+          <Card className="p-8 sm:p-14 text-center border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4 rounded-2xl shadow-sm">
+            <div className="h-16 w-16 mx-auto rounded-2xl bg-brand-500/10 flex items-center justify-center text-brand-600 border border-brand-500/20">
               <Trophy className="h-8 w-8" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                 No Examination Results Recorded Yet
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -452,18 +452,18 @@ export const ResultScreen: React.FC = () => {
       <div className="space-y-6 sm:space-y-8 animate-fade-in pb-16 w-full max-w-[1600px] mx-auto pt-2">
         
         {/* Top Status Card */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white p-6 sm:p-8 shadow-2xl border border-brand-800/40 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-black uppercase tracking-wider">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white p-6 sm:p-8 shadow-lg border border-brand-800/40 text-center space-y-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold uppercase tracking-wider">
             <Radio className="h-3.5 w-3.5 animate-pulse text-rose-500" />
             Live Arena Mega Mock Submission
           </div>
 
-          <div className="h-16 w-16 rounded-3xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto ring-8 ring-emerald-500/10">
+          <div className="h-16 w-16 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto ring-8 ring-emerald-500/10">
             <ShieldCheck className="h-9 w-9" />
           </div>
 
           <div className="space-y-1">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Live Test Submitted Successfully!
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto">
@@ -485,7 +485,7 @@ export const ResultScreen: React.FC = () => {
             <span className="font-bold text-slate-700 dark:text-slate-300">
               Expected Result & AIR Declaration:
             </span>
-            <span className="font-black text-brand-600 dark:text-brand-400">
+            <span className="font-bold text-brand-600 dark:text-brand-400">
               {liveEndTimeStr} (Slot Completion)
             </span>
           </div>
@@ -493,7 +493,7 @@ export const ResultScreen: React.FC = () => {
 
         {/* Candidate Submission Receipt */}
         <Card className="p-5 sm:p-6 space-y-4">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
             <Award className="h-4 w-4 text-brand-600" />
             Official Candidate Submission Receipt
           </h3>
@@ -501,19 +501,19 @@ export const ResultScreen: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs font-mono">
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
               <span className="text-slate-400 font-sans block text-[10px] uppercase font-bold">Attempted</span>
-              <span className="font-black text-emerald-600 text-base mt-0.5 block">{attempt.correctCount + attempt.wrongCount} Qs</span>
+              <span className="font-bold text-emerald-600 text-base mt-0.5 block">{attempt.correctCount + attempt.wrongCount} Qs</span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
               <span className="text-slate-400 font-sans block text-[10px] uppercase font-bold">Skipped</span>
-              <span className="font-black text-amber-600 text-base mt-0.5 block">{attempt.skippedCount} Qs</span>
+              <span className="font-bold text-amber-600 text-base mt-0.5 block">{attempt.skippedCount} Qs</span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
               <span className="text-slate-400 font-sans block text-[10px] uppercase font-bold">Time Spent</span>
-              <span className="font-black text-slate-800 dark:text-slate-200 text-base mt-0.5 block">{formatTime(attempt.timeSpentSeconds)}</span>
+              <span className="font-bold text-slate-800 dark:text-slate-200 text-base mt-0.5 block">{formatTime(attempt.timeSpentSeconds)}</span>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
               <span className="text-slate-400 font-sans block text-[10px] uppercase font-bold">Proctoring</span>
-              <span className="font-black text-emerald-600 text-base mt-0.5 block">Verified ✓</span>
+              <span className="font-bold text-emerald-600 text-base mt-0.5 block">Verified ✓</span>
             </div>
           </div>
 
@@ -528,7 +528,7 @@ export const ResultScreen: React.FC = () => {
           <Button
             variant={notified ? 'secondary' : 'primary'}
             size="lg"
-            className="w-full justify-center text-xs font-black py-3.5 shadow-lg shadow-brand-500/20"
+            className="w-full justify-center text-xs font-bold py-3.5 shadow-lg shadow-brand-500/20"
             onClick={() => {
               triggerHaptic('medium');
               setNotified(true);
@@ -665,7 +665,7 @@ export const ResultScreen: React.FC = () => {
               <WifiOff className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-black">
+              <p className="text-xs sm:text-sm font-bold">
                 {syncSuccessMessage || 'Offline Attempt Saved Locally'}
               </p>
               <p className="text-[11px] text-amber-700 dark:text-amber-400">
@@ -687,7 +687,7 @@ export const ResultScreen: React.FC = () => {
       )}
 
       {/* ── TOP SCORECARD HERO ── */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-900 via-brand-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-2xl bg-gradient-to-br from-brand-900 via-brand-900 to-slate-950 text-white p-6 sm:p-8 shadow-floating border border-brand-700/40">
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           
@@ -698,7 +698,7 @@ export const ResultScreen: React.FC = () => {
               </Badge>
               <span className="text-xs text-brand-200">Completed in {formatTime(attempt.timeSpentSeconds)}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               {attempt.testTitle}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 font-medium">
@@ -713,7 +713,7 @@ export const ResultScreen: React.FC = () => {
                 triggerHaptic('medium');
                 setShowCertificateModal(true);
               }}
-              className="touch-target px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-slate-950 text-xs font-black flex items-center gap-1.5 transition-all shadow-md shadow-amber-500/25 cursor-pointer ring-2 ring-amber-300/40"
+              className="touch-target px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-amber-500/25 cursor-pointer ring-2 ring-amber-300/40"
             >
               <Award className="h-4 w-4 text-slate-950" />
               <span>🏆 Merit Certificate & Medal</span>
@@ -763,7 +763,7 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">Score</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-white">{attempt.score}</span>
+              <span className="text-2xl sm:text-3xl font-bold text-white">{attempt.score}</span>
               <span className="text-xs text-slate-400 font-bold">/ {attempt.totalMarks}</span>
             </div>
           </div>
@@ -771,7 +771,7 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">All India Rank</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-amber-400">#{formatNumber(safeRank)}</span>
+              <span className="text-2xl sm:text-3xl font-bold text-amber-400">#{formatNumber(safeRank)}</span>
               <span className="text-[10px] text-slate-400 font-bold">/ {formatNumber(safeTotalParticipants)}</span>
             </div>
           </div>
@@ -779,12 +779,12 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">Category Rank</span>
-              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-brand-500/30 text-brand-200 border border-brand-400/30">
+              <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-brand-500/30 text-brand-200 border border-brand-400/30">
                 {attempt.userCategory === 'OBC_NCL' ? 'OBC' : attempt.userCategory === 'OBC_CL' ? 'OBC' : attempt.userCategory === 'EWS' ? 'EWS' : attempt.userCategory === 'SC' ? 'SC' : attempt.userCategory === 'ST' ? 'ST' : 'GEN'}
               </span>
             </div>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-brand-300">
+              <span className="text-2xl sm:text-3xl font-bold text-brand-300">
                 #{formatNumber(safeCategoryRank)}
               </span>
               <span className="text-[10px] text-slate-400 font-bold">
@@ -796,14 +796,14 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">Accuracy</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-emerald-400">{attempt.accuracy}%</span>
+              <span className="text-2xl sm:text-3xl font-bold text-emerald-400">{attempt.accuracy}%</span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 col-span-2 sm:col-span-1">
             <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">Percentile</span>
             <div className="flex items-baseline gap-1 mt-1">
-              <span className="text-2xl sm:text-3xl font-black text-brand-300">{attempt.percentile}%ile</span>
+              <span className="text-2xl sm:text-3xl font-bold text-brand-300">{attempt.percentile}%ile</span>
             </div>
           </div>
 
@@ -818,7 +818,7 @@ export const ResultScreen: React.FC = () => {
             🏆
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2 justify-center sm:justify-start">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 justify-center sm:justify-start">
               <span>Official Performance Credential & Medal Award</span>
               <span className="px-2 py-0.5 text-[10px] bg-amber-500/20 text-amber-600 dark:text-amber-400 rounded-full font-bold">Examlyn.in</span>
             </h3>
@@ -833,7 +833,7 @@ export const ResultScreen: React.FC = () => {
             triggerHaptic('medium');
             setShowCertificateModal(true);
           }}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0 cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md transition-all shrink-0 cursor-pointer"
         >
           <Award className="w-4 h-4" />
           <span>Claim Merit Certificate</span>
@@ -848,7 +848,7 @@ export const ResultScreen: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className={cn(
-              "h-10 w-10 rounded-2xl flex items-center justify-center font-black",
+"h-10 w-10 rounded-2xl flex items-center justify-center font-bold",
               (attempt as any)?.autoSubmittedDueToViolations || (attempt as any)?.riskLevel === 'CRITICAL'
                 ? "bg-rose-500/10 text-rose-600"
                 : (attempt as any)?.warningCount > 0
@@ -858,7 +858,7 @@ export const ResultScreen: React.FC = () => {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 Exam Integrity & Proctoring Certificate
               </h3>
               <p className="text-xs text-slate-400">
@@ -876,7 +876,7 @@ export const ResultScreen: React.FC = () => {
                 : 'success'
             }
             size="md"
-            className="font-black"
+            className="font-bold"
           >
             {(attempt as any)?.autoSubmittedDueToViolations 
               ? '⛔ AUTO-SUBMITTED (5 STRIKES)'
@@ -902,7 +902,7 @@ export const ResultScreen: React.FC = () => {
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-850">
             <span className="text-slate-400 font-sans block text-[10px] uppercase font-bold">Violation Warnings</span>
             <span className={cn(
-              "font-bold text-sm mt-0.5 block",
+"font-bold text-sm mt-0.5 block",
               ((attempt as any)?.warningCount || 0) > 0 ? "text-amber-600" : "text-emerald-600"
             )}>
               {((attempt as any)?.warningCount || 0)} / 5 Strikes
@@ -923,7 +923,7 @@ export const ResultScreen: React.FC = () => {
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               Question-by-Question Verified Solutions
             </h2>
             <p className="text-xs text-slate-500">
@@ -942,7 +942,7 @@ export const ResultScreen: React.FC = () => {
                     setSolutionFilter(f);
                   }}
                   className={cn(
-                    "px-3 py-1 rounded-lg capitalize transition-all",
+"px-3 py-1 rounded-lg capitalize transition-all",
                     solutionFilter === f
                       ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-extrabold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
@@ -962,7 +962,7 @@ export const ResultScreen: React.FC = () => {
                     setSolutionLang('en');
                   }}
                   className={cn(
-                    "px-2.5 py-1 rounded-lg transition-all text-xs font-bold",
+"px-2.5 py-1 rounded-lg transition-all text-xs font-bold",
                     solutionLang === 'en'
                       ? "bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs"
                       : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
@@ -976,9 +976,9 @@ export const ResultScreen: React.FC = () => {
                     setSolutionLang('hi');
                   }}
                   className={cn(
-                    "px-2.5 py-1 rounded-lg transition-all text-xs font-bold",
+"px-2.5 py-1 rounded-lg transition-all text-xs font-bold",
                     solutionLang === 'hi'
-                      ? "bg-amber-500 text-white shadow-xs font-black"
+                      ? "bg-amber-500 text-white shadow-xs font-bold"
                       : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                   )}
                 >
@@ -989,7 +989,7 @@ export const ResultScreen: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                className="text-xs font-black"
+                className="text-xs font-bold"
                 onClick={() => navigate(`/user/results/${id}/solutions`)}
               >
                 <span>Full Review 🔬</span>
@@ -1026,7 +1026,7 @@ export const ResultScreen: React.FC = () => {
                 <div className="relative z-10 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-black text-xs flex items-center justify-center">
+                    <span className="h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center">
                       Q{idx + 1}
                     </span>
                     <span className="text-xs font-bold text-slate-500">
@@ -1058,7 +1058,7 @@ export const ResultScreen: React.FC = () => {
                       <div
                         key={opt.id}
                         className={cn(
-                          "p-3 rounded-xl border text-xs font-medium flex items-center justify-between",
+"p-3 rounded-xl border text-xs font-medium flex items-center justify-between",
                           isCorrectAnswer
                             ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-bold"
                             : isUserChoice

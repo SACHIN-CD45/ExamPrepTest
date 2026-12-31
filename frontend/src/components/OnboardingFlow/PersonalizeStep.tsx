@@ -80,7 +80,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
         </div>
 
         <div className="text-center space-y-1.5 pt-2">
-          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Personalize your study routine
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
@@ -91,7 +91,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
         <div className="space-y-4 sm:space-y-5 mt-6">
           {/* Section 1: Qualification */}
           <div className="space-y-2">
-            <label className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <GraduationCap className="h-3.5 w-3.5 text-brand-500" />
               Highest Educational Qualification
             </label>
@@ -118,7 +118,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
 
           {/* Section 2: Home State for State PSC Quotas */}
           <div className="space-y-2">
-            <label className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-rose-500" />
               Target / Home State
             </label>
@@ -140,7 +140,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
 
           {/* Section 3: Daily Practice Commitment */}
           <div className="space-y-2">
-            <label className="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <label className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-amber-500" />
               Daily Mock Practice Commitment
             </label>
@@ -172,7 +172,7 @@ export const PersonalizeStep: React.FC<PersonalizeStepProps> = ({
         <button
           type="button"
           onClick={handleContinue}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-black text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full h-12 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-bold text-sm shadow-lg shadow-brand-500/25 active:scale-98 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>Continue</span>
           <ArrowRight className="h-4 w-4" />

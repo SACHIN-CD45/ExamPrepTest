@@ -72,7 +72,7 @@ export const TermsConditionScreen: React.FC = () => {
         <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left">
           
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 text-xs font-black uppercase tracking-wider shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 text-xs font-bold uppercase tracking-wider shadow-xs">
               <Scale className="h-3.5 w-3.5 text-blue-400" /> Master Candidate User Agreement
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold">
@@ -80,7 +80,7 @@ export const TermsConditionScreen: React.FC = () => {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
             Terms & Conditions of Service
           </h1>
 
@@ -103,10 +103,10 @@ export const TermsConditionScreen: React.FC = () => {
           
           {/* ── LEFT STICKY TABLE OF CONTENTS (4 COLS) ── */}
           <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <Bookmark className="h-4 w-4 text-brand-500" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                   Table of Contents
                 </h3>
               </div>
@@ -118,7 +118,7 @@ export const TermsConditionScreen: React.FC = () => {
                     onClick={() => scrollToSection(sec.id)}
                     className={`w-full text-left py-2 px-3 rounded-xl transition-all flex items-center justify-between cursor-pointer ${
                       activeSection === sec.id
-                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-black border border-brand-200 dark:border-brand-800'
+                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-bold border border-brand-200 dark:border-brand-800'
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -136,11 +136,11 @@ export const TermsConditionScreen: React.FC = () => {
           </aside>
 
           {/* ── RIGHT LEGAL CLAUSES (8 COLS) ── */}
-          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             
             {/* SECTION 1 */}
             <section id="agreement" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <FileText className="h-5 w-5 text-brand-600 shrink-0" /> 
                 <span>1. User Agreement & Binding Contract</span>
               </h2>
@@ -154,7 +154,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 2 */}
             <section id="eligibility" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Users className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>2. Candidate Eligibility & Account Security</span>
               </h2>
@@ -170,7 +170,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 3 */}
             <section id="disclaimer" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0" /> 
                 <span>3. Exam Simulation & Official Non-Affiliation Disclaimer</span>
               </h2>
@@ -189,7 +189,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 4 */}
             <section id="pricing" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <CreditCard className="h-5 w-5 text-emerald-600 shrink-0" /> 
                 <span>4. Pass Subscriptions, Pricing & INR Transactions</span>
               </h2>
@@ -208,7 +208,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 5 */}
             <section id="conduct" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Lock className="h-5 w-5 text-rose-600 shrink-0" /> 
                 <span>5. CBT Engine Code of Conduct & Anti-Cheating</span>
               </h2>
@@ -227,7 +227,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 6 */}
             <section id="ip" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Award className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>6. Intellectual Property & Question Bank Copyright</span>
               </h2>
@@ -241,7 +241,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 7 */}
             <section id="community" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <HelpCircle className="h-5 w-5 text-teal-600 shrink-0" /> 
                 <span>7. Doubts Forum & Community Conduct</span>
               </h2>
@@ -252,7 +252,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 8 */}
             <section id="uptime" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Clock className="h-5 w-5 text-sky-600 shrink-0" /> 
                 <span>8. Platform Availability, Service Uptime & Maintenance</span>
               </h2>
@@ -263,7 +263,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 9 */}
             <section id="termination" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Ban className="h-5 w-5 text-rose-600 shrink-0" /> 
                 <span>9. Account Suspension & Anti-Abuse Termination</span>
               </h2>
@@ -279,7 +279,7 @@ export const TermsConditionScreen: React.FC = () => {
 
             {/* SECTION 10 */}
             <section id="liability" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <ShieldCheck className="h-5 w-5 text-amber-600 shrink-0" /> 
                 <span>10. Limitation of Liability & Educational Warranty</span>
               </h2>
@@ -292,7 +292,7 @@ export const TermsConditionScreen: React.FC = () => {
             <section id="jurisdiction" className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800 scroll-mt-28">
               <div className="flex items-center gap-2">
                 <Scale className="h-5 w-5 text-brand-600 shrink-0" />
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   11. Governing Law, Arbitration & Dispute Jurisdiction
                 </h2>
               </div>

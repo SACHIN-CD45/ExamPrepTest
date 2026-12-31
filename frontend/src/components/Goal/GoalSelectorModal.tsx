@@ -275,7 +275,7 @@ export const GoalSelectorModal: React.FC<GoalSelectorModalProps> = ({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-xl bg-[#FAF9F6] dark:bg-[#0C1516] rounded-t-[28px] sm:rounded-[28px] border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+        className="w-full sm:max-w-xl bg-[#F6F8FB] dark:bg-[#0C1516] rounded-t-[28px] sm:rounded-[28px] border border-slate-200/80 dark:border-slate-800 shadow-lg overflow-hidden flex flex-col max-h-[88vh]"
       >
         {/* Mobile grabber */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">

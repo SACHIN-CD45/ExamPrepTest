@@ -9,17 +9,17 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#F0FDFA',
-          100: '#CCFBF1',
-          200: '#99F6E4',
-          300: '#5EEAD4',
-          400: '#2DD4BF',
-          500: '#14B8A6',
-          600: '#0D9488',
-          700: '#0F766E', // Primary Academic Teal
-          800: '#115E59',
-          900: '#134E4A',
-          950: '#042F2E',
+          50: '#F0F6FC',
+          100: '#DCEBFA',
+          200: '#B9D6F4',
+          300: '#8AB9EA',
+          400: '#4F93DB',
+          500: '#1F73C7',
+          600: '#1162B5',
+          700: '#0B5CAD',
+          800: '#08478A',
+          900: '#063366',
+          950: '#041D3D',
         },
         accent: {
           50: '#FFFBEB',
@@ -31,16 +31,16 @@ export default {
       },
       borderRadius: {
         'sm': '8px',
-        'DEFAULT': '12px',
-        'md': '14px',
-        'lg': '16px',
-        'xl': '20px',
-        '2xl': '24px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '14px',
+        'xl': '16px',
+        '2xl': '20px',
       },
       boxShadow: {
-        'subtle': '0 2px 8px rgba(0, 0, 0, 0.04)',
-        'premium': '0 10px 30px -5px rgba(0, 0, 0, 0.2), 0 4px 12px -2px rgba(0, 0, 0, 0.1)',
-        'bento': '0 4px 20px -2px rgba(0, 0, 0, 0.25)',
+        'subtle': '0 1px 3px rgba(15, 23, 42, 0.05)',
+        'premium': '0 6px 20px -4px rgba(15, 23, 42, 0.14)',
+        'bento': '0 1px 3px rgba(15, 23, 42, 0.08)',
       }
     },
   },

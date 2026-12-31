@@ -51,8 +51,8 @@ export const WebPushPromptBanner: React.FC = () => {
   if (!isVisible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-bounce-in">
-      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-4 sm:p-5 shadow-2xl border border-brand-500/30 backdrop-blur-xl relative space-y-3">
+    <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 -in">
+      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white p-4 sm:p-5 shadow-lg border border-brand-500/30 backdrop-blur-xl relative space-y-3">
         
         {/* Close Button */}
         <button
@@ -68,7 +68,7 @@ export const WebPushPromptBanner: React.FC = () => {
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="text-sm font-black text-white">Alerts Activated!</h4>
+              <h4 className="text-sm font-bold text-white">Alerts Activated!</h4>
               <p className="text-xs text-slate-300">You will receive Daily 8 AM Quiz & Live Mock Test updates.</p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export const WebPushPromptBanner: React.FC = () => {
                 <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-500/20 text-brand-300 text-[10px] font-bold">
                   <Sparkles className="w-3 h-3 text-amber-400" /> Never Miss a Mock Test
                 </div>
-                <h4 className="text-sm font-black text-white leading-snug">
+                <h4 className="text-sm font-bold text-white leading-snug">
                   Get Daily Free Quizzes & Live Test Alerts
                 </h4>
                 <p className="text-xs text-slate-300 leading-relaxed">
@@ -101,7 +101,7 @@ export const WebPushPromptBanner: React.FC = () => {
               <button
                 onClick={handleEnable}
                 disabled={isRequesting}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Bell className="w-3.5 h-3.5" />
                 <span>{isRequesting ? 'Activating...' : 'Turn On Free Alerts'}</span>

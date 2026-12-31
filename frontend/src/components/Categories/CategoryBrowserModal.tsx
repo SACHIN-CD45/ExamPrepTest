@@ -114,10 +114,10 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
     }
     if (slug.includes('state') || slug.includes('psc') || slug.includes('tet') || slug.includes('teaching')) {
       return {
-        icon: <Award className="h-6 w-6 text-teal-600 dark:text-teal-400" />,
-        bg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
+        icon: <Award className="h-6 w-6 text-teal-600 dark:text-brand-400" />,
+        bg: 'bg-brand-500/10 text-teal-600 dark:text-brand-400 border-teal-500/20',
         badge: 'State PSC & TET',
-        accentText: 'text-teal-600 dark:text-teal-400'
+        accentText: 'text-teal-600 dark:text-brand-400'
       };
     }
     // Default fallback
@@ -250,7 +250,7 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md animate-fade-in select-none">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-lg flex flex-col overflow-hidden">
         
         {/* ── TOP HEADER BAR ── */}
         <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-950/50">
@@ -266,7 +266,7 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
               </button>
             )}
             <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
                 <Target className="h-4 w-4 text-brand-500" />
                 <span>
                   {!selectedCategory 
@@ -353,7 +353,7 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-1">
-                            <h3 className={`text-sm font-black text-slate-900 dark:text-white group-hover:${visuals.accentText} transition-colors line-clamp-1`}>
+                            <h3 className={`text-sm font-bold text-slate-900 dark:text-white group-hover:${visuals.accentText} transition-colors line-clamp-1`}>
                               {cat.name}
                             </h3>
                             <ChevronRight className="h-4 w-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
@@ -452,11 +452,11 @@ export const CategoryBrowserModal: React.FC<CategoryBrowserModalProps> = ({
                       >
                         <div className="space-y-1 min-w-0 pr-3">
                           <div className="flex items-center gap-2">
-                            <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate">
+                            <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 truncate">
                               {exam.name}
                             </h4>
                             {isCurrent && (
-                              <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-md bg-brand-500 text-white">
+                              <span className="shrink-0 inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-md bg-brand-500 text-white">
                                 <CheckCircle2 className="h-2.5 w-2.5" />
                                 Active
                               </span>

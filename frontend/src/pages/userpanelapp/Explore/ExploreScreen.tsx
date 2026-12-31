@@ -223,13 +223,13 @@ export const ExploreScreen: React.FC = () => {
     <div className="space-y-8 animate-fade-in w-full max-w-[1700px] mx-auto pb-16">
 
       {/* ── HEADER HERO BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f0f2e] via-[#15153f] to-[#0a0a1e] text-white p-6 sm:p-8 border border-brand-500/20 shadow-xl">
         <div className="absolute -top-20 -right-20 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-brand-600/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-4">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-bold text-[10px] border border-brand-500/30 uppercase tracking-wider">
               <Compass className="h-3.5 w-3.5" />
               Dynamic Multi-Sector Academic Taxonomy
             </span>
@@ -263,7 +263,7 @@ export const ExploreScreen: React.FC = () => {
               type="button"
               onClick={() => { triggerHaptic('light'); setActiveDomainFilter('all'); }}
               className={cn(
-                "px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
+"px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
                 activeDomainFilter === 'all'
                   ? "bg-white text-slate-900 font-bold"
                   : "bg-white/15 text-brand-50 hover:bg-white/25"
@@ -277,7 +277,7 @@ export const ExploreScreen: React.FC = () => {
                 type="button"
                 onClick={() => { triggerHaptic('light'); setActiveDomainFilter(sec.id); }}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
+"px-3.5 py-1.5 rounded-full transition-colors cursor-pointer whitespace-nowrap",
                   activeDomainFilter === sec.id
                     ? "bg-white text-slate-900 font-bold"
                     : "bg-white/15 text-brand-50 hover:bg-white/25"
@@ -294,11 +294,11 @@ export const ExploreScreen: React.FC = () => {
       {isLoading ? (
         <div className="space-y-6">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="h-64 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+            <div key={i} className="h-64 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
           ))}
         </div>
       ) : filteredSections.length === 0 ? (
-        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-md mx-auto space-y-3">
+        <div className="py-16 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3">
           <Layers className="h-10 w-10 text-slate-400 mx-auto" />
           <h3 className="text-base font-extrabold text-slate-900 dark:text-white">No Categories Found</h3>
           <p className="text-xs text-slate-500">
@@ -310,17 +310,17 @@ export const ExploreScreen: React.FC = () => {
           {filteredSections.map((section) => (
             <div
               key={section.id}
-              className="space-y-4 bg-white dark:bg-slate-900/60 p-5 sm:p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs"
+              className="space-y-4 bg-white dark:bg-slate-900/60 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs"
             >
               {/* Section Title Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5">
                       <span>{section.title}</span>
                       <ArrowRight className="h-4 w-4 text-brand-600 dark:text-brand-400" />
                     </h2>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
                       {section.badge}
                     </span>
                   </div>
@@ -379,7 +379,7 @@ export const ExploreScreen: React.FC = () => {
                           </div>
 
                           <div>
-                            <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
+                            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors line-clamp-1">
                               {cat.name}
                             </h3>
                             <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">

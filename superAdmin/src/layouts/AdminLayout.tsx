@@ -235,7 +235,7 @@ export const AdminLayout: React.FC = () => {
                     <Icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                     {isSidebarOpen && <span className="truncate grow">{item.label}</span>}
                     {isSidebarOpen && item.badge && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 dark:bg-brand-500/20 dark:text-teal-200 dark:border-brand-500/30">
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 dark:bg-brand-500/20 dark:text-brand-200 dark:border-brand-500/30">
                         {item.badge}
                       </span>
                     )}
@@ -269,7 +269,7 @@ export const AdminLayout: React.FC = () => {
               {isSidebarOpen && (
                 <div className="truncate">
                   <div className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">{user?.name || 'Administrator'}</div>
-                  <div className="text-[10px] text-brand-700 dark:text-teal-300 font-mono font-bold">{user?.role || 'SUPER_ADMIN'}</div>
+                  <div className="text-[10px] text-brand-700 dark:text-brand-300 font-mono font-bold">{user?.role || 'SUPER_ADMIN'}</div>
                 </div>
               )}
             </div>
@@ -329,8 +329,8 @@ export const AdminLayout: React.FC = () => {
               )}
             </button>
 
-            <Badge variant="primary" className="hidden sm:inline-flex gap-1.5 py-1 bg-brand-50 text-brand-800 border-brand-200 dark:bg-brand-500/15 dark:text-teal-300 dark:border-brand-500/30">
-              <ShieldCheck className="w-3.5 h-3.5 text-brand-700 dark:text-teal-300" />
+            <Badge variant="primary" className="hidden sm:inline-flex gap-1.5 py-1 bg-brand-50 text-brand-800 border-brand-200 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/30">
+              <ShieldCheck className="w-3.5 h-3.5 text-brand-700 dark:text-brand-300" />
               <span className="font-semibold">Master Control</span>
             </Badge>
 

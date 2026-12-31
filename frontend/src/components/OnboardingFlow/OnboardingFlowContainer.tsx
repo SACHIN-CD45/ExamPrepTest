@@ -86,7 +86,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-0 sm:p-4 md:p-6 overflow-y-auto animate-fade-in select-none">
       
       {/* ── ENTERPRISE ADAPTIVE CARD (Full on Mobile, Dual-Column Card on Desktop) ── */}
-      <div className="relative w-full max-w-4xl min-h-screen sm:min-h-[580px] sm:max-h-[92vh] bg-white dark:bg-slate-900 sm:rounded-3xl shadow-2xl border-0 sm:border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row overflow-hidden">
+      <div className="relative w-full max-w-4xl min-h-screen sm:min-h-[580px] sm:max-h-[92vh] bg-white dark:bg-slate-900 sm:rounded-2xl shadow-lg border-0 sm:border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row overflow-hidden">
         
         {/* ── LEFT ENTERPRISE BRANDING & ROADMAP PANEL (Desktop >= 768px) ── */}
         <div className="hidden md:flex md:w-[35%] p-7 bg-gradient-to-br from-[#0c0e2a] via-[#141747] to-[#090a1f] text-white flex-col justify-between relative overflow-hidden border-r border-brand-500/20 shrink-0">
@@ -97,11 +97,11 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
           {/* Top Brand Tag */}
           <div className="space-y-2 relative z-10">
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-500 to-brand-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-brand-500/30">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-brand-500 to-brand-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-brand-500/30">
                 ES
               </div>
               <div>
-                <h2 className="text-base font-black tracking-tight text-white leading-tight">
+                <h2 className="text-base font-bold tracking-tight text-white leading-tight">
                   Examlyn
                 </h2>
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-brand-300">
@@ -116,7 +116,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
 
           {/* Center Visual Progress Stepper */}
           <div className="space-y-3.5 my-6 relative z-10">
-            <p className="text-[10px] font-black uppercase tracking-wider text-brand-300/80">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-300/80">
               Personalization Progress
             </p>
             <div className="space-y-2.5">
@@ -129,9 +129,9 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
                     <div
                       className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all shrink-0 ${
                         isPassed
-                          ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+                          ? 'bg-emerald-500 text-slate-950 font-bold shadow-xs'
                           : isCurrent
-                          ? 'bg-brand-500 text-white font-black ring-4 ring-brand-500/30'
+                          ? 'bg-brand-500 text-white font-bold ring-4 ring-brand-500/30'
                           : 'bg-white/10 text-slate-400'
                       }`}
                     >
@@ -140,7 +140,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
                     <span
                       className={`transition-colors ${
                         isCurrent
-                          ? 'text-white font-black text-sm'
+                          ? 'text-white font-bold text-sm'
                           : isPassed
                           ? 'text-emerald-300 font-bold'
                           : 'text-slate-400'
@@ -156,7 +156,7 @@ export const OnboardingFlowContainer: React.FC<OnboardingFlowContainerProps> = (
 
           {/* Bottom Security / Trust Metrics */}
           <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-1 relative z-10">
-            <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Trophy className="h-3.5 w-3.5" />
               <span>National Benchmarking</span>
             </div>

@@ -334,7 +334,7 @@ export const CouponsScreen: React.FC = () => {
               />
               Active & Valid for student checkout
             </label>
-            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800 text-xs font-semibold text-teal-900 dark:text-teal-200 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3 rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-xs font-semibold text-brand-900 dark:text-brand-200 cursor-pointer">
               <input
                 type="checkbox"
                 checked={notifyUsers}

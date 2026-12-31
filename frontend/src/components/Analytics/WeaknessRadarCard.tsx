@@ -172,7 +172,7 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
             <div className="p-1.5 rounded-lg bg-brand-600 text-white shadow-2xs">
               <Target className="h-4 w-4" />
             </div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               AI Weak-Area Precision Radar
             </h3>
           </div>
@@ -187,7 +187,7 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
           size="sm"
           onClick={handleLaunchWeaknessFixerDrill}
           disabled={generatingDrill}
-          className="bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white shadow-md rounded-xl font-black text-xs py-2 px-4 shrink-0 transition-transform active:scale-95"
+          className="bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-700 hover:to-brand-700 text-white shadow-md rounded-xl font-bold text-xs py-2 px-4 shrink-0 transition-transform active:scale-95"
           leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-300 animate-pulse" />}
         >
           {generatingDrill ? 'Building Custom Mini-Mock...' : '1-Click Weakness Fixer Drill'}
@@ -204,8 +204,8 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
               : 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-400'
           }`}
         >
-          <span className="text-[10px] uppercase font-black block tracking-wider">🔴 Critical (&lt;50%)</span>
-          <span className="text-lg font-black mt-0.5 block">{criticalTopics.length} Topics</span>
+          <span className="text-[10px] uppercase font-bold block tracking-wider">🔴 Critical (&lt;50%)</span>
+          <span className="text-lg font-bold mt-0.5 block">{criticalTopics.length} Topics</span>
         </button>
 
         <button
@@ -216,8 +216,8 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
               : 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-600 dark:text-amber-400'
           }`}
         >
-          <span className="text-[10px] uppercase font-black block tracking-wider">🟡 Polish (50-80%)</span>
-          <span className="text-lg font-black mt-0.5 block">{averageTopics.length} Topics</span>
+          <span className="text-[10px] uppercase font-bold block tracking-wider">🟡 Polish (50-80%)</span>
+          <span className="text-lg font-bold mt-0.5 block">{averageTopics.length} Topics</span>
         </button>
 
         <button
@@ -228,8 +228,8 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
               : 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-400'
           }`}
         >
-          <span className="text-[10px] uppercase font-black block tracking-wider">🟢 Strong (85%+)</span>
-          <span className="text-lg font-black mt-0.5 block">{strongTopics.length} Topics</span>
+          <span className="text-[10px] uppercase font-bold block tracking-wider">🟢 Strong (85%+)</span>
+          <span className="text-lg font-bold mt-0.5 block">{strongTopics.length} Topics</span>
         </button>
       </div>
 
@@ -266,7 +266,7 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
                     <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                       {item.subjectName}
                     </span>
-                    <h4 className="text-xs font-black text-slate-900 dark:text-white truncate">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
                       {item.topic}
                     </h4>
                   </div>
@@ -292,7 +292,7 @@ export const WeaknessRadarCard: React.FC<WeaknessRadarProps> = ({ attempt, allAt
                   </div>
 
                   <span
-                    className={`text-[10px] font-black uppercase px-2 py-1 rounded-lg shrink-0 ${
+                    className={`text-[10px] font-bold uppercase px-2 py-1 rounded-lg shrink-0 ${
                       isRed
                         ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                         : isYellow

@@ -65,7 +65,7 @@ export const Modal: React.FC<ModalProps> = ({
       />
       <div 
         className={cn(
-          'relative w-full bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh] z-10',
+          'relative w-full bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh] z-10',
           chosenSizeClass
         )}
         role="dialog"

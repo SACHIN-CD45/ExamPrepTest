@@ -231,7 +231,7 @@ export const CoursesScreen: React.FC = () => {
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-brand-800 to-brand-950 flex flex-col items-center justify-center p-4 text-center text-white">
                         <PlayCircle className="w-10 h-10 text-amber-400 mb-2" />
-                        <span className="text-xs font-semibold text-teal-100 line-clamp-2">{course.targetLabel || course.title}</span>
+                        <span className="text-xs font-semibold text-brand-100 line-clamp-2">{course.targetLabel || course.title}</span>
                       </div>
                     )}
 

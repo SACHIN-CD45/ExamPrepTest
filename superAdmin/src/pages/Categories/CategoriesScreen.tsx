@@ -259,7 +259,7 @@ export const CategoriesScreen: React.FC = () => {
       case 'central': return <Building2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />;
       case 'banking': return <Landmark className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
       case 'police': return <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-      case 'teaching': return <Award className="w-4 h-4 text-teal-600 dark:text-teal-400" />;
+      case 'teaching': return <Award className="w-4 h-4 text-teal-600 dark:text-brand-400" />;
       default: return <Folder className="w-4 h-4 text-brand-700 dark:text-brand-400" />;
     }
   };

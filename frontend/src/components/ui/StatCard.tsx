@@ -33,7 +33,7 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   return (
     <div className={cn(
-      "rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-subtle flex flex-col justify-between",
+"rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-subtle flex flex-col justify-between",
       className
     )}>
       <div className="flex items-start justify-between">
@@ -55,7 +55,7 @@ export const StatCard: React.FC<StatCardProps> = ({
           <div className="mt-1 flex items-center gap-2 text-xs">
             {change && (
               <span className={cn(
-                "font-bold",
+"font-bold",
                 isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"
               )}>
                 {change}

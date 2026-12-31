@@ -42,19 +42,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="flex flex-col items-center text-center space-y-6 animate-scale-up my-auto">
         <div className="relative">
           {/* Subtle Outer Glowing Purple Aura */}
-          <div className="absolute -inset-4 bg-gradient-to-tr from-brand-600/20 to-slate-700/20 rounded-3xl blur-2xl opacity-75 animate-pulse" />
+          <div className="absolute -inset-4 bg-gradient-to-tr from-brand-600/20 to-slate-700/20 rounded-2xl blur-2xl opacity-75 animate-pulse" />
           
           {/* Geometric Graduation Cap Box */}
-          <div className="relative h-28 w-28 rounded-3xl bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#1e1b4b] border border-brand-400/30 flex items-center justify-center text-white shadow-2xl shadow-brand-500/30">
+          <div className="relative h-28 w-28 rounded-2xl bg-gradient-to-br from-[#1e1b4b] via-[#312e81] to-[#1e1b4b] border border-brand-400/30 flex items-center justify-center text-white shadow-lg shadow-brand-500/30">
             <div className="relative flex items-center justify-center">
               <GraduationCap className="h-14 w-14 text-brand-300 drop-shadow-md" />
-              <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-400 animate-bounce" />
+              <Sparkles className="absolute -top-1 -right-1 h-5 w-5 text-amber-400 " />
             </div>
           </div>
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-center justify-center gap-2">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white flex items-center justify-center gap-2">
             Examlyn
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 font-medium tracking-wide">

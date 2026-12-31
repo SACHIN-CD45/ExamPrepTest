@@ -67,7 +67,11 @@ const allowedOrigins = [
   'http://localhost:5174',
   'http://localhost:3000',
   'capacitor://localhost',
+  'ionic://localhost',
+  'https://localhost',
   'http://localhost',
+  'https://127.0.0.1',
+  'http://127.0.0.1',
   ...(process.env.CLIENT_URLS ? process.env.CLIENT_URLS.split(',').map(s => s.trim()).filter(Boolean) : [])
 ];
 
@@ -80,6 +84,11 @@ const isOriginAllowed = (origin) => {
   
   // Match any Vercel preview/production deployments (*.vercel.app)
   if (origin.endsWith('.vercel.app')) return true;
+
+  // Allow Capacitor / Ionic mobile WebView localhost origins with any port
+  if (origin.startsWith('capacitor://') || origin.startsWith('ionic://') || origin === 'https://localhost' || origin === 'http://localhost') {
+    return true;
+  }
 
   // Match local development ports
   if (process.env.NODE_ENV !== 'production') {
@@ -97,7 +106,7 @@ const corsOptions = {
       callback(null, true);
     } else {
       console.warn(`⚠️ [CORS Blocked] Origin not whitelisted: ${origin}`);
-      callback(new Error(`Origin ${origin} is not allowed by CORS policy.`));
+      callback(null, false);
     }
   },
   credentials: true,

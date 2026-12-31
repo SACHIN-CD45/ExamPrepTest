@@ -97,13 +97,13 @@ export const SubscriptionScreen: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs font-medium text-slate-700 dark:text-slate-300">
           <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Instant activation on verify
+            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-brand-400" /> Instant activation on verify
           </span>
           <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Bilingual Hindi &amp; English
+            <CheckCircle2 className="h-4 w-4 text-brand-700 dark:text-brand-400" /> Bilingual Hindi &amp; English
           </span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-brand-700 dark:text-teal-400" /> Server-verified secure checkout
+            <ShieldCheck className="h-4 w-4 text-brand-700 dark:text-brand-400" /> Server-verified secure checkout
           </span>
         </div>
       </div>
@@ -113,11 +113,11 @@ export const SubscriptionScreen: React.FC = () => {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Tag className="w-4 h-4 text-brand-700 dark:text-teal-400" />
+              <Tag className="w-4 h-4 text-brand-700 dark:text-brand-400" />
               Active Offers
             </h2>
             {selectedCoupon && (
-              <span className="text-xs font-medium text-brand-700 dark:text-teal-400">
+              <span className="text-xs font-medium text-brand-700 dark:text-brand-400">
                 Selected for checkout: <strong className="font-mono">{selectedCoupon}</strong>
               </span>
             )}
@@ -271,7 +271,7 @@ export const SubscriptionScreen: React.FC = () => {
                   <ul className="mt-5 space-y-2.5">
                     {(p.features || []).map((feat: string, idx: number) => (
                       <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                        <Check className="h-4 w-4 text-brand-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                        <Check className="h-4 w-4 text-brand-700 dark:text-brand-400 shrink-0 mt-0.5" />
                         <span className="leading-snug">{feat}</span>
                       </li>
                     ))}

@@ -555,7 +555,7 @@ export const OMRPortalScreen: React.FC = () => {
       />
 
       {/* ── TOP HERO HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-teal-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -569,7 +569,7 @@ export const OMRPortalScreen: React.FC = () => {
               {isSuperAdmin && (
                 <button
                   onClick={() => setShowAdminControlsModal(true)}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-black hover:bg-amber-400/30 cursor-pointer transition-colors shadow-2xs"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold hover:bg-amber-400/30 cursor-pointer transition-colors shadow-2xs"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>⚙️ SuperAdmin Controls</span>
@@ -577,7 +577,7 @@ export const OMRPortalScreen: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               🏛️ Offline OMR Arena & Teacher Portal
             </h1>
             <p className="text-xs sm:text-sm text-brand-200/90 leading-relaxed">
@@ -589,7 +589,7 @@ export const OMRPortalScreen: React.FC = () => {
           <div className="flex p-1.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shrink-0 self-start md:self-auto">
             <button
               onClick={() => { triggerHaptic('medium'); setActiveTab('student'); }}
-              className={`px-5 py-2.5 rounded-xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'student'
                   ? 'bg-white text-brand-950 shadow-md scale-102'
                   : 'text-white hover:text-brand-200'
@@ -601,7 +601,7 @@ export const OMRPortalScreen: React.FC = () => {
 
             <button
               onClick={() => { triggerHaptic('medium'); setActiveTab('teacher'); }}
-              className={`px-5 py-2.5 rounded-xl font-black text-xs transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'teacher'
                   ? 'bg-white text-brand-950 shadow-md scale-102'
                   : 'text-white hover:text-brand-200'
@@ -622,12 +622,12 @@ export const OMRPortalScreen: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Exam Context:</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exam Context:</span>
               <span className="px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 font-extrabold text-[10px] border border-brand-200 dark:border-brand-800">
                 Pattern: {totalQ} Questions
               </span>
             </div>
-            <h2 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
               {activeTest?.title || 'No published test loaded — connect to Examlyn server'}
             </h2>
           </div>
@@ -646,7 +646,7 @@ export const OMRPortalScreen: React.FC = () => {
                 setStudentAnswers({});
                 setEvalResult(null);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 totalQ === count
                   ? 'bg-brand-700 text-white border-brand-600 shadow-xs'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
@@ -702,10 +702,10 @@ export const OMRPortalScreen: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-black text-xs text-slate-900 dark:text-white">
+                  <span className="font-bold text-xs text-slate-900 dark:text-white">
                     {isTeacherPro ? 'Coaching Pro Plan Active 👑' : 'Free Teacher Quota'}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/30">
                     {isTeacherPro ? 'Unlimited Booklets' : `${teacherQuotaUsed} / ${teacherFreeQuotaMax} Monthly Free Booklets Used`}
                   </span>
                 </div>
@@ -720,7 +720,7 @@ export const OMRPortalScreen: React.FC = () => {
             {!isTeacherPro && (
               <button
                 onClick={() => setShowTeacherUpgradeModal(true)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
               >
                 <Zap className="w-4 h-4 fill-slate-950" />
                 <span>Upgrade to Pro (₹{teacherProPrice})</span>
@@ -732,11 +732,11 @@ export const OMRPortalScreen: React.FC = () => {
             
             {/* Left Column: Dynamic Branding Form */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <Printer className="w-5 h-5 text-brand-700 dark:text-brand-400" />
-                    <h3 className="font-black text-base text-slate-900 dark:text-white">
+                    <h3 className="font-bold text-base text-slate-900 dark:text-white">
                       1. Dynamic Paper & OMR Generator
                     </h3>
                   </div>
@@ -747,7 +747,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 {/* Coaching Name Input */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Institute / Coaching Name:
                   </label>
                   <input
@@ -764,7 +764,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 {/* Tagline / Center Address */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Branch Tagline / Contact Number:
                   </label>
                   <input
@@ -778,7 +778,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 {/* Booklet Set Selector */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-700 dark:text-slate-300">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     Booklet Set Identifier:
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -787,7 +787,7 @@ export const OMRPortalScreen: React.FC = () => {
                         key={set}
                         type="button"
                         onClick={() => { triggerHaptic('light'); setBookletSet(set); }}
-                        className={`py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                        className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                           bookletSet === set
                             ? 'bg-brand-700 text-white border-brand-600 shadow-xs'
                             : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -801,7 +801,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 {/* Strict Anti-Mistake Instructions Preview */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
-                  <span className="font-black text-slate-900 dark:text-white block text-[11px] uppercase tracking-wider">
+                  <span className="font-bold text-slate-900 dark:text-white block text-[11px] uppercase tracking-wider">
                     Official OMR Anti-Mistake Guidelines (Auto-Embedded in PDF):
                   </span>
                   <ul className="space-y-1 text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
@@ -818,7 +818,7 @@ export const OMRPortalScreen: React.FC = () => {
                     <button
                       onClick={handlePrintOMRSheetOnly}
                       disabled={isPrinting}
-                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-brand-600 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/40 font-black text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-brand-600 text-brand-700 dark:text-brand-400 hover:bg-brand-50 dark:hover:bg-brand-950/40 font-bold text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Printer className="w-4 h-4 shrink-0" />
                       <span>📄 Print OMR Sheet Only (1 Page)</span>
@@ -827,7 +827,7 @@ export const OMRPortalScreen: React.FC = () => {
                     <button
                       onClick={handlePrintQuestionPaperOnly}
                       disabled={isPrinting}
-                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-black text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                      className="py-3 px-3.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 font-bold text-xs shadow-xs flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <FileText className="w-4 h-4 text-brand-600 shrink-0" />
                       <span>📖 Print Question Booklet Only</span>
@@ -838,7 +838,7 @@ export const OMRPortalScreen: React.FC = () => {
                     <button
                       onClick={handleDownloadActiveQR}
                       disabled={!activeTest}
-                      className="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-300 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <QrCode className="w-4 h-4 shrink-0" />
                       <span>Download QR PNG</span>
@@ -846,7 +846,7 @@ export const OMRPortalScreen: React.FC = () => {
                     <button
                       onClick={handleDownloadOfficialAnswerKeyPDF}
                       disabled={loadingAnswerKey || (!activeTest && !loadedAnswerKey)}
-                      className="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>Answer Key PDF</span>
@@ -856,7 +856,7 @@ export const OMRPortalScreen: React.FC = () => {
                   <button
                     onClick={handleDownloadTeacherKit}
                     disabled={isPrinting || !activeTest}
-                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 via-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 via-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-500 text-white font-bold text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isPrinting ? (
                       <RefreshCw className="w-4 h-4 animate-spin" />
@@ -873,15 +873,15 @@ export const OMRPortalScreen: React.FC = () => {
 
             {/* Right Column: QR / Paper Code Official Answer Key Lookup */}
             <div className="lg:col-span-5 space-y-5">
-              <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <QrCode className="w-5 h-5 text-brand-700" />
-                    <h3 className="font-black text-base text-slate-900 dark:text-white">
+                    <h3 className="font-bold text-base text-slate-900 dark:text-white">
                       2. QR &amp; Paper Code Answer Key
                     </h3>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] font-bold uppercase text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950 px-2 py-0.5 rounded-md">
                     Live DB
                   </span>
                 </div>
@@ -902,7 +902,7 @@ export const OMRPortalScreen: React.FC = () => {
                     type="button"
                     onClick={() => handleLookupAnswerKey()}
                     disabled={loadingAnswerKey}
-                    className="px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
                     {loadingAnswerKey ? 'Loading...' : 'Fetch Key'}
                   </button>
@@ -917,7 +917,7 @@ export const OMRPortalScreen: React.FC = () => {
                 {loadedAnswerKey && (
                   <div className="space-y-3 pt-1">
                     <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-                      <div className="text-xs font-black text-emerald-900 dark:text-emerald-200">{loadedAnswerKey.title}</div>
+                      <div className="text-xs font-bold text-emerald-900 dark:text-emerald-200">{loadedAnswerKey.title}</div>
                       <div className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
                         Code: <code>{loadedAnswerKey.paperCode}</code> • {loadedAnswerKey.totalQuestions} Questions • {loadedAnswerKey.totalMarks} Marks
                       </div>
@@ -926,14 +926,14 @@ export const OMRPortalScreen: React.FC = () => {
                       {(loadedAnswerKey.questions || []).map((q: any) => (
                         <div key={q.id || q.number} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-1.5 text-center">
                           <div className="text-[9px] text-slate-400 font-bold">Q{q.number}</div>
-                          <div className="text-xs font-black text-brand-700 dark:text-brand-400">{q.correctAnswer || '-'}</div>
+                          <div className="text-xs font-bold text-brand-700 dark:text-brand-400">{q.correctAnswer || '-'}</div>
                         </div>
                       ))}
                     </div>
                     <button
                       type="button"
                       onClick={handleDownloadOfficialAnswerKeyPDF}
-                      className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Download className="w-4 h-4" />
                       Download Official Answer Key PDF
@@ -943,7 +943,7 @@ export const OMRPortalScreen: React.FC = () => {
 
                 {classBatchRanks.length > 0 && (
                   <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="text-xs font-black">Scanned Batch ({classBatchRanks.length} Students)</div>
+                    <div className="text-xs font-bold">Scanned Batch ({classBatchRanks.length} Students)</div>
                   </div>
                 )}
               </div>
@@ -961,7 +961,7 @@ export const OMRPortalScreen: React.FC = () => {
           {/* Submission Mode Selector */}
           <div className="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300">Choose Submission Method:</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Choose Submission Method:</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -993,10 +993,10 @@ export const OMRPortalScreen: React.FC = () => {
 
           {/* METHOD 1: AI CAMERA SCANNER */}
           {studentInputMode === 'camera' && (
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="space-y-0.5">
-                  <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                     <Camera className="w-5 h-5 text-brand-700" />
                     <span>AI OMR Camera Scanner ({totalQ} Questions)</span>
                   </h3>
@@ -1007,7 +1007,7 @@ export const OMRPortalScreen: React.FC = () => {
               </div>
 
               {/* Viewfinder Container */}
-              <div className="relative w-full max-w-xl mx-auto aspect-[4/3] rounded-3xl bg-slate-950 overflow-hidden border-2 border-dashed border-brand-500/40 flex items-center justify-center">
+              <div className="relative w-full max-w-xl mx-auto aspect-[4/3] rounded-2xl bg-slate-950 overflow-hidden border-2 border-dashed border-brand-500/40 flex items-center justify-center">
                 {isCameraActive ? (
                   <>
                     <video ref={videoRef} className="w-full h-full object-cover" playsInline muted autoPlay />
@@ -1020,7 +1020,7 @@ export const OMRPortalScreen: React.FC = () => {
                   </>
                 ) : (
                   <div className="text-center p-6 space-y-3">
-                    <Camera className="w-12 h-12 text-brand-400 mx-auto animate-bounce" />
+                    <Camera className="w-12 h-12 text-brand-400 mx-auto " />
                     <div className="space-y-1">
                       <p className="text-sm font-bold text-white">Camera is ready</p>
                       <p className="text-xs text-slate-400">Tap below to open camera or upload an OMR sheet photo</p>
@@ -1031,7 +1031,7 @@ export const OMRPortalScreen: React.FC = () => {
                 {isScanning && (
                   <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-xs flex flex-col items-center justify-center gap-2 text-white">
                     <RefreshCw className="w-8 h-8 text-brand-400 animate-spin" />
-                    <span className="text-xs font-black">{scanMessage || 'Scanning sheet...'}</span>
+                    <span className="text-xs font-bold">{scanMessage || 'Scanning sheet...'}</span>
                   </div>
                 )}
               </div>
@@ -1041,7 +1041,7 @@ export const OMRPortalScreen: React.FC = () => {
                 {!isCameraActive ? (
                   <button
                     onClick={startCameraScan}
-                    className="px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-500 text-white font-black text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                    className="px-6 py-3 rounded-xl bg-brand-700 hover:bg-brand-500 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
                   >
                     <Camera className="w-4 h-4" />
                     <span>Open Live Camera</span>
@@ -1050,7 +1050,7 @@ export const OMRPortalScreen: React.FC = () => {
                   <button
                     onClick={captureAndEvaluateCamera}
                     disabled={isScanning}
-                    className="px-8 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
+                    className="px-8 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-md cursor-pointer active:scale-95"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Snap & Evaluate Now</span>
@@ -1068,7 +1068,7 @@ export const OMRPortalScreen: React.FC = () => {
 
           {/* ── REAL COMPUTER VISION SCAN VERIFICATION BANNER ── */}
           {visionScanResult && (
-            <div className="p-4 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs animate-fade-in">
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs animate-fade-in">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-sm">
                   <CheckCircle2 className="w-5 h-5" />
@@ -1102,10 +1102,10 @@ export const OMRPortalScreen: React.FC = () => {
 
           {/* METHOD 2: SPEED TAP OMR BUBBLE GRID */}
           {studentInputMode === 'speedTap' && (
-            <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                  <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                     <FileText className="w-5 h-5 text-brand-600" />
                     <span>Speed Tap OMR Bubble Grid ({totalQ} Questions)</span>
                   </h3>
@@ -1120,7 +1120,7 @@ export const OMRPortalScreen: React.FC = () => {
                   </span>
                   <button
                     onClick={() => evaluateAnswers()}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
                   >
                     Submit & View Rank ➔
                   </button>
@@ -1142,7 +1142,7 @@ export const OMRPortalScreen: React.FC = () => {
                           : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800'
                       }`}
                     >
-                      <span className="text-xs font-mono font-black text-slate-500 w-7">
+                      <span className="text-xs font-mono font-bold text-slate-500 w-7">
                         {qNum < 10 ? `0${qNum}` : qNum}
                       </span>
 
@@ -1152,7 +1152,7 @@ export const OMRPortalScreen: React.FC = () => {
                             key={opt}
                             type="button"
                             onClick={() => handleTapBubble(qNum, opt)}
-                            className={`h-7 w-7 rounded-full text-xs font-black transition-all cursor-pointer flex items-center justify-center border ${
+                            className={`h-7 w-7 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center justify-center border ${
                               selected === opt
                                 ? 'bg-brand-700 text-white border-brand-700 shadow-xs scale-105'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200'
@@ -1180,7 +1180,7 @@ export const OMRPortalScreen: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => evaluateAnswers()}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black text-xs shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
                 >
                   Calculate My National All-India Rank 🏆
                 </button>
@@ -1190,20 +1190,20 @@ export const OMRPortalScreen: React.FC = () => {
 
           {/* EVALUATION RESULTS CARD */}
           {evalResult && (
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white border border-brand-500/40 shadow-2xl space-y-6 animate-scale-in">
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-slate-950 text-white border border-brand-500/40 shadow-lg space-y-6 animate-scale-in">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
                 <div>
                   <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold mb-1">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Verified OMR Assessment
                   </div>
-                  <h3 className="text-xl font-black text-white tracking-tight">
+                  <h3 className="text-xl font-bold text-white tracking-tight">
                     {activeTest?.title} ({totalQ} Questions)
                   </h3>
                 </div>
 
                 <button
                   onClick={() => setShowCertModal(true)}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                 >
                   <Trophy className="w-4 h-4" />
                   <span>Download Merit Certificate</span>
@@ -1214,14 +1214,14 @@ export const OMRPortalScreen: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Final Score</span>
-                  <span className="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">
+                  <span className="text-xl sm:text-2xl font-bold text-emerald-400 mt-1 block">
                     {evalResult.score}/{evalResult.totalMarks}
                   </span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">All-India Rank</span>
-                  <span className="text-xl sm:text-2xl font-black text-amber-400 mt-1 block">
+                  <span className="text-xl sm:text-2xl font-bold text-amber-400 mt-1 block">
                     #{evalResult.simulatedRank}
                   </span>
                   <span className="text-[9px] text-slate-400">out of {formatNumber(evalResult.totalCandidates)}</span>
@@ -1229,14 +1229,14 @@ export const OMRPortalScreen: React.FC = () => {
 
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Accuracy</span>
-                  <span className="text-xl sm:text-2xl font-black text-brand-300 mt-1 block">
+                  <span className="text-xl sm:text-2xl font-bold text-brand-300 mt-1 block">
                     {evalResult.accuracy}%
                   </span>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Percentile</span>
-                  <span className="text-xl sm:text-2xl font-black text-slate-300 mt-1 block">
+                  <span className="text-xl sm:text-2xl font-bold text-slate-300 mt-1 block">
                     {evalResult.percentile}%ile
                   </span>
                 </div>
@@ -1292,7 +1292,7 @@ export const OMRPortalScreen: React.FC = () => {
                           <span className="font-mono font-bold w-6">#{q.qNum}</span>
                           <span className="truncate max-w-[160px] font-medium text-[11px]">{q.questionText}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0 font-mono font-black text-xs">
+                        <div className="flex items-center gap-1.5 shrink-0 font-mono font-bold text-xs">
                           <span>Marked: <strong className={q.isCorrect ? 'text-emerald-400' : 'text-rose-400'}>{q.chosenOption || '-'}</strong></span>
                           <span>| Key: <strong className="text-emerald-400">{q.correctAnswer}</strong></span>
                         </div>
@@ -1311,7 +1311,7 @@ export const OMRPortalScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {showTeacherUpgradeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-lg relative">
             <button
               onClick={() => setShowTeacherUpgradeModal(false)}
               className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white"
@@ -1324,8 +1324,8 @@ export const OMRPortalScreen: React.FC = () => {
                 <Building2 className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-amber-600 tracking-wider">Free Monthly Quota Exhausted</span>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                <span className="text-[10px] font-bold uppercase text-amber-600 tracking-wider">Free Monthly Quota Exhausted</span>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   Coaching Pro Pass (₹{teacherProPrice}/mo)
                 </h3>
               </div>
@@ -1336,7 +1336,7 @@ export const OMRPortalScreen: React.FC = () => {
             </p>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
-              <div className="flex items-center justify-between text-xs font-black">
+              <div className="flex items-center justify-between text-xs font-bold">
                 <span>Coaching Pro Pass:</span>
                 <span className="text-base text-emerald-600 font-extrabold">₹{teacherProPrice} / Month</span>
               </div>
@@ -1356,7 +1356,7 @@ export const OMRPortalScreen: React.FC = () => {
                   localStorage.setItem('examlyn_teacher_pro', 'true');
                   setShowTeacherUpgradeModal(false);
                 }}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-slate-950" />
                 <span>Activate Coaching Pro (₹{teacherProPrice})</span>
@@ -1371,7 +1371,7 @@ export const OMRPortalScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {showAdminControlsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-lg relative">
             <button
               onClick={() => setShowAdminControlsModal(false)}
               className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white"
@@ -1384,8 +1384,8 @@ export const OMRPortalScreen: React.FC = () => {
                 <Settings className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase text-brand-700 tracking-wider">SuperAdmin Master Panel</span>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                <span className="text-[10px] font-bold uppercase text-brand-700 tracking-wider">SuperAdmin Master Panel</span>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                   Live OMR Pricing & Quota Controls
                 </h3>
               </div>
@@ -1445,7 +1445,7 @@ export const OMRPortalScreen: React.FC = () => {
                 type="button"
                 onClick={handleSaveAdminSettings}
                 disabled={isSavingAdmin}
-                className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-black text-xs shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSavingAdmin ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                 <span>{isSavingAdmin ? 'Saving to Database...' : 'Save Live Settings'}</span>
@@ -1481,10 +1481,10 @@ export const OMRPortalScreen: React.FC = () => {
       {/* ── COMPUTER VISION AUDIT MODAL (VISUAL SHEET RECOGNITION PROOF) ── */}
       {showAuditModal && visionScanResult?.auditImageUrl && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-3xl w-full p-6 space-y-4 shadow-2xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-3xl w-full p-6 space-y-4 shadow-lg overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="space-y-0.5">
-                <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-500" />
                   <span>Computer Vision OMR Optical Audit Sheet</span>
                 </h3>

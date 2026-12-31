@@ -50,7 +50,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-slate-900 dark:text-white"
+        className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden text-slate-900 dark:text-white"
       >
         {/* Top bar */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -77,7 +77,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
               className="w-16 h-16 rounded-2xl border border-slate-200 dark:border-slate-700 object-cover shadow-sm shrink-0"
             />
             <div className="min-w-0">
-              <h3 className="text-lg font-black leading-tight truncate">Examlyn</h3>
+              <h3 className="text-lg font-bold leading-tight truncate">Examlyn</h3>
               <p className="text-xs font-semibold text-brand-700 dark:text-brand-400">SumioTech</p>
               <div className="flex flex-wrap items-center gap-2 mt-1 text-[10px] font-semibold text-slate-500">
                 <span>{versionLabel}</span>
@@ -95,7 +95,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
           <button
             type="button"
             onClick={handleDownload}
-            className="w-full py-3.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white font-black text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+            className="w-full py-3.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Install Examlyn.apk

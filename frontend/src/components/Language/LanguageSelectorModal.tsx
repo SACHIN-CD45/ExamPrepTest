@@ -32,7 +32,7 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col my-auto"
+        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden flex flex-col my-auto"
       >
         {/* Header */}
         <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-850">
@@ -41,7 +41,7 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
               <Globe2 className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 Select Platform Language
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -80,7 +80,7 @@ export const LanguageSelectorModal: React.FC<LanguageSelectorModalProps> = ({ is
                 <div className="flex items-center gap-3">
                   <span className="text-xl leading-none">{lang.flag}</span>
                   <div>
-                    <div className="text-sm font-black flex items-center gap-1.5">
+                    <div className="text-sm font-bold flex items-center gap-1.5">
                       <span>{lang.nativeName}</span>
                       <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
                         ({lang.name})

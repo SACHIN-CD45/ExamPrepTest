@@ -206,7 +206,7 @@ export const SettingsScreen: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-teal-400" />
+              <KeyRound className="w-4 h-4 text-brand-400" />
               Two-Factor Authentication (2FA)
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -263,7 +263,7 @@ export const SettingsScreen: React.FC = () => {
                   <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] space-y-1">
                     <span className="text-slate-400 block">Manual Setup Key (Secret):</span>
                     <div className="flex items-center justify-between gap-2">
-                      <code className="font-mono text-teal-300 break-all">{totpSetup.secret}</code>
+                      <code className="font-mono text-brand-300 break-all">{totpSetup.secret}</code>
                       <button
                         type="button"
                         onClick={() => {
@@ -280,7 +280,7 @@ export const SettingsScreen: React.FC = () => {
                   </div>
                   <a
                     href={totpSetup.otpauthUri}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-400 hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-400 hover:underline"
                   >
                     <ExternalLink className="w-3 h-3" /> Open directly in Authenticator App
                   </a>

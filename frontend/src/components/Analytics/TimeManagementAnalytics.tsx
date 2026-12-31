@@ -54,7 +54,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
             <div className="p-1.5 rounded-lg bg-amber-500 text-white shadow-2xs">
               <Clock className="h-4 w-4" />
             </div>
-            <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               Time-Management & "Ego-Trap" Question Analytics
             </h3>
           </div>
@@ -63,7 +63,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
           </p>
         </div>
 
-        <div className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-black self-start sm:self-auto">
+        <div className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-bold self-start sm:self-auto">
           ⏳ {formatTime(totalWastedTimeSec || 0)} Lost in Ego-Traps
         </div>
       </div>
@@ -74,7 +74,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
         {/* Overtime Sinker Card */}
         <div className="p-4 rounded-2xl bg-rose-50/60 dark:bg-rose-950/25 border border-rose-200/80 dark:border-rose-900/50 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
               <AlertOctagon className="h-4 w-4 text-rose-600" />
               Overtime "Ego-Trap" Sinkers
             </span>
@@ -104,7 +104,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
         {/* Rushed Guessing Card */}
         <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/50 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+            <span className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <Zap className="h-4 w-4 text-amber-600" />
               Rushed Guessing & Careless Blunders
             </span>
@@ -135,7 +135,7 @@ export const TimeManagementAnalytics: React.FC<TimeManagementProps> = ({ attempt
 
       {/* Strategic Pacing Recommendation */}
       <div className="p-4 rounded-2xl bg-brand-50/60 dark:bg-brand-950/30 border border-brand-200/80 dark:border-brand-800/60 space-y-2">
-        <div className="flex items-center gap-2 text-xs font-black text-brand-900 dark:text-brand-300 uppercase tracking-wider">
+        <div className="flex items-center gap-2 text-xs font-bold text-brand-900 dark:text-brand-300 uppercase tracking-wider">
           <TrendingUp className="h-4 w-4 text-brand-600" />
           AI Sectional Pacing Rebalance Recommendation
         </div>

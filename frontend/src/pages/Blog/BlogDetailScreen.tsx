@@ -160,7 +160,7 @@ export const BlogDetailScreen: React.FC = () => {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col font-sans">
         <PublicHeader />
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white">Article Not Found</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Article Not Found</h2>
           <p className="text-xs text-slate-400">The requested exam guide may have been updated or relocated.</p>
           <Link
             to="/blog"
@@ -243,14 +243,14 @@ export const BlogDetailScreen: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           
           {/* ── LEFT ARTICLE BODY (8 COLS) ── */}
-          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 shadow-xs space-y-8">
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 shadow-xs space-y-8">
             
             {/* Header Meta */}
             <header className="space-y-4">
               
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-black uppercase tracking-wider border border-brand-200 dark:border-brand-900">
+                  <span className="px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 text-xs font-bold uppercase tracking-wider border border-brand-200 dark:border-brand-900">
                     {blog.category}
                   </span>
                   {blog.relatedExamName && (
@@ -283,7 +283,7 @@ export const BlogDetailScreen: React.FC = () => {
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight">
                 {displayTitle}
               </h1>
 
@@ -294,13 +294,13 @@ export const BlogDetailScreen: React.FC = () => {
               {/* Author & Published Bar */}
               <div className="flex flex-wrap items-center justify-between gap-4 pt-3 pb-3 border-y border-slate-100 dark:border-slate-800 text-xs text-slate-500">
                 <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-black text-xs flex items-center justify-center shadow-xs">
+                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-brand-600 to-brand-700 text-white font-bold text-xs flex items-center justify-center shadow-xs">
                     {(blog.author?.name || 'E')[0]}
                   </div>
                   <div>
                     <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                       <span>{typeof blog.author === 'object' ? blog.author?.name : (blog.author || 'Examlyn Board')}</span>
-                      <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black">Verified</span>
+                      <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">Verified</span>
                     </div>
                     <div className="text-[10px] text-slate-400">
                       Published: {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -331,12 +331,12 @@ export const BlogDetailScreen: React.FC = () => {
             </header>
 
             {/* ⚡ High-Converting In-Article CTA */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-slate-900 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">
                   ⚡ 100% Real Exam Simulation
                 </span>
-                <h3 className="text-base sm:text-lg font-black">
+                <h3 className="text-base sm:text-lg font-bold">
                   Attempt Official Mock Tests for {blog.relatedExamName || 'All Govt Exams'}
                 </h3>
                 <p className="text-xs text-brand-100/90 max-w-md">
@@ -346,7 +346,7 @@ export const BlogDetailScreen: React.FC = () => {
 
               <button
                 onClick={() => navigate('/user/tests')}
-                className="px-5 py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-black text-xs shadow-lg transition-transform active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
+                className="px-5 py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-bold text-xs shadow-lg transition-transform active:scale-95 shrink-0 self-start sm:self-auto cursor-pointer"
               >
                 Start Free Mock Test ➔
               </button>
@@ -358,7 +358,7 @@ export const BlogDetailScreen: React.FC = () => {
                 // Heading 2
                 if (block.startsWith('## ')) {
                   return (
-                    <h2 key={idx} className="text-lg sm:text-xl font-black text-slate-900 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+                    <h2 key={idx} className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white pt-4 pb-1 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-brand-600" />
                       {block.replace('## ', '')}
                     </h2>
@@ -457,7 +457,7 @@ export const BlogDetailScreen: React.FC = () => {
             {/* 📚 Related Guides Section */}
             {relatedBlogs.length > 0 && (
               <section className="space-y-4 pt-6 border-t border-slate-100 dark:border-slate-800">
-                <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <BookOpen className="h-4 w-4 text-brand-500" />
                   <span>Recommended Exam Guides & Shift Analysis</span>
                 </h3>
@@ -469,7 +469,7 @@ export const BlogDetailScreen: React.FC = () => {
                       to={`/blog/${rel.slug}`}
                       className="bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs hover:border-brand-500 transition-all block space-y-2 group"
                     >
-                      <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300">
                         {rel.category}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-brand-600 line-clamp-2">
@@ -491,8 +491,8 @@ export const BlogDetailScreen: React.FC = () => {
             
             {/* 1. TABLE OF CONTENTS */}
             {headings.length > 0 && (
-              <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
-                <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <Bookmark className="h-4 w-4 text-brand-500" />
                   <span>Table of Contents</span>
                 </h4>
@@ -508,11 +508,11 @@ export const BlogDetailScreen: React.FC = () => {
             )}
 
             {/* 2. ATTEMPT FULL MOCK TEST PROMPT */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white shadow-xl space-y-4">
-              <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-black uppercase tracking-wider">
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white shadow-xl space-y-4">
+              <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">
                 🎯 Exam Preparedness
               </span>
-              <h3 className="text-lg font-black leading-tight">
+              <h3 className="text-lg font-bold leading-tight">
                 Practice Shift-Wise Mock Tests for {blog.relatedExamName || 'All Govt Exams'}
               </h3>
               <p className="text-xs text-brand-100/85 leading-relaxed">
@@ -520,7 +520,7 @@ export const BlogDetailScreen: React.FC = () => {
               </p>
               <button
                 onClick={() => navigate('/user/tests')}
-                className="w-full py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-black text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-white hover:bg-brand-50 text-brand-900 font-bold text-xs shadow-lg transition-transform active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>Launch CBT Exam Simulation</span>
                 <ChevronRight className="h-4 w-4" />
@@ -528,12 +528,12 @@ export const BlogDetailScreen: React.FC = () => {
             </div>
 
             {/* 3. TEST PASS CARD */}
-            <div className="p-5 rounded-3xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 shadow-xs space-y-3">
+            <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-amber-500 text-white">
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-500 text-white">
                   ⚡ Pass Offer
                 </span>
-                <span className="text-xs font-black text-amber-700 dark:text-amber-300">From ₹49</span>
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-300">From ₹49</span>
               </div>
               <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                 Examlyn Full Pass Access

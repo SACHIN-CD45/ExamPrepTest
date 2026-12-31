@@ -79,18 +79,18 @@ export const CurrentAffairsScreen: React.FC = () => {
       {/* ─────────────────────────────────────────────────────────────
           1. DAILY SPEED QUIZ HERO PROMO
       ───────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-floating">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-950 text-white p-6 sm:p-8 border border-brand-500/30 shadow-floating">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-xl">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-black border border-amber-500/30 font-mono">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 font-mono">
                 <Flame className="h-3 w-3 fill-amber-400 text-amber-400" />
                 DAILY HABIT ARENA
               </span>
               <span className="text-xs text-brand-200">• 10 MCQs in 10 Mins</span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Today's Current Affairs & Daily Speed Drill
             </h1>
             <p className="text-xs sm:text-sm text-brand-200/90 leading-relaxed">
@@ -101,7 +101,7 @@ export const CurrentAffairsScreen: React.FC = () => {
           <div className="shrink-0">
             <Button
               onClick={handleStartDailyQuiz}
-              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black shadow-lg shadow-amber-500/20 px-6 py-3 text-sm rounded-2xl flex items-center gap-2"
+              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold shadow-lg shadow-amber-500/20 px-6 py-3 text-sm rounded-2xl flex items-center gap-2"
             >
               <Zap className="h-4 w-4 fill-slate-950" />
               Take Today's 10-Min Quiz
@@ -122,7 +122,7 @@ export const CurrentAffairsScreen: React.FC = () => {
             </span>
             <span className="text-xs text-slate-500 font-bold">• Bilingual Ready (English & हिन्दी)</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1 flex items-center gap-2">
             <Globe2 className="h-6 w-6 text-brand-600 dark:text-brand-400" />
             Daily News & General Awareness
           </h2>
@@ -179,7 +179,7 @@ export const CurrentAffairsScreen: React.FC = () => {
       {isLoading && currentAffairs.length === 0 ? (
         <CurrentAffairsSkeleton count={3} />
       ) : filteredItems.length === 0 ? (
-        <div className="text-center py-16 px-4 rounded-3xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+        <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
           <Globe2 className="h-12 w-12 text-slate-300 dark:text-slate-600 mx-auto" />
           <p className="text-base font-bold text-slate-700 dark:text-slate-300">No Current Affairs for this category</p>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">

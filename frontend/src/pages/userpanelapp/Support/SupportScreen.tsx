@@ -99,12 +99,12 @@ export const SupportScreen: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 animate-fade-in w-full max-w-[1600px] mx-auto pb-20 select-none">
 
       {/* ── HEADER BANNER ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0d122e] via-[#151b47] to-[#0a0e24] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-3">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-black text-[10px] border border-brand-500/30 uppercase tracking-wider">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d122e] via-[#151b47] to-[#0a0e24] text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-3">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 font-bold text-[10px] border border-brand-500/30 uppercase tracking-wider">
           <LifeBuoy className="h-3.5 w-3.5" />
           Candidate Support & Helpdesk
         </span>
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
           How can we help you today?
         </h1>
         <p className="text-xs sm:text-sm text-brand-200/80 max-w-xl leading-relaxed">
@@ -144,7 +144,7 @@ export const SupportScreen: React.FC = () => {
                   onClick={() => { triggerHaptic('light'); setActiveFaq(isOpen ? null : idx); }}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white leading-snug">
+                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">
                       {faq.q}
                     </h3>
                     {isOpen ? <ChevronUp className="h-4 w-4 text-brand-500 shrink-0" /> : <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />}
@@ -216,7 +216,7 @@ export const SupportScreen: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-black flex items-center justify-center gap-1.5 shadow-md active:scale-98 transition-all disabled:opacity-50"
+                className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold flex items-center justify-center gap-1.5 shadow-md active:scale-98 transition-all disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{isSubmitting ? 'Submitting Ticket...' : 'Submit Support Ticket'}</span>
@@ -243,10 +243,10 @@ export const SupportScreen: React.FC = () => {
                     <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                       #{t._id.toString().slice(-6)}
                     </span>
-                    <h4 className="text-xs font-black text-slate-900 dark:text-white">{t.subject}</h4>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{t.subject}</h4>
                   </div>
 
-                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                     t.status === 'RESOLVED'
                       ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                       : 'bg-amber-500/10 text-amber-600 border border-amber-500/20'

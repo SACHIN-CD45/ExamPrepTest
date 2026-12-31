@@ -156,14 +156,14 @@ export const AudioReadAloudPlayer: React.FC<AudioReadAloudProps> = ({
 
         <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-brand-300 px-1.5 py-0.2 rounded bg-brand-500/20">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-brand-300 px-1.5 py-0.2 rounded bg-brand-500/20">
               🎙️ Audio Read-Aloud
             </span>
             {isPlaying && (
               <div className="flex items-center gap-0.5">
-                <span className="h-2 w-0.5 bg-emerald-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="h-3.5 w-0.5 bg-emerald-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="h-2.5 w-0.5 bg-emerald-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <span className="h-2 w-0.5 bg-emerald-400 " style={{ animationDelay: '0ms' }} />
+                <span className="h-3.5 w-0.5 bg-emerald-400 " style={{ animationDelay: '150ms' }} />
+                <span className="h-2.5 w-0.5 bg-emerald-400 " style={{ animationDelay: '300ms' }} />
               </div>
             )}
           </div>

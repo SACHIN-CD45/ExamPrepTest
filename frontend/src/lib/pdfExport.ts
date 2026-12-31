@@ -366,7 +366,7 @@ export const printDocument = (htmlContent: string, title: string) => {
           <div>
             <strong>Examlyn</strong> • Developed by SumioTech • Printable A4 Booklet &amp; OMR Sheet
           </div>
-          <div style="font-weight: 700; color: #0F766E;">
+          <div style="font-weight: 700; color: #0B5CAD;">
             https://www.examlyn.in
           </div>
         </div>
@@ -407,7 +407,7 @@ export const printDocument = (htmlContent: string, title: string) => {
   overlay.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0f172a;display:flex;flex-direction:column;';
 
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top,0px));background:#0F766E;color:#fff;font-family:Inter,sans-serif;';
+  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top,0px));background:#0B5CAD;color:#fff;font-family:Inter,sans-serif;';
 
   const heading = document.createElement('span');
   heading.textContent = String(title || 'Printable Document').slice(0, 38);
@@ -428,7 +428,7 @@ export const printDocument = (htmlContent: string, title: string) => {
   iframe.style.cssText = 'flex:1;width:100%;border:none;background:#fff;';
   iframe.srcdoc = fullHtml.replace(/window\.print\(\);?/g, '/* ready */');
 
-  const downloadBtn = makeBtn('Save HTML', '#ffffff', '#0F766E');
+  const downloadBtn = makeBtn('Save HTML', '#ffffff', '#0B5CAD');
   downloadBtn.onclick = () => {
     const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -1020,7 +1020,7 @@ export const downloadAnswerKeyOnlyPDF = async (
   const keyCells = questions.map((q, idx) => `
     <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; text-align: center; background: #f8fafc;">
       <div style="font-size: 9px; color: #64748b; font-weight: 700;">Q${idx + 1}</div>
-      <div style="font-size: 13px; font-weight: 900; color: #0F766E;">${escapeHtml(q.correctAnswer || '-')}</div>
+      <div style="font-size: 13px; font-weight: 900; color: #0B5CAD;">${escapeHtml(q.correctAnswer || '-')}</div>
     </div>
   `).join('');
 
@@ -1036,21 +1036,21 @@ export const downloadAnswerKeyOnlyPDF = async (
 
   const html = `
     <div style="padding: 8px; font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;">
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #0F766E; padding-bottom: 10px; margin-bottom: 14px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #0B5CAD; padding-bottom: 10px; margin-bottom: 14px;">
         <div>
-          <div style="font-size: 10px; font-weight: 800; color: #0F766E; text-transform: uppercase;">${coaching} • OFFICIAL ANSWER KEY</div>
+          <div style="font-size: 10px; font-weight: 800; color: #0B5CAD; text-transform: uppercase;">${coaching} • OFFICIAL ANSWER KEY</div>
           <h2 style="margin: 2px 0; font-size: 17px; font-weight: 900; color: #0f172a;">${safeTitle}</h2>
           <div style="font-size: 11px; color: #475569;">${safeExam} • Set ${escapeHtml(options.bookletSet || 'A')} • Paper Code: <strong>${code}</strong> • ${questions.length} Questions</div>
         </div>
         <div style="text-align: center;">
           <img src="${qrData}" style="width: 68px; height: 68px; border: 1.5px solid #0f172a; padding: 2px; background: #fff;" alt="Answer Key QR" />
-          <div style="font-size: 7.5px; font-weight: 800; color: #0F766E;">SCAN FOR KEY</div>
+          <div style="font-size: 7.5px; font-weight: 800; color: #0B5CAD;">SCAN FOR KEY</div>
         </div>
       </div>
       <div style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 18px;">
         ${keyCells || '<div style="grid-column: span 8; padding: 12px; text-align: center; color: #64748b;">No questions loaded from server.</div>'}
       </div>
-      ${explanations ? `<h3 style="font-size: 12px; font-weight: 900; color: #0F766E; border-bottom: 1.5px solid #0F766E; padding-bottom: 4px; margin-bottom: 6px;">Detailed Explanations</h3>${explanations}` : ''}
+      ${explanations ? `<h3 style="font-size: 12px; font-weight: 900; color: #0B5CAD; border-bottom: 1.5px solid #0B5CAD; padding-bottom: 4px; margin-bottom: 6px;">Detailed Explanations</h3>${explanations}` : ''}
     </div>
   `;
   printDocument(html, `${testTitle}_Answer_Key_${code}.pdf`);
@@ -1067,11 +1067,11 @@ export const downloadQRCardPNG = async (url: string, title: string, paperCode?: 
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#0F766E';
+  ctx.strokeStyle = '#0B5CAD';
   ctx.lineWidth = 8;
   ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
 
-  ctx.fillStyle = '#0F766E';
+  ctx.fillStyle = '#0B5CAD';
   ctx.font = 'bold 20px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('EXAMLYN • ANSWER KEY QR', canvas.width / 2, 54);

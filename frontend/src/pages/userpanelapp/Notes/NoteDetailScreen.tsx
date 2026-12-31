@@ -40,8 +40,8 @@ export const NoteDetailScreen: React.FC = () => {
     return (
       <div className="space-y-6 animate-fade-in max-w-4xl mx-auto pb-16">
         <div className="h-10 w-48 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-40 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
-        <div className="h-96 rounded-3xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-40 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+        <div className="h-96 rounded-2xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
       </div>
     );
   }
@@ -50,7 +50,7 @@ export const NoteDetailScreen: React.FC = () => {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <BookOpen className="h-12 w-12 text-slate-400 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Note Not Found</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Note Not Found</h2>
         <p className="text-sm text-slate-500">The study capsule you are looking for does not exist.</p>
         <button
           onClick={() => navigate('/user/notes')}
@@ -77,7 +77,7 @@ export const NoteDetailScreen: React.FC = () => {
       {/* ── PRINTABLE BRAND WATERMARK (Renders cleanly in native print mode) ── */}
       <div className="printable-watermark hidden" aria-hidden="true">
         <img src="/weblogoexamlyn.webp" alt="Examlyn" className="w-96 filter grayscale contrast-150" />
-        <div className="text-xs font-black uppercase tracking-[4px] text-black mt-3">
+        <div className="text-xs font-bold uppercase tracking-[4px] text-black mt-3">
           EXAMLYN OFFICIAL STUDY CAPSULE
         </div>
       </div>
@@ -114,7 +114,7 @@ export const NoteDetailScreen: React.FC = () => {
       </div>
 
       {/* ── NOTE HEADER CARD ── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-950 to-slate-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 font-mono">
             {note.subjectId?.name || note.category || 'High-Yield Revision Capsule'}
@@ -125,7 +125,7 @@ export const NoteDetailScreen: React.FC = () => {
           </span>
         </div>
 
-        <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white leading-tight">
           {note.title}
         </h1>
 
@@ -136,7 +136,7 @@ export const NoteDetailScreen: React.FC = () => {
 
       {/* ── HIGH-YIELD TAKEAWAYS BOX ── */}
       <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/20 space-y-3">
-        <h3 className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-amber-500" />
           Key Exam Takeaways & Formulas
         </h3>
@@ -176,7 +176,7 @@ This chapter introduces the core conceptual framework tested across central and 
 
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 no-print">
           <div>
-            <p className="text-xs font-black text-slate-900 dark:text-white">Official Printable Study Capsule</p>
+            <p className="text-xs font-bold text-slate-900 dark:text-white">Official Printable Study Capsule</p>
             <p className="text-[11px] text-slate-500">In-app formatted reader • Clean PDF export with authentic brand watermark</p>
           </div>
           <button
@@ -191,18 +191,18 @@ This chapter introduces the core conceptual framework tested across central and 
       </Card>
 
       {/* ── CONVERT READING TO ACTIVE RECALL PRACTICE (HIDDEN IN PRINT) ── */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-600 to-brand-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg no-print">
+      <div className="p-6 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-600 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg no-print">
         <div className="space-y-1 text-center sm:text-left">
-          <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20">
             Active Recall Drill
           </span>
-          <h3 className="text-base font-black">Test Your Knowledge on this Chapter</h3>
+          <h3 className="text-base font-bold">Test Your Knowledge on this Chapter</h3>
           <p className="text-xs text-brand-100">Attempt a 10-question high-yield sectional quiz now.</p>
         </div>
 
         <button
           onClick={() => navigate('/user/tests')}
-          className="py-2.5 px-6 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs transition-all shadow-md active:scale-98 shrink-0 flex items-center gap-1.5"
+          className="py-2.5 px-6 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs transition-all shadow-md active:scale-98 shrink-0 flex items-center gap-1.5"
         >
           <Zap className="h-4 w-4 text-brand-600 fill-brand-600" />
           <span>Start Topic Practice</span>

@@ -767,7 +767,7 @@ export const TestEngineScreen: React.FC = () => {
   const getStatusColor = (status?: QuestionAttemptStatus) => {
     switch (status) {
       case 'answered':
-        return 'bg-emerald-500 text-white border-emerald-600 font-black';
+        return 'bg-emerald-500 text-white border-emerald-600 font-bold';
       case 'marked_for_review':
         return 'bg-brand-700 text-white border-brand-700 font-bold';
       case 'answered_and_marked':
@@ -795,11 +795,11 @@ export const TestEngineScreen: React.FC = () => {
             alt="Examlyn CBT" 
             className="h-8 sm:h-9 w-auto object-contain hidden sm:block shrink-0 mr-1" 
           />
-          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+          <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
             CBT
           </div>
           <div className="min-w-0">
-            <h1 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate flex items-center gap-2">
+            <h1 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate flex items-center gap-2">
               <span>{test.title}</span>
               <span className="hidden xl:inline-block px-2 py-0.5 rounded-md bg-brand-500/10 text-brand-600 dark:text-brand-400 text-[10px] font-mono font-bold border border-brand-500/20">
                 Roll: {user?.rollNumber || (user?.id ? 'EXM-2026-' + user.id.slice(-6).toUpperCase() : 'EXM-2026-LIVE89')}
@@ -822,7 +822,7 @@ export const TestEngineScreen: React.FC = () => {
             {/* Live Face Pill for Live Tests */}
             {isLiveExam && (
               <span className={cn(
-                "px-1.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider",
+"px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider",
                 !proctorState.isFacePresent
                   ? "bg-rose-500 text-white animate-pulse"
                   : proctorState.multipleFacesDetected
@@ -835,7 +835,7 @@ export const TestEngineScreen: React.FC = () => {
 
             {/* Warning Pill */}
             {warningCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black animate-pulse">
+              <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold animate-pulse">
                 {warningCount}/5 Strikes
               </span>
             )}
@@ -843,7 +843,7 @@ export const TestEngineScreen: React.FC = () => {
 
           {/* Sectional Timer (Government / Banking Pattern) */}
           {isSectionalTimed && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-black font-mono shadow-2xs">
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold font-mono shadow-2xs">
               <Timer className="h-3.5 w-3.5 text-amber-500 animate-spin" style={{ animationDuration: '3s' }} />
               <span>Sec: {formatTime(sectionTimerSeconds)}</span>
             </div>
@@ -851,7 +851,7 @@ export const TestEngineScreen: React.FC = () => {
 
           {/* Total Test Countdown Clock */}
           <div className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-black font-mono shadow-2xs",
+"flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold font-mono shadow-2xs",
             activeTest.timeRemainingSeconds < 300
               ? "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900 animate-pulse"
               : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-200 dark:border-slate-700"
@@ -874,7 +874,7 @@ export const TestEngineScreen: React.FC = () => {
             variant="danger"
             size="sm"
             onClick={() => setSubmitConfirmOpen(true)}
-            className="text-xs font-black px-3 py-1.5 rounded-xl shadow-sm"
+            className="text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm"
           >
             Submit
           </Button>
@@ -885,7 +885,7 @@ export const TestEngineScreen: React.FC = () => {
           LIVE CONTROLLER NOTIFICATION (Time Extensions)
       ───────────────────────────────────────────────────────────── */}
       {timeExtensionNotice && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-bounce bg-emerald-600 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-emerald-400 font-black text-xs ring-4 ring-emerald-500/20">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50  bg-emerald-600 text-white px-5 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-emerald-400 font-bold text-xs ring-4 ring-emerald-500/20">
           <Clock className="h-4 w-4 shrink-0 text-white animate-spin" style={{ animationDuration: '4s' }} />
           <span>{timeExtensionNotice}</span>
         </div>
@@ -895,7 +895,7 @@ export const TestEngineScreen: React.FC = () => {
           2. SECTION NAVIGATION TABS (WITH SECTION LOCK ENFORCEMENT)
       ───────────────────────────────────────────────────────────── */}
       <div className="h-11 px-4 sm:px-6 bg-slate-100/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0 z-10">
-        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 hidden sm:inline">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0 mr-1 hidden sm:inline">
           Sections:
         </span>
         {test.sections.map((sec, sIdx) => {
@@ -914,7 +914,7 @@ export const TestEngineScreen: React.FC = () => {
                 setSection(sec.id);
               }}
               className={cn(
-                "touch-target px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 border flex items-center gap-1.5",
+"touch-target px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 border flex items-center gap-1.5",
                 isSelected
                   ? "bg-brand-600 text-white border-brand-600 shadow-2xs"
                   : isPastLocked
@@ -957,7 +957,7 @@ export const TestEngineScreen: React.FC = () => {
             {/* Question Header & Marks Badge */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="text-sm sm:text-base font-black text-brand-600 dark:text-brand-400">
+                <span className="text-sm sm:text-base font-bold text-brand-600 dark:text-brand-400">
                   Question {activeTest.currentQuestionIndex + 1}
                 </span>
                 <span className="text-xs text-slate-400 font-medium">of {(currentSec.questionIds?.length || 1)}</span>
@@ -1038,7 +1038,7 @@ export const TestEngineScreen: React.FC = () => {
                   );
                 })()}
                 <div className={cn(
-                  "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
+"text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed whitespace-pre-line tracking-tight",
                   activeLang !== 'en' && "font-hindi text-lg sm:text-xl font-semibold leading-relaxed"
                 )}>
                   <MathRenderer
@@ -1102,7 +1102,7 @@ export const TestEngineScreen: React.FC = () => {
                     const maxRows = Math.max(colA.length, (Array.isArray(colB) ? colB.length : 0));
                     return (
                       <div className="my-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-850/80 shadow-xs max-w-2xl">
-                        <div className="grid grid-cols-2 bg-slate-200/80 dark:bg-slate-800 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                        <div className="grid grid-cols-2 bg-slate-200/80 dark:bg-slate-800 px-4 py-2.5 border-b border-slate-300 dark:border-slate-700 text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
                           <div className="flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-brand-500"></span>
                             <span>List I (Column A)</span>
@@ -1121,7 +1121,7 @@ export const TestEngineScreen: React.FC = () => {
                                 <div className="font-medium text-slate-900 dark:text-white flex items-start gap-2">
                                   {itemA && (
                                     <>
-                                      <span className="font-black text-brand-600 dark:text-brand-400 shrink-0">({itemA.id || String.fromCharCode(65 + rIdx)})</span>
+                                      <span className="font-bold text-brand-600 dark:text-brand-400 shrink-0">({itemA.id || String.fromCharCode(65 + rIdx)})</span>
                                       <MathRenderer text={itemA.text} inline />
                                     </>
                                   )}
@@ -1129,7 +1129,7 @@ export const TestEngineScreen: React.FC = () => {
                                 <div className="font-medium text-slate-900 dark:text-white flex items-start gap-2 border-l border-slate-200 dark:border-slate-700/40 pl-3">
                                   {itemB && (
                                     <>
-                                      <span className="font-black text-emerald-600 dark:text-emerald-400 shrink-0">({itemB.id || `${rIdx + 1}`})</span>
+                                      <span className="font-bold text-emerald-600 dark:text-emerald-400 shrink-0">({itemB.id || `${rIdx + 1}`})</span>
                                       <MathRenderer text={itemB.text} inline />
                                     </>
                                   )}
@@ -1157,7 +1157,7 @@ export const TestEngineScreen: React.FC = () => {
                       <div className="space-y-4 pt-3 max-w-md">
                         <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border-2 border-slate-200 dark:border-slate-800 space-y-4 shadow-xs">
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
                               <Hash className="w-4 h-4" />
                               {isNumerical ? 'CBT Numerical Value Input' : 'Fill in the Blank Answer'}
                             </span>
@@ -1172,7 +1172,7 @@ export const TestEngineScreen: React.FC = () => {
                               value={currentAnswer?.selectedOptionId || ''}
                               onChange={(e) => selectOption(currentQId || currentQuestion?.id, e.target.value)}
                               placeholder={isNumerical ? "Enter numerical value (e.g. 42 or 3.14)" : "Type your answer..."}
-                              className="w-full text-center text-xl sm:text-2xl font-mono font-black py-3 px-4 rounded-xl border-2 border-brand-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-inner focus:outline-none focus:ring-4 focus:ring-brand-500/20"
+                              className="w-full text-center text-xl sm:text-2xl font-mono font-bold py-3 px-4 rounded-xl border-2 border-brand-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-inner focus:outline-none focus:ring-4 focus:ring-brand-500/20"
                             />
                             {currentAnswer?.selectedOptionId && (
                               <button
@@ -1188,7 +1188,7 @@ export const TestEngineScreen: React.FC = () => {
                           {/* CBT On-Screen Numerical Keypad */}
                           {isNumerical && (
                             <div className="pt-2">
-                              <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-2">
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                                 Official Virtual CBT Keypad:
                               </div>
                               <div className="grid grid-cols-4 gap-2">
@@ -1198,7 +1198,7 @@ export const TestEngineScreen: React.FC = () => {
                                     type="button"
                                     onClick={() => handleKeypadPress(key)}
                                     className={cn(
-                                      "h-11 rounded-xl text-base font-black flex items-center justify-center transition-all active:scale-95 shadow-xs cursor-pointer select-none",
+"h-11 rounded-xl text-base font-bold flex items-center justify-center transition-all active:scale-95 shadow-xs cursor-pointer select-none",
                                       key === 'Clear'
                                         ? "bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30"
                                         : key === '⌫'
@@ -1223,7 +1223,7 @@ export const TestEngineScreen: React.FC = () => {
                       <div className="space-y-3 pt-2">
                         <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850/80 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-black uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
+                            <span className="text-xs font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
                               <Sparkles className="h-4 w-4" />
                               Descriptive / Subjective Answer Studio
                             </span>
@@ -1290,14 +1290,14 @@ export const TestEngineScreen: React.FC = () => {
                               selectOption(currentQId || currentQuestion?.id, opt.id);
                             }}
                             className={cn(
-                              "touch-target w-full p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all duration-150 active:scale-[0.99]",
+"touch-target w-full p-4 rounded-xl border text-left flex items-start gap-3.5 transition-all duration-150 active:scale-[0.99]",
                               isSelected
                                 ? "bg-brand-50 dark:bg-brand-950/60 border-brand-500 text-brand-950 dark:text-brand-100 shadow-sm ring-2 ring-brand-500/30"
                                 : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-200"
                             )}
                           >
                             <div className={cn(
-                              "h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 transition-colors mt-0.5",
+"h-7 w-7 rounded-full border-2 flex items-center justify-center font-bold text-xs shrink-0 transition-colors mt-0.5",
                               isSelected
                                 ? "bg-brand-600 border-brand-600 text-white"
                                 : "border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400"
@@ -1307,7 +1307,7 @@ export const TestEngineScreen: React.FC = () => {
                             <div className="flex-1 space-y-2">
                               {optText && (
                                 <div className={cn(
-                                  "text-sm sm:text-base font-medium leading-snug",
+"text-sm sm:text-base font-medium leading-snug",
                                   activeLang === 'hi' && "font-hindi text-base sm:text-lg leading-relaxed"
                                 )}>
                                   <MathRenderer text={optText} inline />
@@ -1362,7 +1362,7 @@ export const TestEngineScreen: React.FC = () => {
           {/* Status Counts Card */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Palette Status
               </h3>
               <span className="text-[10px] text-slate-500 font-bold">{currentSec.name}</span>
@@ -1370,26 +1370,26 @@ export const TestEngineScreen: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-900/40 flex items-center justify-between">
                 <span className="text-emerald-700 dark:text-emerald-300 font-bold">Answered</span>
-                <span className="font-black text-emerald-800 dark:text-emerald-200">{answeredCount}</span>
+                <span className="font-bold text-emerald-800 dark:text-emerald-200">{answeredCount}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/40 flex items-center justify-between">
                 <span className="text-brand-700 dark:text-slate-300 font-bold">Review</span>
-                <span className="font-black text-slate-700 dark:text-slate-200">{markedCount}</span>
+                <span className="font-bold text-slate-700 dark:text-slate-200">{markedCount}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex items-center justify-between">
                 <span className="text-amber-700 dark:text-amber-300 font-bold">Not Answered</span>
-                <span className="font-black text-amber-800 dark:text-amber-200">{notAnsweredCount}</span>
+                <span className="font-bold text-amber-800 dark:text-amber-200">{notAnsweredCount}</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <span className="text-slate-600 dark:text-slate-400 font-bold">Not Visited</span>
-                <span className="font-black text-slate-800 dark:text-slate-200">{unvisitedCount}</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">{unvisitedCount}</span>
               </div>
             </div>
           </div>
 
           {/* Current Section Questions Grid */}
           <div className="flex-1 space-y-2">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               {currentSec.name} Questions ({(Array.isArray(currentSec.questionIds) ? currentSec.questionIds.length : 0)})
             </h3>
             <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto p-1">
@@ -1404,9 +1404,9 @@ export const TestEngineScreen: React.FC = () => {
                       setQuestionIndex(idx);
                     }}
                     className={cn(
-                      "h-10 rounded-xl font-bold text-xs flex items-center justify-center border transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs",
+"h-10 rounded-xl font-bold text-xs flex items-center justify-center border transition-all duration-150 hover:scale-105 active:scale-95 shadow-2xs",
                       getStatusColor(qAns?.status),
-                      isCurrent && "ring-3 ring-brand-500 font-black scale-105"
+                      isCurrent && "ring-3 ring-brand-500 font-bold scale-105"
                     )}
                   >
                     {idx + 1}
@@ -1423,7 +1423,7 @@ export const TestEngineScreen: React.FC = () => {
               size="lg"
               fullWidth
               onClick={() => setSectionSubmitModalOpen(true)}
-              className="text-xs font-black py-3 rounded-xl shadow-md"
+              className="text-xs font-bold py-3 rounded-xl shadow-md"
               leftIcon={<Check className="h-4 w-4" />}
             >
               Submit Section ({currentSec.name})
@@ -1434,7 +1434,7 @@ export const TestEngineScreen: React.FC = () => {
               size="lg"
               fullWidth
               onClick={() => setSubmitConfirmOpen(true)}
-              className="text-xs font-black py-3 rounded-xl shadow-lg shadow-rose-500/20"
+              className="text-xs font-bold py-3 rounded-xl shadow-lg shadow-rose-500/20"
               leftIcon={<Send className="h-4 w-4" />}
             >
               Submit Test
@@ -1448,7 +1448,7 @@ export const TestEngineScreen: React.FC = () => {
           <div 
             style={{ left: `${pipPos.x}px`, top: `${pipPos.y}px` }}
             className={cn(
-              "fixed z-40 rounded-2xl overflow-hidden border-2 bg-black shadow-2xl backdrop-blur-md transition-shadow select-none",
+"fixed z-40 rounded-2xl overflow-hidden border-2 bg-black shadow-lg backdrop-blur-md transition-shadow select-none",
               pipMinimized ? "w-28 h-20 opacity-80 hover:opacity-100" : "w-44 sm:w-52 h-34 sm:h-40",
               !proctorState.isFacePresent
                 ? "border-rose-500 ring-4 ring-rose-500/30 animate-pulse"
@@ -1494,9 +1494,9 @@ export const TestEngineScreen: React.FC = () => {
             {/* Overlay Status Badge */}
             <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none z-10">
               <span className={cn(
-                "px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm",
+"px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-sm",
                 !proctorState.isFacePresent
-                  ? "bg-rose-600 text-white animate-bounce"
+                  ? "bg-rose-600 text-white "
                   : proctorState.multipleFacesDetected
                   ? "bg-amber-600 text-white"
                   : "bg-emerald-600 text-white"
@@ -1528,7 +1528,7 @@ export const TestEngineScreen: React.FC = () => {
             markForReview(currentQId || currentQuestion.id);
           }}
           className={cn(
-            "touch-target px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all shadow-2xs",
+"touch-target px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all shadow-2xs",
             currentAnswer?.status === 'marked_for_review' || currentAnswer?.status === 'answered_and_marked'
               ? "bg-brand-700 text-white border-brand-700"
               : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200"
@@ -1557,7 +1557,7 @@ export const TestEngineScreen: React.FC = () => {
               size="sm"
               rightIcon={<ChevronRight className="h-4 w-4" />}
               onClick={() => setSectionSubmitModalOpen(true)}
-              className="text-xs font-black px-4 bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
+              className="text-xs font-bold px-4 bg-amber-600 hover:bg-amber-700 text-white shadow-sm"
             >
               Submit Section ➔
             </Button>
@@ -1567,7 +1567,7 @@ export const TestEngineScreen: React.FC = () => {
               size="sm"
               rightIcon={<ChevronRight className="h-4 w-4" />}
               onClick={handleNext}
-              className="text-xs font-black px-4"
+              className="text-xs font-bold px-4"
             >
               {isCurrentSecLastQuestion && isOverallLastSection ? 'Save & Finish' : 'Save & Next'}
             </Button>
@@ -1588,19 +1588,19 @@ export const TestEngineScreen: React.FC = () => {
           {/* Status summary */}
           <div className="grid grid-cols-4 gap-2 text-center text-xs">
             <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40">
-              <p className="text-base font-black text-emerald-600">{answeredCount}</p>
+              <p className="text-base font-bold text-emerald-600">{answeredCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Answered</p>
             </div>
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-900/40">
-              <p className="text-base font-black text-brand-700">{markedCount}</p>
+              <p className="text-base font-bold text-brand-700">{markedCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Review</p>
             </div>
             <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
-              <p className="text-base font-black text-amber-600">{notAnsweredCount}</p>
+              <p className="text-base font-bold text-amber-600">{notAnsweredCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Not Ans</p>
             </div>
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <p className="text-base font-black text-slate-600 dark:text-slate-400">{unvisitedCount}</p>
+              <p className="text-base font-bold text-slate-600 dark:text-slate-400">{unvisitedCount}</p>
               <p className="text-[10px] text-slate-500 font-semibold">Unvisited</p>
             </div>
           </div>
@@ -1622,7 +1622,7 @@ export const TestEngineScreen: React.FC = () => {
                     setSection(sec.id);
                   }}
                   className={cn(
-                    "px-3 py-1 text-xs font-bold rounded-lg shrink-0 border flex items-center gap-1",
+"px-3 py-1 text-xs font-bold rounded-lg shrink-0 border flex items-center gap-1",
                     isSelected
                       ? "bg-brand-600 text-white border-brand-600"
                       : isLocked || isPastLocked
@@ -1651,9 +1651,9 @@ export const TestEngineScreen: React.FC = () => {
                     setPaletteOpen(false);
                   }}
                   className={cn(
-                    "h-11 rounded-xl font-bold text-xs flex items-center justify-center border transition-all",
+"h-11 rounded-xl font-bold text-xs flex items-center justify-center border transition-all",
                     getStatusColor(qAns?.status),
-                    isCurrent && "ring-3 ring-brand-500 font-black scale-105"
+                    isCurrent && "ring-3 ring-brand-500 font-bold scale-105"
                   )}
                 >
                   {idx + 1}
@@ -1748,19 +1748,19 @@ export const TestEngineScreen: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono">
             <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200">
               <span className="text-[10px] text-slate-500 block">Answered</span>
-              <span className="font-black text-emerald-600 text-base">{answeredCount}</span>
+              <span className="font-bold text-emerald-600 text-base">{answeredCount}</span>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900/40 border border-slate-200">
               <span className="text-[10px] text-slate-500 block">Review</span>
-              <span className="font-black text-brand-700 text-base">{markedCount}</span>
+              <span className="font-bold text-brand-700 text-base">{markedCount}</span>
             </div>
             <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200">
               <span className="text-[10px] text-slate-500 block">Not Ans</span>
-              <span className="font-black text-amber-600 text-base">{notAnsweredCount}</span>
+              <span className="font-bold text-amber-600 text-base">{notAnsweredCount}</span>
             </div>
             <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200">
               <span className="text-[10px] text-slate-500 block">Remaining</span>
-              <span className="font-black text-slate-900 dark:text-white text-sm">{formatTime(activeTest.timeRemainingSeconds)}</span>
+              <span className="font-bold text-slate-900 dark:text-white text-sm">{formatTime(activeTest.timeRemainingSeconds)}</span>
             </div>
           </div>
         </div>
@@ -1771,12 +1771,12 @@ export const TestEngineScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {isSubmittingServer && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-sm w-full shadow-lg space-y-4">
             <div className="h-16 w-16 mx-auto rounded-2xl bg-brand-500/10 dark:bg-brand-500/20 text-brand-600 flex items-center justify-center">
               <div className="h-8 w-8 border-4 border-brand-600 border-t-transparent rounded-full animate-spin" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white">Submitting Examination...</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Submitting Examination...</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Evaluating responses & computing All India Rank...
               </p>
@@ -1803,7 +1803,7 @@ export const TestEngineScreen: React.FC = () => {
                 <span
                   key={strikeNum}
                   className={cn(
-                    "h-6 w-6 rounded-lg font-mono font-black text-xs flex items-center justify-center border transition-all",
+"h-6 w-6 rounded-lg font-mono font-bold text-xs flex items-center justify-center border transition-all",
                     warningCount >= strikeNum
                       ? "bg-rose-600 text-white border-rose-700 scale-110 shadow-sm"
                       : "bg-slate-200 dark:bg-slate-700 text-slate-400 border-slate-300 dark:border-slate-600"
@@ -1869,13 +1869,13 @@ export const TestEngineScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {!isFullscreenActive && (
         <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 select-none animate-fade-in">
-          <div className="max-w-md w-full p-6 sm:p-8 rounded-3xl bg-slate-900 border border-slate-800 text-center space-y-5 shadow-2xl">
-            <div className="h-16 w-16 rounded-3xl bg-brand-500/10 text-brand-400 border border-brand-500/30 flex items-center justify-center mx-auto shadow-inner animate-pulse">
+          <div className="max-w-md w-full p-6 sm:p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center space-y-5 shadow-lg">
+            <div className="h-16 w-16 rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/30 flex items-center justify-center mx-auto shadow-inner animate-pulse">
               <Maximize2 className="h-8 w-8" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-lg sm:text-xl font-black text-white">
+              <h2 className="text-lg sm:text-xl font-bold text-white">
                 Secure Exam Mode Required
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -1901,7 +1901,7 @@ export const TestEngineScreen: React.FC = () => {
                 triggerHaptic('heavy');
                 requestExamFullscreen();
               }}
-              className="py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-brand-500/25"
+              className="py-3.5 rounded-2xl text-xs font-bold shadow-lg shadow-brand-500/25"
               leftIcon={<Maximize2 className="h-4 w-4" />}
             >
               ⛶ Resume Fullscreen & Unlock Exam
@@ -1915,13 +1915,13 @@ export const TestEngineScreen: React.FC = () => {
       ───────────────────────────────────────────────────────────── */}
       {!isOnline && (
         <div className="fixed top-16 sm:top-18 left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none animate-slide-down">
-          <div className="max-w-2xl mx-auto p-2.5 sm:p-3 rounded-2xl bg-amber-500 text-slate-950 border border-amber-400 shadow-2xl backdrop-blur-md flex items-center justify-between gap-3 pointer-events-auto">
+          <div className="max-w-2xl mx-auto p-2.5 sm:p-3 rounded-2xl bg-amber-500 text-slate-950 border border-amber-400 shadow-lg backdrop-blur-md flex items-center justify-between gap-3 pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="h-8 w-8 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0">
                 <WifiOff className="h-4 w-4 text-slate-950 animate-pulse" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black tracking-tight leading-none flex items-center gap-1.5">
+                <p className="text-xs font-bold tracking-tight leading-none flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-slate-950 animate-ping inline-block" />
                   OFFLINE MODE ACTIVE
                 </p>
@@ -1933,7 +1933,7 @@ export const TestEngineScreen: React.FC = () => {
             <button
               onClick={handleRetryConnection}
               disabled={isCheckingConnection}
-              className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white text-[11px] font-black shrink-0 active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-white text-[11px] font-bold shrink-0 active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
             >
               <RefreshCw className={cn("h-3 w-3", isCheckingConnection && "animate-spin")} />
               {isCheckingConnection ? 'Testing...' : 'Check Net'}
@@ -1952,7 +1952,7 @@ export const TestEngineScreen: React.FC = () => {
       >
         <div className="space-y-4 text-left">
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-2">
-            <div className="flex items-center gap-2 font-black text-sm text-amber-300">
+            <div className="flex items-center gap-2 font-bold text-sm text-amber-300">
               <Radio className="h-4 w-4 animate-pulse text-amber-400" />
               <span>Broadcast from Exam Control Room</span>
             </div>
@@ -1972,7 +1972,7 @@ export const TestEngineScreen: React.FC = () => {
               triggerHaptic('light');
               setLiveAnnouncement(null);
             }}
-            className="py-3 rounded-xl font-black text-xs"
+            className="py-3 rounded-xl font-bold text-xs"
           >
             Acknowledge & Continue Exam
           </Button>
@@ -1982,10 +1982,10 @@ export const TestEngineScreen: React.FC = () => {
       {/* ── HIGH-RESOLUTION DIAGRAM ZOOM LIGHTBOX MODAL ── */}
       {zoomedDiagramUrl && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col items-center justify-center p-4">
-          <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
+          <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-lg border border-slate-200 dark:border-slate-800">
             {/* Header Toolbar */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850">
-              <span className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <span className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Maximize2 className="w-4 h-4 text-brand-500" />
                 High-Resolution Question Figure
               </span>

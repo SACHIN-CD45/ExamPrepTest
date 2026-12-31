@@ -72,7 +72,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
         <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left">
           
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-black uppercase tracking-wider shadow-xs">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider shadow-xs">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Digital Personal Data Protection (DPDP) Act, 2023 Compliant
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/15 text-brand-300 border border-brand-500/30 text-xs font-bold">
@@ -80,7 +80,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white">
             Privacy Policy & Data Protection Charter
           </h1>
 
@@ -103,10 +103,10 @@ export const PrivacyPolicyScreen: React.FC = () => {
           
           {/* ── LEFT STICKY TABLE OF CONTENTS (4 COLS) ── */}
           <aside className="hidden lg:block lg:col-span-4 sticky top-24 space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <Bookmark className="h-4 w-4 text-brand-500" />
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                   Table of Contents
                 </h3>
               </div>
@@ -118,7 +118,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                     onClick={() => scrollToSection(sec.id)}
                     className={`w-full text-left py-2 px-3 rounded-xl transition-all flex items-center justify-between cursor-pointer ${
                       activeSection === sec.id
-                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-black border border-brand-200 dark:border-brand-800'
+                        ? 'bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-brand-300 font-bold border border-brand-200 dark:border-brand-800'
                         : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -136,11 +136,11 @@ export const PrivacyPolicyScreen: React.FC = () => {
           </aside>
 
           {/* ── RIGHT LEGAL CLAUSES (8 COLS) ── */}
-          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-10 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-10 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             
             {/* SECTION 1 */}
             <section id="intro" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Scale className="h-5 w-5 text-brand-600 shrink-0" /> 
                 <span>1. Introduction & Statutory Framework</span>
               </h2>
@@ -162,7 +162,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 2 */}
             <section id="collection" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Database className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>2. Categories of Information We Collect</span>
               </h2>
@@ -172,7 +172,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
               
               <div className="space-y-3">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-brand-500" /> A. Candidate Identity & Profile Data
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -181,7 +181,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Clock className="h-4 w-4 text-emerald-500" /> B. Assessment & Telemetry Data (CBT Engine)
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -190,7 +190,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <CreditCard className="h-4 w-4 text-amber-500" /> C. Billing & Transaction Records
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -199,7 +199,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-1">
-                  <h4 className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Smartphone className="h-4 w-4 text-rose-500" /> D. Anti-Cheating & Device Diagnostics
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
@@ -211,7 +211,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 3 */}
             <section id="usage" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" /> 
                 <span>3. Legal Grounds & How We Use Data</span>
               </h2>
@@ -231,7 +231,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 4 */}
             <section id="security" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Lock className="h-5 w-5 text-amber-600 shrink-0" /> 
                 <span>4. Enterprise Security & Encryption Architecture</span>
               </h2>
@@ -268,7 +268,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 5 */}
             <section id="sharing" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Globe2 className="h-5 w-5 text-sky-600 shrink-0" /> 
                 <span>5. Third-Party Data Processors</span>
               </h2>
@@ -284,7 +284,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 6 */}
             <section id="cookies" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Eye className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>6. Cookies & Client-Side Local Storage</span>
               </h2>
@@ -323,7 +323,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 7 */}
             <section id="retention" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Clock className="h-5 w-5 text-teal-600 shrink-0" /> 
                 <span>7. Data Retention & Account Erasure Policy</span>
               </h2>
@@ -339,7 +339,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 8 */}
             <section id="rights" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0" /> 
                 <span>8. Candidate Rights Under DPDP Act 2023</span>
               </h2>
@@ -368,7 +368,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
 
             {/* SECTION 9 */}
             <section id="minors" className="space-y-3 scroll-mt-28">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 pt-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                 <Users className="h-5 w-5 text-brand-700 shrink-0" /> 
                 <span>9. Children & Minor Protection Policy</span>
               </h2>
@@ -384,7 +384,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
             <section id="grievance" className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800 scroll-mt-28">
               <div className="flex items-center gap-2">
                 <Mail className="h-5 w-5 text-rose-600 shrink-0" />
-                <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   10. Statutory Grievance Redressal & Escalation Matrix
                 </h2>
               </div>
@@ -392,7 +392,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                 In compliance with Rule 3(2) of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and Section 13 of the DPDP Act 2023, the details of our Grievance Redressal Officer are published below:
               </p>
 
-              <div className="p-5 rounded-3xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
+              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 space-y-3 shadow-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
                     <span className="text-slate-400 block font-bold">Grievance & Support Desk:</span>

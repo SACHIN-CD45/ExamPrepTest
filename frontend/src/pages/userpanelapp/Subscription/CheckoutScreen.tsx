@@ -312,16 +312,16 @@ export const CheckoutScreen: React.FC = () => {
 
   if (!plan) {
     return (
-      <div className="max-w-lg mx-auto p-8 my-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+      <div className="max-w-lg mx-auto p-8 my-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
         <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">Plan Unavailable</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Plan Unavailable</h2>
         <p className="text-xs text-slate-500">
           This subscription plan could not be loaded from the server right now. Please check your connection or return to Plans.
         </p>
         <button
           type="button"
           onClick={() => navigate('/user/pass')}
-          className="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-black cursor-pointer min-h-[44px]"
+          className="px-5 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-bold cursor-pointer min-h-[44px]"
         >
           View Active Plans
         </button>
@@ -340,7 +340,7 @@ export const CheckoutScreen: React.FC = () => {
           <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
             Payment Verified
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             {plan.name} Unlocked!
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -379,7 +379,7 @@ export const CheckoutScreen: React.FC = () => {
           <span className="text-[11px] font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
             Verification in Progress · Auto-Refreshing
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             UTR Submitted Successfully
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
@@ -457,8 +457,8 @@ export const CheckoutScreen: React.FC = () => {
         <span className="font-mono">₹{gst}</span>
       </div>
       <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-baseline justify-between">
-        <span className="text-sm font-black text-slate-900 dark:text-white">Total Payable</span>
-        <span className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">₹{finalPayable}</span>
+        <span className="text-sm font-bold text-slate-900 dark:text-white">Total Payable</span>
+        <span className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">₹{finalPayable}</span>
       </div>
       <p className="text-[11px] text-slate-500 leading-relaxed pt-1">
         Final price &amp; coupon eligibility are verified server-side before order creation. Client totals cannot be altered.
@@ -533,12 +533,12 @@ export const CheckoutScreen: React.FC = () => {
             <span className="text-[11px] font-semibold text-slate-500 block">
               {plan.name} · {plan.durationDays || 365} Days
             </span>
-            <span className="text-base font-black text-slate-900 dark:text-white inline-flex items-center gap-1.5">
+            <span className="text-base font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
               Order Summary
               {mobileSummaryOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
             </span>
           </div>
-          <span className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 shrink-0">
+          <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 shrink-0">
             ₹{finalPayable}
           </span>
         </button>
@@ -554,25 +554,25 @@ export const CheckoutScreen: React.FC = () => {
         {/* ── LEFT COLUMN: PLAN HERO + PAYMENT METHODS (3 COLS) ── */}
         <div className="md:col-span-3 space-y-4 sm:space-y-5">
           {/* Branded Plan Hero */}
-          <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0B4F4A] via-[#0F766E] to-[#115E59] text-white shadow-md space-y-3">
+          <div className="p-5 sm:p-6 rounded-2xl sm:rounded-2xl bg-gradient-to-br from-[#041D3D] via-[#0B5CAD] to-[#08478A] text-white shadow-md space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 border border-white/20">
                 Examlyn Pass Checkout
               </span>
               <div className="flex items-center gap-2">
                 {gatewayTestMode && (
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-400 text-slate-950">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-400 text-slate-950">
                     Test Mode
                   </span>
                 )}
-                <span className="text-xs font-mono font-bold text-teal-100">
+                <span className="text-xs font-mono font-bold text-brand-100">
                   {plan.durationDays || 365} Days Validity
                 </span>
               </div>
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black leading-snug">{plan.name}</h1>
-              <p className="text-xs text-teal-100/90 mt-1">
+              <h1 className="text-xl sm:text-2xl font-bold leading-snug">{plan.name}</h1>
+              <p className="text-xs text-brand-100/90 mt-1">
                 {isNativeApk
                   ? 'Android APK Secure Checkout · Verified external payment launch'
                   : 'Server-locked pricing · Instant webhook auto-unlock'}
@@ -599,7 +599,7 @@ export const CheckoutScreen: React.FC = () => {
                 className={cn(
                   'min-h-[46px] px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                   paymentTab === 'gateway'
-                    ? 'bg-white dark:bg-slate-900 text-brand-800 dark:text-teal-300 shadow-sm border border-slate-200 dark:border-slate-700'
+                    ? 'bg-white dark:bg-slate-900 text-brand-800 dark:text-brand-300 shadow-sm border border-slate-200 dark:border-slate-700'
                     : 'text-slate-600 dark:text-slate-400'
                 )}
               >
@@ -618,7 +618,7 @@ export const CheckoutScreen: React.FC = () => {
                 className={cn(
                   'min-h-[46px] px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer',
                   paymentTab === 'upi'
-                    ? 'bg-white dark:bg-slate-900 text-brand-800 dark:text-teal-300 shadow-sm border border-slate-200 dark:border-slate-700'
+                    ? 'bg-white dark:bg-slate-900 text-brand-800 dark:text-brand-300 shadow-sm border border-slate-200 dark:border-slate-700'
                     : 'text-slate-600 dark:text-slate-400'
                 )}
               >
@@ -642,11 +642,11 @@ export const CheckoutScreen: React.FC = () => {
           {paymentTab === 'gateway' && gatewayEnabled && (
             <Card className="p-5 sm:p-6 space-y-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-brand-700/10 text-brand-700 dark:text-teal-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-brand-700/10 text-brand-700 dark:text-brand-400 flex items-center justify-center shrink-0">
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div className="space-y-0.5">
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                     SumioPay Instant Checkout
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -657,7 +657,7 @@ export const CheckoutScreen: React.FC = () => {
 
               {gatewaySession ? (
                 <div className="p-4 rounded-2xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-brand-800 dark:text-teal-300">
+                  <div className="flex items-center gap-2 text-xs font-bold text-brand-800 dark:text-brand-300">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Waiting for payment confirmation (auto-checks every 4s)...</span>
                   </div>
@@ -703,7 +703,7 @@ export const CheckoutScreen: React.FC = () => {
                     type="button"
                     disabled={isStartingGateway}
                     onClick={handleStartGatewayCheckout}
-                    className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-[52px] py-3.5 px-6 rounded-2xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
                   >
                     {isStartingGateway ? (
                       <>
@@ -734,7 +734,7 @@ export const CheckoutScreen: React.FC = () => {
             <>
               <Card className="p-5 sm:p-6 space-y-5 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center shadow-sm">
                 <div className="space-y-1">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-brand-700 dark:text-teal-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">
                     Step 1: Scan &amp; Pay with any UPI App
                   </span>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -750,7 +750,7 @@ export const CheckoutScreen: React.FC = () => {
                       className="w-48 h-48 sm:w-52 sm:h-52 object-contain rounded-lg"
                     />
                     <div className="mt-2 text-center space-y-1">
-                      <span className="text-sm font-black text-slate-900 font-mono block">
+                      <span className="text-sm font-bold text-slate-900 font-mono block">
                         Pay ₹{finalPayable}
                       </span>
                       <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full font-semibold inline-flex items-center gap-1">
@@ -792,14 +792,14 @@ export const CheckoutScreen: React.FC = () => {
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
                           <div className="text-left font-mono min-w-0">
                             <span className="text-[10px] text-slate-500 block font-sans">Official UPI ID</span>
-                            <span className="font-semibold text-brand-700 dark:text-teal-400 break-all select-all">
+                            <span className="font-semibold text-brand-700 dark:text-brand-400 break-all select-all">
                               {upiId}
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={handleCopyUpi}
-                            className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-brand-700 dark:text-teal-300 flex items-center gap-1 shrink-0 cursor-pointer"
+                            className="min-h-[40px] px-3 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-xs font-semibold text-brand-700 dark:text-brand-300 flex items-center gap-1 shrink-0 cursor-pointer"
                           >
                             {copiedUpi ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                             <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
@@ -813,7 +813,7 @@ export const CheckoutScreen: React.FC = () => {
 
               <Card className="p-5 sm:p-6 space-y-4 border-2 border-brand-600/30 dark:border-brand-500/40 bg-brand-50/20 dark:bg-brand-950/20 shadow-sm">
                 <div className="space-y-1">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     Step 2: Enter 12-Digit UTR / Reference No.
                   </span>
@@ -835,7 +835,7 @@ export const CheckoutScreen: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmittingUtr || utrNumber.trim().length < 10}
-                    className="w-full min-h-[50px] py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-md flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[50px] py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <Lock className="w-4 h-4" />
                     <span>{isSubmittingUtr ? 'Submitting UTR...' : 'Submit UTR & Unlock Pass'}</span>
@@ -853,7 +853,7 @@ export const CheckoutScreen: React.FC = () => {
         {/* ── RIGHT COLUMN: DESKTOP STICKY ORDER SUMMARY (2 COLS) ── */}
         <div className="hidden md:block md:col-span-2 space-y-4">
           <Card className="p-5 space-y-3 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Tag className="h-3.5 w-3.5 text-brand-600" />
               Have a Promo Coupon?
             </h3>
@@ -861,7 +861,7 @@ export const CheckoutScreen: React.FC = () => {
           </Card>
 
           <Card className="p-6 space-y-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-20">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Payment Breakdown
             </h3>
             {renderPriceBreakdown()}
@@ -873,7 +873,7 @@ export const CheckoutScreen: React.FC = () => {
               </div>
               <p className="leading-relaxed">
                 HMAC-SHA256 replay-protected webhooks, server-side pricing &amp; instant email receipt. Help:{' '}
-                <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-teal-400 font-semibold hover:underline">
+                <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">
                   examlyn@sumiotech.in
                 </a>{' '}
                 ·{' '}
@@ -891,7 +891,7 @@ export const CheckoutScreen: React.FC = () => {
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
         <span>
           <strong>Examlyn by SumioTech</strong> · Replay-protected HMAC-SHA256 verification. Support:{' '}
-          <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-teal-400 font-semibold">
+          <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-brand-400 font-semibold">
             examlyn@sumiotech.in
           </a>
         </span>

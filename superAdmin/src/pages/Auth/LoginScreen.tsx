@@ -84,7 +84,7 @@ export const LoginScreen: React.FC = () => {
     <div className="min-h-screen bg-[#0B0F14] flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 border border-slate-700 text-teal-400 shadow-lg mb-2">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-900 border border-slate-700 text-brand-400 shadow-lg mb-2">
             <ShieldCheck className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
@@ -102,7 +102,7 @@ export const LoginScreen: React.FC = () => {
             </div>
           )}
           {info && (
-            <div className="p-3 bg-teal-500/10 border border-teal-500/30 rounded-xl text-xs text-teal-200">
+            <div className="p-3 bg-brand-500/10 border border-brand-500/30 rounded-xl text-xs text-brand-200">
               {info}
             </div>
           )}
@@ -155,7 +155,7 @@ export const LoginScreen: React.FC = () => {
             <form onSubmit={handleVerify2FA} className="space-y-4">
               <div className="space-y-1">
                 <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-teal-400" />
+                  <KeyRound className="w-4 h-4 text-brand-400" />
                   Two-Factor Verification
                 </h2>
                 <p className="text-xs text-slate-400">
@@ -201,7 +201,7 @@ export const LoginScreen: React.FC = () => {
                       type="button"
                       disabled={resending}
                       onClick={handleResendEmailOtp}
-                      className="text-teal-400 hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      className="text-brand-400 hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} /> Resend OTP
                     </button>
