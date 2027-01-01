@@ -52,7 +52,7 @@ export const OMRPortalScreen: React.FC = () => {
   const preSelectedTestId = searchParams.get('testId');
   const initialMode = searchParams.get('tab') === 'teacher' ? 'teacher' : 'student';
 
-  const { user, targetGoal, isAuthenticated, openAuthModal } = useStore();
+  const { user, targetGoal, isAuthenticated, openAuthModal, language: appLanguage } = useStore();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || (user as any)?.isAdmin === true;
 
   const [activeTab, setActiveTab] = useState<'student' | 'teacher'>(initialMode);
@@ -128,6 +128,9 @@ export const OMRPortalScreen: React.FC = () => {
   const urlView = searchParams.get('view') || '';
   const initialSet = (urlSet === 'A' || urlSet === 'B' || urlSet === 'C' || urlSet === 'D') ? urlSet : 'A';
   const [bookletSet, setBookletSet] = useState<'A' | 'B' | 'C' | 'D'>(initialSet);
+  const [pdfLanguage, setPdfLanguage] = useState<'hi' | 'en' | 'bilingual'>(
+    () => (appLanguage === 'hi' ? 'hi' : (appLanguage === 'en' ? 'en' : 'bilingual'))
+  );
   const [isPrinting, setIsPrinting] = useState(false);
   const [classBatchRanks, setClassBatchRanks] = useState<any[]>([]);
   const [paperCodeInput, setPaperCodeInput] = useState(urlPaperCode);
@@ -341,6 +344,7 @@ export const OMRPortalScreen: React.FC = () => {
         coachingName: coachingName.trim() || 'XYZ ACADEMY',
         tagline: tagline.trim(),
         bookletSet,
+        language: pdfLanguage,
         testId: activeTest?.id || activeTest?._id || '',
         positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
         negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
@@ -383,6 +387,7 @@ export const OMRPortalScreen: React.FC = () => {
           coachingName: coachingName.trim() || 'XYZ ACADEMY',
           tagline: tagline.trim(),
           bookletSet,
+          language: pdfLanguage,
           testId: activeTest?.id || activeTest?._id || '',
           positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
           negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
@@ -434,6 +439,7 @@ export const OMRPortalScreen: React.FC = () => {
           coachingName: coachingName.trim() || 'XYZ ACADEMY',
           tagline: tagline.trim(),
           bookletSet,
+          language: pdfLanguage,
           testId: activeTest?.id || activeTest?._id || '',
           positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
           negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
@@ -451,6 +457,7 @@ export const OMRPortalScreen: React.FC = () => {
         {
           coachingName: coachingName.trim(),
           bookletSet,
+          language: pdfLanguage,
           testId: activeTest?.id || activeTest?._id || '',
           positiveMarks: activeTest?.positiveMarks !== undefined ? Number(activeTest.positiveMarks) : 1,
           negativeMarks: activeTest?.negativeMarks !== undefined ? Number(activeTest.negativeMarks) : 0,
@@ -479,6 +486,7 @@ export const OMRPortalScreen: React.FC = () => {
       await downloadAnswerKeyOnlyPDF(keyTarget.title, keyTarget.examName || 'Examination', keyTarget.questions || [], {
         coachingName: coachingName.trim() || undefined,
         bookletSet,
+        language: pdfLanguage,
         testId: keyTarget.testId,
         paperCode: keyTarget.paperCode
       });
@@ -494,6 +502,7 @@ export const OMRPortalScreen: React.FC = () => {
       await downloadAnswerKeyOnlyPDF(data.title, data.examName || 'Examination', data.questions || [], {
         coachingName: coachingName.trim() || undefined,
         bookletSet,
+        language: pdfLanguage,
         testId: data.testId,
         paperCode: data.paperCode
       });
@@ -905,6 +914,33 @@ export const OMRPortalScreen: React.FC = () => {
                         }`}
                       >
                         Set {set}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* PDF Download Language Selector */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Question Paper / OMR Print Language:
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'hi', label: 'हिन्दी Only' },
+                      { id: 'en', label: 'English Only' },
+                      { id: 'bilingual', label: 'Both (EN + HI)' },
+                    ].map((lang) => (
+                      <button
+                        key={lang.id}
+                        type="button"
+                        onClick={() => { triggerHaptic('light'); setPdfLanguage(lang.id as 'hi' | 'en' | 'bilingual'); }}
+                        className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                          pdfLanguage === lang.id
+                            ? 'bg-emerald-700 text-white border-emerald-600 shadow-xs'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {lang.label}
                       </button>
                     ))}
                   </div>

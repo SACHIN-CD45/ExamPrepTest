@@ -285,26 +285,8 @@ export async function seedInitialDatabase() {
 }
 
 export async function ensureDefaultBanner() {
-  try {
-    const bannerCount = await Banner.countDocuments();
-    if (bannerCount === 0) {
-      const liveTest = await Test.findOne({ type: 'live' });
-      await Banner.create({
-        title: liveTest ? liveTest.title : 'SSC CGL Tier-I All India Mega Mock #01',
-        subtitle: 'National Ranking Mock Test • 100% Latest Official Exam Pattern • All India Leaderboard',
-        badgeText: 'LIVE MEGA ARENA',
-        ctaText: 'Join Live Test Now',
-        targetUrl: liveTest ? `/user/tests/${liveTest._id}/instructions` : '/user/live-tests',
-        testId: liveTest ? liveTest._id : null,
-        candidateCount: 0,
-        sortOrder: 1,
-        isActive: true
-      });
-      console.log('✅ Created default Live Arena Banner in MongoDB');
-    }
-  } catch (e) {
-    console.error('Banner check note:', e.message);
-  }
+  // Disabled auto-creation of placeholder/demo banners so SuperAdmin controls 100% of live banners.
+  return;
 }
 
 export async function seedApprovedFeedbacks() {

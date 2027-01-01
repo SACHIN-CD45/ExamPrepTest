@@ -1330,7 +1330,7 @@ export const HomeScreen: React.FC = () => {
                                 `Standard ${item.count} Questions OMR Sheet`,
                                 coachingInstituteName || 'Examlyn Classroom Assessment',
                                 item.count,
-                                { coachingName: coachingInstituteName, bookletSet: 'A' }
+                                { coachingName: coachingInstituteName, bookletSet: 'A', language: language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual') }
                               );
                             }}
                             className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:shadow-md transition-all text-left group cursor-pointer"
@@ -1426,6 +1426,7 @@ export const HomeScreen: React.FC = () => {
                                         {
                                           coachingName: coachingInstituteName,
                                           bookletSet: 'A',
+                                          language: language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual'),
                                           testId: test._id,
                                           positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
                                           negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,
@@ -1452,6 +1453,7 @@ export const HomeScreen: React.FC = () => {
                                         {
                                           coachingName: coachingInstituteName,
                                           bookletSet: 'A',
+                                          language: language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual'),
                                           testId: test._id,
                                           positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
                                           negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,
@@ -1477,6 +1479,7 @@ export const HomeScreen: React.FC = () => {
                                         {
                                           coachingName: coachingInstituteName,
                                           bookletSet: 'A',
+                                          language: language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual'),
                                           testId: test._id,
                                           positiveMarks: test.positiveMarks !== undefined ? Number(test.positiveMarks) : 1,
                                           negativeMarks: test.negativeMarks !== undefined ? Number(test.negativeMarks) : 0,

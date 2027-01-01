@@ -9,8 +9,80 @@
  */
 
 import QRCode from 'qrcode';
+import { EXAMLYN_ICON_DATA_URI } from './examlynIconData';
 
 export type PDFLanguageMode = 'bilingual' | 'en' | 'hi';
+
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+/**
+ * Resolve PDF export language:
+ * 1. Explicit caller option (`options.language`) wins.
+ * 2. Otherwise automatically follows the user's active app language switcher.
+ */
+export const resolvePdfLanguage = (explicitLang?: PDFLanguageMode | string): PDFLanguageMode => {
+  if (explicitLang === 'hi' || explicitLang === 'en' || explicitLang === 'bilingual') {
+    return explicitLang;
+  }
+  try {
+    if (typeof window !== 'undefined') {
+      const saved = (localStorage.getItem('examlyn_lang') || localStorage.getItem('examlyn_preferred_lang') || '').toLowerCase();
+      if (saved === 'hi' || saved === 'hindi') return 'hi';
+      if (saved === 'en' || saved === 'english') return 'en';
+      if (saved === 'bilingual') return 'bilingual';
+    }
+  } catch {}
+  return 'bilingual';
+};
+
+/**
+ * Split pre-combined `"English text / हिन्दी पाठ"` option/question strings cleanly
+ * so Hindi-only mode NEVER leaks English prefixes and English-only mode never leaks Hindi.
+ */
+const splitBilingualSlash = (value: string): { enPart: string; hiPart: string } | null => {
+  if (!value || !value.includes(' / ')) return null;
+  const parts = value.split(' / ');
+  if (parts.length !== 2) return null;
+  const left = parts[0].trim();
+  const right = parts[1].trim();
+  if (!DEVANAGARI_RE.test(left) && DEVANAGARI_RE.test(right)) {
+    return { enPart: left, hiPart: right };
+  }
+  if (DEVANAGARI_RE.test(left) && !DEVANAGARI_RE.test(right)) {
+    return { enPart: right, hiPart: left };
+  }
+  return null;
+};
+
+const pickLocalizedText = (
+  enRaw: string | undefined,
+  hiRaw: string | undefined,
+  langMode: PDFLanguageMode
+): { primary: string; secondary?: string } => {
+  const en = String(enRaw || '').trim();
+  const hi = String(hiRaw || '').trim();
+
+  // Handle combined `"English / हिन्दी"` values inside either field
+  const splitHi = splitBilingualSlash(hi);
+  const splitEn = splitBilingualSlash(en);
+  const cleanEn = splitEn ? splitEn.enPart : (splitHi && !DEVANAGARI_RE.test(en) ? (en || splitHi.enPart) : en);
+  const cleanHi = splitHi ? splitHi.hiPart : (splitEn ? splitEn.hiPart : hi);
+  const hasRealHi = Boolean(cleanHi && (DEVANAGARI_RE.test(cleanHi) || (cleanHi !== cleanEn && langMode === 'hi')));
+
+  if (langMode === 'hi') {
+    if (cleanHi && DEVANAGARI_RE.test(cleanHi)) return { primary: cleanHi };
+    if (splitEn?.hiPart) return { primary: splitEn.hiPart };
+    return { primary: cleanHi || cleanEn };
+  }
+  if (langMode === 'en') {
+    return { primary: cleanEn || cleanHi };
+  }
+  // bilingual
+  if (hasRealHi && cleanHi !== cleanEn) {
+    return { primary: cleanEn || cleanHi, secondary: cleanEn ? cleanHi : undefined };
+  }
+  return { primary: cleanEn || cleanHi };
+};
 
 export interface QuestionExportItem {
   id: string;
@@ -95,13 +167,7 @@ const escapeHtml = (value: unknown): string => {
     .replace(/'/g, '&#39;');
 };
 
-const EXAMLYN_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56"><rect x="2" y="4" width="48" height="48" rx="12" fill="#0B5CAD"/><path d="M16 18h20v5.5H22v5h12v5.5H22v5h14V44H16V18z" fill="#ffffff"/><text x="60" y="31" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="22" fill="#041D3D" letter-spacing="0.5">EXAMLYN</text><text x="61" y="46" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="10" fill="#0B5CAD" letter-spacing="1.6">BY SUMIOTECH</text></svg>`;
-const EXAMLYN_LOGO_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EXAMLYN_LOGO_SVG)}`;
-
-const EXAMLYN_WATERMARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" width="360" height="120"><rect x="10" y="20" width="76" height="76" rx="18" fill="#0B5CAD"/><path d="M30 39h36v9H40v9h22v9H40v9h26v9H30V39z" fill="#ffffff"/><text x="102" y="64" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="42" fill="#041D3D" letter-spacing="2">EXAMLYN</text><text x="104" y="88" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="15" fill="#0B5CAD" letter-spacing="3.2">BY SUMIOTECH • EXAMLYN.IN</text></svg>`;
-const EXAMLYN_WATERMARK_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EXAMLYN_WATERMARK_SVG)}`;
-
-export const getLogoAssetUrl = (): string => EXAMLYN_LOGO_DATA_URI;
+export const getLogoAssetUrl = (): string => EXAMLYN_ICON_DATA_URI;
 
 /**
  * Generate razor-sharp vector QR Code data URL (pure offline, 300 DPI ready)
@@ -168,31 +234,50 @@ export const printDocument = (htmlContent: string, title: string) => {
         }
         .watermark-overlay {
           position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
+          inset: 0;
           pointer-events: none;
           z-index: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .watermark-lockup {
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          opacity: 0.08;
+          gap: 10px;
+          transform: rotate(-24deg);
+          opacity: 0.085;
+          white-space: nowrap;
         }
-        .watermark-img {
-          width: 420px;
-          max-width: 82%;
-          transform: rotate(-22deg);
+        .watermark-top {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .watermark-icon {
+          width: 82px;
+          height: 82px;
+          border-radius: 18px;
+          object-fit: cover;
+          display: block;
+        }
+        .watermark-title {
+          font-size: 56px;
+          font-weight: 900;
+          letter-spacing: 5px;
+          color: #041D3D;
+          line-height: 1;
         }
         .watermark-sub {
-          font-size: 11px;
+          font-size: 17px;
           font-weight: 800;
           letter-spacing: 4px;
-          color: #041D3D;
-          transform: rotate(-22deg);
-          margin-top: 12px;
-          text-transform: uppercase;
+          color: #0B5CAD;
+          text-transform: lowercase;
+          margin-top: 2px;
         }
         .examlyn-brand-strip {
           display: flex;
@@ -202,9 +287,16 @@ export const printDocument = (htmlContent: string, title: string) => {
           margin-bottom: 10px;
           border-bottom: 1.5px solid #cbd5e1;
         }
-        .examlyn-brand-strip img {
-          height: 30px;
-          width: auto;
+        .examlyn-brand-lockup {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
+        .examlyn-brand-lockup img {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+          object-fit: cover;
           display: block;
         }
         .content-wrap {
@@ -371,15 +463,26 @@ export const printDocument = (htmlContent: string, title: string) => {
     </head>
     <body>
       <div class="watermark-overlay">
-        <img src="${EXAMLYN_WATERMARK_DATA_URI}" class="watermark-img" alt="Examlyn Watermark" />
-        <div class="watermark-sub">OFFICIAL PRINTABLE COPY • WWW.EXAMLYN.IN</div>
+        <div class="watermark-lockup">
+          <div class="watermark-top">
+            <img src="${EXAMLYN_ICON_DATA_URI}" class="watermark-icon" alt="" />
+            <span class="watermark-title">EXAMLYN</span>
+          </div>
+          <div class="watermark-sub">www.examlyn.in</div>
+        </div>
       </div>
       <div class="content-wrap">
         <div class="examlyn-brand-strip">
-          <img src="${logoUrl}" alt="Examlyn by SumioTech" />
-          <div style="text-align:right;font-size:10px;color:#475569;font-weight:700;line-height:1.35;">
+          <div class="examlyn-brand-lockup">
+            <img src="${logoUrl}" alt="Examlyn" />
+            <div style="line-height:1.15;">
+              <div style="font-size:16px;font-weight:900;color:#041D3D;letter-spacing:0.6px;">EXAMLYN</div>
+              <div style="font-size:9px;font-weight:700;color:#0B5CAD;letter-spacing:1.2px;">BY SUMIOTECH • www.examlyn.in</div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:9.5px;color:#475569;font-weight:700;line-height:1.35;">
             <div>OFFICIAL A4 PRINTABLE EDITION</div>
-            <div style="color:#0B5CAD;">examlyn.in • +91 9875182659</div>
+            <div style="color:#0B5CAD;">www.examlyn.in • +91 9875182659</div>
           </div>
         </div>
         ${htmlContent}
@@ -550,6 +653,9 @@ export const buildOMRSheetHtml = async (
   const coachingName = escapeHtml(options.coachingName || '');
   const tagline = escapeHtml(options.tagline || '');
   const bookletSet = escapeHtml(options.bookletSet || 'A');
+  const langMode = resolvePdfLanguage(options.language);
+  const isHi = langMode === 'hi';
+  const isEn = langMode === 'en';
   const examDate = escapeHtml(options.examDate || new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }));
   const safeTestTitle = escapeHtml(testTitle);
   const safeExamName = escapeHtml(examName);
@@ -629,10 +735,10 @@ export const buildOMRSheetHtml = async (
                   <div style="font-size: 15px; font-weight: 900; color: #1e3a8a; text-transform: uppercase;">EXAMLYN PRACTICE SHEET</div>
                 `}
                 <h2 style="margin: 1px 0 0 0; font-size: 13.5px; font-weight: 900; text-transform: uppercase; color: #0f172a; letter-spacing: 0.5px;">
-                  OMR ANSWER RESPONSE SHEET
+                  ${isHi ? 'ओएमआर उत्तर पुस्तिका (OMR SHEET)' : 'OMR ANSWER RESPONSE SHEET'}
                 </h2>
                 <div style="font-size: 9.5px; font-weight: 700; color: #334155;">
-                  ${safeExamName} • ${safeTestTitle} (${qCount} Questions • ${totalMarks} Marks • Marking: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : '0 [No Negative]'})
+                  ${safeExamName} • ${safeTestTitle} (${qCount} ${isHi ? 'प्रश्न' : 'Questions'} • ${totalMarks} ${isHi ? 'अंक' : 'Marks'} • ${isHi ? 'अंकन' : 'Marking'}: +${posMarks} / ${negMarks > 0 ? `-${negMarks}` : (isHi ? '0 [कोई नेगेटिव नहीं]' : '0 [No Negative]')})
                 </div>
               </div>
             </div>
@@ -654,20 +760,20 @@ export const buildOMRSheetHtml = async (
         <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; margin-bottom: 7px; font-size: 9.5px;">
           <div style="border: 1.5px solid #0f172a; padding: 4px 6px; border-radius: 4px; background: #fff;">
             <strong style="display: block; margin-bottom: 1px; color: #0f172a; font-size: 8.5px;">
-              CANDIDATE FULL NAME (IN CAPITAL LETTERS ONLY):
+              ${isHi ? 'उम्मीदवार का पूरा नाम (बड़े अक्षरों में):' : 'CANDIDATE FULL NAME (IN CAPITAL LETTERS ONLY):'}
             </strong>
             <div style="border-bottom: 1px solid #94a3b8; height: 14px;"></div>
           </div>
 
           <div style="border: 1.5px solid #0f172a; padding: 4px 6px; border-radius: 4px; background: #fff;">
-            <strong style="display: block; margin-bottom: 1px; color: #0f172a; font-size: 8.5px;">ROLL NUMBER:</strong>
+            <strong style="display: block; margin-bottom: 1px; color: #0f172a; font-size: 8.5px;">${isHi ? 'रोल नंबर:' : 'ROLL NUMBER:'}</strong>
             <div style="display: flex; gap: 2px;">
               ${[1,2,3,4,5,6,7,8,9,10].map(() => `<span style="flex: 1; border: 1px solid #0f172a; height: 14px; display: inline-block;"></span>`).join('')}
             </div>
           </div>
 
           <div style="border: 1.5px solid #0f172a; padding: 4px 6px; border-radius: 4px; background: #fff;">
-            <strong style="display: block; margin-bottom: 1px; color: #0f172a; font-size: 8.5px;">EXAM DATE:</strong>
+            <strong style="display: block; margin-bottom: 1px; color: #0f172a; font-size: 8.5px;">${isHi ? 'परीक्षा तिथि:' : 'EXAM DATE:'}</strong>
             <div style="font-size: 9.5px; font-weight: 700; color: #0f172a; margin-top: 1px;">${examDate}</div>
           </div>
         </div>
@@ -675,9 +781,21 @@ export const buildOMRSheetHtml = async (
         <!-- Anti-Mistake Instructions Bar -->
         <div style="background: #f8fafc; border: 1.5px solid #0f172a; padding: 4px 8px; border-radius: 5px; font-size: 8px; line-height: 1.3; margin-bottom: 7px; color: #0f172a;">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-bottom: 3px;">
-            <strong style="color: #b91c1c; font-size: 8.5px;">⚠️ MANDATORY INSTRUCTIONS / उम्मीदवारों के लिए निर्देश:</strong>
-            <span style="font-weight: 800; color: #1e3a8a; font-family: monospace; font-size: 8px;">FIDUCIAL CORNER CAMERA SCAN ENABLED 📷</span>
+            <strong style="color: #b91c1c; font-size: 8.5px;">${isHi ? 'उम्मीदवारों के लिए अनिवार्य निर्देश:' : isEn ? 'MANDATORY INSTRUCTIONS:' : 'MANDATORY INSTRUCTIONS / उम्मीदवारों के लिए निर्देश:'}</strong>
+            <span style="font-weight: 800; color: #1e3a8a; font-family: monospace; font-size: 8px;">www.examlyn.in</span>
           </div>
+          ${isHi ? `
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+            <div>
+              • <strong>नाम:</strong> केवल साफ बड़े अक्षरों में लिखें।<br/>
+              • <strong>पेन:</strong> केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें। पेंसिल/जेल पेन वर्जित।
+            </div>
+            <div>
+              • <strong>गोला भरें:</strong> गोले को पूरा काला करें <span style="display: inline-block; width: 7px; height: 7px; background: #000; border-radius: 50%; vertical-align: middle;"></span>। टिक (✔) या क्रॉस (✖) न लगाएं।<br/>
+              • <strong>अंकन:</strong> सही: +${posMarks} | गलत: ${negMarks > 0 ? `-${negMarks}` : '0 (कोई नेगेटिव नहीं)'}। सेट (${bookletSet}) प्रश्न पत्र से मिलना चाहिए।
+            </div>
+          </div>
+          ` : `
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
             <div>
               • <strong>NAME:</strong> Use <u>CAPITAL (BLOCK) LETTERS</u> only.<br/>
@@ -688,6 +806,7 @@ export const buildOMRSheetHtml = async (
               • <strong>MARKING:</strong> Correct: +${posMarks} | Incorrect: ${negMarks > 0 ? `-${negMarks}` : '0 (No Negative Marking)'}. Set (${bookletSet}) must match question paper.
             </div>
           </div>
+          `}
         </div>
 
         <!-- OMR Bubble Matrix -->
@@ -759,8 +878,10 @@ export const buildQuestionBookletHtml = async (
     ? Number(options.totalMarks)
     : (calculatedTotalMarks > 0 ? calculatedTotalMarks : effectiveTotal * posMarks);
 
-  const durationStr = options.duration ? `⏱ ${options.duration} Mins • ` : '';
-  const langMode: PDFLanguageMode = options.language || 'bilingual';
+  const durationStr = options.duration ? `${options.duration} ${resolvePdfLanguage(options.language) === 'hi' ? 'मिनट' : 'Mins'} • ` : '';
+  const langMode: PDFLanguageMode = resolvePdfLanguage(options.language);
+  const isHiBooklet = langMode === 'hi';
+  const isEnBooklet = langMode === 'en';
   const testId = options.testId && options.testId !== 'CBT-TEST' ? options.testId : '';
 
   const origin = (typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('localhost'))
@@ -823,27 +944,39 @@ export const buildQuestionBookletHtml = async (
         <!-- Candidate Identification Strip -->
         <div style="margin-top: 10px; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 6px; font-size: 9.5px; background: #f8fafc; padding: 6px; border: 1.5px solid #cbd5e1; border-radius: 6px;">
           <div>
-            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">Candidate Roll Number:</span>
+            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">${isHiBooklet ? 'उम्मीदवार का रोल नंबर:' : 'Candidate Roll Number:'}</span>
             <div style="display: flex; gap: 2px;">
               ${Array.from({ length: 10 }).map(() => '<div style="width: 16px; height: 16px; border: 1px solid #475569; background: #fff;"></div>').join('')}
             </div>
           </div>
           <div>
-            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">Candidate Full Name:</span>
+            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">${isHiBooklet ? 'उम्मीदवार का पूरा नाम:' : 'Candidate Full Name:'}</span>
             <div style="border-bottom: 1px dashed #475569; height: 16px;"></div>
           </div>
           <div>
-            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">Invigilator Signature:</span>
+            <span style="color: #64748b; font-weight: 800; display: block; margin-bottom: 2px;">${isHiBooklet ? 'वीक्षक के हस्ताक्षर:' : 'Invigilator Signature:'}</span>
             <div style="border-bottom: 1px dashed #475569; height: 16px;"></div>
           </div>
         </div>
 
         <!-- Standard Commission Instructions Box -->
         <div style="margin-top: 8px; padding: 6px 10px; background: #f1f5f9; border-left: 3.5px solid #1e3a8a; border-radius: 4px; font-size: 9px; line-height: 1.45; color: #334155;">
-          <strong>IMPORTANT EXAMINATION INSTRUCTIONS / महत्वपूर्ण निर्देश:</strong><br />
-          1. Use Blue or Black Ballpoint Pen only to darken bubbles on the OMR Response Sheet. / ओएमआर उत्तर पुस्तिका पर केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें।<br />
-          2. Each question consists of four alternatives (A, B, C, D). Marking scheme: +${posMarks} for correct response${negMarks > 0 ? `, -${negMarks} for incorrect response` : ' (No negative marking)'}. / प्रत्येक प्रश्न के चार विकल्प (A, B, C, D) हैं। सही उत्तर के लिए +${posMarks} अंक${negMarks > 0 ? ` तथा गलत उत्तर के लिए -${negMarks} अंक काटे जाएंगे` : ' (कोई ऋणात्मक अंकन नहीं)'}।<br />
-          3. Candidates can scan the QR code printed above with a smartphone camera to take this exam in live CBT mode, submit OMR, or verify national percentiles.
+          ${isHiBooklet ? `
+            <strong>महत्वपूर्ण परीक्षा निर्देश:</strong><br />
+            1. ओएमआर उत्तर पुस्तिका पर केवल नीले या काले बॉलपॉइंट पेन से गोले भरें।<br />
+            2. प्रत्येक प्रश्न के चार विकल्प (A, B, C, D) हैं। सही उत्तर: +${posMarks} अंक${negMarks > 0 ? `, गलत उत्तर: -${negMarks} अंक` : ' (कोई ऋणात्मक अंकन नहीं)'}।<br />
+            3. ऑनलाइन CBT टेस्ट, रैंक और उत्तर कुंजी के लिए ऊपर दिए गए QR कोड को स्कैन करें या <strong>www.examlyn.in</strong> पर जाएं।
+          ` : isEnBooklet ? `
+            <strong>IMPORTANT EXAMINATION INSTRUCTIONS:</strong><br />
+            1. Use Blue or Black Ballpoint Pen only to darken bubbles on the OMR Response Sheet.<br />
+            2. Each question has four options (A, B, C, D). Marking scheme: +${posMarks} for correct${negMarks > 0 ? `, -${negMarks} for incorrect` : ' (No negative marking)'}.<br />
+            3. Scan the QR code above or visit <strong>www.examlyn.in</strong> for online CBT mode, answer key &amp; national percentile.
+          ` : `
+            <strong>IMPORTANT EXAMINATION INSTRUCTIONS / महत्वपूर्ण निर्देश:</strong><br />
+            1. Use Blue or Black Ballpoint Pen only to darken bubbles on the OMR Response Sheet. / ओएमआर उत्तर पुस्तिका पर केवल नीले या काले बॉलपॉइंट पेन का उपयोग करें।<br />
+            2. Each question consists of four alternatives (A, B, C, D). Marking scheme: +${posMarks} for correct response${negMarks > 0 ? `, -${negMarks} for incorrect response` : ' (No negative marking)'}. / प्रत्येक प्रश्न के चार विकल्प (A, B, C, D) हैं। सही उत्तर के लिए +${posMarks} अंक${negMarks > 0 ? ` तथा गलत उत्तर के लिए -${negMarks} अंक काटे जाएंगे` : ' (कोई ऋणात्मक अंकन नहीं)'}।<br />
+            3. Candidates can scan the QR code printed above or visit <strong>www.examlyn.in</strong> to take this exam in live CBT mode and verify national percentiles.
+          `}
         </div>
       </div>
 
@@ -852,9 +985,7 @@ export const buildQuestionBookletHtml = async (
         ${(() => {
           let lastSection = '';
           return questions.length > 0 ? questions.map((q, idx) => {
-            const hasHindi = Boolean(q.questionTextHi && q.questionTextHi.trim());
-            const showEnText = langMode === 'bilingual' || langMode === 'en' || !hasHindi;
-            const showHiText = (langMode === 'bilingual' || langMode === 'hi') && hasHindi;
+            const qTextObj = pickLocalizedText(q.questionText, q.questionTextHi, langMode);
             const isSubjective = q.questionType === 'subjective' || q.questionType === 'descriptive';
             const isMatch = q.questionType === 'match_the_following' && ((q.columnA && q.columnA.length > 0) || (q.columnB && q.columnB.length > 0));
             const isFillBlank = q.questionType === 'fill_blank';
@@ -872,84 +1003,87 @@ export const buildQuestionBookletHtml = async (
               `;
             }
 
+            const expObj = pickLocalizedText(q.explanation, q.explanationHi, langMode);
+
             return `
               ${sectionBannerHtml}
               <div class="page-break-avoid q-item" style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; break-inside: avoid; page-break-inside: avoid;">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
                   <div style="font-weight: 700; font-size: 12px; color: #0f172a; line-height: 1.45;">
-                    <span style="color: #1e3a8a; font-weight: 800; margin-right: 4px;">Q${idx + 1}.</span>${escapeHtml(showEnText ? q.questionText : (q.questionTextHi || q.questionText))}
+                    <span style="color: #1e3a8a; font-weight: 800; margin-right: 4px;">${isHiBooklet ? 'प्र.' : 'Q'}${idx + 1}.</span>${escapeHtml(qTextObj.primary)}
                   </div>
                   <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: 8px;">
-                    <span style="font-size: 9px; font-weight: 800; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${qPosMarks} Mark${qPosMarks === 1 ? '' : 's'}]</span>
+                    <span style="font-size: 9px; font-weight: 800; color: #1e3a8a; background: #eff6ff; padding: 1.5px 6px; border-radius: 4px; border: 1px solid #bfdbfe;">[${qPosMarks} ${isHiBooklet ? 'अंक' : (qPosMarks === 1 ? 'Mark' : 'Marks')}]</span>
                     ${q.subjectName ? `<span style="font-size: 8.5px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">${escapeHtml(q.subjectName)}</span>` : ''}
                   </div>
                 </div>
 
-                ${showHiText && langMode === 'bilingual' ? `
+                ${qTextObj.secondary ? `
                   <div style="font-weight: 600; font-size: 11.5px; color: #334155; margin-bottom: 6px; padding-left: 18px; line-height: 1.45; border-left: 2px solid #cbd5e1;">
-                    ${escapeHtml(q.questionTextHi)}
+                    ${escapeHtml(qTextObj.secondary)}
                   </div>
                 ` : ''}
 
                 ${isSubjective ? `
                   <!-- Subjective / Board Descriptive Handwriting Area -->
                   <div style="margin: 8px 0 10px 18px; border: 1.5px dashed #cbd5e1; border-radius: 6px; height: 95px; background: repeating-linear-gradient(transparent, transparent 23px, #f1f5f9 24px); position: relative;">
-                    <span style="font-size: 8px; font-weight: 800; color: #94a3b8; padding: 4px 8px; display: block; text-transform: uppercase;">परीक्षार्थी के उत्तर हेतु स्थान (Candidate Answer Space):</span>
+                    <span style="font-size: 8px; font-weight: 800; color: #94a3b8; padding: 4px 8px; display: block; text-transform: uppercase;">${isHiBooklet ? 'परीक्षार्थी के उत्तर हेतु स्थान:' : 'Candidate Answer Space:'}</span>
                   </div>
                 ` : isMatch ? `
                   <!-- Match The Following Two-Column Format -->
                   <div style="margin: 8px 0 8px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; padding: 8px 12px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 11px;">
                     <div>
-                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - I / स्तम्भ-I</strong>
-                      ${(q.columnA || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${String.fromCharCode(65 + cIdx)}.</strong> ${escapeHtml(col.text || col)}</div>`).join('')}
+                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">${isHiBooklet ? 'स्तम्भ-I' : isEnBooklet ? 'List - I' : 'List - I / स्तम्भ-I'}</strong>
+                      ${(q.columnA || []).map((col: any, cIdx: number) => `<div style="margin-bottom: 2px;"><strong>${String.fromCharCode(65 + cIdx)}.</strong> ${escapeHtml(typeof col === 'string' ? col : pickLocalizedText(col.text, col.textHi, langMode).primary)}</div>`).join('')}
                     </div>
                     <div>
-                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">List - II / स्तम्भ-II</strong>
-                      ${(q.columnB || []).map((col, cIdx) => `<div style="margin-bottom: 2px;"><strong>${cIdx + 1}.</strong> ${escapeHtml(col.text || col)}</div>`).join('')}
+                      <strong style="color: #1e3a8a; font-size: 10px; display: block; margin-bottom: 4px; text-transform: uppercase;">${isHiBooklet ? 'स्तम्भ-II' : isEnBooklet ? 'List - II' : 'List - II / स्तम्भ-II'}</strong>
+                      ${(q.columnB || []).map((col: any, cIdx: number) => `<div style="margin-bottom: 2px;"><strong>${cIdx + 1}.</strong> ${escapeHtml(typeof col === 'string' ? col : pickLocalizedText(col.text, col.textHi, langMode).primary)}</div>`).join('')}
                     </div>
                   </div>
                   ${q.options && q.options.length > 0 ? `
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
-                      ${q.options.map(opt => `
+                      ${q.options.map(opt => {
+                        const lo = pickLocalizedText(opt.text, opt.textHi, langMode);
+                        return `
                         <div style="display: flex; align-items: baseline; gap: 4px;">
                           <strong style="color: #1e3a8a; font-size: 11px; width: 22px; flex-shrink: 0;">(${escapeHtml(opt.id)})</strong>
-                          <span style="color: #1e293b; font-weight: 500;">${escapeHtml(opt.text)}</span>
+                          <span style="color: #1e293b; font-weight: 500;">${escapeHtml(lo.primary)}${lo.secondary ? ` <span style="color: #64748b; font-size: 10px;">/ ${escapeHtml(lo.secondary)}</span>` : ''}</span>
                         </div>
-                      `).join('')}
+                      `;
+                      }).join('')}
                     </div>
                   ` : ''}
                 ` : isFillBlank ? `
                   <!-- Fill in the Blanks Slot -->
                   <div style="margin: 8px 0 8px 18px; font-size: 11px; color: #334155;">
-                    <strong>उत्तर (Answer):</strong> ____________________________________________________________________
+                    <strong>${isHiBooklet ? 'उत्तर:' : 'Answer:'}</strong> ____________________________________________________________________
                   </div>
                 ` : `
                   <!-- Standard Multiple Choice Options -->
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 11px; margin-left: 18px; margin-top: 5px;">
                     ${(q.options || []).map(opt => {
-                      let optText = escapeHtml(opt.text);
-                      if (langMode === 'hi' && opt.textHi) {
-                        optText = escapeHtml(opt.textHi);
-                      } else if (langMode === 'bilingual' && opt.textHi && opt.textHi !== opt.text) {
-                        optText = `${escapeHtml(opt.text)} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${escapeHtml(opt.textHi)}</span>`;
-                      }
+                      const lo = pickLocalizedText(opt.text, opt.textHi, langMode);
+                      const optHtml = lo.secondary
+                        ? `${escapeHtml(lo.primary)} <span style="color: #64748b; font-size: 10px; font-weight: 600;">/ ${escapeHtml(lo.secondary)}</span>`
+                        : escapeHtml(lo.primary);
                       return `
                         <div style="display: flex; align-items: baseline; gap: 4px;">
                           <strong style="color: #1e3a8a; font-size: 11px; width: 22px; flex-shrink: 0;">(${escapeHtml(opt.id)})</strong>
-                          <span style="color: #1e293b; font-weight: 500;">${optText}</span>
+                          <span style="color: #1e293b; font-weight: 500;">${optHtml}</span>
                         </div>
                       `;
                     }).join('')}
                   </div>
                 `}
 
-                ${options.showSolutions && (q.explanation || q.correctAnswer) ? `
+                ${options.showSolutions && (expObj.primary || q.correctAnswer) ? `
                   <div class="explanation" style="margin-left: 18px; margin-top: 8px; background: #f0fdf4; border-left: 3.5px solid #16a34a; padding: 7px 12px; border-radius: 4px;">
                     <div style="font-size: 9.5px; font-weight: 800; color: #166534; text-transform: uppercase;">
-                      ${isSubjective ? 'मॉडल उत्तर एवं अंक विभाजन योजना (Model Answer):' : 'Detailed Solution:'}
+                      ${isSubjective ? (isHiBooklet ? 'मॉडल उत्तर एवं अंक विभाजन योजना:' : 'Model Answer & Marking Scheme:') : (isHiBooklet ? 'विस्तृत हल:' : 'Detailed Solution:')}
                     </div>
-                    <div style="font-size: 11px; color: #0f172a; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(q.explanation || `Correct Option: (${q.correctAnswer})`)}</div>
-                    ${q.explanationHi ? `<div style="font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(q.explanationHi)}</div>` : ''}
+                    <div style="font-size: 11px; color: #0f172a; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(expObj.primary || (isHiBooklet ? `सही विकल्प: (${q.correctAnswer})` : `Correct Option: (${q.correctAnswer})`))}</div>
+                    ${expObj.secondary ? `<div style="font-size: 10.5px; color: #334155; margin-top: 3px; line-height: 1.45; white-space: pre-line;">${escapeHtml(expObj.secondary)}</div>` : ''}
                   </div>
                 ` : ''}
               </div>
@@ -1074,12 +1208,13 @@ export const downloadAnswerKeyOnlyPDF = async (
     </div>
   `).join('');
 
+  const keyLangMode = resolvePdfLanguage(options.language);
   const explanations = questions.map((q, idx) => {
-    const exp = q.explanation || q.explanationHi;
-    if (!exp) return '';
+    const expObj = pickLocalizedText(q.explanation, q.explanationHi, keyLangMode);
+    if (!expObj.primary) return '';
     return `
       <div style="padding: 6px 8px; border-bottom: 1px dashed #e2e8f0; font-size: 10.5px; break-inside: avoid;">
-        <strong>Q${idx + 1} (${escapeHtml(q.correctAnswer || '-')}):</strong> ${escapeHtml(exp)}
+        <strong>${keyLangMode === 'hi' ? 'प्र.' : 'Q'}${idx + 1} (${escapeHtml(q.correctAnswer || '-')}):</strong> ${escapeHtml(expObj.primary)}${expObj.secondary ? `<div style="color:#475569;margin-top:2px;">${escapeHtml(expObj.secondary)}</div>` : ''}
       </div>
     `;
   }).join('');

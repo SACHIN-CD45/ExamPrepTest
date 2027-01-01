@@ -39,7 +39,8 @@ import { PaperDigitizerModal } from '../../../components/Digitizer/PaperDigitize
 export const SamplePapersScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { targetGoal, requireAuth } = useStore();
+  const { targetGoal, requireAuth, language } = useStore();
+  const pdfLanguage: 'hi' | 'en' | 'bilingual' = language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBoard, setSelectedBoard] = useState<string>('all');
@@ -173,6 +174,7 @@ export const SamplePapersScreen: React.FC = () => {
           {
             coachingName: `${paper.board} Official Model Blueprint`,
             testId: paperTestId,
+            language: pdfLanguage,
             positiveMarks: paperPosMarks,
             negativeMarks: paperNegMarks,
             totalMarks: paperTotalMarks,
@@ -192,6 +194,7 @@ export const SamplePapersScreen: React.FC = () => {
           {
             coachingName: `${paper.board} Official Model Paper`,
             testId: paperTestId,
+            language: pdfLanguage,
             positiveMarks: paperPosMarks,
             negativeMarks: paperNegMarks,
             totalMarks: paperTotalMarks,
@@ -225,6 +228,7 @@ export const SamplePapersScreen: React.FC = () => {
       paper.objectiveQuestionsCount || paper.totalQuestions || 100,
       {
         testId: paperTestId,
+        language: pdfLanguage,
         positiveMarks: paperPosMarks,
         negativeMarks: paperNegMarks,
         totalMarks: paperTotalMarks,

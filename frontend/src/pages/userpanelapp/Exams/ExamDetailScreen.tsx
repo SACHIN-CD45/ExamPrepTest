@@ -36,7 +36,8 @@ import { SeoHead } from '../../../components/seo/SeoHead';
 export const ExamDetailScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { requireAuth, user } = useStore();
+  const { requireAuth, user, language } = useStore();
+  const pdfLanguage: 'hi' | 'en' | 'bilingual' = language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual');
   const hasActivePass = user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [activeTab, setActiveTab] = useState<'tests' | 'pattern' | 'syllabus' | 'cutoffs'>('tests');
@@ -82,6 +83,7 @@ export const ExamDetailScreen: React.FC = () => {
         qList,
         {
           testId,
+          language: pdfLanguage,
           positiveMarks: testPosMarks,
           negativeMarks: testNegMarks,
           totalMarks: testTotalMarks,
@@ -98,6 +100,7 @@ export const ExamDetailScreen: React.FC = () => {
         [],
         {
           testId,
+          language: pdfLanguage,
           positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
           negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
           totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
@@ -119,6 +122,7 @@ export const ExamDetailScreen: React.FC = () => {
       testItem.totalQuestions || 100,
       {
         testId,
+        language: pdfLanguage,
         positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : (exam?.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1),
         negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0),
         totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,

@@ -45,7 +45,8 @@ export const MockTestsScreen: React.FC = () => {
   const [searchParams] = useSearchParams();
   const urlExamFilter = searchParams.get('exam');
 
-  const { user, isAuthenticated, requireAuth, targetGoal, startTest, attempts: storeAttempts } = useStore();
+  const { user, isAuthenticated, requireAuth, targetGoal, startTest, attempts: storeAttempts, language } = useStore();
+  const pdfLanguage: 'hi' | 'en' | 'bilingual' = language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual');
   const hasActivePass = user?.subscription?.status === 'pro' || user?.subscription?.status === 'active' || (user as any)?.isPro === true;
 
   const [selectedExamId, setSelectedExamId] = useState<string>(urlExamFilter || 'all');
@@ -103,6 +104,7 @@ export const MockTestsScreen: React.FC = () => {
         qList,
         {
           testId,
+          language: pdfLanguage,
           positiveMarks: testPosMarks,
           negativeMarks: testNegMarks,
           totalMarks: testTotalMarks,
@@ -119,6 +121,7 @@ export const MockTestsScreen: React.FC = () => {
         [],
         {
           testId,
+          language: pdfLanguage,
           positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
           negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
           totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
@@ -140,6 +143,7 @@ export const MockTestsScreen: React.FC = () => {
       testItem.totalQuestions || 100,
       {
         testId,
+        language: pdfLanguage,
         positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
         negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
         totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,

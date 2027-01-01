@@ -309,8 +309,10 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
       const safeDate = String(data.dateStr || '').replace(/[<>]/g, '');
       const certHtml = `
         <div style="border:6px double #0B5CAD;border-radius:16px;padding:34px;background:linear-gradient(160deg,#F8FBFF 0%,#ffffff 55%,#F0F6FC 100%);text-align:center;font-family:Inter,Arial,sans-serif;color:#0f172a;">
-          <img src="${logoUri}" alt="Examlyn" style="height:44px;margin:0 auto 10px;display:block;" />
-          <div style="font-size:11px;font-weight:800;letter-spacing:2.4px;color:#0B5CAD;text-transform:uppercase;">National Assessment &amp; Merit Certificate</div>
+          <img src="${logoUri}" alt="Examlyn" style="width:52px;height:52px;border-radius:12px;margin:0 auto 8px;display:block;object-fit:cover;" />
+          <div style="font-size:18px;font-weight:900;color:#041D3D;letter-spacing:1.2px;">EXAMLYN</div>
+          <div style="font-size:10px;font-weight:800;letter-spacing:2px;color:#0B5CAD;margin-bottom:4px;">www.examlyn.in • By SumioTech</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#475569;text-transform:uppercase;">National Assessment &amp; Merit Certificate</div>
           <h1 style="margin:14px 0 6px;font-size:34px;font-weight:900;color:#041D3D;letter-spacing:1px;">CERTIFICATE OF MERIT</h1>
           <p style="font-size:13px;color:#475569;margin:0 0 18px;">This official credential is awarded with distinction to</p>
           <div style="display:inline-block;font-size:32px;font-weight:900;color:#041D3D;border-bottom:3px solid #D97706;padding:0 28px 6px;margin-bottom:16px;">${safeName}</div>
@@ -326,7 +328,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
           </div>
           <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:18px;border-top:1.5px dashed #cbd5e1;font-size:11px;color:#475569;text-align:left;">
             <div><strong>Credential ID:</strong> ${safeCertId}<br/><strong>Issued Date:</strong> ${safeDate}</div>
-            <div style="text-align:right;"><strong>Examlyn Academic Council</strong><br/>Developed by SumioTech · examlyn.in</div>
+            <div style="text-align:right;"><strong>Examlyn Academic Council</strong><br/>Developed by SumioTech · www.examlyn.in</div>
           </div>
         </div>
       `;
