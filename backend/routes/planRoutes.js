@@ -421,6 +421,222 @@ router.get('/gateway/status/:orderId', protectStudent, async (req, res) => {
   }
 });
 
+// ── 5D. TEACHER PORTAL: SERVER-AUTHORITATIVE QUOTA & COACHING PRO SUMIOPAY ──
+const getCurrentMonthKey = () => {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+router.get('/teacher/status', protectStudent, async (req, res) => {
+  try {
+    let omr = await OMRSettings.findOne({ key: 'omr_config' }).lean();
+    const freeQuotaMax = Number(omr?.teacherFreeQuota ?? 3);
+    const teacherProPrice = Number(omr?.teacherProPrice ?? 199);
+    const teacherProBooklets = Number(omr?.teacherProBooklets ?? 10);
+
+    const user = await User.findById(req.user._id).select('teacherSubscription instituteName coachingWatermark').lean();
+    const ts = user?.teacherSubscription || {};
+    const monthKey = getCurrentMonthKey();
+    const freeUsed = ts.freeQuotaMonth === monthKey ? Number(ts.freeQuotaUsed || 0) : 0;
+    const isProActive = Boolean(
+      ts.status === 'pro' &&
+      (!ts.expiresAt || new Date(ts.expiresAt).getTime() > Date.now()) &&
+      Number(ts.bookletsUsed || 0) < Number(ts.bookletsLimit || teacherProBooklets)
+    );
+
+    res.json({
+      success: true,
+      teacher: {
+        isTeacherPro: isProActive,
+        bookletsLimit: Number(ts.bookletsLimit || 0),
+        bookletsUsed: Number(ts.bookletsUsed || 0),
+        freeQuotaUsed: freeUsed,
+        freeQuotaMax,
+        teacherProPrice,
+        teacherProBooklets,
+        expiresAt: ts.expiresAt || null,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/teacher/consume-quota', protectStudent, async (req, res) => {
+  try {
+    const omr = await OMRSettings.findOne({ key: 'omr_config' }).lean();
+    const freeQuotaMax = Number(omr?.teacherFreeQuota ?? 3);
+    const monthKey = getCurrentMonthKey();
+
+    const user = await User.findById(req.user._id).select('teacherSubscription').lean();
+    const ts = user?.teacherSubscription || {};
+    const isProValid = Boolean(ts.status === 'pro' && (!ts.expiresAt || new Date(ts.expiresAt).getTime() > Date.now()));
+
+    if (isProValid && Number(ts.bookletsUsed || 0) < Number(ts.bookletsLimit || 10)) {
+      const updated = await User.findOneAndUpdate(
+        {
+          _id: req.user._id,
+          'teacherSubscription.status': 'pro',
+          'teacherSubscription.bookletsUsed': { $lt: Number(ts.bookletsLimit || 10) },
+        },
+        { $inc: { 'teacherSubscription.bookletsUsed': 1 } },
+        { new: true }
+      ).select('teacherSubscription').lean();
+
+      if (updated) {
+        return res.json({
+          success: true,
+          mode: 'pro',
+          bookletsUsed: updated.teacherSubscription.bookletsUsed,
+          bookletsLimit: updated.teacherSubscription.bookletsLimit,
+        });
+      }
+    }
+
+    // Monthly Free Quota atomic check
+    if (ts.freeQuotaMonth !== monthKey) {
+      if (freeQuotaMax <= 0) {
+        return res.status(402).json({ success: false, requireUpgrade: true, error: 'Coaching Pro required for branded booklet downloads.' });
+      }
+      await User.findByIdAndUpdate(req.user._id, {
+        $set: { 'teacherSubscription.freeQuotaMonth': monthKey, 'teacherSubscription.freeQuotaUsed': 1 },
+      });
+      return res.json({ success: true, mode: 'free', freeQuotaUsed: 1, freeQuotaMax });
+    }
+
+    const updatedFree = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        'teacherSubscription.freeQuotaMonth': monthKey,
+        'teacherSubscription.freeQuotaUsed': { $lt: freeQuotaMax },
+      },
+      { $inc: { 'teacherSubscription.freeQuotaUsed': 1 } },
+      { new: true }
+    ).select('teacherSubscription').lean();
+
+    if (!updatedFree) {
+      return res.status(402).json({
+        success: false,
+        requireUpgrade: true,
+        error: `Free monthly limit (${freeQuotaMax} booklets) reached. Upgrade to Coaching Pro via SumioPay to continue.`,
+      });
+    }
+
+    return res.json({
+      success: true,
+      mode: 'free',
+      freeQuotaUsed: updatedFree.teacherSubscription.freeQuotaUsed,
+      freeQuotaMax,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/teacher/gateway/create-order', protectStudent, async (req, res) => {
+  try {
+    const omr = await OMRSettings.findOne({ key: 'omr_config' }).lean();
+    const serverPrice = Math.max(1, Number(omr?.teacherProPrice ?? 199));
+    const bookletsLimit = Math.max(1, Number(omr?.teacherProBooklets ?? 10));
+    const user = req.user;
+
+    const orderId = new mongoose.Types.ObjectId();
+    const gwResult = await createSumioPayGatewayOrder({
+      orderId,
+      user,
+      finalAmount: serverPrice,
+      itemTitle: `Coaching Pro Pass (${bookletsLimit} Booklets)`,
+      metadata: {
+        itemType: 'TEACHER_PRO',
+        bookletsLimit,
+        durationDays: 30,
+      },
+    });
+
+    if (!gwResult.ok) {
+      return res.status(200).json({ success: false, error: gwResult.reason });
+    }
+
+    const order = await SubscriptionRequest.create({
+      _id: orderId,
+      itemType: 'TEACHER_PRO',
+      teacherBookletsLimit: bookletsLimit,
+      userId: user._id,
+      userName: user.name || 'Educator',
+      userEmail: user.email,
+      userPhone: user.phone || '',
+      planName: `Coaching Pro (${bookletsLimit} Booklets)`,
+      planDurationDays: 30,
+      baseAmount: serverPrice,
+      discountAmount: 0,
+      finalAmount: serverPrice,
+      utrNumber: gwResult.gatewayRef,
+      sumioPayOrderId: gwResult.sumioPayOrderId || '',
+      exactPayableAmount: gwResult.exactAmount || serverPrice,
+      upiIntentUrl: gwResult.upiIntentUrl || '',
+      checkoutUrl: gwResult.checkoutUrl || '',
+      expiresAt: gwResult.expiresAt,
+      upiIdUsed: 'sumiopay-gateway',
+      status: 'pending',
+    });
+
+    res.status(201).json({
+      success: true,
+      orderId: order._id,
+      sumioPayOrderId: gwResult.sumioPayOrderId,
+      checkoutUrl: gwResult.checkoutUrl,
+      qrImageUrl: gwResult.qrImageUrl,
+      upiLinks: gwResult.upiLinks,
+      exactAmount: gwResult.exactAmount,
+      finalAmount: serverPrice,
+      bookletsLimit,
+      expiresAt: gwResult.expiresAt,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.get('/teacher/gateway/status/:orderId', protectStudent, async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({ success: false, error: 'Invalid order ID.' });
+    }
+    const order = await SubscriptionRequest.findOne({ _id: orderId, userId: req.user._id, itemType: 'TEACHER_PRO' });
+    if (!order) return res.status(404).json({ success: false, error: 'Order not found.' });
+    if (order.status === 'approved') {
+      return res.json({ success: true, status: 'PAID', unlocked: true, order });
+    }
+    if (order.sumioPayOrderId) {
+      const remote = await verifySumioPayOrderStatus(order.sumioPayOrderId);
+      if (remote.ok && remote.status === 'PAID') {
+        const unlock = await unlockPaidOrderAtomic({
+          request: order,
+          numericExactAmount: remote.exactAmount,
+          utr: remote.utrNumber,
+          sourceLabel: 'SumioPay Teacher Pro Verify',
+        });
+        if (unlock.unlocked) {
+          return res.json({ success: true, status: 'PAID', unlocked: true, order: unlock.request });
+        }
+        return res.json({ success: true, status: 'ERROR', unlocked: false, error: unlock.error });
+      }
+      if (remote.ok && (remote.status === 'EXPIRED' || remote.status === 'CANCELLED')) {
+        await SubscriptionRequest.findByIdAndUpdate(order._id, { status: 'expired' });
+        return res.json({ success: true, status: remote.status, unlocked: false });
+      }
+    }
+    if (order.expiresAt && Date.now() > new Date(order.expiresAt).getTime()) {
+      await SubscriptionRequest.findByIdAndUpdate(order._id, { status: 'expired' });
+      return res.json({ success: true, status: 'EXPIRED', unlocked: false });
+    }
+    return res.json({ success: true, status: 'PENDING', unlocked: false, expiresAt: order.expiresAt });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // ── 6. CANDIDATE: SUBMIT 12-DIGIT UTR PAYMENT FOR APPROVAL (Server-Side Pricing) ──
 router.post('/submit-utr', protectStudent, async (req, res) => {
   try {

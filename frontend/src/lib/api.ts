@@ -304,6 +304,14 @@ export const studentApi = {
     api.post('/plans/gateway/create-order', data).then((r: any) => r.data),
   getPlanGatewayStatus: (orderId: string) =>
     api.get(`/plans/gateway/status/${encodeURIComponent(orderId)}`).then((r: any) => r.data),
+  getTeacherStatus: () =>
+    api.get('/plans/teacher/status').then((r: any) => r.data?.teacher),
+  consumeTeacherQuota: () =>
+    api.post('/plans/teacher/consume-quota').then((r: any) => r.data),
+  createTeacherGatewayOrder: () =>
+    api.post('/plans/teacher/gateway/create-order').then((r: any) => r.data),
+  getTeacherGatewayStatus: (orderId: string) =>
+    api.get(`/plans/teacher/gateway/status/${encodeURIComponent(orderId)}`).then((r: any) => r.data),
   submitUtrPayment: (data: {
     planId: string;
     userId: string;

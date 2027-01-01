@@ -17,6 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { triggerHaptic, triggerConfetti } from '../../lib/utils';
+import { printDocument, getLogoAssetUrl } from '../../lib/pdfExport';
 
 export interface CertificateData {
   candidateName: string;
@@ -134,9 +135,9 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
 
     // Brand Header
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#6366F1';
+    ctx.fillStyle = '#4F93DB';
     ctx.font = 'bold 34px sans-serif';
-    ctx.fillText('EXAMLYN.IN', 600, 140);
+    ctx.fillText('EXAMLYN BY SUMIOTECH', 600, 140);
 
     ctx.fillStyle = '#94A3B8';
     ctx.font = '600 18px sans-serif';
@@ -299,11 +300,54 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
     triggerHaptic('medium');
     setIsGenerating(true);
     try {
-      const dataUrl = generateCertificateImage();
-      const link = document.createElement('a');
-      link.download = `Examlyn-Merit-Certificate-${(data.candidateName || 'Student').replace(/\s+/g, '-')}.png`;
-      link.href = dataUrl;
-      link.click();
+      const isNativeApk = typeof window !== 'undefined' && Boolean((window as any).Capacitor?.isNativePlatform?.());
+      const logoUri = getLogoAssetUrl();
+      const safeName = String(data.candidateName || 'Candidate').replace(/[<>]/g, '');
+      const safeTest = String(data.testTitle || 'Assessment').replace(/[<>]/g, '');
+      const safeExam = String(data.examName || data.targetGoal || 'Competitive Examination').replace(/[<>]/g, '');
+      const safeCertId = String(data.certificateId || '').replace(/[<>]/g, '');
+      const safeDate = String(data.dateStr || '').replace(/[<>]/g, '');
+      const certHtml = `
+        <div style="border:6px double #0B5CAD;border-radius:16px;padding:34px;background:linear-gradient(160deg,#F8FBFF 0%,#ffffff 55%,#F0F6FC 100%);text-align:center;font-family:Inter,Arial,sans-serif;color:#0f172a;">
+          <img src="${logoUri}" alt="Examlyn" style="height:44px;margin:0 auto 10px;display:block;" />
+          <div style="font-size:11px;font-weight:800;letter-spacing:2.4px;color:#0B5CAD;text-transform:uppercase;">National Assessment &amp; Merit Certificate</div>
+          <h1 style="margin:14px 0 6px;font-size:34px;font-weight:900;color:#041D3D;letter-spacing:1px;">CERTIFICATE OF MERIT</h1>
+          <p style="font-size:13px;color:#475569;margin:0 0 18px;">This official credential is awarded with distinction to</p>
+          <div style="display:inline-block;font-size:32px;font-weight:900;color:#041D3D;border-bottom:3px solid #D97706;padding:0 28px 6px;margin-bottom:16px;">${safeName}</div>
+          <p style="font-size:13px;color:#475569;margin:0 0 8px;">for outstanding performance in</p>
+          <div style="font-size:19px;font-weight:800;color:#0B5CAD;margin-bottom:4px;">${safeExam}</div>
+          <div style="font-size:13.5px;font-weight:600;color:#334155;margin-bottom:20px;">${safeTest}</div>
+          <div style="display:inline-block;padding:10px 26px;border-radius:999px;background:#041D3D;color:#ffffff;font-size:14px;font-weight:800;letter-spacing:0.6px;margin-bottom:22px;">${medalTitle.toUpperCase()}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px;">
+            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">SCORE</div><div style="font-size:18px;font-weight:900;color:#059669;margin-top:4px;">${data.score}/${data.totalMarks}</div><div style="font-size:11px;color:#64748b;">${percentage}%</div></div>
+            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">AIR RANK</div><div style="font-size:18px;font-weight:900;color:#D97706;margin-top:4px;">#${data.allIndiaRank}</div><div style="font-size:11px;color:#64748b;">of ${data.totalParticipants}</div></div>
+            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">ACCURACY</div><div style="font-size:18px;font-weight:900;color:#0B5CAD;margin-top:4px;">${data.accuracy}%</div><div style="font-size:11px;color:#64748b;">Precision</div></div>
+            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">PERCENTILE</div><div style="font-size:18px;font-weight:900;color:#041D3D;margin-top:4px;">${data.percentile}%ile</div><div style="font-size:11px;color:#64748b;">National</div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:18px;border-top:1.5px dashed #cbd5e1;font-size:11px;color:#475569;text-align:left;">
+            <div><strong>Credential ID:</strong> ${safeCertId}<br/><strong>Issued Date:</strong> ${safeDate}</div>
+            <div style="text-align:right;"><strong>Examlyn Academic Council</strong><br/>Developed by SumioTech · examlyn.in</div>
+          </div>
+        </div>
+      `;
+
+      // Use native Android PrintManager PDF saver inside APK (and A4 Save-as-PDF on Desktop)
+      printDocument(certHtml, `Examlyn-Certificate-${safeName}`);
+
+      // Also download crisp PNG on desktop browsers for instant WhatsApp/status sharing
+      if (!isNativeApk) {
+        try {
+          const dataUrl = generateCertificateImage();
+          if (dataUrl) {
+            const link = document.createElement('a');
+            link.download = `Examlyn-Merit-Certificate-${(data.candidateName || 'Student').replace(/\s+/g, '-')}.png`;
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+          }
+        } catch {}
+      }
       triggerConfetti();
     } catch (e) {
       console.error(e);

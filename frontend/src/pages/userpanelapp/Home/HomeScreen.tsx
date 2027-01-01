@@ -1772,65 +1772,68 @@ export const HomeScreen: React.FC = () => {
                 <div className="space-y-5 animate-fade-in">
                   
                   {/* Dynamic Difficulty Level Controller (Adaptive Practice Generator) */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <div className="p-1.5 rounded-xl bg-brand-500/10 text-brand-400 border border-brand-500/20">
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#0B1628] border border-slate-700/70 shadow-md space-y-4 text-white">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="p-1.5 rounded-xl bg-brand-500/20 text-brand-300 border border-brand-400/30 shrink-0">
                             <Target className="w-4 h-4" />
                           </div>
-                          <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
                             Adaptive Practice Generator
                           </h3>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 uppercase tracking-wider">
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-600/30 text-brand-200 border border-brand-400/40 uppercase tracking-wider whitespace-nowrap">
                             Real-Time Drill
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                          Select difficulty calibration to launch an instant 15-question CBT drill with step-by-step solutions
+                        <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                          Select difficulty level to launch an instant 15-question CBT drill with step-by-step solutions.
                         </p>
                       </div>
 
                       {/* Level Selector Pills */}
-                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-slate-800 self-start sm:self-auto w-full sm:w-auto">
+                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-700/70 w-full lg:w-auto shrink-0">
                         <button
                           type="button"
                           onClick={() => setSelectedPracticeLevel('level1')}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level1'
-                              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/20 scale-[1.02]'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-emerald-600 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
                           }`}
                         >
-                          Level 1 (Foundation)
+                          <span className="block">Level 1</span>
+                          <span className="block text-[10px] font-medium opacity-85">Foundation</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedPracticeLevel('level2')}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level2'
-                              ? 'bg-brand-600 text-white shadow-md shadow-brand-600/20 scale-[1.02]'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-brand-600 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
                           }`}
                         >
-                          Level 2 (Standard)
+                          <span className="block">Level 2</span>
+                          <span className="block text-[10px] font-medium opacity-85">Standard</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setSelectedPracticeLevel('level3')}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center ${
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level3'
-                              ? 'bg-rose-600 text-white shadow-md shadow-rose-600/20 scale-[1.02]'
-                              : 'text-slate-400 hover:text-white'
+                              ? 'bg-amber-600 text-white shadow-sm'
+                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
                           }`}
                         >
-                          Level 3 (Exam Ready)
+                          <span className="block">Level 3</span>
+                          <span className="block text-[10px] font-medium opacity-85">Exam Ready</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Ratio Breakdown & Launch Bar */}
-                    <div className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2 text-xs font-bold">
                           {selectedPracticeLevel === 'level1' && (

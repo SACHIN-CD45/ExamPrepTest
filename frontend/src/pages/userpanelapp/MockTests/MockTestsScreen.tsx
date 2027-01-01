@@ -1030,7 +1030,50 @@ export const MockTestsScreen: React.FC = () => {
           </div>
         )
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="space-y-4">
+          {/* Compact Top Sliding Strip (Mock 1, Mock 2, ...) */}
+          {filteredTests.length > 1 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Quick Launch · Top Mocks ({filteredTests.length})
+                </h2>
+                <span className="text-[11px] text-slate-400">Swipe →</span>
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1.5 no-scrollbar snap-x snap-mandatory touch-pan-x">
+                {filteredTests.slice(0, 10).map((t: any, i: number) => {
+                  const att = latestAttemptByTestId.get(String(t.id));
+                  return (
+                    <button
+                      key={`strip_${t.id}`}
+                      type="button"
+                      onClick={() => handleStartTest(t)}
+                      className="snap-start shrink-0 w-[210px] p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-500 text-left space-y-1.5 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300">
+                          Mock #{i + 1}
+                        </span>
+                        {att ? (
+                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">✓ Completed</span>
+                        ) : t.isFree ? (
+                          <span className="text-[10px] font-bold text-emerald-600">Free</span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-amber-600">Pass</span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{t.title}</p>
+                      <p className="text-[10px] text-slate-500 font-medium">
+                        {t.totalQuestions} Qs · {t.durationMinutes}m · {t.negativeMarks > 0 ? `-${t.negativeMarks}` : 'No Neg'}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
           {filteredTests.map((test: any) => {
             const completedAttempt = latestAttemptByTestId.get(String(test.id));
             const isCompleted = Boolean(completedAttempt);
@@ -1045,7 +1088,7 @@ export const MockTestsScreen: React.FC = () => {
             return (
               <Card
                 key={test.id}
-                className="p-5 flex flex-col justify-between space-y-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200"
+                className="p-4 flex flex-col justify-between space-y-3 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:shadow-sm hover:border-brand-300 dark:hover:border-slate-700 transition-all duration-200"
               >
                 <div className="space-y-3">
                   {/* Top Badges */}
@@ -1274,6 +1317,7 @@ export const MockTestsScreen: React.FC = () => {
               </Card>
             );
           })}
+        </div>
         </div>
       )}
 

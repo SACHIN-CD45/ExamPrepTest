@@ -95,12 +95,13 @@ const escapeHtml = (value: unknown): string => {
     .replace(/'/g, '&#39;');
 };
 
-const getLogoAssetUrl = (): string => {
-  if (typeof window !== 'undefined' && window.location.origin) {
-    return `${window.location.origin}/weblogoexamlyn.webp`;
-  }
-  return 'https://www.examlyn.in/weblogoexamlyn.webp';
-};
+const EXAMLYN_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" width="220" height="56"><rect x="2" y="4" width="48" height="48" rx="12" fill="#0B5CAD"/><path d="M16 18h20v5.5H22v5h12v5.5H22v5h14V44H16V18z" fill="#ffffff"/><text x="60" y="31" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="22" fill="#041D3D" letter-spacing="0.5">EXAMLYN</text><text x="61" y="46" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="10" fill="#0B5CAD" letter-spacing="1.6">BY SUMIOTECH</text></svg>`;
+const EXAMLYN_LOGO_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EXAMLYN_LOGO_SVG)}`;
+
+const EXAMLYN_WATERMARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120" width="360" height="120"><rect x="10" y="20" width="76" height="76" rx="18" fill="#0B5CAD"/><path d="M30 39h36v9H40v9h22v9H40v9h26v9H30V39z" fill="#ffffff"/><text x="102" y="64" font-family="Inter,Arial,sans-serif" font-weight="900" font-size="42" fill="#041D3D" letter-spacing="2">EXAMLYN</text><text x="104" y="88" font-family="Inter,Arial,sans-serif" font-weight="700" font-size="15" fill="#0B5CAD" letter-spacing="3.2">BY SUMIOTECH • EXAMLYN.IN</text></svg>`;
+const EXAMLYN_WATERMARK_DATA_URI = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(EXAMLYN_WATERMARK_SVG)}`;
+
+export const getLogoAssetUrl = (): string => EXAMLYN_LOGO_DATA_URI;
 
 /**
  * Generate razor-sharp vector QR Code data URL (pure offline, 300 DPI ready)
@@ -177,21 +178,34 @@ export const printDocument = (htmlContent: string, title: string) => {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          opacity: 0.045;
+          opacity: 0.08;
         }
         .watermark-img {
-          width: 440px;
-          filter: grayscale(100%) contrast(140%);
-          transform: rotate(-18deg);
+          width: 420px;
+          max-width: 82%;
+          transform: rotate(-22deg);
         }
         .watermark-sub {
-          font-size: 12px;
-          font-weight: 900;
-          letter-spacing: 5px;
-          color: #000;
-          transform: rotate(-18deg);
-          margin-top: 14px;
+          font-size: 11px;
+          font-weight: 800;
+          letter-spacing: 4px;
+          color: #041D3D;
+          transform: rotate(-22deg);
+          margin-top: 12px;
           text-transform: uppercase;
+        }
+        .examlyn-brand-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-bottom: 8px;
+          margin-bottom: 10px;
+          border-bottom: 1.5px solid #cbd5e1;
+        }
+        .examlyn-brand-strip img {
+          height: 30px;
+          width: auto;
+          display: block;
         }
         .content-wrap {
           position: relative;
@@ -357,10 +371,17 @@ export const printDocument = (htmlContent: string, title: string) => {
     </head>
     <body>
       <div class="watermark-overlay">
-        <img src="${logoUrl}" class="watermark-img" alt="Examlyn" />
-        <div class="watermark-sub">EXAMLYN • PRINTABLE PRACTICE PAPER</div>
+        <img src="${EXAMLYN_WATERMARK_DATA_URI}" class="watermark-img" alt="Examlyn Watermark" />
+        <div class="watermark-sub">OFFICIAL PRINTABLE COPY • WWW.EXAMLYN.IN</div>
       </div>
       <div class="content-wrap">
+        <div class="examlyn-brand-strip">
+          <img src="${logoUrl}" alt="Examlyn by SumioTech" />
+          <div style="text-align:right;font-size:10px;color:#475569;font-weight:700;line-height:1.35;">
+            <div>OFFICIAL A4 PRINTABLE EDITION</div>
+            <div style="color:#0B5CAD;">examlyn.in • +91 9875182659</div>
+          </div>
+        </div>
         ${htmlContent}
         <div class="footer">
           <div>
@@ -373,9 +394,19 @@ export const printDocument = (htmlContent: string, title: string) => {
       </div>
       <script>
         window.onload = function() {
-          setTimeout(function() {
-            window.print();
-          }, 350);
+          var imgs = Array.prototype.slice.call(document.images || []);
+          var pending = imgs.filter(function(i) { return !i.complete; });
+          var fire = function() { setTimeout(function() { window.print(); }, 250); };
+          if (pending.length === 0) { fire(); }
+          else {
+            var done = 0;
+            pending.forEach(function(img) {
+              var next = function() { if (++done >= pending.length) fire(); };
+              img.addEventListener('load', next);
+              img.addEventListener('error', next);
+            });
+            setTimeout(fire, 1200);
+          }
         };
       </script>
     </body>

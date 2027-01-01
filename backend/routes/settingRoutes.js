@@ -191,7 +191,7 @@ router.get('/app-config', async (req, res) => {
         announcementActive: Boolean(settings?.announcementActive),
         announcementText: settings?.announcementText || '',
         announcementLink: settings?.announcementLink || '/user/live-tests',
-        primaryColor: settings?.primaryColor || '#0F766E',
+        primaryColor: settings?.primaryColor || '#0B5CAD',
         accentColor: settings?.accentColor || '#D97706'
       }
     });

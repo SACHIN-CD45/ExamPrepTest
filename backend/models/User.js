@@ -72,6 +72,15 @@ const userSchema = new mongoose.Schema({
     purchasedAt: { type: Date },
     expiresAt: { type: Date }
   },
+  teacherSubscription: {
+    status: { type: String, enum: ['free', 'pro'], default: 'free' },
+    bookletsLimit: { type: Number, default: 0 },
+    bookletsUsed: { type: Number, default: 0 },
+    freeQuotaMonth: { type: String, default: '' },
+    freeQuotaUsed: { type: Number, default: 0 },
+    purchasedAt: { type: Date },
+    expiresAt: { type: Date }
+  },
   // Two-Factor Authentication (SuperAdmin & Staff Security)
   twoFactorEnabled: { type: Boolean, default: false },
   twoFactorMethod: { type: String, enum: ['none', 'totp', 'email'], default: 'none' },

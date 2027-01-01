@@ -24,9 +24,13 @@ const subscriptionRequestSchema = new mongoose.Schema(
     },
     itemType: {
       type: String,
-      enum: ['TEST_PASS', 'COURSE'],
+      enum: ['TEST_PASS', 'COURSE', 'TEACHER_PRO'],
       default: 'TEST_PASS',
       index: true,
+    },
+    teacherBookletsLimit: {
+      type: Number,
+      default: 0,
     },
     planId: {
       type: mongoose.Schema.Types.ObjectId,

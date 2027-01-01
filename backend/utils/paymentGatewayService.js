@@ -453,7 +453,27 @@ export async function unlockPaidOrderAtomic({ request, numericExactAmount, utr, 
   const baseTime = existingExpiry > Date.now() ? existingExpiry : Date.now();
   const expiryDate = new Date(baseTime + (locked.planDurationDays || 365) * 86400000);
 
-  if (locked.itemType === 'COURSE' && locked.courseId) {
+  if (locked.itemType === 'TEACHER_PRO') {
+    const teacherDoc = await User.findById(locked.userId).select('teacherSubscription').lean();
+    const curExpiry = teacherDoc?.teacherSubscription?.expiresAt
+      ? new Date(teacherDoc.teacherSubscription.expiresAt).getTime()
+      : 0;
+    const tBase = curExpiry > Date.now() ? curExpiry : Date.now();
+    const tExpiry = new Date(tBase + (locked.planDurationDays || 30) * 86400000);
+    const limitToGrant = Number(locked.teacherBookletsLimit || 10);
+    await User.findByIdAndUpdate(locked.userId, {
+      teacherSubscription: {
+        status: 'pro',
+        bookletsLimit: limitToGrant,
+        bookletsUsed: 0,
+        freeQuotaMonth: teacherDoc?.teacherSubscription?.freeQuotaMonth || '',
+        freeQuotaUsed: teacherDoc?.teacherSubscription?.freeQuotaUsed || 0,
+        purchasedAt: new Date(),
+        expiresAt: tExpiry,
+      },
+      isEducatorVerified: true,
+    });
+  } else if (locked.itemType === 'COURSE' && locked.courseId) {
     await Enrollment.findOneAndUpdate(
       { userId: locked.userId, courseId: locked.courseId },
       {

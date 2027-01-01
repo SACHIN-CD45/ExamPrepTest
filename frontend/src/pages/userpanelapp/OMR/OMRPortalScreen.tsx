@@ -52,7 +52,7 @@ export const OMRPortalScreen: React.FC = () => {
   const preSelectedTestId = searchParams.get('testId');
   const initialMode = searchParams.get('tab') === 'teacher' ? 'teacher' : 'student';
 
-  const { user, targetGoal } = useStore();
+  const { user, targetGoal, isAuthenticated, openAuthModal } = useStore();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN' || (user as any)?.isAdmin === true;
 
   const [activeTab, setActiveTab] = useState<'student' | 'teacher'>(initialMode);
@@ -170,17 +170,127 @@ export const OMRPortalScreen: React.FC = () => {
     }
   }, [urlView, urlPaperCode, preSelectedTestId]);
 
-  const [teacherQuotaUsed, setTeacherQuotaUsed] = useState<number>(() => {
-    const stored = localStorage.getItem('examlyn_teacher_quota_used');
-    return stored ? Number(stored) : 0;
+  // ── 4B. SERVER-AUTHORITATIVE TEACHER PRO STATUS (ZERO localStorage BYPASS!) ──
+  const { data: serverTeacherStatus, refetch: refetchTeacherStatus } = useQuery({
+    queryKey: ['student-teacher-status', user?.id, isAuthenticated],
+    queryFn: () => studentApi.getTeacherStatus(),
+    enabled: Boolean(isAuthenticated),
+    staleTime: 1000 * 15,
   });
 
-  const [isTeacherPro, setIsTeacherPro] = useState<boolean>(() => {
-    return localStorage.getItem('examlyn_teacher_pro') === 'true';
-  });
+  const isTeacherPro = Boolean(serverTeacherStatus?.isTeacherPro);
+  const teacherQuotaUsed = Number(serverTeacherStatus?.freeQuotaUsed ?? 0);
+  const serverBookletsUsed = Number(serverTeacherStatus?.bookletsUsed ?? 0);
+  const serverBookletsLimit = Number(serverTeacherStatus?.bookletsLimit ?? teacherProBooklets);
 
   const [showTeacherUpgradeModal, setShowTeacherUpgradeModal] = useState(false);
   const [showAdminControlsModal, setShowAdminControlsModal] = useState(false);
+
+  // SumioPay 5-min auto-verify state for Coaching Pro upgrade
+  const [teacherOrder, setTeacherOrder] = useState<{
+    orderId: string;
+    sumioPayOrderId?: string;
+    checkoutUrl?: string;
+    qrImageUrl?: string;
+    upiLinks?: { raw?: string; gpay?: string; phonepe?: string; paytm?: string; other?: string };
+    exactAmount: number;
+    finalAmount: number;
+    expiresAt: string;
+  } | null>(null);
+  const [teacherOrderLoading, setTeacherOrderLoading] = useState(false);
+  const [teacherOrderErr, setTeacherOrderErr] = useState('');
+  const [teacherRemainingSec, setTeacherRemainingSec] = useState(300);
+  const [teacherOrderExpired, setTeacherOrderExpired] = useState(false);
+
+  const { data: teacherPayStatus } = useQuery({
+    queryKey: ['teacher-gateway-status', teacherOrder?.orderId],
+    queryFn: () => studentApi.getTeacherGatewayStatus(teacherOrder!.orderId),
+    enabled: Boolean(showTeacherUpgradeModal && isAuthenticated && teacherOrder?.orderId && !teacherOrderExpired),
+    refetchInterval: showTeacherUpgradeModal && teacherOrder?.orderId && !teacherOrderExpired ? 3000 : false,
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (!teacherOrder) return;
+    const expMs = new Date(teacherOrder.expiresAt).getTime();
+    const tick = () => {
+      const rem = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+      setTeacherRemainingSec(rem);
+      if (rem === 0) setTeacherOrderExpired(true);
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [teacherOrder]);
+
+  useEffect(() => {
+    if (!teacherPayStatus) return;
+    if (teacherPayStatus.unlocked || teacherPayStatus.status === 'PAID') {
+      setTeacherOrder(null);
+      setShowTeacherUpgradeModal(false);
+      refetchTeacherStatus();
+    } else if (teacherPayStatus.status === 'EXPIRED' || teacherPayStatus.status === 'CANCELLED') {
+      setTeacherOrderExpired(true);
+      setTeacherRemainingSec(0);
+    }
+  }, [teacherPayStatus, refetchTeacherStatus]);
+
+  const handleStartTeacherSumioPay = async () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
+    setTeacherOrderErr('');
+    setTeacherOrderExpired(false);
+    setTeacherOrderLoading(true);
+    try {
+      const res = await studentApi.createTeacherGatewayOrder();
+      if (!res?.success) {
+        setTeacherOrder(null);
+        setTeacherOrderErr(res?.error || 'Could not start SumioPay checkout.');
+        return;
+      }
+      const expMs = res.expiresAt
+        ? Math.min(new Date(res.expiresAt).getTime(), Date.now() + 5 * 60 * 1000)
+        : Date.now() + 5 * 60 * 1000;
+      setTeacherOrder({
+        orderId: String(res.orderId),
+        sumioPayOrderId: res.sumioPayOrderId || '',
+        checkoutUrl: res.checkoutUrl || '',
+        qrImageUrl: res.qrImageUrl || '',
+        upiLinks: res.upiLinks || {},
+        exactAmount: Number(res.exactAmount || res.finalAmount || teacherProPrice),
+        finalAmount: Number(res.finalAmount || teacherProPrice),
+        expiresAt: new Date(expMs).toISOString(),
+      });
+      setTeacherRemainingSec(Math.max(0, Math.floor((expMs - Date.now()) / 1000)));
+    } catch (err: any) {
+      setTeacherOrderErr(err?.response?.data?.error || 'SumioPay order failed. Please retry.');
+    } finally {
+      setTeacherOrderLoading(false);
+    }
+  };
+
+  // Require login + server-side atomic quota before ANY teacher coaching download
+  const ensureTeacherDownloadAllowed = async (): Promise<boolean> => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return false;
+    }
+    try {
+      await studentApi.consumeTeacherQuota();
+      refetchTeacherStatus();
+      return true;
+    } catch (err: any) {
+      if (err?.response?.status === 402 || err?.response?.data?.requireUpgrade) {
+        setShowTeacherUpgradeModal(true);
+      } else {
+        setEvalError(err?.response?.data?.error || 'Could not verify teacher download quota.');
+      }
+      refetchTeacherStatus();
+      return false;
+    }
+  };
 
   // ── 5. STUDENT EVALUATION STATE ──
   const [studentAnswers, setStudentAnswers] = useState<Record<number, string>>({});
@@ -241,6 +351,8 @@ export const OMRPortalScreen: React.FC = () => {
 
   const handlePrintQuestionPaperOnly = async () => {
     triggerHaptic('medium');
+    const allowed = await ensureTeacherDownloadAllowed();
+    if (!allowed) return;
     setIsPrinting(true);
     try {
       let exportQs: any[] = [];
@@ -288,11 +400,9 @@ export const OMRPortalScreen: React.FC = () => {
   const handleDownloadTeacherKit = async () => {
     triggerHaptic('heavy');
 
-    // Quota Enforcement Check
-    if (!isTeacherPro && teacherQuotaUsed >= teacherFreeQuotaMax) {
-      setShowTeacherUpgradeModal(true);
-      return;
-    }
+    // Server-authoritative quota & Coaching Pro check (ZERO client bypass!)
+    const allowed = await ensureTeacherDownloadAllowed();
+    if (!allowed) return;
 
     setIsPrinting(true);
     try {
@@ -331,13 +441,6 @@ export const OMRPortalScreen: React.FC = () => {
           duration: activeTest?.duration || 60
         }
       );
-
-      // Consume 1 quota count if not pro
-      if (!isTeacherPro) {
-        const nextUsed = teacherQuotaUsed + 1;
-        setTeacherQuotaUsed(nextUsed);
-        localStorage.setItem('examlyn_teacher_quota_used', String(nextUsed));
-      }
     } catch (err) {
       console.error('Error generating PDF:', err);
       downloadOMRKitPDF(
@@ -707,10 +810,14 @@ export const OMRPortalScreen: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-xs text-slate-900 dark:text-white">
-                    {isTeacherPro ? 'Coaching Pro Plan Active 👑' : 'Free Teacher Quota'}
+                    {isTeacherPro ? 'Coaching Pro Plan Active' : 'Free Teacher Quota'}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-700 dark:text-amber-300 border border-amber-400/30">
-                    {isTeacherPro ? 'Unlimited Booklets' : `${teacherQuotaUsed} / ${teacherFreeQuotaMax} Monthly Free Booklets Used`}
+                    {isTeacherPro
+                      ? `${serverBookletsUsed} / ${serverBookletsLimit} Pro Booklets Used`
+                      : isAuthenticated
+                        ? `${teacherQuotaUsed} / ${teacherFreeQuotaMax} Monthly Free Booklets Used`
+                        : 'Sign in required for downloads'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1379,20 +1486,72 @@ export const OMRPortalScreen: React.FC = () => {
               </ul>
             </div>
 
-            <div className="flex items-center gap-2 pt-2">
+            {teacherOrderErr && (
+              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                {teacherOrderErr}
+              </div>
+            )}
+
+            {!teacherOrder ? (
               <button
-                onClick={() => {
-                  triggerHaptic('heavy');
-                  setIsTeacherPro(true);
-                  localStorage.setItem('examlyn_teacher_pro', 'true');
-                  setShowTeacherUpgradeModal(false);
-                }}
-                className="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+                type="button"
+                disabled={teacherOrderLoading}
+                onClick={handleStartTeacherSumioPay}
+                className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
-                <Zap className="w-4 h-4 fill-slate-950" />
-                <span>Activate Coaching Pro (₹{teacherProPrice})</span>
+                <Zap className="w-4 h-4 text-amber-300" />
+                <span>{teacherOrderLoading ? 'Creating Secure SumioPay QR...' : `Pay ₹${teacherProPrice} via SumioPay (Auto-Verify)`}</span>
               </button>
-            </div>
+            ) : (
+              <div className="space-y-3">
+                <div className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs font-bold ${
+                  teacherOrderExpired
+                    ? 'bg-rose-50 border-rose-200 text-rose-700'
+                    : teacherRemainingSec <= 60
+                      ? 'bg-amber-50 border-amber-200 text-amber-800'
+                      : 'bg-brand-50 border-brand-200 text-brand-800'
+                }`}>
+                  <span>{teacherOrderExpired ? 'Session expired' : 'Expires in'}</span>
+                  <span className="font-mono">{String(Math.floor(teacherRemainingSec / 60)).padStart(2, '0')}:{String(teacherRemainingSec % 60).padStart(2, '0')}</span>
+                </div>
+
+                {teacherOrderExpired ? (
+                  <button
+                    type="button"
+                    disabled={teacherOrderLoading}
+                    onClick={handleStartTeacherSumioPay}
+                    className="w-full min-h-[44px] rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs cursor-pointer"
+                  >
+                    Generate New Payment QR
+                  </button>
+                ) : (
+                  <>
+                    {teacherOrder.qrImageUrl && (
+                      <div className="text-center space-y-1">
+                        <img src={teacherOrder.qrImageUrl} alt="SumioPay QR" className="w-40 h-40 mx-auto rounded-xl bg-white p-2 border border-slate-200" />
+                        <p className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                          Pay Exact: ₹{Number(teacherOrder.exactAmount).toFixed(2)}
+                        </p>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      {teacherOrder.upiLinks?.gpay && <a href={teacherOrder.upiLinks.gpay} className="min-h-[40px] rounded-lg bg-[#1A73E8] text-white text-xs font-bold flex items-center justify-center">Google Pay</a>}
+                      {teacherOrder.upiLinks?.phonepe && <a href={teacherOrder.upiLinks.phonepe} className="min-h-[40px] rounded-lg bg-[#5F259F] text-white text-xs font-bold flex items-center justify-center">PhonePe</a>}
+                      {teacherOrder.upiLinks?.paytm && <a href={teacherOrder.upiLinks.paytm} className="min-h-[40px] rounded-lg bg-[#00BAF2] text-slate-950 text-xs font-bold flex items-center justify-center">Paytm</a>}
+                      {teacherOrder.upiLinks?.other && <a href={teacherOrder.upiLinks.other} className="min-h-[40px] rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center">Other UPI</a>}
+                    </div>
+                    {teacherOrder.checkoutUrl && (
+                      <a href={teacherOrder.checkoutUrl} target="_blank" rel="noopener noreferrer" className="block w-full text-center py-2 rounded-lg border border-brand-200 bg-brand-50 text-brand-800 text-xs font-bold">
+                        Pay with UPI ID / SumioPay Checkout
+                      </a>
+                    )}
+                    <p className="text-[11px] text-center font-semibold text-emerald-700 dark:text-emerald-300">
+                      Auto-verifying payment (no UTR needed)...
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
