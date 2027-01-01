@@ -466,6 +466,7 @@ import { seedPlans } from './utils/seedPlans.js';
 import { seedGovtExamSuite2026 } from './utils/seedGovtExamSuite2026.js';
 import { initDailyQuizCron } from './utils/dailyQuizAutoPilot.js';
 import { startKeepAliveBot } from './utils/keepAliveBot.js';
+import { initScheduledPublishWorker } from './utils/scheduledPublishWorker.js';
 
 // Connect to MongoDB & Start Server (High-Speed Connection Pool)
 const connectDB = async () => {
@@ -481,6 +482,7 @@ const connectDB = async () => {
     await ensureSuperAdmin();
     await ensureDefaultBanner();
     await seedPlans();
+    initScheduledPublishWorker(60 * 1000);
     // Auto-seeding disabled to ensure 100% database parity with SuperAdmin
     // await seedGovtExamSuite2026();
     // initDailyQuizCron();

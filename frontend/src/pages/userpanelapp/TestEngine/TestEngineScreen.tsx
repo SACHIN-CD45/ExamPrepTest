@@ -554,23 +554,24 @@ export const TestEngineScreen: React.FC = () => {
       || questions[0];
     if (!q) return;
 
+    const hasDevanagari = (val: unknown) => typeof val === 'string' && /[\u0900-\u097F]/.test(val);
     const cacheKey = (txt: string) => `${activeLang}:${txt}`;
     const toTranslate: string[] = [];
     const promptEn = String(q.text || q.questionText || '').trim();
-    const hasNativeHi = activeLang === 'hi' && Boolean(q.textHi || q.questionTextHi);
+    const hasNativeHi = activeLang === 'hi' && hasDevanagari(q.textHi || q.questionTextHi);
     if (promptEn && !hasNativeHi && !dynHiTranslations[cacheKey(promptEn)]) {
       toTranslate.push(promptEn);
     }
     const passageEn = String(q.passage || q.direction || q.puzzleInfo || '').trim();
-    const hasNativePassageHi = activeLang === 'hi' && Boolean(q.passageHi);
+    const hasNativePassageHi = activeLang === 'hi' && hasDevanagari(q.passageHi);
     if (passageEn && !hasNativePassageHi && !dynHiTranslations[cacheKey(passageEn)]) {
       toTranslate.push(passageEn);
     }
     (Array.isArray(q.options) ? q.options : []).forEach((opt: any) => {
       if (opt && typeof opt === 'object') {
         const optEn = String(opt.text || '').trim();
-        const hasNativeOptHi = activeLang === 'hi' && Boolean(opt.textHi && opt.textHi !== optEn);
-        if (optEn && !hasNativeOptHi && !dynHiTranslations[cacheKey(optEn)]) {
+        const hasNativeOptHi = activeLang === 'hi' && hasDevanagari(opt.textHi);
+        if (optEn && /[a-zA-Z]/.test(optEn) && !hasNativeOptHi && !dynHiTranslations[cacheKey(optEn)]) {
           toTranslate.push(optEn);
         }
       }
@@ -1045,8 +1046,9 @@ export const TestEngineScreen: React.FC = () => {
                     text={(() => {
                       const promptEn = String(currentQuestion.text || (currentQuestion as any).questionText || 'Question Prompt').trim();
                       if (activeLang === 'en') return promptEn;
-                      if (activeLang === 'hi' && (currentQuestion.textHi || (currentQuestion as any).questionTextHi)) {
-                        return currentQuestion.textHi || (currentQuestion as any).questionTextHi;
+                      const nativeHi = currentQuestion.textHi || (currentQuestion as any).questionTextHi || '';
+                      if (activeLang === 'hi' && /[\u0900-\u097F]/.test(nativeHi)) {
+                        return nativeHi;
                       }
                       return dynHiTranslations[`${activeLang}:${promptEn}`] || promptEn;
                     })()}
@@ -1277,7 +1279,7 @@ export const TestEngineScreen: React.FC = () => {
                         const optEn = String(opt.text || '').trim();
                         const optText = activeLang === 'en'
                           ? opt.text
-                          : (activeLang === 'hi' && opt.textHi && opt.textHi !== optEn)
+                          : (activeLang === 'hi' && opt.textHi && /[\u0900-\u097F]/.test(opt.textHi))
                             ? opt.textHi
                             : (dynHiTranslations[`${activeLang}:${optEn}`] || opt.text);
                         const optImg = (opt as any).image || (opt as any).imageUrl;

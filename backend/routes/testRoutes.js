@@ -63,7 +63,17 @@ async function getAllDescendantCategoryIds(rootCatId) {
 router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
   try {
     const { examId, type, subjectId, topic, categoryId, categorySlug, audience } = req.query;
-    const filter = { status: { $in: ['published', 'live', 'scheduled', 'completed'] } };
+    const nowGate = new Date();
+    const andClauses = [
+      {
+        $or: [
+          { status: { $in: ['published', 'live', 'completed'] } },
+          { status: 'scheduled', scheduledAt: null },
+          { status: 'scheduled', scheduledAt: { $lte: nowGate } }
+        ]
+      }
+    ];
+    const filter = { $and: andClauses };
     if (audience !== 'coaching_teachers_only') {
       filter.targetAudience = { $ne: 'coaching_teachers_only' };
     }
@@ -141,7 +151,7 @@ router.get('/', cacheEngine.middleware(30, 'tests'), async (req, res) => {
     }
 
     const tests = await Test.find(filter)
-      .select('title description paperCode seriesName isDailyLiveSeries dailySlotDate examId subjectId topic type mode isPyq isPYQ year shift targetAudience categoryIds difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
+      .select('title description paperCode seriesName isDailyLiveSeries dailySlotDate examId subjectId topic type mode isPyq isPYQ year shift targetAudience categoryIds difficulty duration totalMarks positiveMarks negativeMarks attemptsCount isFree requiresPass accessType startAt endAt liveStartDate liveEndDate isLive status scheduledAt publishedAt isMegaMock expectedCutoffs topperAverageSpeedSeconds questionIds totalQuestions sections isSectionalTiming createdAt')
       .populate('examId', 'name shortName conductingBody totalMarks duration')
       .populate('subjectId', 'name slug icon')
       .sort({ createdAt: -1 })
@@ -841,6 +851,253 @@ router.post('/:id/register', optionalAuth, async (req, res) => {
       isRegistered: true,
       startAt: test.liveStartDate || test.startAt,
       endAt: test.liveEndDate || test.endAt
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── Custom Topic Instant Test Generator (Up to 50 Bilingual MCQs) ──
+// Uses existing DB questions first, then generates remaining MCQs with open-weights Llama 3.3 70B (Groq) / Gemini 2.0 Flash
+const topicGenBuckets = new Map();
+const checkTopicGenLimit = (key) => {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxReqs = 6;
+  const rec = topicGenBuckets.get(key) || [];
+  const fresh = rec.filter((t) => now - t < windowMs);
+  if (fresh.length >= maxReqs) return false;
+  fresh.push(now);
+  topicGenBuckets.set(key, fresh);
+  if (topicGenBuckets.size > 5000) {
+    const first = topicGenBuckets.keys().next().value;
+    if (first) topicGenBuckets.delete(first);
+  }
+  return true;
+};
+
+async function generateMcqChunkWithAi({ topic, count, difficulty, language, examLabel, avoidStems }) {
+  const langRule =
+    language === 'hi'
+      ? 'Write questionText, options text, and explanation in natural Hindi (Devanagari), AND also fill questionTextHi, textHi, explanationHi.'
+      : language === 'en'
+        ? 'Write questionText, options text, and explanation in clear English. Keep Hindi fields empty string if unneeded.'
+        : 'Write clear English in questionText/text/explanation AND accurate Hindi (Devanagari) in questionTextHi/textHi/explanationHi.';
+
+  const avoidSnippet = avoidStems.length > 0 ? `Avoid repeating these topics/questions:\n- ${avoidStems.slice(-15).join('\n- ')}` : '';
+  const prompt = [
+    `Generate EXACTLY ${count} high-accuracy, exam-ready multiple choice questions (MCQs) on: "${topic}"${examLabel ? ` tailored for ${examLabel}` : ''}.`,
+    `Difficulty: ${difficulty === 'mixed' ? '30% easy, 50% medium, 20% hard' : difficulty}.`,
+    langRule,
+    avoidSnippet,
+    'Return ONLY a valid JSON array (no markdown fences, no commentary). Each item MUST follow this schema:',
+    '[{"questionText":"...","questionTextHi":"...","options":[{"id":"A","text":"...","textHi":"..."},{"id":"B","text":"...","textHi":"..."},{"id":"C","text":"...","textHi":"..."},{"id":"D","text":"...","textHi":"..."}],"correctAnswer":"A|B|C|D","explanation":"...","explanationHi":"...","difficulty":"easy|medium|hard"}]',
+  ].filter(Boolean).join('\n');
+
+  const tryParseArray = (raw) => {
+    const txt = String(raw || '').trim();
+    const start = txt.indexOf('[');
+    const end = txt.lastIndexOf(']');
+    if (start === -1 || end === -1 || end <= start) return [];
+    try {
+      const arr = JSON.parse(txt.slice(start, end + 1));
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter((q) => q && q.questionText && Array.isArray(q.options) && q.options.length >= 2)
+        .map((q, i) => {
+          const normOpts = q.options.slice(0, 4).map((o, oi) => ({
+            id: ['A', 'B', 'C', 'D'][oi] || String(o.id || 'A').toUpperCase(),
+            text: String(o.text || '').trim(),
+            textHi: String(o.textHi || '').trim(),
+          })).filter((o) => o.text);
+          const ansRaw = String(q.correctAnswer || 'A').toUpperCase().replace(/[^A-D]/g, '');
+          const correct = normOpts.some((o) => o.id === ansRaw) ? ansRaw : normOpts[0]?.id || 'A';
+          return {
+            id: `ai_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            questionText: String(q.questionText).trim(),
+            questionTextHi: String(q.questionTextHi || '').trim(),
+            questionType: 'single_choice',
+            options: normOpts,
+            correctAnswer: correct,
+            correctOptionId: correct,
+            explanation: String(q.explanation || 'Step-by-step concept check.').trim(),
+            explanationHi: String(q.explanationHi || '').trim(),
+            difficulty: ['easy', 'medium', 'hard'].includes(q.difficulty) ? q.difficulty : 'medium',
+            marks: 2,
+            negativeMarks: 0.5,
+          };
+        });
+    } catch {
+      return [];
+    }
+  };
+
+  // 1. Open-weights Llama 3.3 70B via Groq (blazing fast)
+  if (process.env.GROQ_API_KEY) {
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${String(process.env.GROQ_API_KEY).trim()}`,
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          temperature: 0.4,
+          max_tokens: 4000,
+          messages: [
+            { role: 'system', content: 'You are an expert Indian exam paper setter. Output strictly a JSON array only.' },
+            { role: 'user', content: prompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const parsed = tryParseArray(data?.choices?.[0]?.message?.content);
+        if (parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+  }
+
+  // 2. Fallback: Gemini 2.0 Flash
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(String(process.env.GEMINI_API_KEY).trim())}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 4500 },
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const parsed = tryParseArray(data?.candidates?.[0]?.content?.parts?.[0]?.text);
+        if (parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+  }
+
+  return [];
+}
+
+router.post('/generate-topic-drill', optionalAuth, async (req, res) => {
+  try {
+    const rateKey = req.user?._id ? `u:${req.user._id}` : `ip:${req.ip || 'anon'}`;
+    if (!checkTopicGenLimit(rateKey)) {
+      return res.status(429).json({
+        success: false,
+        error: 'Rate limit reached (max 6 custom AI tests per 15 minutes). Please try again shortly.'
+      });
+    }
+
+    const topic = String(req.body?.topic || '').trim().slice(0, 120);
+    if (topic.length < 2) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid topic name (min 2 characters).' });
+    }
+    const requestedCount = Math.min(50, Math.max(5, parseInt(req.body?.questionCount, 10) || 15));
+    const difficulty = ['easy', 'medium', 'hard', 'mixed'].includes(req.body?.difficulty) ? req.body.difficulty : 'mixed';
+    const language = ['en', 'hi', 'both'].includes(req.body?.language) ? req.body.language : 'both';
+    const examId = req.body?.examId && mongoose.Types.ObjectId.isValid(req.body.examId) ? req.body.examId : null;
+    const examLabel = String(req.body?.examLabel || '').trim().slice(0, 80);
+
+    // 1. Pull real matching published questions from DB first
+    const safeRx = new RegExp(topic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const dbFilter = {
+      status: { $ne: 'archived' },
+      $or: [{ topic: safeRx }, { questionText: safeRx }, { questionTextHi: safeRx }]
+    };
+    if (difficulty !== 'mixed') dbFilter.difficulty = difficulty;
+    if (examId) dbFilter.examIds = examId;
+
+    let dbMatches = await Question.find(dbFilter).limit(requestedCount).lean();
+    if (dbMatches.length === 0 && examId) {
+      delete dbFilter.examIds;
+      dbMatches = await Question.find(dbFilter).limit(Math.min(10, requestedCount)).lean();
+    }
+
+    const collected = dbMatches.map((q) => ({
+      id: String(q._id),
+      questionText: q.questionText,
+      questionTextHi: q.questionTextHi || '',
+      questionType: q.questionType || 'single_choice',
+      options: q.options || [],
+      correctAnswer: q.correctAnswer,
+      correctOptionId: q.correctAnswer,
+      explanation: q.explanation || '',
+      explanationHi: q.explanationHi || '',
+      difficulty: q.difficulty || 'medium',
+      marks: q.marks || 2,
+      negativeMarks: q.negativeMarks ?? 0.5,
+    }));
+
+    // 2. Generate remaining count in safe chunks of up to 15 MCQs via open-weights Llama / Gemini
+    let remaining = requestedCount - collected.length;
+    const seenStems = new Set(collected.map((q) => q.questionText.toLowerCase().trim()));
+    let rounds = 0;
+
+    while (remaining > 0 && rounds < 4) {
+      rounds++;
+      const chunkSize = Math.min(15, remaining);
+      const batch = await generateMcqChunkWithAi({
+        topic,
+        count: chunkSize,
+        difficulty,
+        language,
+        examLabel,
+        avoidStems: Array.from(seenStems),
+      });
+      if (batch.length === 0) break;
+      for (const q of batch) {
+        const key = q.questionText.toLowerCase().trim();
+        if (seenStems.has(key)) continue;
+        seenStems.add(key);
+        collected.push(q);
+        if (collected.length >= requestedCount) break;
+      }
+      remaining = requestedCount - collected.length;
+    }
+
+    if (collected.length === 0) {
+      return res.status(503).json({
+        success: false,
+        error: 'Could not generate questions for this topic right now. Please try a simpler topic or retry.'
+      });
+    }
+
+    const testId = `custom_topic_${Date.now()}`;
+    const durationMin = Math.max(10, Math.round(collected.length * 1.1));
+    const totalMarks = collected.length * 2;
+
+    res.json({
+      success: true,
+      fromBank: dbMatches.length,
+      generatedByAi: Math.max(0, collected.length - dbMatches.length),
+      test: {
+        id: testId,
+        _id: testId,
+        title: `Custom Practice: ${topic} (${collected.length} Qs)`,
+        description: `Instant AI + Question Bank practice test on ${topic}.`,
+        type: 'topic_drill',
+        mode: 'online_cbt',
+        duration: durationMin,
+        totalMarks,
+        totalQuestions: collected.length,
+        positiveMarks: 2,
+        negativeMarks: 0.5,
+        isFree: true,
+        sections: [{
+          id: 'sec_topic_1',
+          name: topic,
+          questionIds: collected.map((q) => q.id),
+          positiveMarks: 2,
+          negativeMarks: 0.5,
+        }],
+      },
+      questions: collected,
     });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

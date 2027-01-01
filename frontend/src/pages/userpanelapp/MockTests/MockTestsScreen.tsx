@@ -38,6 +38,7 @@ import { downloadOMRKitPDF, downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPD
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { isGoalMatch } from '../../../lib/goalEngine';
 import { TeacherKitModal } from '../../../components/Teacher/TeacherKitModal';
+import { CustomTopicTestModal } from '../../../components/Practice/CustomTopicTestModal';
 
 export const MockTestsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ export const MockTestsScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [paywallModalTest, setPaywallModalTest] = useState<any>(null);
   const [showTeacherKitModal, setShowTeacherKitModal] = useState(false);
+  const [showCustomTopicModal, setShowCustomTopicModal] = useState(false);
   const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
   const [isGeneratingDrill, setIsGeneratingDrill] = useState(false);
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
@@ -645,8 +647,20 @@ export const MockTestsScreen: React.FC = () => {
           </p>
         </div>
 
-        {/* Actions Bar: Search + Teacher Kit */}
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+        {/* Actions Bar: Custom AI Topic Test + Search + Teacher Kit */}
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('medium');
+              setShowCustomTopicModal(true);
+            }}
+            className="px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-4 h-4 text-amber-200" />
+            <span>Custom Topic (50 Qs)</span>
+          </button>
+
           {/* Coaching / Teacher Kit Button */}
           <button
             onClick={() => {
@@ -1398,6 +1412,15 @@ export const MockTestsScreen: React.FC = () => {
         isOpen={showTeacherKitModal}
         onClose={() => setShowTeacherKitModal(false)}
         selectedTestId={teacherKitTestId}
+      />
+
+      <CustomTopicTestModal
+        isOpen={showCustomTopicModal}
+        onClose={() => setShowCustomTopicModal(false)}
+        onStartTest={(testObj, questionsList) => {
+          startTest(testObj, questionsList);
+          navigate(`/user/tests/${testObj.id}/engine`);
+        }}
       />
 
     </div>

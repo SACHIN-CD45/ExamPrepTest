@@ -61,7 +61,39 @@ async function translateSingleText(text, targetLang = 'hi') {
     console.warn('Google Translate Proxy Note:', apiErr.message);
   }
 
-  // Fallback: rule-based dictionary substitution (Hindi only)
+  // 2. Groq LLM translation fallback (fast & accurate for Hindi/regional exams)
+  const langNames = { hi: 'Hindi (Devanagari)', mr: 'Marathi (Devanagari)', gu: 'Gujarati', te: 'Telugu', bn: 'Bengali' };
+  if (process.env.GROQ_API_KEY && langNames[targetLang]) {
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${String(process.env.GROQ_API_KEY).trim()}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          temperature: 0,
+          max_tokens: 400,
+          messages: [
+            { role: 'system', content: `Translate cleanly into ${langNames[targetLang]}. Preserve math expressions, formulas, and numbers exactly. Return ONLY the translated text.` },
+            { role: 'user', content: clean }
+          ]
+        }),
+        signal: AbortSignal.timeout(7000)
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const translated = String(data?.choices?.[0]?.message?.content || '').trim();
+        if (translated && translated !== clean) {
+          cacheSet(cacheKey, translated);
+          return translated;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 3. Fallback: rule-based dictionary substitution (Hindi only)
   let fallbackText = clean;
   if (targetLang === 'hi') {
     for (const [enKey, hiVal] of Object.entries(DICTIONARY_MAP)) {

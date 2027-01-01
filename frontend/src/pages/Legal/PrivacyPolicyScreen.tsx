@@ -249,7 +249,7 @@ export const PrivacyPolicyScreen: React.FC = () => {
                   <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Server className="h-4 w-4 text-brand-500" /> Isolated Cloud Clusters
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">Database instances are hosted on dedicated MongoDB Atlas clusters with VPC peering and automated backups.</p>
+                  <p className="text-xs text-slate-500 mt-1">Data is hosted on isolated, encrypted cloud database clusters with private networking and automated backups.</p>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
                   <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">

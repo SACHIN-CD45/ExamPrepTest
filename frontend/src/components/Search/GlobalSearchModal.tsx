@@ -351,7 +351,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
         {/* Footer info */}
         <div className="p-3 px-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
-          <span>Search automatically indexes all live MongoDB exams and mocks</span>
+          <span>Search indexes all live exams, mock tests, and notes</span>
           <span className="hidden sm:inline">Press ESC to close</span>
         </div>
       </div>

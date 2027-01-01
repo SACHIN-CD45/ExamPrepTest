@@ -26,6 +26,7 @@ import {
 import { questionsApi, examsApi, subjectsApi, digitizerApi } from '../../lib/api';
 import { Button, Card, Badge } from '../../components/ui';
 import { MathRenderer } from '../../components/common/MathRenderer';
+import { QuickTaxonomyPicker, TaxonomySelection } from '../../components/common/QuickTaxonomyPicker';
 
 interface ParsedRow {
   questionNumber?: number;
@@ -71,9 +72,19 @@ export const BulkImportScreen: React.FC = () => {
   const [digitizerMeta, setDigitizerMeta] = useState<any | null>(null);
 
   // Target Exam & Scope
+  const [taxonomy, setTaxonomy] = useState<TaxonomySelection>({
+    categoryId: '',
+    examId: '',
+    subjectId: '',
+    chapterId: '',
+    topicId: '',
+    topicName: '',
+  });
   const [selectedExamId, setSelectedExamId] = useState<string>('');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('');
   const [targetTopic, setTargetTopic] = useState<string>('');
+  const [skipDuplicates, setSkipDuplicates] = useState<boolean>(true);
+  const [examLanguage, setExamLanguage] = useState<'both' | 'en' | 'hi'>('both');
   const [defaultMarks, setDefaultMarks] = useState<number>(2);
   const [defaultNegMarks, setDefaultNegMarks] = useState<number>(0.50);
 
@@ -91,8 +102,18 @@ export const BulkImportScreen: React.FC = () => {
 
   // Standard Question Bank Import Mutation
   const importMutation = useMutation({
-    mutationFn: (data: { questions: any[]; fileName?: string; examId?: string; subjectId?: string; topic?: string }) => 
-      questionsApi.importBulk(data),
+    mutationFn: (data: {
+      questions: any[];
+      fileName?: string;
+      categoryId?: string;
+      examId?: string;
+      subjectId?: string;
+      chapterId?: string;
+      topicId?: string;
+      topic?: string;
+      examLanguage?: 'en' | 'hi' | 'both';
+      skipDuplicates?: boolean;
+    }) => questionsApi.importBulk(data),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard-stats'] });
@@ -360,9 +381,14 @@ SOLUTIONS & EXPLANATIONS:
     importMutation.mutate({
       questions: validQuestions,
       fileName: fileName || 'bulk_import.json',
-      examId: selectedExamId || undefined,
-      subjectId: selectedSubjectId || undefined,
-      topic: targetTopic || undefined
+      categoryId: taxonomy.categoryId || undefined,
+      examId: taxonomy.examId || selectedExamId || undefined,
+      subjectId: taxonomy.subjectId || selectedSubjectId || undefined,
+      chapterId: taxonomy.chapterId || undefined,
+      topicId: taxonomy.topicId || undefined,
+      topic: targetTopic || taxonomy.topicName || undefined,
+      examLanguage,
+      skipDuplicates
     });
   };
 
@@ -450,34 +476,38 @@ SOLUTIONS & EXPLANATIONS:
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <QuickTaxonomyPicker
+          value={taxonomy}
+          onChange={(next) => {
+            setTaxonomy(next);
+            setSelectedExamId(next.examId);
+            setSelectedSubjectId(next.subjectId);
+            if (next.topicName) setTargetTopic(next.topicName);
+          }}
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1 items-end">
           <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">Target Exam</label>
+            <label className="block text-[11px] font-bold text-slate-300 mb-1">Language Mode</label>
             <select
-              value={selectedExamId}
-              onChange={(e) => setSelectedExamId(e.target.value)}
+              value={examLanguage}
+              onChange={(e) => setExamLanguage(e.target.value as any)}
               className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
             >
-              <option value="">-- Select Exam / All Categories --</option>
-              {examsList.map((e: any) => (
-                <option key={e._id} value={e._id}>{e.name}</option>
-              ))}
+              <option value="both">Bilingual (Auto-Translate HI)</option>
+              <option value="en">English Only</option>
+              <option value="hi">Hindi Only</option>
             </select>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">Target Subject</label>
-            <select
-              value={selectedSubjectId}
-              onChange={(e) => setSelectedSubjectId(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
-            >
-              <option value="">-- Auto-detect from Paper --</option>
-              {subjectsList.map((s: any) => (
-                <option key={s._id} value={s._id}>{s.name}</option>
-              ))}
-            </select>
-          </div>
+          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold text-emerald-300 cursor-pointer h-[38px]">
+            <input
+              type="checkbox"
+              checked={skipDuplicates}
+              onChange={(e) => setSkipDuplicates(e.target.checked)}
+            />
+            <span>Auto-Skip Duplicates</span>
+          </label>
 
           <div>
             <label className="block text-[11px] font-bold text-slate-300 mb-1">Marks per Question (+)</label>
@@ -500,6 +530,55 @@ SOLUTIONS & EXPLANATIONS:
               className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:ring-1 focus:ring-brand-500"
             />
           </div>
+        </div>
+
+        {/* Download Exact Sample Templates */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+          <span className="text-[11px] font-bold text-slate-400">Sample Templates:</span>
+          <button
+            type="button"
+            onClick={() => {
+              const sample = [
+                {
+                  questionText: 'What is the SI unit of Force?',
+                  questionTextHi: 'बल का SI मात्रक क्या है?',
+                  options: [
+                    { id: 'A', text: 'Joule', textHi: 'जूल' },
+                    { id: 'B', text: 'Newton', textHi: 'न्यूटन' },
+                    { id: 'C', text: 'Watt', textHi: 'वाट' },
+                    { id: 'D', text: 'Pascal', textHi: 'पास्कल' }
+                  ],
+                  correctAnswer: 'B',
+                  explanation: 'SI unit of Force is Newton (kg·m/s²).',
+                  explanationHi: 'बल का SI मात्रक न्यूटन है।',
+                  difficulty: 'easy',
+                  topic: 'Laws of Motion'
+                }
+              ];
+              const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'examlyn_sample_questions.json';
+              a.click();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Download Sample JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const csv = 'questionText,optA,optB,optC,optD,correctAnswer,explanation,subjectName,difficulty\n"What is the SI unit of Force?","Joule","Newton","Watt","Pascal","B","SI unit of force is Newton","Physics","easy"\n';
+              const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'examlyn_sample_questions.csv';
+              a.click();
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-emerald-300 border border-slate-700 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" /> Download Sample CSV / Excel
+          </button>
         </div>
       </Card>
 
@@ -714,10 +793,10 @@ Explanation: ..."
             </div>
             <div>
               <h4 className="text-sm font-bold text-emerald-300">
-                🎉 Successfully Imported {importSuccess.count || validCount} Questions into Question Bank!
+                Imported {importSuccess.summary?.validRows ?? importSuccess.questions?.length ?? validCount} Unique Question(s) into Question Bank!
               </h4>
-              <p className="text-xs text-emerald-400/80">
-                Questions are now stored in MongoDB Atlas and available for mock test composition.
+              <p className="text-xs text-emerald-400/90 mt-0.5">
+                Duplicates Auto-Skipped: <strong>{importSuccess.summary?.duplicatesSkipped ?? 0}</strong> · Invalid Rows: <strong>{importSuccess.summary?.invalidRows ?? 0}</strong> · Open Question Bank to edit EN/HI answers or run Auto-Verifier.
               </p>
             </div>
           </div>

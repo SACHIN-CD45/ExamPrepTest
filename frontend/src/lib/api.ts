@@ -164,6 +164,14 @@ export const studentApi = {
     ).then((d: any) => d?.test),
   getSamplePapers: (params?: any) => getDeduplicatedGet('/tests/sample-papers', params, 30000).then((d: any) => d?.samplePapers || []),
   getPlatformStats: () => getDeduplicatedGet('/tests/public-stats', undefined, 60000).then((d: any) => d?.stats || {}),
+  generateTopicDrill: (data: {
+    topic: string;
+    questionCount: number;
+    difficulty: 'easy' | 'medium' | 'hard' | 'mixed';
+    language: 'en' | 'hi' | 'both';
+    examId?: string;
+    examLabel?: string;
+  }) => api.post('/tests/generate-topic-drill', data, { timeout: 120000 }).then((r: any) => r.data),
   registerLiveTest: (testId: string, userId?: string) => api.post(`/tests/${testId}/register`, { userId }).then((r: any) => r.data),
 
   // Runtime App Layout & Module Visibility Control (SuperAdmin synced)

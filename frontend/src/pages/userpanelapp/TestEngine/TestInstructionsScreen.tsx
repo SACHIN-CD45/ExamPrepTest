@@ -34,10 +34,10 @@ export const TestInstructionsScreen: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { mockTests, startTest, addQuestion, user, requireAuth } = useStore();
+  const { mockTests, startTest, addQuestion, user, requireAuth, setLanguage: setStoreLanguage } = useStore();
 
   const [hasAgreed, setHasAgreed] = useState(false);
-  const storedLang = localStorage.getItem('examlyn_preferred_lang');
+  const storedLang = localStorage.getItem('examlyn_lang') || localStorage.getItem('examlyn_preferred_lang');
   const [selectedLanguage, setSelectedLanguage] = useState<'English' | 'Hindi'>(
     storedLang === 'hi' ? 'Hindi' : 'English'
   );
@@ -48,7 +48,10 @@ export const TestInstructionsScreen: React.FC = () => {
 
   const handleLanguageChange = (lang: 'English' | 'Hindi') => {
     setSelectedLanguage(lang);
-    localStorage.setItem('examlyn_preferred_lang', lang === 'Hindi' ? 'hi' : 'en');
+    const code = lang === 'Hindi' ? 'hi' : 'en';
+    localStorage.setItem('examlyn_lang', code);
+    localStorage.setItem('examlyn_preferred_lang', code);
+    setStoreLanguage(code);
   };
 
   // Query test from MongoDB Atlas API

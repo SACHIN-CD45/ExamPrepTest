@@ -190,6 +190,8 @@ const testSchema = new mongoose.Schema({
     enum: ['draft', 'review', 'scheduled', 'published', 'live', 'completed', 'archived'], 
     default: 'scheduled' 
   },
+  scheduledAt: { type: Date, default: null, index: true },
+  publishedAt: { type: Date, default: null },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
   // SECURE EXAM MODE & PROCTORING CONFIGURATION
@@ -215,6 +217,7 @@ const testSchema = new mongoose.Schema({
 
 // High-speed compound indexes for query execution & 10k concurrent reads
 testSchema.index({ status: 1, type: 1, createdAt: -1 });
+testSchema.index({ status: 1, scheduledAt: 1 });
 testSchema.index({ examId: 1, status: 1, type: 1 });
 testSchema.index({ subjectId: 1, status: 1 });
 testSchema.index({ type: 1, status: 1 });

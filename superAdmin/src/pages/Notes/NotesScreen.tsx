@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { notesApi, categoriesApi, examsApi, subjectsApi } from '../../lib/api';
 import { Button, Input, Select, Textarea, Modal, Badge, EmptyState, Card } from '../../components/ui';
+import { QuickTaxonomyPicker, TaxonomySelection } from '../../components/common/QuickTaxonomyPicker';
 
 interface NoteItem {
   _id: string;
@@ -34,7 +35,10 @@ interface NoteItem {
   categoryIds: any[];
   examIds?: any[];
   examName?: string;
-  materialType?: 'revision_notes' | 'pdf_capsule' | 'formula_sheet' | 'handwritten' | 'summary';
+  materialType?: 'revision_notes' | 'pdf_capsule' | 'formula_sheet' | 'handwritten' | 'summary' | 'previous_year_pdf';
+  language?: 'en' | 'hi' | 'both';
+  titleHi?: string;
+  year?: number;
   readTimeMinutes?: number;
   isFree?: boolean;
   requiresPass?: boolean;
@@ -53,6 +57,10 @@ export const NotesScreen: React.FC = () => {
 
   // Form State
   const [title, setTitle] = useState('');
+  const [titleHi, setTitleHi] = useState('');
+  const [language, setLanguage] = useState<'both' | 'en' | 'hi'>('both');
+  const [year, setYear] = useState<string>('');
+  const [noteTaxonomy, setNoteTaxonomy] = useState<TaxonomySelection>({ categoryId: '', examId: '', subjectId: '', chapterId: '', topicId: '' });
   const [slug, setSlug] = useState('');
   const [subject, setSubject] = useState('General Studies');
   const [selectedExamId, setSelectedExamId] = useState('');
@@ -118,6 +126,10 @@ export const NotesScreen: React.FC = () => {
   const resetForm = () => {
     setEditingNote(null);
     setTitle('');
+    setTitleHi('');
+    setLanguage('both');
+    setYear('');
+    setNoteTaxonomy({ categoryId: '', examId: '', subjectId: '', chapterId: '', topicId: '' });
     setSlug('');
     setSubject('General Studies');
     setSelectedExamId('');
@@ -132,6 +144,18 @@ export const NotesScreen: React.FC = () => {
   const handleOpenEdit = (n: NoteItem) => {
     setEditingNote(n);
     setTitle(n.title);
+    setTitleHi(n.titleHi || '');
+    setLanguage((n.language as any) || 'both');
+    setYear(n.year ? String(n.year) : '');
+    const catId = n.categoryIds?.[0]?._id || n.categoryIds?.[0] || '';
+    const exId = n.examIds?.[0]?._id || n.examIds?.[0] || '';
+    setNoteTaxonomy({
+      categoryId: catId ? String(catId) : '',
+      examId: exId ? String(exId) : '',
+      subjectId: (n as any).subjectId?._id || (n as any).subjectId || '',
+      chapterId: (n as any).chapterId?._id || (n as any).chapterId || '',
+      topicId: (n as any).topicId?._id || (n as any).topicId || '',
+    });
     setSlug(n.slug);
     setSubject(n.subject || 'General Studies');
     setSelectedExamId(n.examIds?.[0]?._id || n.examIds?.[0] || '');
@@ -156,12 +180,21 @@ export const NotesScreen: React.FC = () => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    const chosenExam = exams.find((e: any) => e._id === selectedExamId);
+    const effectiveExamId = noteTaxonomy.examId || selectedExamId;
+    const effectiveCatId = noteTaxonomy.categoryId || selectedCatId;
+    const chosenExam = exams.find((e: any) => e._id === effectiveExamId);
+    const chosenSub = subjectsList.find((s: any) => s._id === noteTaxonomy.subjectId);
 
     const payload = {
       title,
+      titleHi: titleHi.trim(),
+      language,
+      year: year ? Number(year) : null,
       slug: slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-      subject,
+      subject: chosenSub?.name || subject,
+      subjectId: noteTaxonomy.subjectId || undefined,
+      chapterId: noteTaxonomy.chapterId || null,
+      topicId: noteTaxonomy.topicId || null,
       content,
       contentMarkdown: content,
       materialType,
@@ -169,9 +202,9 @@ export const NotesScreen: React.FC = () => {
       requiresPass: !isFree,
       readTimeMinutes: Number(readTimeMinutes) || 5,
       pdfUrl,
-      examIds: selectedExamId ? [selectedExamId] : [],
+      examIds: effectiveExamId ? [effectiveExamId] : [],
       examName: chosenExam?.name || '',
-      categoryIds: selectedCatId ? [selectedCatId] : []
+      categoryIds: effectiveCatId ? [effectiveCatId] : []
     };
 
     if (editingNote) {
@@ -206,7 +239,8 @@ export const NotesScreen: React.FC = () => {
     pdf_capsule: { label: 'PDF Study Capsule', icon: '📄' },
     formula_sheet: { label: 'Formula Sheet', icon: '📐' },
     handwritten: { label: 'Handwritten Summary', icon: '✍️' },
-    summary: { label: 'Chapter Summary', icon: '📝' }
+    summary: { label: 'Chapter Summary', icon: '📝' },
+    previous_year_pdf: { label: 'Previous Year Paper PDF', icon: '🗂️' }
   };
 
   return (
@@ -524,6 +558,40 @@ export const NotesScreen: React.FC = () => {
             </div>
           </div>
 
+          <QuickTaxonomyPicker
+            value={noteTaxonomy}
+            onChange={(next) => {
+              setNoteTaxonomy(next);
+              setSelectedCatId(next.categoryId);
+              setSelectedExamId(next.examId);
+              const foundSub = subjectsList.find((s: any) => s._id === next.subjectId);
+              if (foundSub?.name) setSubject(foundSub.name);
+            }}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Hindi Title (Optional)"
+              value={titleHi}
+              onChange={(e) => setTitleHi(e.target.value)}
+              placeholder="हिंदी शीर्षक (वैकल्पिक)"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <Select label="Language" value={language} onChange={(e) => setLanguage(e.target.value as any)}>
+                <option value="both">Bilingual (EN+HI)</option>
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+              </Select>
+              <Input
+                label="Exam Year (PYQ)"
+                type="number"
+                placeholder="2025"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             
             {/* Material Type */}
@@ -541,6 +609,7 @@ export const NotesScreen: React.FC = () => {
                 <option value="formula_sheet">📐 Formula Sheet</option>
                 <option value="handwritten">✍️ Handwritten Summary</option>
                 <option value="summary">📝 Chapter Summary</option>
+                <option value="previous_year_pdf">🗂️ Previous Year Paper PDF (PYQ)</option>
               </select>
             </div>
 

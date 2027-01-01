@@ -478,7 +478,7 @@ export const CheckoutScreen: React.FC = () => {
 
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1 rounded-full">
           <Lock className="w-3 h-3" />
-          <span>Auto-Verify · No UTR</span>
+          <span>100% Secure Payment</span>
         </span>
       </div>
 
@@ -531,7 +531,7 @@ export const CheckoutScreen: React.FC = () => {
             </div>
             <h1 className="text-xl sm:text-2xl font-bold leading-snug">{plan.name}</h1>
             <p className="text-xs text-brand-100/90">
-              Instant UPI auto-verification powered by SumioPay · Zero manual UTR entry required
+              Fast &amp; secure UPI checkout · Google Pay, PhonePe, Paytm &amp; BHIM
             </p>
           </div>
 
@@ -557,7 +557,7 @@ export const CheckoutScreen: React.FC = () => {
                       Pay with GPay, PhonePe, Paytm or UPI QR
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      A secure 5-minute payment session is created with exact server-verified pricing. Your Pass unlocks automatically within seconds after paying.
+                      Pay directly from your UPI app or scan the QR code. Your Pass activates immediately after confirmation.
                     </p>
                   </div>
                 </div>
@@ -570,10 +570,10 @@ export const CheckoutScreen: React.FC = () => {
                     GPay / PhonePe
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
-                    5-Min Secure QR
+                    UPI QR Code
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700">
-                    Auto Unlock
+                    Instant Access
                   </div>
                 </div>
 
@@ -636,16 +636,16 @@ export const CheckoutScreen: React.FC = () => {
                         <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
                           <img
                             src={gatewaySession.qrImageUrl}
-                            alt="SumioPay Auto-Verify UPI QR Code"
+                            alt="Secure UPI QR Code"
                             className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
                           />
                         </div>
                         <div className="text-center space-y-0.5">
                           <p className="text-sm font-bold text-slate-900 dark:text-white font-mono">
-                            Pay Exact Amount: ₹{Number(gatewaySession.exactAmount).toFixed(2)}
+                            Amount Payable: ₹{Number(gatewaySession.exactAmount).toFixed(2)}
                           </p>
                           <p className="text-[11px] text-slate-500">
-                            Scan with any UPI app — do not change the paise amount for instant auto-verification.
+                            Scan with GPay, PhonePe, Paytm or any UPI app to complete your order.
                           </p>
                         </div>
                       </div>
@@ -750,7 +750,7 @@ export const CheckoutScreen: React.FC = () => {
                 Examlyn by SumioTech · Protected Checkout
               </div>
               <p className="leading-relaxed">
-                AES-256-GCM encrypted credentials, HMAC-SHA256 replay-protected webhooks &amp; 5-minute session expiry. Help:{' '}
+                100% encrypted checkout with verified payment receipt &amp; instant plan activation. Need help?{' '}
                 <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-brand-400 font-semibold hover:underline">
                   examlyn@sumiotech.in
                 </a>{' '}
@@ -768,7 +768,7 @@ export const CheckoutScreen: React.FC = () => {
       <div className="md:hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-2">
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
         <span>
-          <strong>Examlyn by SumioTech</strong> · Auto-verified via SumioPay. Support:{' '}
+          <strong>Examlyn by SumioTech</strong> · Secured Payment Gateway. Support:{' '}
           <a href="mailto:examlyn@sumiotech.in" className="text-brand-700 dark:text-brand-400 font-semibold">
             examlyn@sumiotech.in
           </a>

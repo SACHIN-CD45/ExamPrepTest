@@ -46,7 +46,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen, onClos
       subtitle: 'Compete in nationwide live scheduled test windows with candidates across India. Get instant All India Rank and category-wise cut-off predictions.',
       icon: <Radio className="h-12 w-12 text-rose-500 animate-pulse" />,
       bgGradient: 'from-rose-500/15 via-amber-500/10 to-transparent',
-      highlights: ['Scheduled Real-Time Windows', 'Zero Fake Ranks - MongoDB Telemetry', 'National Percentile & Scorecards']
+      highlights: ['Scheduled Real-Time Windows', 'Verified Live Ranks & Telemetry', 'National Percentile & Scorecards']
     },
     {
       badge: '🧠 ERROR ELIMINATOR',

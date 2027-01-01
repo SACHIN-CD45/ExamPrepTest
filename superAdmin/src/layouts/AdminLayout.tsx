@@ -98,38 +98,45 @@ export const AdminLayout: React.FC = () => {
       ]
     },
     {
-      title: "Curriculum & Hierarchy",
+      title: "1. Hierarchy (Add Anytime)",
       items: [
         { label: "Categories & Boards", path: "/categories", icon: FolderTree },
-        { label: "Exams & Syllabus", path: "/exams", icon: Award },
-        { label: "Subjects & Topics", path: "/subjects", icon: BookOpen },
+        { label: "Exams & Classes", path: "/exams", icon: Award },
+        { label: "Subjects Master", path: "/subjects", icon: BookOpen },
+        { label: "Chapters & Topics", path: "/subjects?tab=taxonomy", icon: Layers, badge: "NEW" },
         { label: "Target States", path: "/states", icon: MapPin },
         { label: "Qualifications", path: "/qualifications", icon: GraduationCap }
       ]
     },
     {
-      title: "Content Management (CMS)",
+      title: "2. Upload & Content Studios",
       items: [
-        { label: "Courses & Video Batches", path: "/courses", icon: Video, badge: "NEW" },
-        { label: "Universal Publish Wizard", path: "/publishing-wizard", icon: UploadCloud, badge: "PUBLISH" },
+        { label: "Bulk Upload (JSON/XLSX/PDF)", path: "/questions/import", icon: UploadCloud, badge: "UPLOAD" },
+        { label: "Question Bank & Verifier", path: "/questions", icon: HelpCircle, badge: "VERIFY" },
+        { label: "Mock Tests & Test Series", path: "/mock-tests", icon: FileCheck2, badge: "TESTS" },
+        { label: "Section & Q Arranger", path: "/paper-builder", icon: Layers },
         { label: "Model Paper Engine", path: "/model-paper-engine", icon: FileSpreadsheet, badge: "XLSX" },
-        { label: "Section & Q Arranger", path: "/paper-builder", icon: Layers, badge: "EDIT" },
-        { label: "Review & Approval Queue", path: "/review-queue", icon: ShieldCheck, badge: "CHECK" },
-        { label: "Universal JSON Studio", path: "/universal-studio", icon: FileCode },
-        { label: "Mock Tests & Papers", path: "/mock-tests", icon: FileCheck2, badge: "PAPERS" },
-        { label: "Paper Upload Studio", path: "/mock-tests/upload-studio", icon: FileSpreadsheet },
         { label: "AI Paper Setter Studio", path: "/mock-tests/ai-studio", icon: Sparkles, badge: "AI" },
-        { label: "Question Bank", path: "/questions", icon: HelpCircle },
-        { label: "Bulk Question Import", path: "/questions/import", icon: UploadCloud },
-        { label: "Study Material & Notes", path: "/notes", icon: BookOpen, badge: "CMS" }
+        { label: "Notes, Formulas & PYQ PDF", path: "/notes", icon: FileText, badge: "PDF" },
+        { label: "Video Lectures & Batches", path: "/courses", icon: Video, badge: "VIDEO" }
       ]
     },
     {
-      title: "Live Arena & Quizzes",
+      title: "3. Live Arena & Quizzes",
       items: [
         { label: "Live Test Arenas", path: "/live-tests", icon: Radio, badge: "Live" },
         { label: "Current Affairs & Quiz", path: "/current-affairs", icon: Globe2, badge: "Daily" },
-        { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "AUTO" }
+        { label: "Daily Quiz Auto-Pilot", path: "/daily-quiz-autopilot", icon: RotateCcw, badge: "AUTO" },
+        { label: "Publish Queue (Timer)", path: "/schedule-queue", icon: Sparkles, badge: "QUEUE" }
+      ]
+    },
+    {
+      title: "4. Advanced CMS Tools",
+      items: [
+        { label: "Unified Publish Wizard", path: "/publishing-wizard", icon: UploadCloud },
+        { label: "Universal JSON Studio", path: "/universal-studio", icon: FileCode },
+        { label: "Paper Upload Studio", path: "/mock-tests/upload-studio", icon: FileSpreadsheet },
+        { label: "Review & Approval Queue", path: "/review-queue", icon: ShieldCheck }
       ]
     },
     {
@@ -218,15 +225,19 @@ export const AdminLayout: React.FC = () => {
               )}
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const [itemPathname, itemQuery] = item.path.split('?');
+                const isExactNavActive = itemQuery
+                  ? location.pathname === itemPathname && location.search === `?${itemQuery}`
+                  : location.pathname === itemPathname && !(itemPathname === '/subjects' && location.search.includes('tab=taxonomy'));
                 return (
                   <NavLink
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={({ isActive }) =>
+                    className={() =>
                       cn(
                         "flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 group relative",
-                        isActive
+                        isExactNavActive
                           ? "bg-brand-50 text-brand-800 font-bold border border-brand-200/80 dark:bg-brand-700 dark:text-white dark:border-transparent"
                           : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60"
                       )

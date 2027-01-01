@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   BookOpen, Plus, Edit2, Trash2, Search, AlertTriangle, 
@@ -45,7 +46,13 @@ interface TopicItem {
 
 export const SubjectsScreen: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'subjects' | 'taxonomy'>('subjects');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'taxonomy' ? 'taxonomy' : 'subjects';
+  const [activeTab, setActiveTab] = useState<'subjects' | 'taxonomy'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(searchParams.get('tab') === 'taxonomy' ? 'taxonomy' : 'subjects');
+  }, [searchParams]);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [examFilter, setExamFilter] = useState('all');

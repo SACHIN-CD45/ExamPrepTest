@@ -998,7 +998,7 @@ export const OMRPortalScreen: React.FC = () => {
                 </div>
 
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Scan the QR printed on any Examlyn Model Paper or enter its Paper Code below to fetch &amp; download the official verified Answer Key PDF directly from MongoDB.
+                  Scan the QR printed on any Examlyn Model Paper or enter its Paper Code below to fetch &amp; download the official verified Answer Key PDF.
                 </p>
 
                 <div className="flex gap-2">
@@ -1500,7 +1500,7 @@ export const OMRPortalScreen: React.FC = () => {
                 className="w-full min-h-[48px] py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Zap className="w-4 h-4 text-amber-300" />
-                <span>{teacherOrderLoading ? 'Creating Secure SumioPay QR...' : `Pay ₹${teacherProPrice} via SumioPay (Auto-Verify)`}</span>
+                <span>{teacherOrderLoading ? 'Starting Secure Checkout...' : `Pay ₹${teacherProPrice} Securely`}</span>
               </button>
             ) : (
               <div className="space-y-3">
@@ -1546,7 +1546,7 @@ export const OMRPortalScreen: React.FC = () => {
                       </a>
                     )}
                     <p className="text-[11px] text-center font-semibold text-emerald-700 dark:text-emerald-300">
-                      Auto-verifying payment (no UTR needed)...
+                      Waiting for payment confirmation...
                     </p>
                   </>
                 )}

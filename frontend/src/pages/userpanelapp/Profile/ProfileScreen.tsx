@@ -155,7 +155,7 @@ export const ProfileScreen: React.FC = () => {
         avatar: selectedAvatarId
       });
     } catch (err) {
-      console.warn('Profile sync to MongoDB:', err);
+      console.warn('Profile cloud sync:', err);
     }
 
     setIsSaved(true);
@@ -540,7 +540,7 @@ export const ProfileScreen: React.FC = () => {
             <Trophy className="h-4 w-4 text-amber-500" />
             Candidate Statistics & Accuracy
           </h2>
-          <Badge variant="brand" size="sm">MongoDB Synced</Badge>
+          <Badge variant="brand" size="sm">Cloud Synced</Badge>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 font-mono">

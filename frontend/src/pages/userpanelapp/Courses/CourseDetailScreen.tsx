@@ -635,7 +635,7 @@ export const CourseDetailScreen: React.FC = () => {
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">Buy Batch: {course.title}</h3>
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
-                    <ShieldCheck className="w-3 h-3" /> Auto-Verify
+                    <ShieldCheck className="w-3 h-3" /> Secured
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -737,7 +737,7 @@ export const CourseDetailScreen: React.FC = () => {
                       )}
                       <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center gap-2 text-xs font-semibold text-emerald-800">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Auto-verifying payment (no UTR needed)...</span>
+                        <span>Waiting for payment confirmation...</span>
                       </div>
                     </>
                   )}

@@ -230,8 +230,34 @@ export const questionsApi = {
     api.patch(`/admin/questions/${id}`, data).then(r => r.data),
   delete: (id: string) => 
     api.delete(`/admin/questions/${id}`).then(r => r.data),
-  importBulk: (data: { questions: any[]; fileName?: string; examId?: string; subjectId?: string; topic?: string }) => 
-    api.post('/admin/questions/import', data).then(r => r.data),
+  importBulk: (data: {
+    questions: any[];
+    fileName?: string;
+    categoryId?: string;
+    examId?: string;
+    subjectId?: string;
+    chapterId?: string;
+    topicId?: string;
+    topic?: string;
+    examLanguage?: 'en' | 'hi' | 'both';
+    skipDuplicates?: boolean;
+  }) => api.post('/admin/questions/import', data).then(r => r.data),
+  scanDuplicates: (data?: { subjectId?: string; examId?: string; limit?: number }) =>
+    api.post('/admin/questions/scan-duplicates', data || {}).then(r => r.data),
+  removeDuplicates: (ids: string[]) =>
+    api.post('/admin/questions/remove-duplicates', { ids }).then(r => r.data),
+  verifyAnswers: (data: {
+    questionIds?: string[];
+    subjectId?: string;
+    examId?: string;
+    onlyUnverified?: boolean;
+    useAi?: boolean;
+    limit?: number;
+  }) => api.post('/admin/questions/verify-answers', data, { timeout: 180000 }).then(r => r.data),
+  applyVerificationFix: (id: string, suggestedAnswer?: string) =>
+    api.post(`/admin/questions/${id}/apply-verification-fix`, { suggestedAnswer }).then(r => r.data),
+  translateMissing: (data?: { questionIds?: string[]; subjectId?: string; limit?: number }) =>
+    api.post('/admin/questions/translate-missing', data || {}, { timeout: 180000 }).then(r => r.data),
 };
 
 export const testsApi = {

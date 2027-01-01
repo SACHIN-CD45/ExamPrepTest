@@ -272,10 +272,12 @@ export const useStore = create<AppStore>()(
       openGoalModal: () => set({ goalModalOpen: true }),
       closeGoalModal: () => set({ goalModalOpen: false }),
 
-      language: (localStorage.getItem('examlyn_lang') as SupportedLanguage) || 'en',
+      language: (localStorage.getItem('examlyn_lang') || localStorage.getItem('examlyn_preferred_lang') || 'en') as SupportedLanguage,
       setLanguage: (lang) => {
         try {
           localStorage.setItem('examlyn_lang', lang);
+          localStorage.setItem('examlyn_preferred_lang', lang);
+          if (typeof document !== 'undefined') document.documentElement.lang = lang;
         } catch (_) {}
         set({ language: lang });
       },

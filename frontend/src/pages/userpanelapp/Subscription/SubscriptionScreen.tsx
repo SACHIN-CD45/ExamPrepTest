@@ -63,7 +63,7 @@ export const SubscriptionScreen: React.FC = () => {
   const faqs = [
     {
       q: 'Will all mock tests unlock right after activating the pass?',
-      a: 'Yes. Once your payment is verified via SumioPay webhook or Admin approval, all full-length CBT mocks, previous year papers, and solutions unlock automatically.',
+      a: 'Yes. Once your payment is confirmed, all full-length CBT mocks, previous year papers, and solutions unlock immediately.',
     },
     {
       q: 'Are both English and Hindi available in every test?',

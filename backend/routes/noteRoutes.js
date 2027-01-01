@@ -7,7 +7,19 @@ const router = express.Router();
 
 router.get('/', cacheEngine.middleware(60, 'notes'), async (req, res) => {
   try {
-    const filter = { status: { $ne: 'archived' } };
+    const nowGate = new Date();
+    const filter = {
+      status: { $ne: 'archived' },
+      $and: [
+        {
+          $or: [
+            { status: { $in: ['published', null] } },
+            { status: { $exists: false } },
+            { status: 'scheduled', scheduledAt: { $lte: nowGate } }
+          ]
+        }
+      ]
+    };
     if (req.query.categoryId) filter.categoryId = req.query.categoryId;
     if (req.query.subjectId) filter.subjectId = req.query.subjectId;
     if (req.query.examId) filter.examIds = req.query.examId;

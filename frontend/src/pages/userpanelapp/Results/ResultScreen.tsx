@@ -103,7 +103,7 @@ export const ResultScreen: React.FC = () => {
     try {
       const res = await syncAllPendingAttempts(studentApi.submitTest);
       if (res.syncedCount > 0) {
-        setSyncSuccessMessage('✅ Successfully uploaded to MongoDB & National Leaderboard!');
+        setSyncSuccessMessage('✅ Saved to your cloud profile & National Leaderboard!');
         triggerHaptic('success');
       } else if (typeof navigator !== 'undefined' && !navigator.onLine) {
         alert('You are still offline. Please connect to internet to sync.');

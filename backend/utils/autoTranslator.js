@@ -83,7 +83,38 @@ export const autoTranslateToHindi = async (text, targetLang = 'hi') => {
     // Network or timeout warning - gracefully proceed to dictionary fallback
   }
 
-  // 2. Dictionary-based substitution fallback
+  // 2. Groq / Gemini LLM translation fallback (high accuracy for Indian exam terms)
+  if (targetLang === 'hi' && process.env.GROQ_API_KEY) {
+    try {
+      const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${String(process.env.GROQ_API_KEY).trim()}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          temperature: 0,
+          max_tokens: 400,
+          messages: [
+            { role: 'system', content: 'Translate to natural accurate Hindi (Devanagari). Keep formulas, numbers, and symbols intact. Return ONLY the Hindi translation.' },
+            { role: 'user', content: clean }
+          ]
+        }),
+        signal: AbortSignal.timeout(7000)
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const out = String(data?.choices?.[0]?.message?.content || '').trim();
+        if (out && hasHindiScript(out)) {
+          translationCache.set(cacheKey, out);
+          return out;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 3. Dictionary-based substitution fallback (only return if it actually produced Devanagari!)
   let fallback = clean;
   for (const [enKey, hiVal] of Object.entries(ACADEMIC_DICTIONARY)) {
     if (fallback.includes(enKey)) {
@@ -91,24 +122,27 @@ export const autoTranslateToHindi = async (text, targetLang = 'hi') => {
     }
   }
 
-  return fallback;
+  return hasHindiScript(fallback) ? fallback : '';
 };
 
 /**
  * Automatically enriches a question object with Hindi translations if missing.
- * Handles questionText, options text, and explanation.
+ * Leaves Hindi blank (never copies raw English) if upstream translation fails,
+ * so the frontend knows to live-translate cleanly instead of displaying fake Hindi.
  */
 export const autoTranslateQuestion = async (q) => {
   if (!q) return q;
 
   const enriched = { ...q };
 
-  // 1. Translate questionText if questionTextHi is missing or empty
-  if ((!enriched.questionTextHi || !enriched.questionTextHi.trim()) && enriched.questionText && enriched.questionText.trim()) {
+  // 1. Translate questionText if questionTextHi is missing or lacks Devanagari
+  if ((!enriched.questionTextHi || !hasHindiScript(enriched.questionTextHi)) && enriched.questionText && enriched.questionText.trim()) {
     try {
-      enriched.questionTextHi = await autoTranslateToHindi(enriched.questionText, 'hi');
+      const tr = await autoTranslateToHindi(enriched.questionText, 'hi');
+      if (tr && hasHindiScript(tr)) enriched.questionTextHi = tr;
+      else if (!hasHindiScript(enriched.questionTextHi)) enriched.questionTextHi = '';
     } catch (e) {
-      enriched.questionTextHi = enriched.questionText;
+      if (!hasHindiScript(enriched.questionTextHi)) enriched.questionTextHi = '';
     }
   }
 
@@ -121,17 +155,18 @@ export const autoTranslateQuestion = async (q) => {
           return {
             id: ['A', 'B', 'C', 'D', 'E', 'F'][idx] || String.fromCharCode(65 + idx),
             text: opt,
-            textHi: optHi || opt
+            textHi: hasHindiScript(optHi) ? optHi : ''
           };
         }
 
         const optText = opt?.text || '';
         let optTextHi = opt?.textHi || '';
-        if ((!optTextHi || !optTextHi.trim()) && optText && optText.trim()) {
+        if ((!optTextHi || !optTextHi.trim() || optTextHi.trim() === optText.trim()) && optText && optText.trim() && /[a-zA-Z]/.test(optText)) {
           try {
-            optTextHi = await autoTranslateToHindi(optText, 'hi');
+            const tr = await autoTranslateToHindi(optText, 'hi');
+            optTextHi = hasHindiScript(tr) ? tr : '';
           } catch (e) {
-            optTextHi = optText;
+            optTextHi = '';
           }
         }
 
@@ -139,18 +174,20 @@ export const autoTranslateQuestion = async (q) => {
           ...opt,
           id: opt?.id || ['A', 'B', 'C', 'D', 'E', 'F'][idx] || String.fromCharCode(65 + idx),
           text: optText,
-          textHi: optTextHi || optText
+          textHi: optTextHi
         };
       })
     );
   }
 
-  // 3. Translate explanation if explanationHi is missing or empty
-  if ((!enriched.explanationHi || !enriched.explanationHi.trim()) && enriched.explanation && enriched.explanation.trim()) {
+  // 3. Translate explanation if explanationHi is missing or lacks Devanagari
+  if ((!enriched.explanationHi || !hasHindiScript(enriched.explanationHi)) && enriched.explanation && enriched.explanation.trim()) {
     try {
-      enriched.explanationHi = await autoTranslateToHindi(enriched.explanation, 'hi');
+      const tr = await autoTranslateToHindi(enriched.explanation, 'hi');
+      if (tr && hasHindiScript(tr)) enriched.explanationHi = tr;
+      else if (!hasHindiScript(enriched.explanationHi)) enriched.explanationHi = '';
     } catch (e) {
-      enriched.explanationHi = enriched.explanation;
+      if (!hasHindiScript(enriched.explanationHi)) enriched.explanationHi = '';
     }
   }
 

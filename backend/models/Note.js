@@ -2,7 +2,11 @@ import mongoose from 'mongoose';
 
 const noteSchema = new mongoose.Schema({
   title: { type: String, required: true },
+  titleHi: { type: String, default: '' },
   slug: { type: String },
+  language: { type: String, enum: ['en', 'hi', 'both'], default: 'both' },
+  year: { type: Number, default: null },
+  examYearLabel: { type: String, default: '' },
   categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
   categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   categoryName: { type: String, default: '' },
@@ -16,7 +20,7 @@ const noteSchema = new mongoose.Schema({
   topic: { type: String, default: '' },
   materialType: { 
     type: String, 
-    enum: ['revision_notes', 'pdf_capsule', 'formula_sheet', 'handwritten', 'summary'], 
+    enum: ['revision_notes', 'pdf_capsule', 'formula_sheet', 'handwritten', 'summary', 'previous_year_pdf'], 
     default: 'revision_notes' 
   },
   readTimeMinutes: { type: Number, default: 5 },
@@ -28,6 +32,8 @@ const noteSchema = new mongoose.Schema({
   isFree: { type: Boolean, default: true },
   requiresPass: { type: Boolean, default: false },
   status: { type: String, enum: ['published', 'draft', 'review', 'scheduled', 'archived'], default: 'published' },
+  scheduledAt: { type: Date, default: null, index: true },
+  publishedAt: { type: Date, default: null },
   isPublished: { type: Boolean, default: true },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });

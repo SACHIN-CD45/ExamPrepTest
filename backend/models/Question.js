@@ -73,6 +73,14 @@ const questionSchema = new mongoose.Schema({
   tags: [{ type: String, trim: true }],
   source: { type: String, default: 'QuestionBank' },
   status: { type: String, enum: ['draft', 'published', 'archived'], default: 'published' },
+  verification: {
+    status: { type: String, enum: ['unverified', 'verified', 'flagged_wrong', 'needs_review'], default: 'unverified', index: true },
+    confidence: { type: Number, default: 0, min: 0, max: 100 },
+    suggestedAnswer: { type: String, default: '' },
+    reason: { type: String, default: '' },
+    provider: { type: String, default: '' },
+    checkedAt: { type: Date, default: null }
+  },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });

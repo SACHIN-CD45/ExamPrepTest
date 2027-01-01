@@ -50,6 +50,7 @@ const UniversalContentStudioScreen = React.lazy(() => import('./pages/UniversalS
 const UnifiedContentPublishingWizard = React.lazy(() => import('./pages/PublishingWizard/UnifiedContentPublishingWizard').then(m => ({ default: m.UnifiedContentPublishingWizard })));
 const CoursesAdminScreen = React.lazy(() => import('./pages/Courses/CoursesAdminScreen').then(m => ({ default: m.CoursesAdminScreen })));
 const StaffManagementScreen = React.lazy(() => import('./pages/Staff/StaffManagementScreen').then(m => ({ default: m.StaffManagementScreen })));
+const ScheduleQueueScreen = React.lazy(() => import('./pages/ScheduleQueue/ScheduleQueueScreen').then(m => ({ default: m.ScheduleQueueScreen })));
 
 const AdminLoader: React.FC = () => (
   <div className="min-h-[50vh] flex items-center justify-center p-8">
@@ -137,6 +138,7 @@ export const App: React.FC = () => {
                 <Route path="banners" element={<BannersScreen />} />
                 <Route path="current-affairs" element={<CurrentAffairsScreen />} />
                 <Route path="daily-quiz-autopilot" element={<DailyQuizAutoPilotScreen />} />
+                <Route path="schedule-queue" element={<ScheduleQueueScreen />} />
                 <Route path="blogs" element={<BlogsScreen />} />
                 <Route path="plans" element={<PlansScreen />} />
                 <Route path="coupons" element={<CouponsScreen />} />

@@ -33,7 +33,11 @@ import { generateDefaultInstructions } from '../utils/examGuidelinesHelper.js';
 import { generateAIPaper } from '../utils/aiPaperSetterEngine.js';
 import { cacheEngine } from '../utils/cache.js';
 import { normalizeSingleQuestion } from '../utils/questionNormalizer.js';
-import { autoTranslateQuestion, autoTranslateQuestionsBatch } from '../utils/autoTranslator.js';
+import { autoTranslateQuestion, autoTranslateQuestionsBatch, hasHindiScript } from '../utils/autoTranslator.js';
+import { computeExactFingerprint, computeFuzzyTextFingerprint, checkQuestionDuplicates } from '../utils/questionFingerprint.js';
+import { verifyQuestionsBatch, verifySingleQuestionAnswer } from '../utils/answerVerifier.js';
+
+const escapeRegexAdmin = (str = '') => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const router = express.Router();
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB limit
@@ -1003,25 +1007,47 @@ router.delete('/exams/:id', async (req, res) => {
    ========================================================================== */
 router.get('/questions', async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
-    const { subjectId, difficulty, search } = req.query;
+    const { categoryId, examId, subjectId, chapterId, topicId, difficulty, verificationStatus, missingHindi, search } = req.query;
     const filter = { status: { $ne: 'archived' } };
 
-    if (subjectId && subjectId !== 'all') filter.subjectId = subjectId;
+    if (categoryId && categoryId !== 'all' && mongoose.Types.ObjectId.isValid(categoryId)) filter.categoryIds = categoryId;
+    if (examId && examId !== 'all' && mongoose.Types.ObjectId.isValid(examId)) filter.examIds = examId;
+    if (subjectId && subjectId !== 'all' && mongoose.Types.ObjectId.isValid(subjectId)) filter.subjectId = subjectId;
+    if (chapterId && chapterId !== 'all' && mongoose.Types.ObjectId.isValid(chapterId)) filter.chapterId = chapterId;
+    if (topicId && topicId !== 'all' && mongoose.Types.ObjectId.isValid(topicId)) filter.topicId = topicId;
     if (difficulty && difficulty !== 'all') filter.difficulty = difficulty;
-    if (search) {
-      filter.$or = [
-        { questionText: { $regex: search, $options: 'i' } },
-        { explanation: { $regex: search, $options: 'i' } }
+    if (verificationStatus && verificationStatus !== 'all') {
+      if (verificationStatus === 'unverified') {
+        filter.$and = [...(filter.$and || []), { $or: [{ 'verification.status': 'unverified' }, { 'verification.status': { $exists: false } }] }];
+      } else {
+        filter['verification.status'] = verificationStatus;
+      }
+    }
+    if (missingHindi === 'true') {
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [{ questionTextHi: { $in: ['', null] } }, { questionTextHi: { $exists: false } }, { questionTextHi: { $not: /[\u0900-\u097F]/ } }] }
+      ];
+    }
+    if (search && String(search).trim()) {
+      const safeRx = new RegExp(escapeRegexAdmin(String(search).trim()), 'i');
+      filter.$and = [
+        ...(filter.$and || []),
+        { $or: [{ questionText: safeRx }, { questionTextHi: safeRx }, { explanation: safeRx }, { topic: safeRx }] }
       ];
     }
 
     const [questions, total] = await Promise.all([
       Question.find(filter)
         .populate('subjectId', 'name slug')
+        .populate('chapterId', 'name')
+        .populate('topicId', 'name')
+        .populate('examIds', 'name')
+        .populate('categoryIds', 'name')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -1035,9 +1061,211 @@ router.get('/questions', async (req, res) => {
         page,
         limit,
         total,
-        totalPages: Math.ceil(total / limit)
+        totalPages: Math.max(1, Math.ceil(total / limit))
       }
     });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── Duplicate Question Scanner & Cleaner ──
+router.post('/questions/scan-duplicates', async (req, res) => {
+  try {
+    const { subjectId, examId, limit = 5000 } = req.body || {};
+    const filter = { status: { $ne: 'archived' } };
+    if (subjectId && mongoose.Types.ObjectId.isValid(subjectId)) filter.subjectId = subjectId;
+    if (examId && mongoose.Types.ObjectId.isValid(examId)) filter.examIds = examId;
+
+    const rows = await Question.find(filter)
+      .select('_id questionText questionTextHi options correctAnswer questionType explanation topic subjectId createdAt verification')
+      .populate('subjectId', 'name')
+      .sort({ createdAt: 1 })
+      .limit(Math.min(10000, Math.max(100, Number(limit) || 5000)))
+      .lean();
+
+    const groupsMap = new Map();
+    for (const q of rows) {
+      const fp = computeFuzzyTextFingerprint(q);
+      if (!groupsMap.has(fp)) groupsMap.set(fp, []);
+      groupsMap.get(fp).push(q);
+    }
+
+    const duplicateGroups = [];
+    let totalExtraCopies = 0;
+    for (const [fingerprint, items] of groupsMap.entries()) {
+      if (items.length < 2) continue;
+      // Keep the richest item (prefers verified + has Devanagari Hindi + longer explanation)
+      const ranked = [...items].sort((a, b) => {
+        const score = (x) =>
+          (x.verification?.status === 'verified' ? 10 : 0) +
+          (hasHindiScript(x.questionTextHi) ? 5 : 0) +
+          ((x.explanation || '').length > 20 ? 3 : 0);
+        return score(b) - score(a) || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      });
+      const keep = ranked[0];
+      const duplicates = ranked.slice(1);
+      totalExtraCopies += duplicates.length;
+      duplicateGroups.push({
+        fingerprint,
+        questionText: keep.questionText,
+        subjectName: keep.subjectId?.name || 'General',
+        keepId: keep._id,
+        duplicateIds: duplicates.map((d) => d._id),
+        count: items.length,
+        items: ranked.map((it) => ({
+          _id: it._id,
+          questionText: it.questionText,
+          correctAnswer: it.correctAnswer,
+          hasHindi: hasHindiScript(it.questionTextHi),
+          verified: it.verification?.status === 'verified',
+          createdAt: it.createdAt
+        }))
+      });
+    }
+
+    res.json({
+      success: true,
+      scanned: rows.length,
+      groupCount: duplicateGroups.length,
+      totalExtraCopies,
+      groups: duplicateGroups.slice(0, 100)
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/questions/remove-duplicates', async (req, res) => {
+  try {
+    const { ids } = req.body || {};
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({ success: false, error: 'Duplicate question IDs array is required.' });
+    }
+    const validIds = ids.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    if (validIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'No valid question IDs provided.' });
+    }
+    const result = await Question.deleteMany({ _id: { $in: validIds } });
+    cacheEngine.invalidateByTag('questions');
+    cacheEngine.delPattern('hierarchy*');
+    await logAdminAction(req, 'REMOVE_DUPLICATE_QUESTIONS', 'QUESTION', null, { deletedCount: result.deletedCount });
+    res.json({ success: true, deletedCount: result.deletedCount, message: `Removed ${result.deletedCount} duplicate question(s).` });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ── 2-Layer Auto Answer Verification Engine (Rules + Groq/Gemini AI) ──
+router.post('/questions/verify-answers', async (req, res) => {
+  try {
+    const { questionIds, subjectId, examId, onlyUnverified = true, useAi = true, limit = 15 } = req.body || {};
+    let targets = [];
+    const safeLimit = Math.min(25, Math.max(1, Number(limit) || 15));
+
+    if (Array.isArray(questionIds) && questionIds.length > 0) {
+      const validIds = questionIds.filter((id) => mongoose.Types.ObjectId.isValid(id)).slice(0, safeLimit);
+      targets = await Question.find({ _id: { $in: validIds } }).lean();
+    } else {
+      const filter = { status: { $ne: 'archived' } };
+      if (subjectId && subjectId !== 'all' && mongoose.Types.ObjectId.isValid(subjectId)) filter.subjectId = subjectId;
+      if (examId && examId !== 'all' && mongoose.Types.ObjectId.isValid(examId)) filter.examIds = examId;
+      if (onlyUnverified) {
+        filter.$or = [{ 'verification.status': 'unverified' }, { 'verification.status': { $exists: false } }];
+      }
+      targets = await Question.find(filter).sort({ createdAt: -1 }).limit(safeLimit).lean();
+    }
+
+    if (targets.length === 0) {
+      return res.json({ success: true, checked: 0, summary: { verified: 0, flagged_wrong: 0, needs_review: 0 }, results: [] });
+    }
+
+    const results = await verifyQuestionsBatch(targets, { useAi: Boolean(useAi), concurrency: 3 });
+    const summary = { verified: 0, flagged_wrong: 0, needs_review: 0 };
+
+    await Promise.all(results.map(async ({ questionId, verification }) => {
+      summary[verification.status] = (summary[verification.status] || 0) + 1;
+      await Question.findByIdAndUpdate(questionId, { $set: { verification } });
+    }));
+
+    await logAdminAction(req, 'AUTO_VERIFY_ANSWERS', 'QUESTION', null, { checked: results.length, ...summary });
+    res.json({
+      success: true,
+      checked: results.length,
+      summary,
+      aiEnabled: Boolean(process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY),
+      results
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/questions/:id/apply-verification-fix', async (req, res) => {
+  try {
+    const q = await Question.findById(req.params.id);
+    if (!q) return res.status(404).json({ success: false, error: 'Question not found' });
+    const suggested = String(req.body?.suggestedAnswer || q.verification?.suggestedAnswer || '').trim().toUpperCase();
+    if (!suggested) return res.status(400).json({ success: false, error: 'No suggested answer available to apply.' });
+
+    const prevAns = q.correctAnswer;
+    q.correctAnswer = suggested;
+    q.verification = {
+      status: 'verified',
+      confidence: 100,
+      suggestedAnswer: '',
+      reason: `Admin accepted suggested fix (${prevAns} → ${suggested}).`,
+      provider: 'admin-accepted',
+      checkedAt: new Date()
+    };
+    q.updatedBy = req.user._id;
+    await q.save();
+
+    cacheEngine.invalidateByTag('questions');
+    await logAdminAction(req, 'APPLY_VERIFICATION_FIX', 'QUESTION', q._id, { from: prevAns, to: suggested });
+    res.json({ success: true, question: q, message: `Updated answer key: ${prevAns} → ${suggested}` });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// ── Batch Translate Missing Hindi Devanagari ──
+router.post('/questions/translate-missing', async (req, res) => {
+  try {
+    const { questionIds, subjectId, limit = 20 } = req.body || {};
+    const safeLimit = Math.min(30, Math.max(1, Number(limit) || 20));
+    let filter = {
+      status: { $ne: 'archived' },
+      $or: [{ questionTextHi: { $in: ['', null] } }, { questionTextHi: { $exists: false } }, { questionTextHi: { $not: /[\u0900-\u097F]/ } }]
+    };
+    if (Array.isArray(questionIds) && questionIds.length > 0) {
+      filter = { _id: { $in: questionIds.filter((id) => mongoose.Types.ObjectId.isValid(id)) } };
+    } else if (subjectId && subjectId !== 'all' && mongoose.Types.ObjectId.isValid(subjectId)) {
+      filter.subjectId = subjectId;
+    }
+
+    const items = await Question.find(filter).limit(safeLimit).lean();
+    if (items.length === 0) {
+      return res.json({ success: true, translated: 0, message: 'All matching questions already have Hindi Devanagari text.' });
+    }
+
+    const enriched = await autoTranslateQuestionsBatch(items, 4);
+    let updatedCount = 0;
+    await Promise.all(enriched.map(async (eq) => {
+      if (hasHindiScript(eq.questionTextHi)) {
+        updatedCount++;
+        await Question.findByIdAndUpdate(eq._id, {
+          $set: {
+            questionTextHi: eq.questionTextHi,
+            options: eq.options,
+            explanationHi: eq.explanationHi || ''
+          }
+        });
+      }
+    }));
+
+    cacheEngine.invalidateByTag('questions');
+    res.json({ success: true, scanned: items.length, translated: updatedCount, message: `Translated ${updatedCount} of ${items.length} question(s) to Hindi.` });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -1056,17 +1284,33 @@ router.get('/questions/:id', async (req, res) => {
 router.post('/questions', async (req, res) => {
   try {
     let questionData = { ...req.body };
-    if ((!questionData.questionTextHi || !questionData.questionTextHi.trim()) && questionData.questionText) {
+    ['subjectId', 'chapterId', 'topicId', 'groupId'].forEach((k) => {
+      if (questionData[k] === '' || questionData[k] === 'null') questionData[k] = null;
+    });
+    if ((!questionData.questionTextHi || !hasHindiScript(questionData.questionTextHi)) && questionData.questionText && questionData.examLanguage !== 'en') {
       try {
         questionData = await autoTranslateQuestion(questionData);
       } catch (tErr) {
         console.warn('Auto-translate question note:', tErr.message);
       }
     }
+    // Check duplicate warning when explicitly requested
+    if (req.body.skipDuplicates !== false) {
+      const checked = await checkQuestionDuplicates([questionData]);
+      if (checked[0]?.duplicateStatus === 'EXACT_DUPLICATE') {
+        return res.status(409).json({
+          success: false,
+          duplicate: true,
+          existingQuestionId: checked[0].existingQuestionId,
+          error: 'Exact duplicate question already exists in Question Bank.'
+        });
+      }
+    }
     const question = await Question.create({
       ...questionData,
       createdBy: req.user._id
     });
+    cacheEngine.invalidateByTag('questions');
     await logAdminAction(req, 'CREATE_QUESTION', 'QUESTION', question._id);
     res.status(201).json({ success: true, question });
   } catch (err) {
@@ -1077,12 +1321,19 @@ router.post('/questions', async (req, res) => {
 const handleUpdateQuestion = async (req, res) => {
   try {
     let updateData = { ...req.body };
-    if ((!updateData.questionTextHi || !updateData.questionTextHi.trim()) && updateData.questionText) {
+    ['subjectId', 'chapterId', 'topicId', 'groupId'].forEach((k) => {
+      if (updateData[k] === '' || updateData[k] === 'null') updateData[k] = null;
+    });
+    if ((!updateData.questionTextHi || !hasHindiScript(updateData.questionTextHi)) && updateData.questionText && updateData.examLanguage !== 'en') {
       try {
         updateData = await autoTranslateQuestion(updateData);
       } catch (tErr) {
         console.warn('Auto-translate update question note:', tErr.message);
       }
+    }
+    // Reset stale verification if question stem or answer key changed
+    if (updateData.questionText || updateData.correctAnswer) {
+      updateData.verification = { status: 'unverified', confidence: 0, suggestedAnswer: '', reason: '', provider: '', checkedAt: null };
     }
     const question = await Question.findByIdAndUpdate(
       req.params.id, 
@@ -1090,6 +1341,7 @@ const handleUpdateQuestion = async (req, res) => {
       { new: true }
     );
     if (!question) return res.status(404).json({ success: false, error: 'Question not found' });
+    cacheEngine.invalidateByTag('questions');
     await logAdminAction(req, 'UPDATE_QUESTION', 'QUESTION', question._id, req.body);
     res.json({ success: true, question });
   } catch (err) {
@@ -1116,7 +1368,19 @@ router.delete('/questions/:id', async (req, res) => {
    ========================================================================== */
 router.post('/questions/import', async (req, res) => {
   try {
-    const { questions, fileName, defaultSubjectId, examId, subjectId: topSubjectId, topic: topTopic } = req.body;
+    const {
+      questions,
+      fileName,
+      defaultSubjectId,
+      categoryId,
+      examId,
+      subjectId: topSubjectId,
+      chapterId: topChapterId,
+      topicId: topTopicId,
+      topic: topTopic,
+      examLanguage = 'both',
+      skipDuplicates = true
+    } = req.body;
 
     if (!Array.isArray(questions) || questions.length === 0) {
       return res.status(400).json({ success: false, error: 'Valid questions array is required' });
@@ -1201,24 +1465,72 @@ router.post('/questions/import', async (req, res) => {
         finalExamIds.push(examId);
       }
 
+      const finalCategoryIds = [];
+      if (row.categoryId) finalCategoryIds.push(row.categoryId);
+      if (Array.isArray(row.categoryIds)) finalCategoryIds.push(...row.categoryIds);
+      if (categoryId && !finalCategoryIds.some(id => String(id) === String(categoryId))) {
+        finalCategoryIds.push(categoryId);
+      }
+
       validQuestions.push({
         ...normalized,
+        chapterId: (row.chapterId && mongoose.Types.ObjectId.isValid(row.chapterId)) ? row.chapterId : (topChapterId && mongoose.Types.ObjectId.isValid(topChapterId) ? topChapterId : null),
+        topicId: (row.topicId && mongoose.Types.ObjectId.isValid(row.topicId)) ? row.topicId : (topTopicId && mongoose.Types.ObjectId.isValid(topTopicId) ? topTopicId : null),
         topic: finalTopic,
+        categoryIds: finalCategoryIds,
         examIds: finalExamIds,
+        examLanguage: row.examLanguage || examLanguage || 'both',
         createdBy: req.user._id
       });
     }
 
+    // ── Intra-Batch & Database Auto-Deduplication ──
+    let duplicatesSkipped = 0;
+    const duplicateDetails = [];
+    let uniqueQuestions = validQuestions;
+
+    if (skipDuplicates && validQuestions.length > 0) {
+      const seenInBatch = new Set();
+      const batchDeduped = [];
+      for (const q of validQuestions) {
+        const fp = computeExactFingerprint(q);
+        const fz = computeFuzzyTextFingerprint(q);
+        if (seenInBatch.has(fp) || seenInBatch.has(fz)) {
+          duplicatesSkipped++;
+          duplicateDetails.push({ reason: 'DUPLICATE_IN_FILE', questionText: String(q.questionText || '').slice(0, 90) });
+          continue;
+        }
+        seenInBatch.add(fp);
+        seenInBatch.add(fz);
+        batchDeduped.push(q);
+      }
+
+      const checkedDb = await checkQuestionDuplicates(batchDeduped);
+      uniqueQuestions = [];
+      for (const q of checkedDb) {
+        if (q.duplicateStatus === 'EXACT_DUPLICATE' || q.duplicateStatus === 'POSSIBLE_DUPLICATE') {
+          duplicatesSkipped++;
+          duplicateDetails.push({ reason: q.duplicateStatus, existingQuestionId: q.existingQuestionId, questionText: String(q.questionText || '').slice(0, 90) });
+          continue;
+        }
+        const { exactFingerprint, fuzzyFingerprint, duplicateStatus, existingQuestionId, ...cleanQ } = q;
+        uniqueQuestions.push(cleanQ);
+      }
+    }
+
     let inserted = [];
-    if (validQuestions.length > 0) {
-      // Auto-translate batch for any questions missing Hindi text
-      let questionsToInsert = validQuestions;
-      try {
-        questionsToInsert = await autoTranslateQuestionsBatch(validQuestions, 5);
-      } catch (bErr) {
-        console.warn('Batch auto-translate note:', bErr.message);
+    if (uniqueQuestions.length > 0) {
+      // Auto-translate batch for any questions missing genuine Devanagari Hindi text
+      let questionsToInsert = uniqueQuestions;
+      if (examLanguage !== 'en') {
+        try {
+          questionsToInsert = await autoTranslateQuestionsBatch(uniqueQuestions, 5);
+        } catch (bErr) {
+          console.warn('Batch auto-translate note:', bErr.message);
+        }
       }
       inserted = await Question.insertMany(questionsToInsert);
+      cacheEngine.invalidateByTag('questions');
     }
 
     const importJob = await ImportJob.create({
@@ -1234,6 +1546,7 @@ router.post('/questions/import', async (req, res) => {
     await logAdminAction(req, 'IMPORT_QUESTIONS', 'IMPORT_JOB', importJob._id, {
       totalRows: questions.length,
       validInserted: inserted.length,
+      duplicatesSkipped,
       invalidCount: errorReport.length
     });
 
@@ -1241,9 +1554,11 @@ router.post('/questions/import', async (req, res) => {
       success: true,
       importJob,
       questions: inserted,
+      duplicateDetails: duplicateDetails.slice(0, 50),
       summary: {
         totalRows: questions.length,
         validRows: inserted.length,
+        duplicatesSkipped,
         invalidRows: errorReport.length
       }
     });
@@ -3329,6 +3644,143 @@ router.get('/revenue/overview', requireRole('SUPER_ADMIN', 'ADMIN'), async (req,
       planSales: Array.from(planMap.values()).sort((a, b) => b.revenue - a.revenue),
       ledger
     });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/* ==========================================================================
+   SCHEDULED PUBLISHING QUEUE (Day-Wise Auto-Publish Routine with IST Timing)
+   ========================================================================== */
+router.get('/schedule-queue', async (req, res) => {
+  try {
+    const [scheduledTests, draftTests, scheduledNotes, draftNotes] = await Promise.all([
+      Test.find({ status: 'scheduled', scheduledAt: { $ne: null } })
+        .select('title type examId scheduledAt status isDailyLiveSeries dailySlotDate totalQuestions createdAt')
+        .populate('examId', 'name')
+        .sort({ scheduledAt: 1 })
+        .limit(200)
+        .lean(),
+      Test.find({ status: 'draft' })
+        .select('title type examId scheduledAt status totalQuestions createdAt')
+        .populate('examId', 'name')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean(),
+      Note.find({ status: 'scheduled', scheduledAt: { $ne: null } })
+        .select('title materialType examName scheduledAt status createdAt')
+        .sort({ scheduledAt: 1 })
+        .limit(100)
+        .lean(),
+      Note.find({ status: 'draft' })
+        .select('title materialType examName scheduledAt status createdAt')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean(),
+    ]);
+
+    res.json({
+      success: true,
+      serverTime: new Date().toISOString(),
+      scheduledTests,
+      draftTests,
+      scheduledNotes,
+      draftNotes,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/schedule-queue/assign', async (req, res) => {
+  try {
+    const {
+      itemType = 'test',
+      itemIds = [],
+      startDate,
+      timeIst = '06:00',
+      intervalDays = 1,
+    } = req.body || {};
+
+    if (!Array.isArray(itemIds) || itemIds.length === 0) {
+      return res.status(400).json({ success: false, error: 'Select at least one test or note to schedule.' });
+    }
+    if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) {
+      return res.status(400).json({ success: false, error: 'Valid startDate (YYYY-MM-DD) is required.' });
+    }
+    if (!/^\d{2}:\d{2}$/.test(String(timeIst))) {
+      return res.status(400).json({ success: false, error: 'Valid IST time (HH:mm) is required.' });
+    }
+
+    const safeInterval = Math.max(1, Math.min(30, parseInt(intervalDays, 10) || 1));
+    const baseUtc = new Date(`${startDate}T${timeIst}:00+05:30`);
+    if (Number.isNaN(baseUtc.getTime())) {
+      return res.status(400).json({ success: false, error: 'Invalid date/time combination.' });
+    }
+
+    const Model = itemType === 'note' ? Note : Test;
+    const validIds = itemIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const scheduled = [];
+
+    for (let i = 0; i < validIds.length; i++) {
+      const slot = new Date(baseUtc.getTime() + i * safeInterval * 86400000);
+      const slotDateIst = new Date(slot.getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+      const patch = {
+        status: 'scheduled',
+        scheduledAt: slot,
+        ...(itemType === 'test' ? { dailySlotDate: slotDateIst } : { isPublished: false }),
+      };
+      const updated = await Model.findByIdAndUpdate(validIds[i], { $set: patch }, { new: true }).select('_id title scheduledAt status');
+      if (updated) scheduled.push(updated);
+    }
+
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('notes');
+    await logAdminAction(req, 'SCHEDULE_QUEUE_ASSIGN', itemType.toUpperCase(), null, {
+      count: scheduled.length,
+      startDate,
+      timeIst,
+      intervalDays: safeInterval,
+    });
+
+    res.json({
+      success: true,
+      count: scheduled.length,
+      scheduled,
+      message: `Scheduled ${scheduled.length} ${itemType}(s) starting ${startDate} at ${timeIst} IST (every ${safeInterval} day(s)).`,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/schedule-queue/:type/:id/publish-now', async (req, res) => {
+  try {
+    const { type, id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, error: 'Invalid ID.' });
+    const Model = type === 'note' ? Note : Test;
+    const patch = { status: 'published', publishedAt: new Date(), scheduledAt: null, ...(type === 'note' ? { isPublished: true } : {}) };
+    const doc = await Model.findByIdAndUpdate(id, { $set: patch }, { new: true }).select('_id title status publishedAt');
+    if (!doc) return res.status(404).json({ success: false, error: 'Item not found.' });
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('notes');
+    await logAdminAction(req, 'SCHEDULE_PUBLISH_NOW', type.toUpperCase(), doc._id);
+    res.json({ success: true, item: doc, message: `"${doc.title}" is now LIVE!` });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/schedule-queue/:type/:id/unschedule', async (req, res) => {
+  try {
+    const { type, id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) return res.status(400).json({ success: false, error: 'Invalid ID.' });
+    const Model = type === 'note' ? Note : Test;
+    const doc = await Model.findByIdAndUpdate(id, { $set: { status: 'draft', scheduledAt: null } }, { new: true }).select('_id title status');
+    if (!doc) return res.status(404).json({ success: false, error: 'Item not found.' });
+    cacheEngine.invalidateByTag('tests');
+    cacheEngine.invalidateByTag('notes');
+    res.json({ success: true, item: doc, message: `Moved "${doc.title}" back to Draft.` });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
