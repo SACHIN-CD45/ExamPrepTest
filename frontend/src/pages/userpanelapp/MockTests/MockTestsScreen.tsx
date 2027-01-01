@@ -39,6 +39,8 @@ import { SeoHead } from '../../../components/seo/SeoHead';
 import { isGoalMatch } from '../../../lib/goalEngine';
 import { TeacherKitModal } from '../../../components/Teacher/TeacherKitModal';
 import { CustomTopicTestModal } from '../../../components/Practice/CustomTopicTestModal';
+import { PdfLanguagePickerModal } from '../../../components/common/PdfLanguagePickerModal';
+import type { PDFLanguageMode } from '../../../lib/pdfExport';
 
 export const MockTestsScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -61,8 +63,9 @@ export const MockTestsScreen: React.FC = () => {
   const [teacherKitTestId, setTeacherKitTestId] = useState<string | undefined>(undefined);
   const [isGeneratingDrill, setIsGeneratingDrill] = useState(false);
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+  const [pdfPrompt, setPdfPrompt] = useState<{ kind: 'paper' | 'omr'; testItem: any } | null>(null);
 
-  const handleDownloadQuestionPaper = async (testItem: any) => {
+  const executeDownloadQuestionPaper = async (testItem: any, chosenLang: PDFLanguageMode) => {
     triggerHaptic('medium');
     const testId = testItem._id || testItem.id;
     setDownloadingTestId(testId);
@@ -104,7 +107,7 @@ export const MockTestsScreen: React.FC = () => {
         qList,
         {
           testId,
-          language: pdfLanguage,
+          language: chosenLang,
           positiveMarks: testPosMarks,
           negativeMarks: testNegMarks,
           totalMarks: testTotalMarks,
@@ -121,7 +124,7 @@ export const MockTestsScreen: React.FC = () => {
         [],
         {
           testId,
-          language: pdfLanguage,
+          language: chosenLang,
           positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
           negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
           totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
@@ -134,7 +137,12 @@ export const MockTestsScreen: React.FC = () => {
     }
   };
 
-  const handleDownloadOMR = (testItem: any) => {
+  const handleDownloadQuestionPaper = (testItem: any) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'paper', testItem });
+  };
+
+  const executeDownloadOMR = (testItem: any, chosenLang: PDFLanguageMode) => {
     triggerHaptic('medium');
     const testId = testItem._id || testItem.id;
     downloadOMRSheetOnlyPDF(
@@ -143,13 +151,18 @@ export const MockTestsScreen: React.FC = () => {
       testItem.totalQuestions || 100,
       {
         testId,
-        language: pdfLanguage,
+        language: chosenLang,
         positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
         negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
         totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
         bookletSet: 'A'
       }
     );
+  };
+
+  const handleDownloadOMR = (testItem: any) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'omr', testItem });
   };
 
   // Auto-activate URL search parameters on mount or change
@@ -1424,6 +1437,20 @@ export const MockTestsScreen: React.FC = () => {
         onStartTest={(testObj, questionsList) => {
           startTest(testObj, questionsList);
           navigate(`/user/tests/${testObj.id}/engine`);
+        }}
+      />
+
+      <PdfLanguagePickerModal
+        isOpen={Boolean(pdfPrompt)}
+        title={pdfPrompt?.kind === 'omr' ? 'Download OMR Sheet Language' : 'Download Question Paper Language'}
+        defaultLanguage={pdfLanguage}
+        onClose={() => setPdfPrompt(null)}
+        onSelect={(chosenLang) => {
+          const current = pdfPrompt;
+          setPdfPrompt(null);
+          if (!current) return;
+          if (current.kind === 'omr') executeDownloadOMR(current.testItem, chosenLang);
+          else executeDownloadQuestionPaper(current.testItem, chosenLang);
         }}
       />
 

@@ -1097,29 +1097,31 @@ export const HomeScreen: React.FC = () => {
           {isCustomGoalActive && (
             <div className="space-y-5">
               
-              {/* 1. GOAL MISSION COMMAND HERO CARD — Clean Light Executive Card */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 border-t-4 border-t-brand-700 shadow-xs relative overflow-hidden space-y-4">
+              {/* 1. GOAL MISSION COMMAND HERO CARD — Vibrant Royal Blue-Indigo Borderless Card */}
+              <div className="p-4 sm:p-6 rounded-3xl bg-gradient-to-br from-[#1565C0] via-[#1E4FBC] to-[#3730A3] text-white shadow-[0_14px_34px_-10px_rgba(30,79,188,0.48)] relative overflow-hidden space-y-4">
+                <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-white/10 blur-2xl" />
+                <div className="pointer-events-none absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-sky-300/15 blur-2xl" />
                 
                 {/* Header Title + Action Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800 text-[10px] font-bold uppercase tracking-wider">
-                        <Target className="w-3 h-3 text-brand-700 dark:text-brand-400" /> Active Preparation Goal
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/18 backdrop-blur-xs text-white text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                        <Target className="w-3 h-3 text-amber-300" /> Active Goal
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                      <span className="text-[10.5px] font-semibold text-blue-100 bg-white/12 px-2.5 py-0.5 rounded-full whitespace-nowrap">
                         {activeExamContext?.group?.name || activeExamContext?.category?.name || 'Exam Track'}
                       </span>
                     </div>
 
-                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight truncate">
+                    <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">
                       {activeExamContext?.name || targetGoal.examName}
                     </h1>
 
-                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium flex flex-wrap items-center gap-2">
-                      <span>Authority: <strong className="text-slate-900 dark:text-white">{activeExamContext?.conductingBody || 'Official Board / Commission'}</strong></span>
-                      <span>•</span>
-                      <span>State: <strong className="text-slate-900 dark:text-white">{targetGoal.state || 'All India'}</strong></span>
+                    <p className="text-xs text-blue-100/95 font-medium flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>{activeExamContext?.conductingBody || 'Official Board / Commission'}</span>
+                      <span className="opacity-60">•</span>
+                      <span>{targetGoal.state || 'All India'}</span>
                     </p>
                   </div>
 
@@ -1133,7 +1135,7 @@ export const HomeScreen: React.FC = () => {
                           navigate('/user/tests');
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      className="px-4 py-2.5 rounded-2xl bg-white hover:bg-blue-50 text-[#1552B0] text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
                     >
                       <PlayCircle className="w-4 h-4" /> Start Next Mock
                     </button>
@@ -1142,16 +1144,16 @@ export const HomeScreen: React.FC = () => {
                         triggerHaptic('light');
                         openGoalModal();
                       }}
-                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                      className="px-3.5 py-2.5 rounded-2xl bg-white/16 hover:bg-white/24 text-white text-xs font-bold backdrop-blur-xs transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 whitespace-nowrap"
                       title="Switch active target exam"
                     >
-                      <Target className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
+                      <Target className="w-3.5 h-3.5 text-amber-300" />
                       <span>Switch Goal</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Blueprint Specs & Pattern Pill Strip (100% Real Live Exam Data) */}
+                {/* Blueprint Specs & Pattern Pill Strip */}
                 {(() => {
                   const latestTest = goalMockTests[0] || recommendedMockTest;
                   const realDuration = latestTest?.durationMinutes || latestTest?.duration || activeExamContext?.duration || 60;
@@ -1161,49 +1163,49 @@ export const HomeScreen: React.FC = () => {
                   const realTotalMarks = latestTest?.totalMarks || (realQuestions * realPosMarks) || activeExamContext?.totalMarks || 50;
 
                   return (
-                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                        <span>{realDuration} Mins CBT</span>
+                    <div className="flex flex-wrap items-center gap-1.5 relative z-10 text-[11px] font-semibold text-white">
+                      <span className="px-2.5 py-1 rounded-xl bg-white/14 backdrop-blur-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <Clock className="w-3.5 h-3.5 text-amber-300" />
+                        <span>{realDuration} Mins</span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>{realTotalMarks} Marks Total</span>
+                      <span className="px-2.5 py-1 rounded-xl bg-white/14 backdrop-blur-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <Target className="w-3.5 h-3.5 text-emerald-300" />
+                        <span>{realTotalMarks} Marks</span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
+                      <span className="px-2.5 py-1 rounded-xl bg-white/14 backdrop-blur-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-sky-200" />
                         <span>
                           +{realPosMarks}
                           {Number(realNegMarks) === 0
-                            ? ' / No Negative Marking'
-                            : ` / -${realNegMarks} Marking`}
+                            ? ' / No Negative'
+                            : ` / -${realNegMarks}`}
                         </span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
-                        <Brain className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-                        <span>{realQuestions} Questions</span>
+                      <span className="px-2.5 py-1 rounded-xl bg-white/14 backdrop-blur-xs flex items-center gap-1.5 whitespace-nowrap">
+                        <Brain className="w-3.5 h-3.5 text-indigo-200" />
+                        <span>{realQuestions} Qs</span>
                       </span>
                     </div>
                   );
                 })()}
 
-                {/* Goal Metric Benchmark Cards (Personalized Progress & Official Curriculum) */}
-                <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider block">My Progress</span>
-                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 block">
-                      {user?.testsAttempted > 0 ? `${user.testsAttempted} Taken` : '0 Attempted'}
+                {/* Goal Metric Benchmark Cards (Soft Glass — Zero Borders) */}
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center relative z-10">
+                  <div className="p-2.5 rounded-2xl bg-white/14 backdrop-blur-xs">
+                    <span className="text-[9.5px] text-blue-100 font-bold uppercase tracking-wider block">Progress</span>
+                    <span className="text-sm sm:text-base font-extrabold text-white mt-0.5 block">
+                      {user?.testsAttempted > 0 ? `${user.testsAttempted} Done` : '0 Taken'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider block">Accuracy</span>
-                    <span className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
-                      {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : 'Pending'}
+                  <div className="p-2.5 rounded-2xl bg-emerald-400/20 backdrop-blur-xs">
+                    <span className="text-[9.5px] text-emerald-100 font-bold uppercase tracking-wider block">Accuracy</span>
+                    <span className="text-sm sm:text-base font-extrabold text-white mt-0.5 block">
+                      {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : 'Start'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60">
-                    <span className="text-[10px] text-brand-700 dark:text-brand-300 font-bold uppercase tracking-wider block">Mock Series</span>
-                    <span className="text-sm sm:text-base font-bold text-brand-700 dark:text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
+                  <div className="p-2.5 rounded-2xl bg-amber-400/22 backdrop-blur-xs">
+                    <span className="text-[9.5px] text-amber-100 font-bold uppercase tracking-wider block">Mock Series</span>
+                    <span className="text-sm sm:text-base font-extrabold text-white mt-0.5 block">{goalMockTests.length} Tests</span>
                   </div>
                 </div>
               </div>
@@ -1528,44 +1530,45 @@ export const HomeScreen: React.FC = () => {
                   <div className="space-y-5">
 
                   
-                  {/* DAILY MISSION / STUDY HABIT CHECKLIST (MOBILE & TABLET) */}
-                  <div className="xl:hidden p-3.5 rounded-2xl bg-gradient-to-r from-brand-50/80 via-white to-brand-50/80 dark:from-slate-900 dark:via-slate-900/90 dark:to-brand-950/40 border border-brand-100 dark:border-slate-800 shadow-xs space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                          <Flame className="w-3.5 h-3.5 fill-amber-500" />
+                  {/* DAILY MISSION / STUDY HABIT CHECKLIST — Soft Warm Borderless Card */}
+                  <div className="xl:hidden p-4 rounded-3xl bg-gradient-to-br from-[#FFF4E5] via-[#FFF9F2] to-[#FFEDD5] dark:from-amber-950/40 dark:via-slate-900 dark:to-slate-900 shadow-[0_6px_20px_-8px_rgba(217,119,6,0.22)] space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                          <Flame className="w-4 h-4 fill-white" />
                         </div>
-                        <div>
-                          <span className="text-xs font-bold text-slate-900 dark:text-white">Daily Study Mission</span>
-                          <span className="text-[10px] text-slate-500 block">3 essential daily habits to crack {activeTargetGoal}</span>
+                        <div className="min-w-0">
+                          <span className="text-[13px] font-extrabold text-slate-900 dark:text-white block leading-tight">Daily Study Mission</span>
+                          <span className="text-[10.5px] text-amber-900/70 dark:text-amber-200/70 block truncate">3 daily habits for {activeTargetGoal}</span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-600 dark:text-brand-400 border border-brand-500/20">
-                        Streak: {user?.streakDays || 0}d 🔥
+                      <span className="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full bg-white/90 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 shadow-xs inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <span>Streak: {user?.streakDays || 0}d</span>
+                        <span>🔥</span>
                       </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 text-center">
                       <button
                         onClick={handleStartDailyQuiz}
-                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-amber-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                        className="p-2.5 rounded-2xl bg-white/90 dark:bg-slate-800/90 hover:bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)] transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">1. Speed Drill</span>
-                          <Zap className="w-3 h-3 text-amber-500" />
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[9.5px] font-bold text-slate-700 dark:text-slate-300 truncate">1. Quiz</span>
+                          <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                         </div>
-                        <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 mt-1 block">10 Qs Quiz ➔</span>
+                        <span className="text-[10.5px] font-extrabold text-amber-700 dark:text-amber-400 mt-1 block whitespace-nowrap">10 Qs →</span>
                       </button>
 
                       <button
                         onClick={() => setActiveGoalTab('practice')}
-                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-brand-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                        className="p-2.5 rounded-2xl bg-white/90 dark:bg-slate-800/90 hover:bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)] transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">2. Chapters</span>
-                          <BookOpen className="w-3 h-3 text-brand-500" />
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[9.5px] font-bold text-slate-700 dark:text-slate-300 truncate">2. Practice</span>
+                          <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         </div>
-                        <span className="text-[10px] font-bold text-brand-700 dark:text-brand-400 mt-1 block">Practice ➔</span>
+                        <span className="text-[10.5px] font-extrabold text-blue-700 dark:text-blue-400 mt-1 block whitespace-nowrap">Chapters →</span>
                       </button>
 
                       <button
@@ -1576,113 +1579,122 @@ export const HomeScreen: React.FC = () => {
                             setActiveGoalTab('mocks');
                           }
                         }}
-                        className="p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:border-emerald-400 transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
+                        className="p-2.5 rounded-2xl bg-white/90 dark:bg-slate-800/90 hover:bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)] transition-all text-left flex flex-col justify-between cursor-pointer active:scale-95"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-bold text-slate-700 dark:text-slate-300">3. Full Mock</span>
-                          <Target className="w-3 h-3 text-emerald-500" />
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[9.5px] font-bold text-slate-700 dark:text-slate-300 truncate">3. Mock</span>
+                          <Target className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">Start Mock ➔</span>
+                        <span className="text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-400 mt-1 block whitespace-nowrap">Start →</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* MOBILE PERFORMANCE & ACTION STRIP (< xl screens) */}
-                  <div className="xl:hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {/* MOBILE COLOR-CODED TINTED STAT CARDS (Borderless Educational Palette) */}
+                  <div className="xl:hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
                     
-                    {/* Card 1: AI Readiness Benchmark */}
+                    {/* Card 1: AI Readiness (Sky Blue) */}
                     <div 
                       onClick={() => navigate(user?.testsAttempted > 0 ? '/user/profile' : '/user/tests')}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 via-white to-sky-50/50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-all active:scale-98"
+                      className="p-3.5 rounded-3xl bg-gradient-to-br from-[#E6F1FF] to-[#CFE4FF] dark:from-blue-950/60 dark:to-slate-900 shadow-[0_6px_18px_-8px_rgba(37,99,235,0.28)] flex flex-col justify-between space-y-2 cursor-pointer transition-all active:scale-95"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-blue-800 dark:text-blue-300">
                           AI Readiness
                         </span>
-                        <Target className="w-3.5 h-3.5 text-blue-500" />
+                        <div className="w-6 h-6 rounded-lg bg-white/80 dark:bg-blue-900/60 flex items-center justify-center">
+                          <Target className="w-3.5 h-3.5 text-blue-700 dark:text-blue-300" />
+                        </div>
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-bold text-slate-900 dark:text-white font-mono">
+                        <span className="text-xl font-extrabold text-blue-950 dark:text-white font-mono">
                           {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : '--'}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400">
-                          {user?.testsAttempted > 0 ? 'Accuracy' : 'Benchmark'}
+                        <span className="text-[10px] font-bold text-blue-700/75 dark:text-blue-300/80">
+                          {user?.testsAttempted > 0 ? 'Accuracy' : 'Ready'}
                         </span>
                       </div>
-                      <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-0.5">
-                        {user?.testsAttempted > 0 ? `${user.testsAttempted} Mock${user.testsAttempted > 1 ? 's' : ''} Done ➔` : 'Take Benchmark ➔'}
+                      <span className="text-[10.5px] text-blue-800 dark:text-blue-300 font-bold flex items-center gap-0.5 whitespace-nowrap">
+                        {user?.testsAttempted > 0 ? `${user.testsAttempted} Done →` : 'Take Test →'}
                       </span>
                     </div>
 
-                    {/* Card 2: AI Mistakes Notebook */}
+                    {/* Card 2: Mistake Vault (Soft Indigo) */}
                     <div 
                       onClick={() => {
                         if (isAuthenticated) navigate('/user/mistakes');
                         else openAuthModal();
                       }}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-slate-50 to-white dark:from-slate-900 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-brand-400 dark:hover:border-brand-700 transition-all active:scale-98"
+                      className="p-3.5 rounded-3xl bg-gradient-to-br from-[#ECEFFF] to-[#D9DFFF] dark:from-indigo-950/60 dark:to-slate-900 shadow-[0_6px_18px_-8px_rgba(79,70,229,0.28)] flex flex-col justify-between space-y-2 cursor-pointer transition-all active:scale-95"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-brand-700 dark:text-slate-300">
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
                           Mistake Vault
                         </span>
-                        <RotateCcw className="w-3.5 h-3.5 text-brand-600" />
+                        <div className="w-6 h-6 rounded-lg bg-white/80 dark:bg-indigo-900/60 flex items-center justify-center">
+                          <RotateCcw className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
+                        </div>
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-bold text-brand-700 dark:text-brand-400 font-mono">
+                        <span className="text-xl font-extrabold text-indigo-950 dark:text-white font-mono">
                           {isAuthenticated ? (mistakesData?.mistakes?.length || 0) : '--'}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400">Errors</span>
+                        <span className="text-[10px] font-bold text-indigo-700/75 dark:text-indigo-300/80">Errors</span>
                       </div>
-                      <span className="text-[10px] text-brand-700 dark:text-brand-400 font-bold flex items-center gap-0.5">
-                        {!isAuthenticated ? 'Sign In to Track ➔' : (mistakesData?.mistakes?.length || 0) > 0 ? 'Practice Drill ➔' : 'All Clear ✨'}
+                      <span className="text-[10.5px] text-indigo-800 dark:text-indigo-300 font-bold flex items-center gap-0.5 whitespace-nowrap">
+                        {!isAuthenticated ? 'Sign In →' : (mistakesData?.mistakes?.length || 0) > 0 ? 'Fix Mistakes →' : 'All Clear ✨'}
                       </span>
                     </div>
 
-                    {/* Card 3: Daily Speed Drill */}
+                    {/* Card 3: Daily Speed Drill (Soft Amber) */}
                     <div 
                       onClick={handleStartDailyQuiz}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/50 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 border border-amber-200/80 dark:border-amber-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-amber-400 dark:hover:border-amber-600 transition-all active:scale-98"
+                      className="p-3.5 rounded-3xl bg-gradient-to-br from-[#FFF5DB] to-[#FDE8B0] dark:from-amber-950/55 dark:to-slate-900 shadow-[0_6px_18px_-8px_rgba(217,119,6,0.26)] flex flex-col justify-between space-y-2 cursor-pointer transition-all active:scale-95"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center gap-0.5">
-                          <Flame className="w-3 h-3 text-amber-500 fill-amber-500" /> Speed Drill
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300 flex items-center gap-1 whitespace-nowrap">
+                          <Flame className="w-3 h-3 text-amber-600 fill-amber-500" /> Speed Drill
                         </span>
-                        <Zap className="w-3.5 h-3.5 text-amber-500" />
+                        <div className="w-6 h-6 rounded-lg bg-white/80 dark:bg-amber-900/60 flex items-center justify-center">
+                          <Zap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                        </div>
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-bold text-amber-600 dark:text-amber-400 font-mono">10</span>
-                        <span className="text-[10px] font-bold text-slate-400">MCQs</span>
+                        <span className="text-xl font-extrabold text-amber-950 dark:text-white font-mono">10</span>
+                        <span className="text-[10px] font-bold text-amber-800/75 dark:text-amber-300/80">MCQs</span>
                       </div>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-0.5">
-                        Start 10m Quiz ➔
+                      <span className="text-[10.5px] text-amber-900 dark:text-amber-300 font-bold flex items-center gap-0.5 whitespace-nowrap">
+                        Start Quiz →
                       </span>
                     </div>
 
-                    {/* Card 4: AIR Leaderboard Preview */}
+                    {/* Card 4: Live AIR Leaderboard (Soft Mint Emerald) */}
                     <div 
                       onClick={() => navigate('/user/leaderboard')}
-                      className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs flex flex-col justify-between space-y-2 cursor-pointer hover:border-emerald-400 dark:hover:border-emerald-600 transition-all active:scale-98"
+                      className="p-3.5 rounded-3xl bg-gradient-to-br from-[#E3FCEF] to-[#C6F6DE] dark:from-emerald-950/55 dark:to-slate-900 shadow-[0_6px_18px_-8px_rgba(5,150,105,0.26)] flex flex-col justify-between space-y-2 cursor-pointer transition-all active:scale-95"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 flex items-center gap-0.5">
-                          <Trophy className="w-3 h-3 text-amber-500" /> Live AIR
+                        <span className="text-[9.5px] font-extrabold uppercase tracking-wider text-emerald-900 dark:text-emerald-300 flex items-center gap-1 whitespace-nowrap">
+                          <Trophy className="w-3 h-3 text-amber-600" /> Live AIR
                         </span>
+                        <div className="w-6 h-6 rounded-lg bg-white/80 dark:bg-emerald-900/60 flex items-center justify-center">
+                          <TrendingUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" />
+                        </div>
                       </div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                        <span className="text-xl font-extrabold text-emerald-950 dark:text-white font-mono">
                           {user?.bestRank && user.bestRank > 0 
                             ? `#${user.bestRank}` 
                             : (serverLeaderboard[0] ? `#1 AIR` : 'Podium')}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-400 truncate">
+                        <span className="text-[10px] font-bold text-emerald-800/75 dark:text-emerald-300/80 truncate">
                           {user?.bestRank && user.bestRank > 0 
                             ? 'My Rank' 
-                            : (serverLeaderboard[0]?.score != null ? `${serverLeaderboard[0].score} pts` : 'Top Scorer')}
+                            : (serverLeaderboard[0]?.score != null ? `${serverLeaderboard[0].score} pts` : 'Top')}
                         </span>
                       </div>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-0.5">
-                        {user?.bestRank && user.bestRank > 0 ? 'My Standing ➔' : 'Rank Board ➔'}
+                      <span className="text-[10.5px] text-emerald-900 dark:text-emerald-300 font-bold flex items-center gap-0.5 whitespace-nowrap">
+                        {user?.bestRank && user.bestRank > 0 ? 'My Standing →' : 'Rank Board →'}
                       </span>
                     </div>
 

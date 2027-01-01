@@ -17,7 +17,7 @@
     <!-- ── ZERO-DOWNTIME RELEASE AUTO-SYNC & SERVICE WORKER PURGER ── -->
     <script>
       (function() {
-        var APP_RELEASE_VERSION = 'examlyn-v2027-01-01-r9';
+        var APP_RELEASE_VERSION = 'examlyn-v2027-01-01-r10';
         try {
           var savedVersion = localStorage.getItem('examlyn_release_ver');
           if (savedVersion !== APP_RELEASE_VERSION) {
@@ -46,7 +46,6 @@
     </script>
 
     <!-- ── PERFORMANCE RESOURCE HINTS: FAST API & ZERO-BLOCKING ASSETS ── -->
-    <link rel="preload" as="image" href="/images/hero-edtech-aspirants.jpg" />
     <link rel="preconnect" href="https://api.examlyn.in" crossorigin />
     <link rel="dns-prefetch" href="https://api.examlyn.in" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

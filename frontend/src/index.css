@@ -30,7 +30,7 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     line-height: 1.5;
-    background-color: #F2F5F9;
+    background-color: #EDF2FA;
     color: #0F172A;
   }
 
@@ -100,16 +100,16 @@
     scrollbar-width: none;  /* Firefox */
   }
 
-  /* Clean Elevated Surface (High-Contrast Visibility) */
+  /* Soft Borderless Elevated Card Surface */
   .glass-card {
     background: #ffffff;
-    border: 1px solid #d8e2ee;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
+    border: 1px solid rgba(15, 23, 42, 0.04);
+    box-shadow: 0 4px 20px -4px rgba(30, 64, 175, 0.08), 0 1px 4px rgba(15, 23, 42, 0.04);
   }
   .dark .glass-card {
     background: #0f172a;
-    border: 1px solid #263449;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    box-shadow: 0 6px 20px -4px rgba(0, 0, 0, 0.45);
   }
 
   .visually-hidden:where(:not(:focus-within, :active)) {

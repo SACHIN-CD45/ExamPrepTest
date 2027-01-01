@@ -35,12 +35,15 @@ import {
 } from '../../../lib/pdfExport';
 import { SeoHead } from '../../../components/seo/SeoHead';
 import { PaperDigitizerModal } from '../../../components/Digitizer/PaperDigitizerModal';
+import { PdfLanguagePickerModal } from '../../../components/common/PdfLanguagePickerModal';
+import type { PDFLanguageMode } from '../../../lib/pdfExport';
 
 export const SamplePapersScreen: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { targetGoal, requireAuth, language } = useStore();
   const pdfLanguage: 'hi' | 'en' | 'bilingual' = language === 'hi' ? 'hi' : (language === 'en' ? 'en' : 'bilingual');
+  const [pdfPrompt, setPdfPrompt] = useState<{ kind: 'paper' | 'omr'; paper: any; withSolutions?: boolean } | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBoard, setSelectedBoard] = useState<string>('all');
@@ -127,7 +130,7 @@ export const SamplePapersScreen: React.FC = () => {
   }, [serverPapers, searchQuery, selectedBoard, selectedClass, selectedSubject]);
 
   // Download Printable A4 Question Paper Booklet (Student Offline Practice)
-  const handleDownloadPaper = async (paper: any, withSolutions: boolean = false) => {
+  const executeDownloadPaper = async (paper: any, withSolutions: boolean, chosenLang: PDFLanguageMode) => {
     triggerHaptic('medium');
     setDownloadingPaperId(`${paper.id}_${withSolutions ? 'sol' : 'paper'}`);
 
@@ -174,7 +177,7 @@ export const SamplePapersScreen: React.FC = () => {
           {
             coachingName: `${paper.board} Official Model Blueprint`,
             testId: paperTestId,
-            language: pdfLanguage,
+            language: chosenLang,
             positiveMarks: paperPosMarks,
             negativeMarks: paperNegMarks,
             totalMarks: paperTotalMarks,
@@ -194,7 +197,7 @@ export const SamplePapersScreen: React.FC = () => {
           {
             coachingName: `${paper.board} Official Model Paper`,
             testId: paperTestId,
-            language: pdfLanguage,
+            language: chosenLang,
             positiveMarks: paperPosMarks,
             negativeMarks: paperNegMarks,
             totalMarks: paperTotalMarks,
@@ -214,8 +217,13 @@ export const SamplePapersScreen: React.FC = () => {
     }
   };
 
+  const handleDownloadPaper = (paper: any, withSolutions: boolean = false) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'paper', paper, withSolutions });
+  };
+
   // 1-Click Printable OMR Response Sheet
-  const handleDownloadOMR = (paper: any) => {
+  const executeDownloadOMR = (paper: any, chosenLang: PDFLanguageMode) => {
     triggerHaptic('light');
     const paperTestId = paper.id || paper._id;
     const paperPosMarks = paper.positiveMarks !== undefined ? Number(paper.positiveMarks) : 1;
@@ -228,7 +236,7 @@ export const SamplePapersScreen: React.FC = () => {
       paper.objectiveQuestionsCount || paper.totalQuestions || 100,
       {
         testId: paperTestId,
-        language: pdfLanguage,
+        language: chosenLang,
         positiveMarks: paperPosMarks,
         negativeMarks: paperNegMarks,
         totalMarks: paperTotalMarks,
@@ -236,6 +244,11 @@ export const SamplePapersScreen: React.FC = () => {
         bookletSet: 'A'
       }
     );
+  };
+
+  const handleDownloadOMR = (paper: any) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'omr', paper });
   };
 
   // Launch Online CBT / Practice Mode
@@ -638,6 +651,20 @@ export const SamplePapersScreen: React.FC = () => {
       <PaperDigitizerModal
         isOpen={isDigitizerModalOpen}
         onClose={() => setIsDigitizerModalOpen(false)}
+      />
+
+      <PdfLanguagePickerModal
+        isOpen={Boolean(pdfPrompt)}
+        title={pdfPrompt?.kind === 'omr' ? 'Download OMR Sheet Language' : 'Download Paper PDF Language'}
+        defaultLanguage={pdfLanguage}
+        onClose={() => setPdfPrompt(null)}
+        onSelect={(chosenLang) => {
+          const current = pdfPrompt;
+          setPdfPrompt(null);
+          if (!current) return;
+          if (current.kind === 'omr') executeDownloadOMR(current.paper, chosenLang);
+          else executeDownloadPaper(current.paper, Boolean(current.withSolutions), chosenLang);
+        }}
       />
     </div>
   );

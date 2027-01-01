@@ -30,7 +30,8 @@ import { useStore } from '../../../store/useStore';
 import { Card, Badge, Button, ExamGridSkeleton } from '../../../components/ui';
 import { triggerHaptic } from '../../../lib/utils';
 import { getEntityTheme } from '../../../lib/themeEngine';
-import { downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPDF } from '../../../lib/pdfExport';
+import { downloadQuestionPaperOnlyPDF, downloadOMRSheetOnlyPDF, type PDFLanguageMode } from '../../../lib/pdfExport';
+import { PdfLanguagePickerModal } from '../../../components/common/PdfLanguagePickerModal';
 import { SeoHead } from '../../../components/seo/SeoHead';
 
 export const ExamDetailScreen: React.FC = () => {
@@ -43,8 +44,9 @@ export const ExamDetailScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'tests' | 'pattern' | 'syllabus' | 'cutoffs'>('tests');
   const [testTypeFilter, setTestTypeFilter] = useState<'all' | 'full_mock' | 'sectional' | 'pyq' | 'sample_paper'>('all');
   const [downloadingTestId, setDownloadingTestId] = useState<string | null>(null);
+  const [pdfPrompt, setPdfPrompt] = useState<{ kind: 'paper' | 'omr'; testItem: any } | null>(null);
 
-  const handleDownloadPaper = async (testItem: any) => {
+  const executeDownloadPaper = async (testItem: any, chosenLang: PDFLanguageMode) => {
     triggerHaptic('medium');
     const testId = testItem._id || testItem.id;
     setDownloadingTestId(testId);
@@ -83,7 +85,7 @@ export const ExamDetailScreen: React.FC = () => {
         qList,
         {
           testId,
-          language: pdfLanguage,
+          language: chosenLang,
           positiveMarks: testPosMarks,
           negativeMarks: testNegMarks,
           totalMarks: testTotalMarks,
@@ -100,7 +102,7 @@ export const ExamDetailScreen: React.FC = () => {
         [],
         {
           testId,
-          language: pdfLanguage,
+          language: chosenLang,
           positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : 1,
           negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : 0,
           totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
@@ -113,7 +115,12 @@ export const ExamDetailScreen: React.FC = () => {
     }
   };
 
-  const handleDownloadOMR = (testItem: any) => {
+  const handleDownloadPaper = (testItem: any) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'paper', testItem });
+  };
+
+  const executeDownloadOMR = (testItem: any, chosenLang: PDFLanguageMode) => {
     triggerHaptic('medium');
     const testId = testItem._id || testItem.id;
     downloadOMRSheetOnlyPDF(
@@ -122,13 +129,18 @@ export const ExamDetailScreen: React.FC = () => {
       testItem.totalQuestions || 100,
       {
         testId,
-        language: pdfLanguage,
+        language: chosenLang,
         positiveMarks: testItem.positiveMarks !== undefined ? Number(testItem.positiveMarks) : (exam?.positiveMarks !== undefined ? Number(exam.positiveMarks) : 1),
         negativeMarks: testItem.negativeMarks !== undefined ? Number(testItem.negativeMarks) : (exam?.negativeMarks !== undefined ? Number(exam.negativeMarks) : 0),
         totalMarks: testItem.totalMarks !== undefined ? Number(testItem.totalMarks) : undefined,
         bookletSet: 'A'
       }
     );
+  };
+
+  const handleDownloadOMR = (testItem: any) => {
+    triggerHaptic('light');
+    setPdfPrompt({ kind: 'omr', testItem });
   };
 
   // Fetch single exam details
@@ -658,6 +670,20 @@ export const ExamDetailScreen: React.FC = () => {
           </div>
         </div>
       )}
+
+      <PdfLanguagePickerModal
+        isOpen={Boolean(pdfPrompt)}
+        title={pdfPrompt?.kind === 'omr' ? 'Download OMR Sheet Language' : 'Download Question Paper Language'}
+        defaultLanguage={pdfLanguage}
+        onClose={() => setPdfPrompt(null)}
+        onSelect={(chosenLang) => {
+          const current = pdfPrompt;
+          setPdfPrompt(null);
+          if (!current) return;
+          if (current.kind === 'omr') executeDownloadOMR(current.testItem, chosenLang);
+          else executeDownloadPaper(current.testItem, chosenLang);
+        }}
+      />
 
     </div>
   );

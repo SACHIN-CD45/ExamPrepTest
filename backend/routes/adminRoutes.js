@@ -325,11 +325,30 @@ router.get('/categories', async (req, res) => {
 router.post('/categories', async (req, res) => {
   try {
     const { name, slug, parentId, type, level, sortOrder, icon, description, board, classStandard, stream } = req.body;
-    const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const cleanName = String(name || '').trim();
+    if (!cleanName) {
+      return res.status(400).json({ success: false, error: 'Category name is required.' });
+    }
+    const generatedSlug = String(slug || cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).trim();
     const sanitizedParentId = (parentId && parentId !== 'null') ? parentId : null;
 
+    // Duplicate prevention check (case-insensitive name or slug)
+    const existingCat = await Category.findOne({
+      $or: [
+        { slug: generatedSlug },
+        { name: { $regex: new RegExp(`^${escapeRegexAdmin(cleanName)}$`, 'i') }, parentId: sanitizedParentId }
+      ]
+    });
+    if (existingCat) {
+      return res.status(409).json({
+        success: false,
+        error: `Category "${cleanName}" already exists (using existing record prevents duplicates).`,
+        category: existingCat
+      });
+    }
+
     const category = await Category.create({
-      name,
+      name: cleanName,
       slug: generatedSlug,
       parentId: sanitizedParentId,
       type: type || 'central',
@@ -909,11 +928,11 @@ router.post('/exams', async (req, res) => {
     const { name, conductingBody, categoryIds, groupId, stateId, qualificationIds, subjectIds, duration, totalQuestions, totalMarks, positiveMarks, negativeMarks, sections, description, eligibility, enabledModules, levelDistributions } = req.body;
     const slug = req.body.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-    // Duplicate prevention check
+    // Duplicate prevention check (regex-safe, case-insensitive)
     const existing = await Exam.findOne({
       $or: [
         { slug },
-        { name: { $regex: new RegExp(`^${name.trim()}$`, 'i') } }
+        { name: { $regex: new RegExp(`^${escapeRegexAdmin(String(name || '').trim())}$`, 'i') } }
       ]
     });
     if (existing) {
