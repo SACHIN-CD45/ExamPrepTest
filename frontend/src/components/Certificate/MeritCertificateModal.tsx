@@ -199,7 +199,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
     const metrics = [
       { label: 'SCORE SECURED', val: `${data.score} / ${data.totalMarks}`, sub: `(${percentage}%)` },
       { label: 'ALL-INDIA RANK', val: `AIR #${data.allIndiaRank}`, sub: `of ${data.totalParticipants} Candidates` },
-      { label: 'ACCURACY', val: `${data.accuracy}%`, sub: 'Precision Rate' },
+      { label: 'ACCURACY', val: `${data.accuracy}%`, sub: `Time: ${data.timeSpentStr || 'Recorded'}` },
       { label: 'PERCENTILE', val: `${data.percentile}%ile`, sub: 'National Stand' }
     ];
 
@@ -321,7 +321,7 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px;">
             <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">SCORE</div><div style="font-size:18px;font-weight:900;color:#059669;margin-top:4px;">${data.score}/${data.totalMarks}</div><div style="font-size:11px;color:#64748b;">${percentage}%</div></div>
             <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">AIR RANK</div><div style="font-size:18px;font-weight:900;color:#D97706;margin-top:4px;">#${data.allIndiaRank}</div><div style="font-size:11px;color:#64748b;">of ${data.totalParticipants}</div></div>
-            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">ACCURACY</div><div style="font-size:18px;font-weight:900;color:#0B5CAD;margin-top:4px;">${data.accuracy}%</div><div style="font-size:11px;color:#64748b;">Precision</div></div>
+            <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">ACCURACY</div><div style="font-size:18px;font-weight:900;color:#0B5CAD;margin-top:4px;">${data.accuracy}%</div><div style="font-size:11px;color:#64748b;">${String(data.timeSpentStr || 'Recorded').replace(/[<>]/g, '')}</div></div>
             <div style="padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#ffffff;"><div style="font-size:10px;color:#64748b;font-weight:800;">PERCENTILE</div><div style="font-size:18px;font-weight:900;color:#041D3D;margin-top:4px;">${data.percentile}%ile</div><div style="font-size:11px;color:#64748b;">National</div></div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:18px;border-top:1.5px dashed #cbd5e1;font-size:11px;color:#475569;text-align:left;">
@@ -378,133 +378,134 @@ export const MeritCertificateModal: React.FC<MeritCertificateModalProps> = ({
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-slate-900 rounded-2xl border border-amber-500/40 shadow-lg overflow-hidden relative space-y-5 my-auto text-white p-5 sm:p-8"
+        className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden relative space-y-5 my-auto text-slate-900 dark:text-white p-5 sm:p-7"
       >
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition-colors z-20 cursor-pointer"
+          aria-label="Close certificate"
+          className="absolute top-4 right-4 p-2 rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-slate-800 transition-colors z-20 cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* ── CERTIFICATE PREVIEW CARD (STUDENT STORY / STATUS TEMPLATE) ── */}
-        <div className="relative rounded-2xl border-4 border-double border-amber-500/60 bg-gradient-to-br from-slate-950 via-slate-900 to-brand-950/80 p-5 sm:p-7 shadow-inner space-y-4">
+        {/* ── CERTIFICATE PREVIEW CARD (Clean Ivory Academic Credential) ── */}
+        <div className="relative rounded-2xl border-4 border-double border-brand-700/70 bg-gradient-to-br from-[#FAFBFD] via-white to-[#F0F6FC] p-5 sm:p-7 shadow-inner space-y-4 text-slate-900">
           
-          {/* Watermark Crest Background */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
-            <Trophy className="w-96 h-96 text-amber-400" />
+          {/* Subtle Watermark Crest Background */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-[0.04] pointer-events-none">
+            <Trophy className="w-80 h-80 text-brand-700" />
           </div>
 
           {/* Top Brand Header */}
-          <div className="text-center space-y-1 relative z-10 border-b border-amber-500/20 pb-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-bold tracking-wider uppercase">
-              <Sparkles className="w-3 h-3 text-amber-400" /> Official Merit Credential
+          <div className="text-center space-y-1 relative z-10 border-b border-slate-200 pb-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 text-[10px] font-bold tracking-wider uppercase">
+              <Sparkles className="w-3 h-3 text-amber-600" /> Official Merit Credential
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-amber-400 tracking-wide font-serif">
-              EXAMLYN.IN
+            <h2 className="text-xl sm:text-2xl font-bold text-brand-900 tracking-wide font-serif">
+              EXAMLYN BY SUMIOTECH
             </h2>
-            <p className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold">
-              National Assessment & Merit Council • India
+            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold">
+              National Assessment &amp; Merit Council • India
             </p>
           </div>
 
           {/* Certificate Body */}
           <div className="text-center space-y-2 relative z-10 pt-1">
-            <p className="text-xs text-slate-300 italic font-serif">
+            <p className="text-xs text-slate-600 italic font-serif">
               This is to proudly certify that
             </p>
-            <h3 className="text-2xl sm:text-3xl font-bold text-white tracking-wide border-b-2 border-amber-500/40 inline-block px-4 pb-1">
+            <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-wide border-b-2 border-amber-500 inline-block px-4 pb-1">
               {data.candidateName || 'Candidate'}
             </h3>
-            <p className="text-xs text-slate-300 pt-1">
-              has demonstrated outstanding academic excellence in
+            <p className="text-xs text-slate-600 pt-1">
+              has demonstrated outstanding performance in
             </p>
-            <div className="inline-block px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-xs font-bold text-sky-400">
+            <div className="inline-block px-3 py-1 rounded-lg bg-brand-50 border border-brand-200 text-xs font-bold text-brand-800">
               {data.examName || data.targetGoal} — {data.testTitle}
             </div>
           </div>
 
           {/* Medal Tier Banner */}
-          <div className={`relative z-10 p-3 rounded-2xl bg-gradient-to-r ${medalColor} text-slate-950 font-bold flex items-center justify-center gap-2 shadow-lg border ${medalBorder}`}>
+          <div className={`relative z-10 p-3 rounded-xl bg-gradient-to-r ${medalColor} text-slate-950 font-bold flex items-center justify-center gap-2 shadow-xs border ${medalBorder}`}>
             <span className="text-2xl">{medalIcon}</span>
             <div className="text-center">
               <div className="text-xs sm:text-sm uppercase tracking-wider">{medalTitle}</div>
-              <div className="text-[10px] opacity-80 font-bold">Target Goal: {data.targetGoal || 'Govt Examination'}</div>
+              <div className="text-[10px] opacity-85 font-bold">Target Goal: {data.targetGoal || 'Competitive Examination'}</div>
             </div>
           </div>
 
           {/* 4-Stat Scoreboard Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 relative z-10 pt-1">
-            <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
-              <span className="text-[9px] text-slate-400 font-bold block uppercase">Score</span>
-              <span className="text-sm sm:text-base font-bold text-white">{data.score} / {data.totalMarks}</span>
-              <span className="text-[9px] text-emerald-400 block font-semibold">({percentage}%)</span>
+            <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-center">
+              <span className="text-[9px] text-slate-500 font-bold block uppercase">Score</span>
+              <span className="text-sm sm:text-base font-bold text-slate-900">{data.score} / {data.totalMarks}</span>
+              <span className="text-[9px] text-emerald-700 block font-semibold">({percentage}%)</span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
-              <span className="text-[9px] text-slate-400 font-bold block uppercase">All-India Rank</span>
-              <span className="text-sm sm:text-base font-bold text-amber-400">AIR #{data.allIndiaRank}</span>
-              <span className="text-[9px] text-slate-400 block font-semibold">of {data.totalParticipants}</span>
+            <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-center">
+              <span className="text-[9px] text-slate-500 font-bold block uppercase">All-India Rank</span>
+              <span className="text-sm sm:text-base font-bold text-amber-700">AIR #{data.allIndiaRank}</span>
+              <span className="text-[9px] text-slate-500 block font-semibold">of {data.totalParticipants}</span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
-              <span className="text-[9px] text-slate-400 font-bold block uppercase">Accuracy</span>
-              <span className="text-sm sm:text-base font-bold text-emerald-400">{data.accuracy}%</span>
-              <span className="text-[9px] text-slate-400 block font-semibold">Precision</span>
+            <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-center">
+              <span className="text-[9px] text-slate-500 font-bold block uppercase">Accuracy &amp; Time</span>
+              <span className="text-sm sm:text-base font-bold text-emerald-700">{data.accuracy}%</span>
+              <span className="text-[9px] text-slate-500 block font-semibold">{data.timeSpentStr || 'Recorded'}</span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-center">
-              <span className="text-[9px] text-slate-400 font-bold block uppercase">Percentile</span>
-              <span className="text-sm sm:text-base font-bold text-brand-400">{data.percentile}%ile</span>
-              <span className="text-[9px] text-slate-400 block font-semibold">National Stand</span>
+            <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-center">
+              <span className="text-[9px] text-slate-500 font-bold block uppercase">Percentile</span>
+              <span className="text-sm sm:text-base font-bold text-brand-700">{data.percentile}%ile</span>
+              <span className="text-[9px] text-slate-500 block font-semibold">National Stand</span>
             </div>
           </div>
 
           {/* Footer Seals & Verification */}
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400 relative z-10">
-            <div className="flex items-center gap-1.5 text-amber-400 font-bold">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Verified Authenticity ID: {data.certificateId}</span>
+          <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-600 relative z-10">
+            <div className="flex items-center gap-1.5 text-brand-800 font-bold">
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <span>Credential ID: {data.certificateId}</span>
             </div>
-            <span>{data.dateStr}</span>
+            <span className="font-semibold">{data.dateStr}</span>
           </div>
 
         </div>
 
-        {/* ── ACTION BUTTONS: DOWNLOAD & VIRAL STORY SHARE ── */}
+        {/* ── ACTION BUTTONS: DOWNLOAD & SHARE ── */}
         <div className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button
               onClick={handleDownload}
               disabled={isGenerating}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="px-5 py-3 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>{isGenerating ? 'Generating Image...' : 'Download Certificate Image (PNG)'}</span>
+              <span>{isGenerating ? 'Preparing...' : 'Download Certificate (PDF / PNG)'}</span>
             </button>
 
             <button
               onClick={handleWhatsAppShare}
-              className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+              className="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>Share to WhatsApp Status & Groups</span>
+              <span>Share on WhatsApp</span>
             </button>
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
             <button
               onClick={handleCopyLink}
-              className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copied ? 'Achievement Copied!' : 'Copy Achievement Link'}</span>
             </button>
 
             <button
               onClick={onClose}
-              className="text-xs text-slate-400 hover:text-white font-semibold transition-colors cursor-pointer"
+              className="text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-semibold transition-colors cursor-pointer"
             >
               Back to Scorecard
             </button>

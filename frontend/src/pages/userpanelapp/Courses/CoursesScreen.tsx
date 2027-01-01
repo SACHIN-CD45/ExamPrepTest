@@ -24,6 +24,7 @@ export const CoursesScreen: React.FC = () => {
   const { isAuthenticated, openAuthModal, targetGoal } = useStore();
   const [activeTab, setActiveTab] = useState<'all' | 'free' | 'paid' | 'enrolled'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>(targetGoal?.categoryId || 'all');
+  const [quickTrack, setQuickTrack] = useState<'all' | 'cbse10' | 'cbse11_12' | 'bihar_police' | 'ssc_rrb'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [filterByGoal, setFilterByGoal] = useState<boolean>(Boolean(targetGoal && targetGoal.examId !== 'all'));
@@ -72,6 +73,17 @@ export const CoursesScreen: React.FC = () => {
     if (activeTab === 'free') list = list.filter((c: any) => c.isFree);
     if (activeTab === 'paid') list = list.filter((c: any) => !c.isFree);
 
+    if (activeTab !== 'enrolled' && quickTrack !== 'all') {
+      list = list.filter((c: any) => {
+        const hay = `${c.title || ''} ${c.targetLabel || ''} ${c.subtitle || ''} ${c.categoryId?.name || ''} ${c.examId?.name || ''}`;
+        if (quickTrack === 'cbse10') return /10th|class 10|matric|bseb 10|cbse 10/i.test(hay);
+        if (quickTrack === 'cbse11_12') return /11th|12th|class 11|class 12|inter|cbse 11|cbse 12|bseb 12/i.test(hay);
+        if (quickTrack === 'bihar_police') return /police|daroga|constable|bihar police|up police|mp police/i.test(hay);
+        if (quickTrack === 'ssc_rrb') return /ssc|cgl|chsl|mts|gd|railway|rrb|ntpc|group d/i.test(hay);
+        return true;
+      });
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter((c: any) =>
@@ -79,7 +91,7 @@ export const CoursesScreen: React.FC = () => {
       );
     }
     return list;
-  }, [activeTab, courses, myEnrollments, searchQuery, filterByGoal, selectedCategory, targetGoal]);
+  }, [activeTab, courses, myEnrollments, searchQuery, filterByGoal, selectedCategory, targetGoal, quickTrack]);
 
   const handleTabChange = (tab: typeof activeTab) => {
     triggerHaptic('light');
@@ -138,7 +150,7 @@ export const CoursesScreen: React.FC = () => {
           {[
             { id: 'all', label: 'All Batches' },
             { id: 'free', label: 'Free Courses' },
-            { id: 'paid', label: 'Pro Batches' },
+            { id: 'paid', label: 'Group / Pro Batches' },
             { id: 'enrolled', label: `My Batches${isAuthenticated && myEnrollments.length > 0 ? ` (${myEnrollments.length})` : ''}` },
           ].map((tab) => (
             <button
@@ -157,6 +169,36 @@ export const CoursesScreen: React.FC = () => {
             </button>
           ))}
         </div>
+
+        {/* Quick Popular Track Chips */}
+        {activeTab !== 'enrolled' && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-3">
+            {[
+              { id: 'all', label: 'All Tracks' },
+              { id: 'cbse10', label: 'Class 10th (CBSE/BSEB)' },
+              { id: 'cbse11_12', label: 'Class 11th & 12th' },
+              { id: 'bihar_police', label: 'Bihar / UP Police' },
+              { id: 'ssc_rrb', label: 'SSC & Railway' },
+            ].map((track) => (
+              <button
+                key={track.id}
+                type="button"
+                onClick={() => {
+                  setQuickTrack(track.id as typeof quickTrack);
+                  if (track.id !== 'all') { setSelectedCategory('all'); setFilterByGoal(false); }
+                }}
+                className={cn(
+                  'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition-colors cursor-pointer',
+                  quickTrack === track.id
+                    ? 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                )}
+              >
+                {track.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Category Filter Pills */}
         {categories.length > 0 && activeTab !== 'enrolled' && (

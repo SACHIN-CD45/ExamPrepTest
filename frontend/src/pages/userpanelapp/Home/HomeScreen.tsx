@@ -47,7 +47,7 @@ import {
 import { useStore } from '../../../store/useStore';
 import { isGoalMatch, getExamEligibility } from '../../../lib/goalEngine';
 import { formatTime, formatNumber, triggerHaptic, cn } from '../../../lib/utils';
-import { studentApi, noteApi } from '../../../lib/api';
+import { studentApi, courseApi } from '../../../lib/api';
 import { getEntityTheme } from '../../../lib/themeEngine';
 import { 
   Card,
@@ -102,7 +102,8 @@ export const HomeScreen: React.FC = () => {
   const [categoryBrowserOpen, setCategoryBrowserOpen] = useState(false);
 
   // ── ACTIVE GOAL WORKSPACE TABS & DRILL STATES ──
-  const [activeGoalTab, setActiveGoalTab] = useState<'overview' | 'practice' | 'mocks' | 'notes' | 'syllabus' | 'pyq' | 'live' | 'performance'>('overview');
+  const [activeGoalTab, setActiveGoalTab] = useState<'overview' | 'courses' | 'practice' | 'mocks' | 'notes' | 'syllabus' | 'pyq' | 'live' | 'performance'>('overview');
+  const [homeCourseFilter, setHomeCourseFilter] = useState<'all' | 'free' | 'boards' | 'police' | 'ssc'>('all');
   const [selectedPracticeLevel, setSelectedPracticeLevel] = useState<'level1' | 'level2' | 'level3'>('level2');
   const [selectedMockFilter, setSelectedMockFilter] = useState<'all' | 'full' | 'sectional' | 'free'>('all');
   const [isGeneratingPractice, setIsGeneratingPractice] = useState(false);
@@ -155,6 +156,12 @@ export const HomeScreen: React.FC = () => {
     queryKey: ['student-home-notes'],
     queryFn: () => studentApi.getNotes(),
     staleTime: 1000 * 60 * 5,
+  });
+
+  const { data: serverCourses = [] } = useQuery({
+    queryKey: ['student-home-courses'],
+    queryFn: () => courseApi.getCourses(),
+    staleTime: 1000 * 60 * 3,
   });
 
   const { data: dailyQuiz } = useQuery({
@@ -355,6 +362,37 @@ export const HomeScreen: React.FC = () => {
     (!isCustomGoalActive || isGoalMatch(targetGoal, t))
   );
 
+  // Goal Video Batches (filtered strictly when a goal is active)
+  const goalCourses = useMemo(() => {
+    if (!Array.isArray(serverCourses)) return [];
+    if (!isCustomGoalActive) return serverCourses;
+    return serverCourses.filter((c: any) =>
+      isGoalMatch(targetGoal, {
+        title: c.title,
+        name: c.targetLabel,
+        category: c.categoryId?.name || c.categoryName || '',
+        description: c.subtitle || c.description || '',
+        examId: c.examId?._id || c.examId,
+      })
+    );
+  }, [serverCourses, isCustomGoalActive, targetGoal]);
+
+  // Discovery Featured Batches filter (Boards 10th/11th/12th, Bihar Police, Free, SSC/Railway)
+  const filteredDiscoveryCourses = useMemo(() => {
+    const list = Array.isArray(serverCourses) ? serverCourses : [];
+    if (homeCourseFilter === 'free') return list.filter((c: any) => c.isFree);
+    if (homeCourseFilter === 'boards') {
+      return list.filter((c: any) => /cbse|bseb|bihar board|up board|mp board|10th|11th|12th|class|board|matric|inter/i.test(`${c.title} ${c.targetLabel} ${c.categoryId?.name || ''}`));
+    }
+    if (homeCourseFilter === 'police') {
+      return list.filter((c: any) => /police|daroga|constable|si|defence|army|bihar police|up police|mp police/i.test(`${c.title} ${c.targetLabel} ${c.categoryId?.name || ''}`));
+    }
+    if (homeCourseFilter === 'ssc') {
+      return list.filter((c: any) => /ssc|cgl|chsl|mts|gd|railway|rrb|ntpc|group d/i.test(`${c.title} ${c.targetLabel} ${c.categoryId?.name || ''}`));
+    }
+    return list;
+  }, [serverCourses, homeCourseFilter]);
+
   // Goal Notes
   const goalNotes = isCustomGoalActive
     ? serverNotes.filter((n: any) => n && isGoalMatch(targetGoal, n))
@@ -540,16 +578,17 @@ export const HomeScreen: React.FC = () => {
     });
   };
 
-  // ── 7-PILLAR DYNAMIC NAVIGATION TABS (Configuration Driven) ──
+  // ── DYNAMIC NAVIGATION TABS (Configuration Driven) ──
   const goalTabs = [
     { id: 'overview', label: 'Overview', hindiLabel: 'डैशबोर्ड', icon: <Sparkles className="w-3.5 h-3.5" />, count: null, enabled: true },
+    { id: 'courses', label: 'Video Batches', hindiLabel: 'वीडियो बैच', icon: <PlayCircle className="w-3.5 h-3.5" />, count: goalCourses.length > 0 ? `${goalCourses.length}` : null, enabled: true },
     { id: 'practice', label: 'Practice', hindiLabel: 'प्रैक्टिस', icon: <Target className="w-3.5 h-3.5" />, count: effectiveSubjects.length > 0 ? `${effectiveSubjects.length}` : null, enabled: enabledModules.practice || enabledModules.subjectTests },
     { id: 'mocks', label: 'Mock Tests', hindiLabel: 'मॉक टेस्ट', icon: <FileText className="w-3.5 h-3.5" />, count: goalMockTests.length > 0 ? `${goalMockTests.length}` : null, enabled: enabledModules.mockTests },
-    { id: 'notes', label: 'Notes', hindiLabel: 'नोट्स', icon: <BookOpen className="w-3.5 h-3.5" />, count: goalNotes.length > 0 ? `${goalNotes.length}` : null, enabled: enabledModules.notes },
+    { id: 'notes', label: 'Notes & Formulas', hindiLabel: 'नोट्स & फॉर्मूला', icon: <BookOpen className="w-3.5 h-3.5" />, count: goalNotes.length > 0 ? `${goalNotes.length}` : null, enabled: enabledModules.notes },
     { id: 'syllabus', label: 'Syllabus', hindiLabel: 'सिलेबस', icon: <Layers className="w-3.5 h-3.5" />, count: 'Official', enabled: enabledModules.syllabus },
     { id: 'pyq', label: 'PYQ Papers', hindiLabel: 'प्रीवियस ईयर', icon: <RotateCcw className="w-3.5 h-3.5" />, count: goalPyqTests.length > 0 ? `${goalPyqTests.length}` : null, enabled: enabledModules.pyq },
-    { id: 'live', label: 'Live Arena', hindiLabel: 'लाइव टेस्ट', icon: <Radio className="w-3.5 h-3.5 text-rose-400" />, count: goalLiveTests.length > 0 ? `${goalLiveTests.length}` : null, enabled: enabledModules.liveTests },
-    { id: 'performance', label: 'Performance', hindiLabel: 'परफॉर्मेंस & गलतियां', icon: <BarChart3 className="w-3.5 h-3.5" />, count: 'AI Coach', enabled: enabledModules.analytics },
+    { id: 'live', label: 'Live Arena', hindiLabel: 'लाइव टेस्ट', icon: <Radio className="w-3.5 h-3.5 text-rose-500" />, count: goalLiveTests.length > 0 ? `${goalLiveTests.length}` : null, enabled: enabledModules.liveTests },
+    { id: 'performance', label: 'Performance', hindiLabel: 'परफॉर्मेंस', icon: <BarChart3 className="w-3.5 h-3.5" />, count: 'Report', enabled: enabledModules.analytics },
   ].filter(tab => tab.enabled);
 
   // Dynamic SEO metadata based on targetGoal and activeExamContext
@@ -726,34 +765,32 @@ export const HomeScreen: React.FC = () => {
                 </div>
               </div>
 
-              {/* Discovery Hero Carousel */}
+              {/* Discovery Hero Carousel — Clean Light Academic Banner (No Heavy Navy Slab) */}
               {isBannersLoading && carouselItems.length === 0 ? (
                 <HeroBannerSkeleton />
               ) : carouselItems.length > 0 ? (
                 <div 
-                  className="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-5 sm:p-6 shadow-sm border border-slate-800 select-none"
+                  className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F4F8FD] via-white to-[#EEF5FC] dark:from-slate-900 dark:via-slate-900 dark:to-brand-950/30 text-slate-900 dark:text-white p-5 sm:p-6 shadow-xs border border-brand-200/80 dark:border-slate-800 border-l-4 border-l-brand-700 select-none"
                   onMouseEnter={() => setIsPaused(true)}
                   onMouseLeave={() => setIsPaused(false)}
                 >
-                  <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-                  
                   {carouselItems[currentSlide] && (
                   <div className="relative z-10 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-300/30 flex items-center gap-1.5">
-                        <Radio className="h-3 w-3 text-amber-300" />
+                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800 flex items-center gap-1.5">
+                        <Radio className="h-3 w-3 text-amber-600 dark:text-amber-400" />
                         {carouselItems[currentSlide].badgeText || 'Live Arena'}
                       </span>
-                        <span className="text-[11px] text-brand-100/80 font-mono">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono font-semibold">
                           {currentSlide + 1} / {carouselItems.length}
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <h2 className="text-[16px] sm:text-xl font-bold text-white leading-snug line-clamp-2">
+                        <h2 className="text-[16px] sm:text-xl font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
                           {carouselItems[currentSlide].title}
                         </h2>
-                        <p className="text-[12.5px] sm:text-sm text-brand-100/85 line-clamp-1 max-w-[60ch]">
+                        <p className="text-[12.5px] sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-1 max-w-[60ch]">
                           {carouselItems[currentSlide].subtitle}
                         </p>
                       </div>
@@ -761,7 +798,7 @@ export const HomeScreen: React.FC = () => {
                       <div className="flex items-center justify-between pt-1">
                         <button
                           onClick={() => handleBannerAction(carouselItems[currentSlide])}
-                          className="px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs shadow-sm flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs shadow-xs flex items-center gap-1.5 active:scale-95 transition-all cursor-pointer"
                         >
                           <span>{carouselItems[currentSlide].ctaText || 'Join Now'}</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -776,7 +813,7 @@ export const HomeScreen: React.FC = () => {
                               onClick={() => setCurrentSlide(idx)}
                               className={cn(
                                 'h-1.5 rounded-full transition-all cursor-pointer',
-                                idx === currentSlide ? 'w-5 bg-amber-400' : 'w-1.5 bg-white/35'
+                                idx === currentSlide ? 'w-5 bg-brand-700' : 'w-1.5 bg-slate-300 dark:bg-slate-600'
                               )}
                             />
                           ))}
@@ -785,14 +822,14 @@ export const HomeScreen: React.FC = () => {
                         <div className="hidden sm:flex items-center gap-1.5">
                           <button
                             onClick={handlePrevSlide}
-                            className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            className="h-8 w-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center cursor-pointer"
                             aria-label="Previous Slide"
                           >
                             <ChevronLeft className="h-4 w-4" />
                           </button>
                           <button
                             onClick={handleNextSlide}
-                            className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center justify-center cursor-pointer"
+                            className="h-8 w-8 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-brand-400 text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center cursor-pointer"
                             aria-label="Next Slide"
                           >
                             <ChevronRight className="h-4 w-4" />
@@ -803,6 +840,129 @@ export const HomeScreen: React.FC = () => {
                   )}
                 </div>
               ) : null}
+
+              {/* Live Video Batches & Free Courses Strip (CBSE 10/11/12, Bihar Police, Free & Group Batches) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">
+                      {language === 'hi' ? 'वीडियो बैच और फ्री कोर्सेस' : 'Video Batches & Free Courses'}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      CBSE / Board Classes, Police, SSC &amp; Railway structured batches
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/user/courses')}
+                    className="text-[12.5px] font-semibold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-0.5 shrink-0 cursor-pointer"
+                  >
+                    <span>All Batches ({serverCourses.length})</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {/* Quick Batch Filters */}
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {[
+                    { id: 'all', label: 'All Batches' },
+                    { id: 'free', label: 'Free Courses' },
+                    { id: 'boards', label: 'Class 10–12 / CBSE' },
+                    { id: 'police', label: 'Bihar / UP Police' },
+                    { id: 'ssc', label: 'SSC & Railway' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setHomeCourseFilter(chip.id as typeof homeCourseFilter)}
+                      className={cn(
+                        'px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition-colors cursor-pointer',
+                        homeCourseFilter === chip.id
+                          ? 'bg-brand-700 text-white border-brand-700'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-brand-400'
+                      )}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                {filteredDiscoveryCourses.length === 0 ? (
+                  <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {homeCourseFilter === 'all' ? 'New video batches are being added' : 'No batches published in this filter yet'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Courses published from SuperAdmin appear instantly across web and Android app.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setHomeCourseFilter('all'); navigate('/user/courses'); }}
+                      className="px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-semibold shrink-0 cursor-pointer"
+                    >
+                      Open Batches Hub
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {filteredDiscoveryCourses.slice(0, 3).map((course: any) => {
+                      const cId = course._id || course.id;
+                      return (
+                        <article
+                          key={cId}
+                          onClick={() => { triggerHaptic('light'); navigate(`/user/courses/${cId}`); }}
+                          className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-brand-400 hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between"
+                        >
+                          <div>
+                            <div className="relative aspect-video bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                              {course.thumbnailUrl ? (
+                                <img src={course.thumbnailUrl} alt={course.title} className="w-full h-full object-cover" loading="lazy" />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-[#EAF3FC] to-[#DCEBFA] dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center p-3 text-center">
+                                  <PlayCircle className="w-9 h-9 text-brand-700 dark:text-brand-400 mb-1" />
+                                  <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 line-clamp-1">{course.targetLabel || 'Video Batch'}</span>
+                                </div>
+                              )}
+                              <div className="absolute top-2 left-2 flex items-center gap-1">
+                                <span className={cn(
+                                  'px-2 py-0.5 rounded-md text-[10px] font-bold uppercase shadow-xs',
+                                  course.isFree ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'
+                                )}>
+                                  {course.isFree ? 'Free' : `₹${course.price}`}
+                                </span>
+                              </div>
+                              {course.totalLectures > 0 && (
+                                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-semibold">
+                                  {course.totalLectures} Videos
+                                </span>
+                              )}
+                            </div>
+                            <div className="p-3.5 space-y-1">
+                              <span className="text-[10.5px] font-semibold text-brand-700 dark:text-brand-400 block truncate">
+                                {course.targetLabel || course.examId?.name || course.categoryId?.name || 'Structured Batch'}
+                              </span>
+                              <h3 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-brand-700">
+                                {course.title}
+                              </h3>
+                              <p className="text-[11px] text-slate-500 truncate">
+                                {course.instructorName || 'Examlyn Faculty'} · {course.language || 'Bilingual'}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold">
+                            <span className="text-slate-500 text-[11px]">{course.enrolledCount || 0} Joined</span>
+                            <span className="text-brand-700 dark:text-brand-400 flex items-center gap-0.5">
+                              {course.isEnrolled ? 'Continue' : 'Open Batch'} <ChevronRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               {/* Discovery Exam Series Grid */}
               <div className="space-y-2.5">
@@ -937,30 +1097,29 @@ export const HomeScreen: React.FC = () => {
           {isCustomGoalActive && (
             <div className="space-y-5">
               
-              {/* 1. GOAL MISSION COMMAND HERO CARD (MOBILE-FIRST) */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900 via-brand-950 to-brand-950 text-white border border-brand-500/30 shadow-xl relative overflow-hidden space-y-4">
-                <div className="absolute top-0 right-0 w-72 h-72 bg-brand-500/15 rounded-full blur-3xl pointer-events-none" />
+              {/* 1. GOAL MISSION COMMAND HERO CARD — Clean Light Executive Card */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-800 border-t-4 border-t-brand-700 shadow-xs relative overflow-hidden space-y-4">
                 
                 {/* Header Title + Action Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300 border border-brand-500/30 text-[10px] font-bold uppercase tracking-wider">
-                        <Sparkles className="w-3 h-3 text-amber-400" /> Active Preparation Goal
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800 text-[10px] font-bold uppercase tracking-wider">
+                        <Target className="w-3 h-3 text-brand-700 dark:text-brand-400" /> Active Preparation Goal
                       </span>
-                      <span className="text-[10px] font-bold text-brand-200/90 bg-white/10 px-2 py-0.5 rounded-full">
-                        {activeExamContext?.group?.name || activeExamContext?.category?.name || 'National Competitive Exam'}
+                      <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+                        {activeExamContext?.group?.name || activeExamContext?.category?.name || 'Exam Track'}
                       </span>
                     </div>
 
-                    <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-tight truncate">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-tight truncate">
                       {activeExamContext?.name || targetGoal.examName}
                     </h1>
 
-                    <p className="text-xs text-brand-200/80 font-medium flex flex-wrap items-center gap-2">
-                      <span>Authority: <strong className="text-white">{activeExamContext?.conductingBody || 'National Testing Authority'}</strong></span>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 font-medium flex flex-wrap items-center gap-2">
+                      <span>Authority: <strong className="text-slate-900 dark:text-white">{activeExamContext?.conductingBody || 'Official Board / Commission'}</strong></span>
                       <span>•</span>
-                      <span>Target State: <strong className="text-white">{targetGoal.state || 'All India'}</strong></span>
+                      <span>State: <strong className="text-slate-900 dark:text-white">{targetGoal.state || 'All India'}</strong></span>
                     </p>
                   </div>
 
@@ -974,7 +1133,7 @@ export const HomeScreen: React.FC = () => {
                           navigate('/user/tests');
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-600/40 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
                     >
                       <PlayCircle className="w-4 h-4" /> Start Next Mock
                     </button>
@@ -983,10 +1142,10 @@ export const HomeScreen: React.FC = () => {
                         triggerHaptic('light');
                         openGoalModal();
                       }}
-                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold border border-white/20 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
+                      className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 flex items-center gap-1.5"
                       title="Switch active target exam"
                     >
-                      <Target className="w-3.5 h-3.5 text-brand-300" />
+                      <Target className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
                       <span>Switch Goal</span>
                     </button>
                   </div>
@@ -1002,17 +1161,17 @@ export const HomeScreen: React.FC = () => {
                   const realTotalMarks = latestTest?.totalMarks || (realQuestions * realPosMarks) || activeExamContext?.totalMarks || 50;
 
                   return (
-                    <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10 text-[11px] font-bold text-brand-100">
-                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-amber-300" />
+                    <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                         <span>{realDuration} Mins CBT</span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5 text-emerald-300" />
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         <span>{realTotalMarks} Marks Total</span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-blue-300" />
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-brand-700 dark:text-brand-400" />
                         <span>
                           +{realPosMarks}
                           {Number(realNegMarks) === 0
@@ -1020,8 +1179,8 @@ export const HomeScreen: React.FC = () => {
                             : ` / -${realNegMarks} Marking`}
                         </span>
                       </span>
-                      <span className="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 flex items-center gap-1.5">
-                        <Brain className="w-3.5 h-3.5 text-slate-300" />
+                      <span className="px-2.5 py-1 rounded-lg bg-[#F0F6FC] dark:bg-slate-800 border border-brand-100 dark:border-slate-700 flex items-center gap-1.5">
+                        <Brain className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                         <span>{realQuestions} Questions</span>
                       </span>
                     </div>
@@ -1030,21 +1189,21 @@ export const HomeScreen: React.FC = () => {
 
                 {/* Goal Metric Benchmark Cards (Personalized Progress & Official Curriculum) */}
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 text-center text-xs">
-                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">My Progress</span>
-                    <span className="text-sm sm:text-base font-bold text-amber-400 mt-0.5 block">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider block">My Progress</span>
+                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5 block">
                       {user?.testsAttempted > 0 ? `${user.testsAttempted} Taken` : '0 Attempted'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Accuracy</span>
-                    <span className="text-sm sm:text-base font-bold text-emerald-400 mt-0.5 block">
+                  <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider block">Accuracy</span>
+                    <span className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 block">
                       {user?.testsAttempted > 0 ? `${Math.round(user?.accuracy || 0)}%` : 'Pending'}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-xs">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mock Series</span>
-                    <span className="text-sm sm:text-base font-bold text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
+                  <div className="p-2.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60">
+                    <span className="text-[10px] text-brand-700 dark:text-brand-300 font-bold uppercase tracking-wider block">Mock Series</span>
+                    <span className="text-sm sm:text-base font-bold text-brand-700 dark:text-brand-300 mt-0.5 block">{goalMockTests.length} Full Tests</span>
                   </div>
                 </div>
               </div>
@@ -1091,47 +1250,47 @@ export const HomeScreen: React.FC = () => {
               {activeGoalTab === 'overview' && (
                 isTeacherCoachingMode ? (
                   <div className="space-y-6 animate-fade-in">
-                    {/* ── 1. EDUCATOR COMMAND CENTER HEADER ── */}
-                    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-950 via-slate-900 to-brand-900 text-white p-6 sm:p-8 border border-brand-500/30 shadow-lg space-y-5">
+                    {/* ── 1. EDUCATOR COMMAND CENTER HEADER (Clean Light Theme) ── */}
+                    <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white p-6 sm:p-7 border border-slate-200 dark:border-slate-800 border-t-4 border-t-brand-700 shadow-xs space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 flex items-center gap-1.5 font-mono">
-                            <Building2 className="w-3.5 h-3.5 text-brand-400" /> COACHING & EDUCATOR ARENA
+                          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800 flex items-center gap-1.5">
+                            <Building2 className="w-3.5 h-3.5" /> Coaching &amp; Educator Arena
                           </span>
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                            ✓ Verified Commission Curriculum
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
+                            ✓ Official Pattern
                           </span>
                         </div>
-                        <span className="text-xs text-brand-200/80 font-mono">
-                          {teacherClassroomPapers.length} Active Classroom Question Sets
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono font-semibold">
+                          {teacherClassroomPapers.length} Classroom Papers
                         </span>
                       </div>
 
                       <div className="space-y-2 max-w-3xl">
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
-                          Coaching Institute & Teacher Command Center
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+                          Coaching Institute &amp; Teacher Command Center
                         </h1>
-                        <p className="text-xs sm:text-sm text-brand-200/80 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                           Download print-ready classroom question booklets for your students (clean layout without answers), master answer keys with step-by-step solutions, and 1-page fiducial OMR answer response sheets.
                         </p>
                       </div>
 
                       {/* Coaching Customizer Strip */}
-                      <div className="p-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="space-y-1">
-                          <label className="text-xs font-bold text-brand-200 block">
-                            🏫 Your Institute / Coaching Name (Printed at top of Question Papers & OMR Sheets):
+                          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                            Your Institute / Coaching Name (Printed on Question Papers &amp; OMR Sheets):
                           </label>
                           <input
                             type="text"
                             value={coachingInstituteName}
                             onChange={(e) => handleUpdateCoachingName(e.target.value)}
-                            placeholder="e.g. Apex Coaching Institute, Target IAS Academy, Vidya Classes..."
-                            className="w-full sm:w-96 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-brand-400/40 text-xs text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-400"
+                            placeholder="e.g. Apex Coaching Institute, Target Academy..."
+                            className="w-full sm:w-96 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-500"
                           />
                         </div>
-                        <div className="text-[11px] text-brand-200/70 max-w-xs sm:text-right">
-                          Auto-saved • Appears automatically on official test booklets, solution keys, and OMR sheets.
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs sm:text-right">
+                          Auto-saved • Appears automatically on test booklets, solution keys, and OMR sheets.
                         </div>
                       </div>
                     </div>
@@ -1766,40 +1925,120 @@ export const HomeScreen: React.FC = () => {
 
 
               {/* ─────────────────────────────────────────────────────
+                  TAB PANEL: VIDEO BATCHES (Goal-Scoped)
+              ───────────────────────────────────────────────────── */}
+              {activeGoalTab === 'courses' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <PlayCircle className="w-4 h-4 text-brand-700 dark:text-brand-400" />
+                        Video Lectures &amp; Batches for {activeTargetGoal}
+                      </h3>
+                      <p className="text-xs text-slate-500">Chapter-wise classes, PDF notes &amp; linked practice tests</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/user/courses')}
+                      className="text-xs font-bold text-brand-700 dark:text-brand-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    >
+                      <span>All Batches</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {goalCourses.length === 0 ? (
+                    <div className="py-12 text-center bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-8 max-w-md mx-auto space-y-3">
+                      <PlayCircle className="h-10 w-10 text-brand-700/70 mx-auto" />
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">No video batches tagged for {activeTargetGoal} yet</h4>
+                      <p className="text-xs text-slate-500">Browse all published Free &amp; Pro batches across classes and exams.</p>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/user/courses')}
+                        className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Browse All Video Batches
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {goalCourses.map((course: any) => {
+                        const cId = course._id || course.id;
+                        return (
+                          <Card
+                            key={cId}
+                            hoverEffect
+                            className="overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between cursor-pointer"
+                            onClick={() => { triggerHaptic('light'); navigate(`/user/courses/${cId}`); }}
+                          >
+                            <div>
+                              <div className="relative aspect-video bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                {course.thumbnailUrl ? (
+                                  <img src={course.thumbnailUrl} alt={course.title} className="w-full h-full object-cover" loading="lazy" />
+                                ) : (
+                                  <div className="w-full h-full bg-[#EAF3FC] dark:bg-slate-800 flex flex-col items-center justify-center p-3 text-center">
+                                    <PlayCircle className="w-9 h-9 text-brand-700 dark:text-brand-400" />
+                                  </div>
+                                )}
+                                <span className={cn(
+                                  'absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase',
+                                  course.isFree ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'
+                                )}>
+                                  {course.isFree ? 'Free' : `₹${course.price}`}
+                                </span>
+                              </div>
+                              <div className="p-3.5 space-y-1">
+                                <h4 className="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">{course.title}</h4>
+                                <p className="text-[11px] text-slate-500 truncate">{course.instructorName || 'Examlyn Faculty'} · {course.totalLectures || 0} Lectures</p>
+                              </div>
+                            </div>
+                            <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-brand-700 dark:text-brand-400">
+                              <span>{course.isEnrolled ? 'Continue Watching' : 'View Batch'}</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </div>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ─────────────────────────────────────────────────────
                   TAB PANEL 2: PRACTICE (प्रैक्टिस)
               ───────────────────────────────────────────────────── */}
               {activeGoalTab === 'practice' && (
                 <div className="space-y-5 animate-fade-in">
                   
-                  {/* Dynamic Difficulty Level Controller (Adaptive Practice Generator) */}
-                  <div className="p-4 sm:p-5 rounded-2xl bg-[#0B1628] border border-slate-700/70 shadow-md space-y-4 text-white">
+                  {/* Dynamic Difficulty Level Controller — Clean High-Contrast White Card */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-brand-700 shadow-xs space-y-4">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="p-1.5 rounded-xl bg-brand-500/20 text-brand-300 border border-brand-400/30 shrink-0">
+                          <div className="p-1.5 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800 shrink-0">
                             <Target className="w-4 h-4" />
                           </div>
-                          <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                             Adaptive Practice Generator
                           </h3>
-                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-600/30 text-brand-200 border border-brand-400/40 uppercase tracking-wider whitespace-nowrap">
-                            Real-Time Drill
+                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 dark:bg-brand-950/60 dark:text-brand-300 dark:border-brand-800 uppercase tracking-wider whitespace-nowrap">
+                            Instant Drill
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
                           Select difficulty level to launch an instant 15-question CBT drill with step-by-step solutions.
                         </p>
                       </div>
 
                       {/* Level Selector Pills */}
-                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-700/70 w-full lg:w-auto shrink-0">
+                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 w-full lg:w-auto shrink-0">
                         <button
                           type="button"
                           onClick={() => setSelectedPracticeLevel('level1')}
                           className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level1'
-                              ? 'bg-emerald-600 text-white shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                              ? 'bg-emerald-700 text-white shadow-xs'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
                           }`}
                         >
                           <span className="block">Level 1</span>
@@ -1810,8 +2049,8 @@ export const HomeScreen: React.FC = () => {
                           onClick={() => setSelectedPracticeLevel('level2')}
                           className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level2'
-                              ? 'bg-brand-600 text-white shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                              ? 'bg-brand-700 text-white shadow-xs'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
                           }`}
                         >
                           <span className="block">Level 2</span>
@@ -1822,8 +2061,8 @@ export const HomeScreen: React.FC = () => {
                           onClick={() => setSelectedPracticeLevel('level3')}
                           className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center whitespace-nowrap ${
                             selectedPracticeLevel === 'level3'
-                              ? 'bg-amber-600 text-white shadow-sm'
-                              : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                              ? 'bg-amber-600 text-white shadow-xs'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
                           }`}
                         >
                           <span className="block">Level 3</span>
@@ -1833,40 +2072,40 @@ export const HomeScreen: React.FC = () => {
                     </div>
 
                     {/* Ratio Breakdown & Launch Bar */}
-                    <div className="p-3.5 rounded-xl bg-slate-950/75 border border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row md:items-center justify-between gap-3">
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2 text-xs font-bold">
                           {selectedPracticeLevel === 'level1' && (
-                            <span className="text-emerald-400 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                            <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-emerald-600" />
                               Level 1: Foundation (बुनियादी तैयारी) • 70% Easy + 30% Medium
                             </span>
                           )}
                           {selectedPracticeLevel === 'level2' && (
-                            <span className="text-brand-300 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
+                            <span className="text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-brand-700" />
                               Level 2: Standard (मुख्य परीक्षा स्तर) • 30% Easy + 50% Medium + 20% Hard
                             </span>
                           )}
                           {selectedPracticeLevel === 'level3' && (
-                            <span className="text-rose-400 flex items-center gap-1.5">
-                              <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
+                            <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-amber-600" />
                               Level 3: Exam Ready (टॉपर रैंक बूस्टर) • 50% Medium + 50% Hard
                             </span>
                           )}
                         </div>
 
                         {/* Visual Ratio Progress Bar */}
-                        <div className="w-full sm:w-80 h-2 bg-slate-800 rounded-full overflow-hidden flex">
+                        <div className="w-full sm:w-80 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex">
                           {selectedPracticeLevel === 'level1' && (
                             <>
-                              <div style={{ width: '70%' }} className="bg-emerald-500 h-full" title="Easy 70%" />
+                              <div style={{ width: '70%' }} className="bg-emerald-600 h-full" title="Easy 70%" />
                               <div style={{ width: '30%' }} className="bg-amber-500 h-full" title="Medium 30%" />
                             </>
                           )}
                           {selectedPracticeLevel === 'level2' && (
                             <>
-                              <div style={{ width: '30%' }} className="bg-emerald-500 h-full" title="Easy 30%" />
+                              <div style={{ width: '30%' }} className="bg-emerald-600 h-full" title="Easy 30%" />
                               <div style={{ width: '50%' }} className="bg-amber-500 h-full" title="Medium 50%" />
                               <div style={{ width: '20%' }} className="bg-rose-500 h-full" title="Hard 20%" />
                             </>
@@ -1879,12 +2118,12 @@ export const HomeScreen: React.FC = () => {
                           )}
                         </div>
 
-                        <span className="text-[11px] text-slate-400 flex items-center gap-2">
-                          <span>⏱ 15 Mins</span>
+                        <span className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2 font-medium">
+                          <span>15 Mins</span>
                           <span>•</span>
                           <span>15 Objective Qs</span>
                           <span>•</span>
-                          <span>Instant Score & Solutions</span>
+                          <span>Instant Score &amp; Solutions</span>
                         </span>
                       </div>
 
@@ -1892,7 +2131,7 @@ export const HomeScreen: React.FC = () => {
                         type="button"
                         onClick={() => handleLaunchPracticeSession()}
                         disabled={isGeneratingPractice}
-                        className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 hover:from-brand-500 hover:to-brand-500 text-white font-bold text-xs shadow-lg shadow-brand-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
+                        className="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 active:scale-95 shrink-0"
                       >
                         {isGeneratingPractice ? (
                           <>
@@ -2624,7 +2863,7 @@ export const HomeScreen: React.FC = () => {
 
                     <button
                       onClick={() => requireAuth(() => navigate('/user/mistakes'))}
-                      className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>{isAuthenticated ? 'Launch Mistakes Re-Test Drill' : 'Sign In to Access Vault ➔'}</span>
@@ -2839,7 +3078,7 @@ export const HomeScreen: React.FC = () => {
 
                 <button
                   onClick={() => navigate('/user/mistakes')}
-                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <span>Practice Mistakes</span>
                   <ArrowRight className="h-3 w-3" />
@@ -2853,7 +3092,7 @@ export const HomeScreen: React.FC = () => {
 
                 <button
                   onClick={() => openAuthModal()}
-                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-700 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs shadow-xs transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <span>Sign In to Track Mistakes ➔</span>
                 </button>

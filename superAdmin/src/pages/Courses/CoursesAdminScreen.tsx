@@ -25,6 +25,7 @@ export const CoursesAdminScreen: React.FC = () => {
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<any | null>(null);
   const [managingCourse, setManagingCourse] = useState<any | null>(null);
+  const [editingLecture, setEditingLecture] = useState<any | null>(null);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [activeTab, setActiveTab] = useState<'courses' | 'enrollments'>('courses');
 
@@ -165,10 +166,15 @@ export const CoursesAdminScreen: React.FC = () => {
   });
 
   const addLectureMutation = useMutation({
-    mutationFn: (payload: any) => coursesApi.addLecture(managingCourse._id, payload),
+    mutationFn: (payload: any) =>
+      editingLecture
+        ? coursesApi.updateLecture(managingCourse._id, editingLecture._id, payload)
+        : coursesApi.addLecture(managingCourse._id, payload),
     onSuccess: () => {
       refetchLectures();
       queryClient.invalidateQueries({ queryKey: ['admin-courses'] });
+      const wasEdit = Boolean(editingLecture);
+      setEditingLecture(null);
       setLecForm((prev) => ({
         ...prev,
         title: '',
@@ -176,11 +182,12 @@ export const CoursesAdminScreen: React.FC = () => {
         videoUrl: '',
         notesPdfUrl: '',
         linkedTestId: '',
-        order: prev.order + 1
+        isFreePreview: false,
+        order: wasEdit ? prev.order : prev.order + 1
       }));
-      notify('success', 'Video lecture added to batch.');
+      notify('success', wasEdit ? 'Video lecture updated.' : 'Video lecture added to batch.');
     },
-    onError: (err: any) => notify('error', err?.response?.data?.error || 'Could not add lecture.')
+    onError: (err: any) => notify('error', err?.response?.data?.error || 'Could not save lecture.')
   });
 
   const deleteLectureMutation = useMutation({
@@ -473,13 +480,44 @@ export const CoursesAdminScreen: React.FC = () => {
       {/* Manage Video Lectures Modal */}
       <Modal
         isOpen={Boolean(managingCourse)}
-        onClose={() => setManagingCourse(null)}
+        onClose={() => { setManagingCourse(null); setEditingLecture(null); }}
         title={managingCourse ? `Videos: ${managingCourse.title}` : 'Manage Videos'}
         maxWidth="xl"
       >
         <div className="space-y-6">
+          <div className="p-3 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong>Best Practice for Fast Streaming (10,000+ students):</strong> Upload videos to <strong>Unlisted YouTube</strong>, <strong>Vimeo</strong>, or <strong>Bunny/Cloudflare Stream (.m3u8 HLS)</strong> and paste the URL below. Raw MP4 CDN links also work. This keeps your VPS fast and zero-buffering.
+          </div>
+
           <form onSubmit={handleAddLecture} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Add New Video Lecture</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                {editingLecture ? `Editing Lecture: ${editingLecture.title}` : 'Add New Video Lecture'}
+              </h3>
+              {editingLecture && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingLecture(null);
+                    setLecForm({
+                      chapterName: 'Chapter 1: Foundations',
+                      subjectName: '',
+                      title: '',
+                      description: '',
+                      videoUrl: '',
+                      durationMinutes: 30,
+                      order: lectures.length + 1,
+                      isFreePreview: false,
+                      notesPdfUrl: '',
+                      linkedTestId: ''
+                    });
+                  }}
+                  className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="Lecture Title *" value={lecForm.title} onChange={(e) => setLecForm({ ...lecForm, title: e.target.value })} placeholder="e.g. Lecture 1: Number System Basics" required />
               <Input label="Chapter Name" value={lecForm.chapterName} onChange={(e) => setLecForm({ ...lecForm, chapterName: e.target.value })} placeholder="e.g. Chapter 1: Mathematics" />
@@ -501,8 +539,8 @@ export const CoursesAdminScreen: React.FC = () => {
                 <input type="checkbox" checked={lecForm.isFreePreview} onChange={(e) => setLecForm({ ...lecForm, isFreePreview: e.target.checked })} />
                 <span>Allow Free Preview for non-enrolled students</span>
               </label>
-              <Button type="submit" size="sm" isLoading={addLectureMutation.isPending} leftIcon={<Plus className="w-3.5 h-3.5" />}>
-                Add Video Lecture
+              <Button type="submit" size="sm" isLoading={addLectureMutation.isPending} leftIcon={editingLecture ? <Edit2 className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}>
+                {editingLecture ? 'Save Lecture Changes' : 'Add Video Lecture'}
               </Button>
             </div>
           </form>
@@ -530,14 +568,38 @@ export const CoursesAdminScreen: React.FC = () => {
                         {lec.linkedTestId && <><span>·</span><span className="inline-flex items-center gap-0.5"><BookOpen className="w-3 h-3" /> Quiz linked</span></>}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => deleteLectureMutation.mutate(lec._id)}
-                      className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer shrink-0"
-                      title="Delete Lecture"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLecture(lec);
+                          setLecForm({
+                            chapterName: lec.chapterName || 'Chapter 1: Foundations',
+                            subjectName: lec.subjectName || '',
+                            title: lec.title || '',
+                            description: lec.description || '',
+                            videoUrl: lec.videoUrl || '',
+                            durationMinutes: lec.durationMinutes || 0,
+                            order: lec.order || idx + 1,
+                            isFreePreview: Boolean(lec.isFreePreview),
+                            notesPdfUrl: lec.notesPdfUrl || '',
+                            linkedTestId: lec.linkedTestId?._id || lec.linkedTestId || ''
+                          });
+                        }}
+                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        title="Edit Lecture"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteLectureMutation.mutate(lec._id)}
+                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                        title="Delete Lecture"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

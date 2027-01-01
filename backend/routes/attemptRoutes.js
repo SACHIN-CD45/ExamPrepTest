@@ -496,16 +496,21 @@ router.post('/submit', optionalAuth, async (req, res) => {
 
     // Fire-and-forget Test Report email (never delays CBT submit at 10k scale)
     if (req.user?.email) {
-      sendTestResultEmail(req.user.email, req.user.name, {
+      sendTestResultEmail(req.user.email, req.user.name || userName, {
+        attemptId: String(attempt._id),
         testTitle: attempt.testTitle,
         score: attempt.score,
         totalMarks: attempt.totalMarks,
         accuracy: attempt.accuracy,
+        percentile: attempt.percentile,
         allIndiaRank: attempt.allIndiaRank,
+        totalParticipants: attempt.totalParticipants,
         correctCount: attempt.correctCount,
         wrongCount: attempt.wrongCount,
-        skippedCount: attempt.skippedCount
-      }).catch(() => {});
+        skippedCount: attempt.skippedCount,
+        timeSpentSeconds: sanitizedTimeSpent,
+        durationMinutes: test.duration || 60
+      }).catch((mailErr) => console.warn('[EmailService] Test report email skipped:', mailErr?.message));
     }
 
     res.status(201).json({
@@ -536,7 +541,7 @@ router.post('/submit', optionalAuth, async (req, res) => {
  * 2B. CAMERA & OFFLINE OMR EVALUATION (The Teacher Loop & Student Scan)
  * ─────────────────────────────────────────────────────────────────────────────
  */
-router.post('/evaluate-omr', async (req, res) => {
+router.post('/evaluate-omr', optionalAuth, async (req, res) => {
   try {
     const {
       testId,
@@ -638,6 +643,23 @@ router.post('/evaluate-omr', async (req, res) => {
     const allIndiaRank = betterScoresCount + 1;
     const totalParticipants = Math.max(1, existingAttempts + 1);
     const percentile = Number((((totalParticipants - allIndiaRank + 1) / totalParticipants) * 100).toFixed(1));
+
+    if (req.user?.email) {
+      sendTestResultEmail(req.user.email, req.user.name || studentName, {
+        testTitle: `${test.title} (OMR Sheet Evaluation)`,
+        score,
+        totalMarks,
+        accuracy,
+        percentile,
+        allIndiaRank,
+        totalParticipants,
+        correctCount,
+        wrongCount,
+        skippedCount: unattempted,
+        timeSpentStr: 'Offline OMR Scan',
+        durationMinutes: test.duration || 60
+      }).catch((mailErr) => console.warn('[EmailService] OMR report email skipped:', mailErr?.message));
+    }
 
     res.json({
       success: true,

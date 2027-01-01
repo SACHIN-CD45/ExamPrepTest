@@ -12,8 +12,8 @@ const BRAND_FOOTER = `
 const wrapHtml = (title, bodyHtml) => `
   <div style="background:#F6F8FB;padding:24px;font-family:Inter,Arial,sans-serif;color:#0f172a;">
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-      <div style="background:linear-gradient(135deg,#041D3D,#0B5CAD);padding:18px 24px;color:#ffffff;">
-        <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;opacity:0.85;font-weight:700;">Examlyn • By SumioTech</div>
+      <div style="background:linear-gradient(135deg,#0B5CAD,#08478A);padding:18px 24px;color:#ffffff;">
+        <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;opacity:0.9;font-weight:700;">Examlyn • By SumioTech</div>
         <h2 style="margin:4px 0 0;font-size:18px;font-weight:800;">${title}</h2>
       </div>
       <div style="padding:22px 24px;font-size:13px;line-height:1.6;">
@@ -122,25 +122,57 @@ export const sendWelcomeEmail = async (to, name) => {
   });
 };
 
+const formatDurationLabel = (seconds = 0) => {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return `${hrs}h ${mins}m ${secs}s`;
+  if (mins > 0) return `${mins}m ${secs}s`;
+  return `${secs}s`;
+};
+
 export const sendTestResultEmail = async (to, name, result) => {
   const accuracy = Number(result?.accuracy ?? 0).toFixed(1);
+  const percentile = Number(result?.percentile ?? 0).toFixed(1);
+  const timeTaken = result?.timeSpentSeconds !== undefined
+    ? `${formatDurationLabel(result.timeSpentSeconds)}${result?.durationMinutes ? ` / ${result.durationMinutes}m` : ''}`
+    : (result?.timeSpentStr || 'Recorded');
+  const attemptId = result?.attemptId ? encodeURIComponent(String(result.attemptId)) : '';
+  const resultUrl = attemptId
+    ? `https://www.examlyn.in/user/results/${attemptId}`
+    : 'https://www.examlyn.in/user/results';
+  const totalMarks = Number(result?.totalMarks || 0);
+  const score = Number(result?.score || 0);
+  const pct = totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0;
+
   return sendMail({
     to,
-    subject: `Test Report: ${escapeHtml(result?.testTitle || 'Mock Test')} — Score ${result?.score}/${result?.totalMarks}`,
+    subject: `Test Report: ${escapeHtml(result?.testTitle || 'Mock Test')} — ${score}/${totalMarks} (${accuracy}% Accuracy)`,
     html: wrapHtml(
       'Official Test Performance Report',
       `
-        <p>Hi <strong>${escapeHtml(name || 'Aspirant')}</strong>, here is your verified scorecard summary for <strong>${escapeHtml(result?.testTitle || 'Exam')}</strong>:</p>
+        <p>Hi <strong>${escapeHtml(name || 'Aspirant')}</strong>, your scorecard for <strong>${escapeHtml(result?.testTitle || 'Exam')}</strong> is ready:</p>
         <table style="width:100%;border-collapse:collapse;margin:14px 0;font-size:12px;">
           <tr>
-            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;"><strong>Score</strong><br/><span style="font-size:18px;color:#0F766E;font-weight:900;">${escapeHtml(result?.score)} / ${escapeHtml(result?.totalMarks)}</span></td>
-            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;"><strong>Accuracy</strong><br/><span style="font-size:18px;color:#059669;font-weight:900;">${escapeHtml(accuracy)}%</span></td>
-            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;"><strong>Rank</strong><br/><span style="font-size:18px;color:#D97706;font-weight:900;">#${escapeHtml(result?.allIndiaRank || 1)}</span></td>
+            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;width:50%;"><strong>Marks Scored</strong><br/><span style="font-size:18px;color:#0B5CAD;font-weight:900;">${escapeHtml(score)} / ${escapeHtml(totalMarks)}</span> <span style="color:#64748b;">(${pct}%)</span></td>
+            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;width:50%;"><strong>Accuracy</strong><br/><span style="font-size:18px;color:#059669;font-weight:900;">${escapeHtml(accuracy)}%</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;"><strong>Time Taken</strong><br/><span style="font-size:15px;color:#0f172a;font-weight:800;">${escapeHtml(timeTaken)}</span></td>
+            <td style="padding:10px;border:1px solid #e2e8f0;background:#F8FAFC;"><strong>All-India Rank</strong><br/><span style="font-size:15px;color:#D97706;font-weight:800;">#${escapeHtml(result?.allIndiaRank || 1)}${result?.totalParticipants ? ` / ${escapeHtml(result.totalParticipants)}` : ''} (${escapeHtml(percentile)}%ile)</span></td>
           </tr>
         </table>
-        <p style="font-size:12px;color:#475569;">Correct: <strong>${escapeHtml(result?.correctCount ?? 0)}</strong> • Wrong: <strong>${escapeHtml(result?.wrongCount ?? 0)}</strong> • Skipped: <strong>${escapeHtml(result?.skippedCount ?? 0)}</strong></p>
+        <p style="font-size:12px;color:#475569;margin:10px 0;">
+          Correct: <strong style="color:#059669;">${escapeHtml(result?.correctCount ?? 0)}</strong> &nbsp;•&nbsp;
+          Wrong: <strong style="color:#DC2626;">${escapeHtml(result?.wrongCount ?? 0)}</strong> &nbsp;•&nbsp;
+          Skipped: <strong style="color:#64748b;">${escapeHtml(result?.skippedCount ?? 0)}</strong>
+        </p>
+        <p style="font-size:12px;color:#334155;background:#F0F6FC;border:1px solid #BFDBFE;border-radius:10px;padding:10px 12px;margin:14px 0;">
+          Open your scorecard below to review step-by-step solutions and <strong>download your verified Merit Certificate (PDF / PNG)</strong>.
+        </p>
         <div style="margin-top:16px;text-align:center;">
-          <a href="https://www.examlyn.in/user/results" style="display:inline-block;padding:10px 20px;background:#0F766E;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;">View Detailed Solutions</a>
+          <a href="${resultUrl}" style="display:inline-block;padding:11px 22px;background:#0B5CAD;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;">View Scorecard &amp; Download Certificate</a>
         </div>
       `
     ),

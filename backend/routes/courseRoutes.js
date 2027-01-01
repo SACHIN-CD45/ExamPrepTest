@@ -178,12 +178,21 @@ router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, error: 'Invalid course ID' });
     }
-    const updates = { ...req.body };
-    delete updates._id;
-    delete updates.createdBy;
+    const ALLOWED_COURSE_FIELDS = [
+      'title', 'slug', 'subtitle', 'description', 'thumbnailUrl', 'categoryId', 'examId',
+      'targetLabel', 'instructorName', 'instructorTitle', 'language', 'isFree', 'price',
+      'originalPrice', 'validityDays', 'syllabusHighlights', 'tags', 'isPublished', 'isFeatured', 'sortOrder'
+    ];
+    const updates = {};
+    for (const field of ALLOWED_COURSE_FIELDS) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
     if (updates.thumbnailUrl !== undefined && updates.thumbnailUrl !== '' && !isSafeUrl(updates.thumbnailUrl)) {
       return res.status(400).json({ success: false, error: 'Invalid thumbnail URL.' });
     }
+    if (updates.title !== undefined) updates.title = String(updates.title).trim().slice(0, 180);
+    if (updates.subtitle !== undefined) updates.subtitle = String(updates.subtitle).trim().slice(0, 260);
+    if (updates.targetLabel !== undefined) updates.targetLabel = String(updates.targetLabel).trim().slice(0, 100);
     if (updates.categoryId === '' || updates.categoryId === null) updates.categoryId = null;
     if (updates.examId === '' || updates.examId === null) updates.examId = null;
     if (typeof updates.syllabusHighlights === 'string') {
@@ -192,6 +201,9 @@ router.patch('/:id', protectAdmin, requireRole('SUPER_ADMIN', 'ADMIN', 'CONTENT_
     if (typeof updates.tags === 'string') {
       updates.tags = updates.tags.split(',').map(s => s.trim()).filter(Boolean);
     }
+    if (updates.price !== undefined) updates.price = Math.max(0, Number(updates.price) || 0);
+    if (updates.originalPrice !== undefined) updates.originalPrice = Math.max(0, Number(updates.originalPrice) || 0);
+    if (updates.validityDays !== undefined) updates.validityDays = Math.max(1, Number(updates.validityDays) || 365);
     if (updates.isFree === true) {
       updates.price = 0;
       updates.originalPrice = 0;
@@ -534,15 +546,29 @@ router.patch('/:id/lectures/:lectureId', protectAdmin, requireRole('SUPER_ADMIN'
     if (!mongoose.Types.ObjectId.isValid(req.params.lectureId)) {
       return res.status(400).json({ success: false, error: 'Invalid lecture ID' });
     }
-    const updates = { ...req.body };
-    delete updates._id;
-    delete updates.courseId;
-    if (updates.videoUrl) {
+    const ALLOWED_LECTURE_FIELDS = [
+      'chapterName', 'subjectName', 'title', 'description', 'videoUrl',
+      'videoProvider', 'durationMinutes', 'order', 'isFreePreview', 'notesPdfUrl',
+      'linkedTestId', 'isPublished'
+    ];
+    const updates = {};
+    for (const field of ALLOWED_LECTURE_FIELDS) {
+      if (req.body[field] !== undefined) updates[field] = req.body[field];
+    }
+    if (updates.title !== undefined) updates.title = String(updates.title).trim().slice(0, 200);
+    if (updates.chapterName !== undefined) updates.chapterName = String(updates.chapterName).trim().slice(0, 140);
+    if (updates.videoUrl !== undefined) {
       if (!isSafeUrl(updates.videoUrl)) {
         return res.status(400).json({ success: false, error: 'Invalid video URL.' });
       }
+      updates.videoUrl = String(updates.videoUrl).trim();
       updates.videoProvider = updates.videoProvider || detectVideoProvider(updates.videoUrl);
     }
+    if (updates.notesPdfUrl !== undefined && updates.notesPdfUrl !== '' && !isSafeUrl(updates.notesPdfUrl)) {
+      return res.status(400).json({ success: false, error: 'Invalid Notes PDF URL.' });
+    }
+    if (updates.durationMinutes !== undefined) updates.durationMinutes = Math.max(0, Number(updates.durationMinutes) || 0);
+    if (updates.order !== undefined) updates.order = Math.max(1, Number(updates.order) || 1);
     if (updates.linkedTestId === '' || updates.linkedTestId === null) updates.linkedTestId = null;
 
     const lecture = await VideoLecture.findOneAndUpdate(

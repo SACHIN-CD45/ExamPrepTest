@@ -28,6 +28,7 @@ export const NotesScreen: React.FC = () => {
   const { targetGoal } = useStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
+  const [selectedMaterialType, setSelectedMaterialType] = useState<string>('all');
   const [onlyBookmarked, setOnlyBookmarked] = useState(false);
   const [activeReadingNote, setActiveReadingNote] = useState<any | null>(null);
 
@@ -92,9 +93,11 @@ export const NotesScreen: React.FC = () => {
     const matchesSearch = n.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           (n.contentMarkdown && n.contentMarkdown.toLowerCase().includes(searchQuery.toLowerCase()));
     const matchesSubject = selectedSubject === 'all' || n.subject === selectedSubject;
+    const matchesType = selectedMaterialType === 'all' || n.materialType === selectedMaterialType ||
+      (selectedMaterialType === 'formula_sheet' && /formula|सूत्र|theorem/i.test(`${n.title} ${n.materialType || ''}`));
     const matchesBookmark = !onlyBookmarked || n.isBookmarked;
 
-    return matchesSearch && matchesSubject && matchesBookmark;
+    return matchesSearch && matchesSubject && matchesType && matchesBookmark;
   });
 
   return (
@@ -155,6 +158,31 @@ export const NotesScreen: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* ── MATERIAL TYPE FILTER PILLS (Short Notes, Formulas, PYQ PDFs) ── */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {[
+          { id: 'all', label: 'All Material' },
+          { id: 'formula_sheet', label: 'Formula Sheets' },
+          { id: 'revision_notes', label: 'Short Notes' },
+          { id: 'previous_year_pdf', label: 'PYQ PDFs' },
+          { id: 'important_questions', label: 'Important Qs' },
+        ].map((mt) => (
+          <button
+            key={mt.id}
+            type="button"
+            onClick={() => setSelectedMaterialType(mt.id)}
+            className={cn(
+              'px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all border cursor-pointer',
+              selectedMaterialType === mt.id
+                ? 'bg-amber-600 text-white border-amber-600'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-amber-400'
+            )}
+          >
+            {mt.label}
+          </button>
+        ))}
+      </div>
 
       {/* ── SUBJECT FILTER PILLS ── */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
