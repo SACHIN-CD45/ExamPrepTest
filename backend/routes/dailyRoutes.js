@@ -93,15 +93,8 @@ router.get('/quiz-today', async (req, res) => {
       .sort({ createdAt: -1 });
 
     if (!quiz) {
-      // Trigger instant rotation if none exists
-      const rotateRes = await runDailyQuizRotation(true);
-      if (rotateRes.quiz) {
-        quiz = rotateRes.quiz;
-      }
-    }
-
-    if (!quiz) {
-      return res.status(404).json({ success: false, error: 'Daily quiz is updating, please check back in a moment.' });
+      // Never auto-insert demo quizzes on public GET requests — wait for SuperAdmin upload or manual Daily Quiz Auto-Pilot.
+      return res.json({ success: true, quiz: null });
     }
 
     res.json({
